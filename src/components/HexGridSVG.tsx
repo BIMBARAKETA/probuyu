@@ -82,7 +82,7 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 		}
 	}
 
-	// Interaction: zoom around cursor (wheel) and pan (press + drag with threshold)
+	// Interaction: wheel zoom around cursor + pan + pinch‑zoom on touch
 	const svgRef = useRef<SVGSVGElement | null>(null);
 	const [scale, setScale] = useState<number>(1);
 	const [tx, setTx] = useState<number>(0);
@@ -91,6 +91,16 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 	const activePointerId = useRef<number | null>(null);
 	const lastPos = useRef<{ x: number; y: number } | null>(null);
 	const startPos = useRef<{ x: number; y: number } | null>(null);
+
+	// Pinch state
+	const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
+	const isPinching = useRef<boolean>(false);
+	const pinchStart = useRef<{
+		distance: number;
+		midSvg: { x: number; y: number };
+		worldAtMid: { x: number; y: number };
+		scale: number;
+	} | null>(null);
 
 	const minZoom = 0.1;
 	const maxZoom = 20;
@@ -112,13 +122,11 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 	const handleWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
 		e.preventDefault();
 		const { clientX, clientY, deltaY } = e;
-		const svgPoint = screenToSvg(clientX, clientY); // point in SVG viewport
-		// Convert to world coordinates (pre-transform)
+		const svgPoint = screenToSvg(clientX, clientY);
 		const worldX = (svgPoint.x - tx) / scale;
 		const worldY = (svgPoint.y - ty) / scale;
 		const zoomFactor = Math.pow(1.1, -deltaY / 100);
 		const nextScale = Math.min(maxZoom, Math.max(minZoom, scale * zoomFactor));
-		// Recompute translation so the point under cursor stays fixed
 		const nextTx = svgPoint.x - worldX * nextScale;
 		const nextTy = svgPoint.y - worldY * nextScale;
 		setTx(nextTx);
@@ -126,16 +134,63 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 		setScale(nextScale);
 	}, [scale, tx, ty, screenToSvg]);
 
+	function getTwoPointers(): [{ x: number; y: number }, { x: number; y: number }] | null {
+		if (pointers.current.size !== 2) return null;
+		const arr = Array.from(pointers.current.values());
+		return [arr[0], arr[1]];
+	}
+	function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
+		return Math.hypot(a.x - b.x, a.y - b.y);
+	}
+	function midpoint(a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number } {
+		return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+	}
+
 	const onPointerDown = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
 		if (e.button !== 0) return; // only primary button
+		pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+		if (pointers.current.size === 2) {
+			const [p1, p2] = getTwoPointers()!;
+			const dist = distance(p1, p2);
+			const mid = midpoint(p1, p2);
+			const midSvg = screenToSvg(mid.x, mid.y);
+			const worldAtMid = { x: (midSvg.x - tx) / scale, y: (midSvg.y - ty) / scale };
+			pinchStart.current = { distance: dist, midSvg, worldAtMid, scale };
+			isPinching.current = true;
+			setIsPanning(true); // чтобы не было клика после жеста
+			return;
+		}
+
+		// single-finger: start possible pan
 		activePointerId.current = e.pointerId;
 		const p = { x: e.clientX, y: e.clientY };
 		startPos.current = p;
 		lastPos.current = p;
 		setIsPanning(false);
-	}, []);
+	}, [scale, tx, ty, screenToSvg]);
 
 	const onPointerMove = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
+		if (!pointers.current.has(e.pointerId)) return;
+		pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+		if (isPinching.current && pointers.current.size === 2 && pinchStart.current) {
+			const [p1, p2] = getTwoPointers()!;
+			const dist = distance(p1, p2);
+			const mid = midpoint(p1, p2);
+			const midSvg = screenToSvg(mid.x, mid.y);
+			const start = pinchStart.current;
+			const scaleFactor = dist / start.distance;
+			const nextScale = Math.min(maxZoom, Math.max(minZoom, start.scale * scaleFactor));
+			const nextTx = midSvg.x - start.worldAtMid.x * nextScale;
+			const nextTy = midSvg.y - start.worldAtMid.y * nextScale;
+			setScale(nextScale);
+			setTx(nextTx);
+			setTy(nextTy);
+			return;
+		}
+
+		// single-finger pan path
 		if (activePointerId.current !== e.pointerId || !lastPos.current || !startPos.current) return;
 		const dxTotal = e.clientX - startPos.current.x;
 		const dyTotal = e.clientY - startPos.current.y;
@@ -149,10 +204,15 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 			setTx((prev) => prev + dx / scale);
 			setTy((prev) => prev + dy / scale);
 		}
-	}, [isPanning, scale]);
+	}, [isPanning, scale, screenToSvg, maxZoom, minZoom]);
 
-	const onPointerUp = useCallback(() => {
-		activePointerId.current = null;
+	const onPointerUp = useCallback((e?: ReactPointerEvent<SVGSVGElement>) => {
+		if (e) pointers.current.delete(e.pointerId);
+		if (isPinching.current && pointers.current.size < 2) {
+			isPinching.current = false;
+			pinchStart.current = null;
+		}
+		if (activePointerId.current === (e?.pointerId ?? null)) activePointerId.current = null;
 		setIsPanning(false);
 		lastPos.current = null;
 		startPos.current = null;
