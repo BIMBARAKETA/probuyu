@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen": "swagger-typescript-api generate -p https://pxl-api.ru.tuna.am/openapi.json -o ./src/api -n api.ts --clean-output"
   },
   "dependencies": {
     "@telegram-apps/sdk": "^3.11.4",
@@ -24,6 +25,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
     "prettier": "^3.6.2",
+    "swagger-typescript-api": "^13.2.8",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.39.1",
     "vite": "^7.1.2"

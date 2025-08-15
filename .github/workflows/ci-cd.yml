@@ -58,5 +58,7 @@ jobs:
             fi
             
             cd pxl-app
+            git fetch origin
+            git reset --hard origin/main
             
             docker compose up -d --build
