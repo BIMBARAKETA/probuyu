@@ -1,0 +1,7 @@
+services:
+  app:
+    container_name: pxl-app
+    build: .
+    ports:
+      - "80:80"
+      - "443:443"
