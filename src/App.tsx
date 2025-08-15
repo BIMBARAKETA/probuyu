@@ -1,11 +1,11 @@
+import MapScreen from './screens/MapScreen';
+
 function App() {
-  return (
-    <>
-      <div>
-        <h1>PXL</h1>
-      </div>
-    </>
-  );
+	return (
+		<>
+			<MapScreen />
+		</>
+	);
 }
 
 export default App;
