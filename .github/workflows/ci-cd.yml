@@ -27,7 +27,7 @@ jobs:
           npm run preview &
           PREVIEW_PID=$!
           for i in {1..5}; do
-            if curl -f http://localhost:5173; then
+            if curl -f http://localhost:4173; then
               echo "Service is healthy"
               kill $PREVIEW_PID
               exit 0
