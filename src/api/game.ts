@@ -1,0 +1,17 @@
+export async function setTileCapital(tileId: string, fractionId: string, signal?: AbortSignal): Promise<void> {
+	const token = (localStorage.getItem('jwt') || 'mock').trim();
+	const url = `https://pxl-api.ru.tuna.am/api/game/tile/${encodeURIComponent(tileId)}/set-capital`;
+	const res = await fetch(url, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: `Bearer ${token}`,
+		},
+		body: JSON.stringify({ fraction_id: fractionId }),
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Set capital failed: ${res.status} ${res.statusText} ${text}`);
+	}
+} 

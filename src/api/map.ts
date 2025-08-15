@@ -18,8 +18,23 @@ export interface ApiTile {
 	upgrade_failed_at: string | null;
 }
 
+export type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
+
+export interface ApiMine {
+	mine_id: string;
+	x: number;
+	y: number;
+	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
+	mine_type: MineType;
+	output: number;
+	hp_current: number;
+	hp_max: number;
+	owner_fraction_id: string | null;
+}
+
 export interface MapResponse {
 	tiles: ApiTile[];
+	mines: ApiMine[];
 }
 
 const BASE_URL = 'https://pxl-api.ru.tuna.am';

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useCallback } from 'react';
 import type { ReactElement, WheelEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { ApiMine, MineType } from '../api/map';
 
 interface HexGridSVGProps {
 	cols?: number;
@@ -8,6 +9,9 @@ interface HexGridSVGProps {
 	className?: string;
 	getFillColor?: (x: number, y: number) => string;
 	onTileClick?: (x: number, y: number) => void;
+	mines?: ApiMine[];
+	mineIconByType?: Record<MineType, string>;
+	capitals?: Array<{ x: number; y: number }>;
 }
 
 function computeHexPoints(radius: number): string {
@@ -40,7 +44,20 @@ function darken(hex: string, factor = 0.75): string {
 	return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, className, getFillColor, onTileClick }: HexGridSVGProps) {
+function computeStarPoints(cx: number, cy: number, spikes: number, outerR: number, innerR: number): string {
+	const step = Math.PI / spikes;
+	let angle = -Math.PI / 2; // start at top
+	const pts: Array<[number, number]> = [];
+	for (let i = 0; i < spikes; i += 1) {
+		pts.push([cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR]);
+		angle += step;
+		pts.push([cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR]);
+		angle += step;
+	}
+	return pts.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ');
+}
+
+export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, className, getFillColor, onTileClick, mines = [], mineIconByType, capitals = [] }: HexGridSVGProps) {
 	// For pointy-top hexes in row-offset layout:
 	// - Hex width = sqrt(3) * R
 	// - Horizontal step between neighbors in a row = hexWidth
@@ -80,6 +97,37 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 				</g>,
 			);
 		}
+	}
+
+	// Mines overlay inside the same svg so it scales/pans with the grid
+	const minesLayer: ReactElement[] = [];
+	for (const m of mines) {
+		const rowShift = (m.y % 2 === 0) ? hexWidth / 2 : 0;
+		const cx = hexWidth / 2 + m.x * horizStep + rowShift;
+		const cy = hexRadius + m.y * vertStep;
+		const size = hexRadius * 2 * 0.9;
+		const x = cx - size / 2;
+		const y = cy - size / 2;
+		const href = mineIconByType ? mineIconByType[m.mine_type] : undefined;
+		if (href) {
+			minesLayer.push(
+				<image key={m.mine_id} href={href} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
+			);
+		}
+	}
+
+	// Capitals overlay (star)
+	const capitalsLayer: ReactElement[] = [];
+	for (const c of capitals) {
+		const rowShift = (c.y % 2 === 0) ? hexWidth / 2 : 0;
+		const cx = hexWidth / 2 + c.x * horizStep + rowShift;
+		const cy = hexRadius + c.y * vertStep;
+		const outer = hexRadius * 0.6;
+		const inner = outer * 0.45;
+		const points = computeStarPoints(cx, cy, 5, outer, inner);
+		capitalsLayer.push(
+			<polygon key={`cap-${c.x}-${c.y}`} points={points} fill="#ffd34d" stroke="#a07200" strokeWidth={1} />
+		);
 	}
 
 	// Interaction: wheel zoom around cursor + pan + pinch‑zoom on touch
@@ -237,6 +285,8 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 		>
 			<g transform={`translate(${tx} ${ty}) scale(${scale})`}>
 				{tiles}
+				{minesLayer}
+				{capitalsLayer}
 			</g>
 		</svg>
 	);
