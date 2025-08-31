@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-nginx
+data:
+  nginx.conf: |
+    load_module modules/ngx_otel_module.so;
+    events { }
+    http {
+        # what times to include
+        include       /etc/nginx/mime.types;
+        # what is the default one
+        default_type  application/octet-stream;
+
+        http2_max_concurrent_streams    128;
+        http2 on;
+
+        # Sets the path, format, and configuration for a buffered log write
+        log_format json_combined escape=json
+          '{'
+            '"time_local":"$time_local",'
+            '"remote_addr":"$remote_addr",'
+            '"remote_user":"$remote_user",'
+            '"trace_id":"$otel_trace_id",'
+            '"request":"$request",'
+            '"status": "$status",'
+            '"body_bytes_sent":"$body_bytes_sent",'
+            '"request_time":"$request_time",'
+            '"http_referrer":"$http_referer",'
+            '"http_user_agent":"$http_user_agent"'
+          '}';
+
+        otel_service_name {{ .Release.Name | quote }};
+        otel_exporter {
+         endpoint 127.0.0.1;# todo: setup
+        }
+        otel_trace         off; #TODO: enable back after... tempo/jaeger?
+        otel_trace_context extract;
+
+        server {
+            # listen on port 80
+            listen 80;
+            # save logs here
+            access_log /dev/stdout json_combined;
+            error_log /dev/stdout;
+
+            gzip on;
+            gzip_types text/html application/javascript application/json text/css;
+
+            # where the root here
+            root /usr/share/nginx/html;
+            # what file to server as index
+            index index.html;
+
+            location / {
+                otel_span_name "HTTP $request_method $uri";
+
+                # First attempt to serve request as file, then
+                # as directory, then fall back to redirecting to index.html
+                try_files $uri $uri/ $uri.html /index.html;
+            }
+
+            location /index.html {
+                otel_span_name "HTTP $request_method $uri";
+
+                add_header Cache-Control "no-cache, must-revalidate, proxy-revalidate, max-age=0";
+                add_header Pragma "no-cache";
+                add_header Expires "0";
+            }
+        }
+    }

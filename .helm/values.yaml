@@ -1,0 +1,10 @@
+deployment:
+  replicas: 3
+
+
+ingress:
+  tlsEnabled: true
+  
+  clusterIssuer: letsencrypt-prod
+  
+  host: ""

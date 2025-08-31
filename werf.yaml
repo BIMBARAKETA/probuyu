@@ -1,0 +1,58 @@
+{{ $allowedEnvs := list "production" }}
+{{ if not (has .Env $allowedEnvs) }}
+  {{ fail "Env dependent build. current Env not allowd. please specifiy right one via WERF_ENV or --env"}}
+{{- end -}}
+
+
+configVersion: 1
+project: pxl-frontend
+deploy:
+  namespace: "pxl-[[ env ]]"
+  namespaceSlug: false
+  helmRelease: "[[ project ]]-[[ env ]]"
+  helmReleaseSlug: false
+build:
+  imageSpec:
+    author: LLC SKWEB
+---
+image: build
+from: node:20-alpine
+git:
+  - add: /
+    to: /app
+    includePaths:
+      - src/
+      - package*.json
+      - tsconfig*
+      - vite.config.ts
+      - index.html
+      - .env*
+    stageDependencies:
+      install:
+        - package*.json
+      beforeSetup:
+        - src/
+        - tsconfig*
+        - .env*
+        - vite.config.ts
+        - index.html
+shell:
+  install:
+    - cd /app
+    - npm ci
+  beforeSetup:
+    - cd /app
+    - mv .env.{{ .Env }} .env.local
+    - npm run build
+---
+image: frontend
+from: nginx:1.25-otel
+import:
+  - image: build
+    add: /app/dist 
+    to: /usr/share/nginx/html
+    before: setup
+imageSpec:
+  config:
+    expose: ["80"]
+    cmd: ["nginx", "-g", "daemon off;"]
