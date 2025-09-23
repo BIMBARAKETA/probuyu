@@ -10,9 +10,9 @@ import hexOrange from '../../assets/hexes/hex-orange.svg';
 import hexYellow from '../../assets/hexes/hex-yellow.svg';
 import { createFraction } from '../../api/fractions';
 import { setTileCapital } from '../../api/game';
-import Loading from './widgets/Loading';
-import ErrorView from './widgets/ErrorView';
-import TileModal, { type Role } from './widgets/TileModal';
+import Loading from '../loading/Loading';
+import ErrorView from '../error/ErrorView';
+import TileModal, { type Role } from '../cell_info/TileModal';
 import BottomBar from './widgets/BottomBar';
 
 interface SelectedTileState { tile: ApiTile | null; }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { ApiTile } from '../../../api/map';
-import type { FractionListItem } from '../../../api/fractions';
-import { fetchFractionsList } from '../../../api/fractions';
+import type { ApiTile } from '../../api/map';
+import type { FractionListItem } from '../../api/fractions';
+import { fetchFractionsList } from '../../api/fractions';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
