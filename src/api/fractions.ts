@@ -3,7 +3,14 @@ export interface CreateFractionResponse {
 	name: string;
 }
 
+const USE_MOCKS = true;
+
 export async function createFraction(name: string, signal?: AbortSignal): Promise<CreateFractionResponse> {
+    if (USE_MOCKS) {
+        await new Promise(r => setTimeout(r, 150));
+        const id = `mock-${Math.random().toString(36).slice(2, 10)}`;
+        return { fraction_id: id, name };
+    }
 	const token = (localStorage.getItem('jwt') || 'mock').trim();
 	const res = await fetch('https://pxl-api.ru.tuna.am/api/fractions/create', {
 		method: 'POST',
@@ -30,6 +37,17 @@ export interface FractionListItem {
 }
 
 export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortSignal): Promise<FractionListItem[]> {
+    if (USE_MOCKS) {
+        await new Promise(r => setTimeout(r, 120));
+        const base: FractionListItem[] = Array.from({ length: Math.min(8, limit) }).map((_, i) => ({
+            id: `fraction-${offset + i + 1}`,
+            owner_id: `owner-${(i % 3) + 1}`,
+            capital_tile_id: null,
+            name: ['Wolves', 'Ravens', 'Bears', 'Lions', 'Hawks', 'Snakes', 'Foxes', 'Eagles'][i % 8],
+            created_at: Math.floor(Date.now() / 1000) - i * 86400,
+        }));
+        return base;
+    }
 	const token = (localStorage.getItem('jwt') || 'mock').trim();
 	const url = new URL('https://pxl-api.ru.tuna.am/api/fractions/list');
 	url.searchParams.set('limit', String(limit));

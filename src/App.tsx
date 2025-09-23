@@ -1,4 +1,4 @@
-import MapScreen from './screens/MapScreen';
+import MapScreen from './screen/map/MapScreen';
 
 function App() {
 	return (

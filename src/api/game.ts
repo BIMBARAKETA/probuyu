@@ -1,4 +1,11 @@
+const USE_MOCKS = true;
+
 export async function setTileCapital(tileId: string, fractionId: string, signal?: AbortSignal): Promise<void> {
+    if (USE_MOCKS) {
+        // simulate success
+        await new Promise(r => setTimeout(r, 120));
+        return;
+    }
 	const token = (localStorage.getItem('jwt') || 'mock').trim();
 	const url = `https://pxl-api.ru.tuna.am/api/game/tile/${encodeURIComponent(tileId)}/set-capital`;
 	const res = await fetch(url, {

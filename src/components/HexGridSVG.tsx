@@ -1,47 +1,19 @@
-import { useMemo, useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import type { ReactElement, WheelEvent, PointerEvent as ReactPointerEvent } from 'react';
-import type { ApiMine, MineType } from '../api/map';
+import type { ApiMine, ApiTile, MineType } from '../api/map';
 
 interface HexGridSVGProps {
 	cols?: number;
 	rows?: number;
-	hexRadius?: number;
+	tileWidth?: number;
+	tileHeight?: number;
 	className?: string;
-	getFillColor?: (x: number, y: number) => string;
+	tiles?: ApiTile[];
+	getTileSvg?: (x: number, y: number) => string | undefined;
 	onTileClick?: (x: number, y: number) => void;
 	mines?: ApiMine[];
 	mineIconByType?: Record<MineType, string>;
 	capitals?: Array<{ x: number; y: number }>;
-}
-
-function computeHexPoints(radius: number): string {
-	// Pointy-top hexagon, starting at angle -30deg and stepping by 60deg
-	const angleStep = Math.PI / 3;
-	const startAngle = -Math.PI / 6;
-	const points: Array<[number, number]> = [];
-	for (let i = 0; i < 6; i += 1) {
-		const angle = startAngle + i * angleStep;
-		points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
-	}
-	return points.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ');
-}
-
-function pickQuadrantColor(columnIndex: number, rowIndex: number, cols: number, rows: number): string {
-	const leftHalf = columnIndex < Math.floor(cols / 2);
-	const topHalf = rowIndex < Math.floor(rows / 2);
-	if (leftHalf && topHalf) return '#6699bb'; // NORTH (blue)
-	if (!leftHalf && topHalf) return '#7a9b52'; // EAST (green)
-	if (leftHalf && !topHalf) return '#d9a24d'; // SOUTH (sand)
-	return '#a48a6c'; // WEST (brown)
-}
-
-function darken(hex: string, factor = 0.75): string {
-	// hex: #rrggbb
-	const r = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(1, 3), 16) * factor)));
-	const g = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(3, 5), 16) * factor)));
-	const b = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(5, 7), 16) * factor)));
-	const toHex = (n: number) => n.toString(16).padStart(2, '0');
-	return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 function computeStarPoints(cx: number, cy: number, spikes: number, outerR: number, innerR: number): string {
@@ -57,102 +29,148 @@ function computeStarPoints(cx: number, cy: number, spikes: number, outerR: numbe
 	return pts.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ');
 }
 
-export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, className, getFillColor, onTileClick, mines = [], mineIconByType, capitals = [] }: HexGridSVGProps) {
-	// For pointy-top hexes in row-offset layout:
-	// - Hex width = sqrt(3) * R
-	// - Horizontal step between neighbors in a row = hexWidth
-	// - Vertical step between rows = 1.5 * R
-	// - Even rows are shifted right by hexWidth / 2
-	const hexWidth = Math.sqrt(3) * hexRadius;
-	const horizStep = hexWidth;
-	const vertStep = 1.5 * hexRadius;
+export default function HexGridSVG({
+	cols = 50,
+	rows = 100,
+	tileWidth = 62,
+	tileHeight = 41,
+	className,
+	tiles: apiTiles = [],
+	getTileSvg,
+	onTileClick,
+	mines = [],
+	mineIconByType,
+	capitals = [],
+}: HexGridSVGProps) {
+	// --- Layout Constants ---
+	const hexWidth = tileWidth;
+	const hexHeight = tileHeight;
 
-	// Canvas extents: keep half-hex padding on both sides and extra space for shifted rows
-	const width = Math.ceil(hexWidth * cols + hexWidth);
-	const height = Math.ceil(hexRadius * (2 + 1.5 * (rows - 1)));
+	// Diagonal lattice basis (measured)
+	const DIAG_DX = 49.96; // along line (X)
+	const DIAG_DY = 8.69;  // along line (Y)
+	const LINE_DX = 45.61; // to next line (X)
+	const LINE_DY = 50.5;  // to next line (Y)
 
-	const hexPoints = useMemo(() => computeHexPoints(hexRadius), [hexRadius]);
+	// Row shifts
+	const ROW_SHIFT_X = -hexWidth * 1.35; // each next line one and a half hexes left
+	const ROW_SHIFT_Y = -hexHeight / 1.5;  // each next line half hex height up
 
-	const tiles: ReactElement[] = [];
+	// Visual correction for HP bar centering on isometric hex
+	const HP_OFFSET_X = -hexWidth * 0.18; // shift slightly left (~12% of hex width)
+	const HP_OFFSET_Y = -hexHeight * 0.1; // raise slightly
+
+	// Origins to keep coordinates non-negative
+	const ORIGIN_X = (rows - 1) * Math.abs(ROW_SHIFT_X);
+	const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
+
+	// Canvas extents (content size equals viewBox at scale=1)
+	const width = Math.ceil(ORIGIN_X + (cols - 1) * DIAG_DX + (rows - 1) * LINE_DX + hexWidth);
+	const height = Math.ceil(ORIGIN_Y + (cols - 1) * DIAG_DY + (rows - 1) * LINE_DY + hexHeight);
+
+	// Zoom limits and clamping
+	const MIN_SCALE = 1;
+	const MAX_SCALE = 20;
+	const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+	const clampView = useCallback((x: number, y: number, s: number) => {
+		const scale = clamp(s, MIN_SCALE, MAX_SCALE);
+		const minX = width - width * scale;
+		const minY = height - height * scale;
+		return {
+			x: clamp(x, minX, 0),
+			y: clamp(y, minY, 0),
+			scale,
+		};
+	}, [width, height]);
+
+	// --- Rendering Layers ---
+	const tilesLayer: ReactElement[] = [];
+	const hpBarsLayer: ReactElement[] = [];
+	const minesLayer: ReactElement[] = [];
+	const capitalsLayer: ReactElement[] = [];
+
 	for (let row = 0; row < rows; row += 1) {
-		const rowShift = (row % 2 === 0) ? hexWidth / 2 : 0; // even rows shifted by half-hex width
-		const cy = hexRadius + row * vertStep;
 		for (let col = 0; col < cols; col += 1) {
-			const cx = hexWidth / 2 + col * horizStep + rowShift;
-			const baseFill = getFillColor ? getFillColor(col, row) : pickQuadrantColor(col, row, cols, rows);
-			const stroke = darken(baseFill, 0.68);
-			tiles.push(
-				<g key={`${col}-${row}`} transform={`translate(${cx.toFixed(4)}, ${cy.toFixed(4)})`}>
-					<polygon
-						points={hexPoints}
-						fill={baseFill}
-						stroke={stroke}
-						strokeWidth={0.8}
-						strokeLinejoin="round"
-						strokeLinecap="round"
-						vectorEffect="non-scaling-stroke"
-						onClick={onTileClick ? () => onTileClick(col, row) : undefined}
+			const x = Math.round(ORIGIN_X + col * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
+			const y = Math.round(ORIGIN_Y + col * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
+
+			// Tile
+			const tileSvg = getTileSvg ? getTileSvg(col, row) : undefined;
+			if (tileSvg) {
+				tilesLayer.push(
+					<image
+						key={`tile-${col}-${row}`}
+						href={tileSvg}
+						x={x}
+						y={y}
+						width={hexWidth}
+						height={hexHeight}
+						onClick={() => onTileClick?.(col, row)}
 						style={{ cursor: onTileClick ? 'pointer' : 'default' }}
 					/>
-				</g>,
-			);
+				);
+			}
+
+			// HP Bar
+			const apiTile = apiTiles.find(t => t.x === col && t.y === row);
+			if (apiTile && apiTile.hp_current < apiTile.hp_max) {
+				const hpBarWidth = hexWidth * 0.7;
+				const hpBarHeight = 8;
+				const hpPercent = apiTile.hp_current / apiTile.hp_max;
+				const hpX = x + (hexWidth - hpBarWidth) / 2 + HP_OFFSET_X;
+				const hpY = y - hpBarHeight * 0.7 + HP_OFFSET_Y;
+
+				hpBarsLayer.push(
+					<g key={`hp-${col}-${row}`} transform={`translate(${hpX.toFixed(4)}, ${hpY.toFixed(4)})`}>
+						<rect x={0} y={0} width={hpBarWidth} height={hpBarHeight} fill="#222222" rx={4} ry={4} />
+						<rect x={1} y={1} width={(hpBarWidth - 2) * hpPercent} height={hpBarHeight - 2} fill="#B3FD09" rx={3} ry={3} />
+						<text x={hpBarWidth / 2} y={hpBarHeight / 2} textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={6} fontWeight="bold" style={{ pointerEvents: 'none', userSelect: 'none' }}>
+							{apiTile.hp_current} HP
+						</text>
+					</g>
+				);
+			}
 		}
 	}
 
-	// Mines overlay inside the same svg so it scales/pans with the grid
-	const minesLayer: ReactElement[] = [];
+	// Mines
 	for (const m of mines) {
-		const rowShift = (m.y % 2 === 0) ? hexWidth / 2 : 0;
-		const cx = hexWidth / 2 + m.x * horizStep + rowShift;
-		const cy = hexRadius + m.y * vertStep;
-		const size = hexRadius * 2 * 0.9;
-		const x = cx - size / 2;
-		const y = cy - size / 2;
-		const href = mineIconByType ? mineIconByType[m.mine_type] : undefined;
+		const x = Math.round(ORIGIN_X + m.x * DIAG_DX + m.y * LINE_DX + m.y * ROW_SHIFT_X);
+		const y = Math.round(ORIGIN_Y + m.x * DIAG_DY + m.y * LINE_DY + m.y * ROW_SHIFT_Y);
+		const size = hexWidth * 0.5;
+		const mineX = x + (hexWidth - size) / 2;
+		const mineY = y + (hexHeight - size) / 2;
+		const href = mineIconByType?.[m.mine_type];
 		if (href) {
 			minesLayer.push(
-				<image key={m.mine_id} href={href} x={x} y={y} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
+				<image key={m.mine_id} href={href} x={mineX} y={mineY} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
 			);
 		}
 	}
 
-	// Capitals overlay (star)
-	const capitalsLayer: ReactElement[] = [];
+	// Capitals
 	for (const c of capitals) {
-		const rowShift = (c.y % 2 === 0) ? hexWidth / 2 : 0;
-		const cx = hexWidth / 2 + c.x * horizStep + rowShift;
-		const cy = hexRadius + c.y * vertStep;
-		const outer = hexRadius * 0.6;
+		const x = Math.round(ORIGIN_X + c.x * DIAG_DX + c.y * LINE_DX + c.y * ROW_SHIFT_X);
+		const y = Math.round(ORIGIN_Y + c.x * DIAG_DY + c.y * LINE_DY + c.y * ROW_SHIFT_Y);
+		const cx = x + hexWidth / 2;
+		const cy = y + hexHeight / 2;
+		const outer = hexWidth * 0.3;
 		const inner = outer * 0.45;
 		const points = computeStarPoints(cx, cy, 5, outer, inner);
 		capitalsLayer.push(
-			<polygon key={`cap-${c.x}-${c.y}`} points={points} fill="#ffd34d" stroke="#a07200" strokeWidth={1} />
+			<polygon key={`cap-${c.x}-${c.y}`} points={points} fill="#ffd34d" stroke="#a07200" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
 		);
 	}
 
-	// Interaction: wheel zoom around cursor + pan + pinch‑zoom on touch
+	// --- Interaction State & Handlers ---
 	const svgRef = useRef<SVGSVGElement | null>(null);
-	const [scale, setScale] = useState<number>(1);
-	const [tx, setTx] = useState<number>(0);
-	const [ty, setTy] = useState<number>(0);
-	const [isPanning, setIsPanning] = useState<boolean>(false);
-	const activePointerId = useRef<number | null>(null);
-	const lastPos = useRef<{ x: number; y: number } | null>(null);
-	const startPos = useRef<{ x: number; y: number } | null>(null);
-
-	// Pinch state
-	const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
-	const isPinching = useRef<boolean>(false);
-	const pinchStart = useRef<{
-		distance: number;
-		midSvg: { x: number; y: number };
-		worldAtMid: { x: number; y: number };
-		scale: number;
+	const [view, setView] = useState({ x: 0, y: 0, scale: MIN_SCALE });
+	const panState = useRef<{
+		isPanning: boolean;
+		startPos: { x: number, y: number };
+		startView: { x: number, y: number };
 	} | null>(null);
-
-	const minZoom = 0.1;
-	const maxZoom = 20;
-	const panThreshold = 3; // px
+	const panThreshold = 5;
 
 	const screenToSvg = useCallback((clientX: number, clientY: number) => {
 		const svg = svgRef.current;
@@ -161,130 +179,95 @@ export default function HexGridSVG({ cols = 50, rows = 100, hexRadius = 12, clas
 		pt.x = clientX;
 		pt.y = clientY;
 		const ctm = svg.getScreenCTM();
-		if (!ctm) return { x: 0, y: 0 };
-		const inv = ctm.inverse();
-		const p = pt.matrixTransform(inv);
-		return { x: p.x, y: p.y };
+		return ctm ? pt.matrixTransform(ctm.inverse()) : pt;
 	}, []);
-
-	const handleWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
-		e.preventDefault();
-		const { clientX, clientY, deltaY } = e;
-		const svgPoint = screenToSvg(clientX, clientY);
-		const worldX = (svgPoint.x - tx) / scale;
-		const worldY = (svgPoint.y - ty) / scale;
-		const zoomFactor = Math.pow(1.1, -deltaY / 100);
-		const nextScale = Math.min(maxZoom, Math.max(minZoom, scale * zoomFactor));
-		const nextTx = svgPoint.x - worldX * nextScale;
-		const nextTy = svgPoint.y - worldY * nextScale;
-		setTx(nextTx);
-		setTy(nextTy);
-		setScale(nextScale);
-	}, [scale, tx, ty, screenToSvg]);
-
-	function getTwoPointers(): [{ x: number; y: number }, { x: number; y: number }] | null {
-		if (pointers.current.size !== 2) return null;
-		const arr = Array.from(pointers.current.values());
-		return [arr[0], arr[1]];
-	}
-	function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
-		return Math.hypot(a.x - b.x, a.y - b.y);
-	}
-	function midpoint(a: { x: number; y: number }, b: { x: number; y: number }): { x: number; y: number } {
-		return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-	}
 
 	const onPointerDown = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
-		if (e.button !== 0) return; // only primary button
-		pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-		if (pointers.current.size === 2) {
-			const [p1, p2] = getTwoPointers()!;
-			const dist = distance(p1, p2);
-			const mid = midpoint(p1, p2);
-			const midSvg = screenToSvg(mid.x, mid.y);
-			const worldAtMid = { x: (midSvg.x - tx) / scale, y: (midSvg.y - ty) / scale };
-			pinchStart.current = { distance: dist, midSvg, worldAtMid, scale };
-			isPinching.current = true;
-			setIsPanning(true); // чтобы не было клика после жеста
-			return;
-		}
-
-		// single-finger: start possible pan
-		activePointerId.current = e.pointerId;
-		const p = { x: e.clientX, y: e.clientY };
-		startPos.current = p;
-		lastPos.current = p;
-		setIsPanning(false);
-	}, [scale, tx, ty, screenToSvg]);
+		if (e.button !== 0) return;
+		e.currentTarget.setPointerCapture(e.pointerId);
+		panState.current = {
+			isPanning: false,
+			startPos: { x: e.clientX, y: e.clientY },
+			startView: { x: view.x, y: view.y },
+		};
+	}, [view]);
 
 	const onPointerMove = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
-		if (!pointers.current.has(e.pointerId)) return;
-		pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (!panState.current) return;
 
-		if (isPinching.current && pointers.current.size === 2 && pinchStart.current) {
-			const [p1, p2] = getTwoPointers()!;
-			const dist = distance(p1, p2);
-			const mid = midpoint(p1, p2);
-			const midSvg = screenToSvg(mid.x, mid.y);
-			const start = pinchStart.current;
-			const scaleFactor = dist / start.distance;
-			const nextScale = Math.min(maxZoom, Math.max(minZoom, start.scale * scaleFactor));
-			const nextTx = midSvg.x - start.worldAtMid.x * nextScale;
-			const nextTy = midSvg.y - start.worldAtMid.y * nextScale;
-			setScale(nextScale);
-			setTx(nextTx);
-			setTy(nextTy);
-			return;
+		const dx = e.clientX - panState.current.startPos.x;
+		const dy = e.clientY - panState.current.startPos.y;
+
+		if (!panState.current.isPanning && Math.hypot(dx, dy) > panThreshold) {
+			panState.current.isPanning = true;
 		}
 
-		// single-finger pan path
-		if (activePointerId.current !== e.pointerId || !lastPos.current || !startPos.current) return;
-		const dxTotal = e.clientX - startPos.current.x;
-		const dyTotal = e.clientY - startPos.current.y;
-		if (!isPanning && Math.hypot(dxTotal, dyTotal) >= panThreshold) {
-			setIsPanning(true);
+		if (panState.current.isPanning) {
+			setView(prev => {
+				const next = clampView(panState.current!.startView.x + dx, panState.current!.startView.y + dy, prev.scale);
+				return next;
+			});
 		}
-		if (isPanning) {
-			const dx = e.clientX - lastPos.current.x;
-			const dy = e.clientY - lastPos.current.y;
-			lastPos.current = { x: e.clientX, y: e.clientY };
-			setTx((prev) => prev + dx / scale);
-			setTy((prev) => prev + dy / scale);
-		}
-	}, [isPanning, scale, screenToSvg, maxZoom, minZoom]);
+	}, [clampView]);
 
-	const onPointerUp = useCallback((e?: ReactPointerEvent<SVGSVGElement>) => {
-		if (e) pointers.current.delete(e.pointerId);
-		if (isPinching.current && pointers.current.size < 2) {
-			isPinching.current = false;
-			pinchStart.current = null;
+	const onPointerUp = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
+		e.currentTarget.releasePointerCapture(e.pointerId);
+		if (panState.current && !panState.current.isPanning) {
+			// Click: find nearest tile center
+			const p = screenToSvg(e.clientX, e.clientY);
+			const worldX = (p.x - view.x) / view.scale;
+			const worldY = (p.y - view.y) / view.scale;
+
+			let bestCol = -1, bestRow = -1;
+			let bestDist = Infinity;
+			for (let r = 0; r < rows; r += 1) {
+				for (let c = 0; c < cols; c += 1) {
+					const cx = ORIGIN_X + c * DIAG_DX + r * LINE_DX + r * ROW_SHIFT_X + hexWidth / 2;
+					const cy = ORIGIN_Y + c * DIAG_DY + r * LINE_DY + r * ROW_SHIFT_Y + hexHeight / 2;
+					const d = Math.hypot(worldX - cx, worldY - cy);
+					if (d < bestDist) { bestDist = d; bestCol = c; bestRow = r; }
+				}
+			}
+			if (bestCol !== -1) onTileClick?.(bestCol, bestRow);
 		}
-		if (activePointerId.current === (e?.pointerId ?? null)) activePointerId.current = null;
-		setIsPanning(false);
-		lastPos.current = null;
-		startPos.current = null;
-	}, []);
+		panState.current = null;
+	}, [view, screenToSvg, onTileClick, cols, rows, hexWidth, hexHeight]);
+
+	const onWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
+		e.preventDefault();
+		const { clientX, clientY, deltaY } = e;
+		const p = screenToSvg(clientX, clientY);
+		const zoomFactor = Math.pow(1.005, -deltaY);
+		
+		setView(prev => {
+			const s = clamp(prev.scale * zoomFactor, MIN_SCALE, MAX_SCALE);
+			const dx = (p.x - prev.x) * (1 - s / prev.scale);
+			const dy = (p.y - prev.y) * (1 - s / prev.scale);
+			return clampView(prev.x + dx, prev.y + dy, s);
+		});
+	}, [screenToSvg, clampView]);
 
 	return (
 		<svg
 			ref={svgRef}
-			className={className}
 			viewBox={`0 0 ${width} ${height}`}
-			width={width}
-			height={height}
-			shapeRendering="geometricPrecision"
-			xmlns="http://www.w3.org/2000/svg"
-			onWheel={handleWheel}
+			className={className}
+			onWheel={onWheel}
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={onPointerUp}
 			onPointerCancel={onPointerUp}
-			onContextMenu={(e) => e.preventDefault()}
-			style={{ display: 'block', background: '#efe5d0', margin: '0 auto', cursor: isPanning ? 'grabbing' : 'grab', touchAction: 'none' }}
+			style={{
+				touchAction: 'none',
+				cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
+				width: '100%',
+				height: '100%',
+				shapeRendering: 'crispEdges',
+			}}
 		>
-			<g transform={`translate(${tx} ${ty}) scale(${scale})`}>
-				{tiles}
+			<g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+				{tilesLayer}
+				{hpBarsLayer}
 				{minesLayer}
 				{capitalsLayer}
 			</g>

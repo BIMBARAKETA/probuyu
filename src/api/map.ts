@@ -37,6 +37,9 @@ export interface MapResponse {
 	mines: ApiMine[];
 }
 
+// Toggle mocks on for design-only work
+const USE_MOCKS = true;
+
 const BASE_URL = 'https://pxl-api.ru.tuna.am';
 const MAP_URL = `${BASE_URL}/api/game/map`;
 
@@ -49,6 +52,9 @@ function authHeaders() {
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
+	if (USE_MOCKS) {
+		return generateMockMap();
+	}
 	const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
@@ -58,6 +64,9 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 }
 
 export async function fetchMapWithProgress(onProgress?: (loaded: number, total?: number) => void, signal?: AbortSignal): Promise<MapResponse> {
+	if (USE_MOCKS) {
+		return generateMockMapWithProgress(onProgress);
+	}
 	const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
@@ -87,3 +96,100 @@ export async function fetchMapWithProgress(onProgress?: (loaded: number, total?:
 	text += decoder.decode();
 	return JSON.parse(text);
 } 
+
+// ------------------ MOCKS ------------------
+function pseudoUuid(seed: number): string {
+    // Very small pseudo uuid for mock
+    const s = Math.abs(Math.sin(seed) * 1e9) | 0;
+    return `00000000-0000-4000-8000-${(s >>> 0).toString(16).padStart(12, '0').slice(0, 12)}`;
+}
+
+function zoneFor(x: number, y: number, cols: number, rows: number): ApiTile['zone'] {
+    // Define zone centers to create quadrant-like areas
+    const centers = {
+        'NORTH': { x: cols * 0.25, y: rows * 0.25 }, // Top-left - Teal in new scheme
+        'EAST':  { x: cols * 0.75, y: rows * 0.25 }, // Top-right - Green
+        'WEST':  { x: cols * 0.25, y: rows * 0.75 }, // Bottom-left - Yellow
+        'SOUTH': { x: cols * 0.75, y: rows * 0.75 }, // Bottom-right - Orange
+    };
+    let minD = Infinity;
+    let zone: ApiTile['zone'] = 'NORTH';
+    for (const [z, center] of Object.entries(centers)) {
+        const d = Math.hypot(x - center.x, y - center.y);
+        if (d < minD) {
+            minD = d;
+            zone = z as ApiTile['zone'];
+        }
+    }
+    return zone;
+}
+
+function generateMockMap(cols = 50, rows = 100): MapResponse {
+    const tiles: ApiTile[] = [];
+    const mines: ApiMine[] = [];
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+            const zone = zoneFor(x, y, cols, rows);
+            const lvl = 1 + ((x + y) % 3);
+            const hpMax = 100 + lvl * 20;
+            // Only show HP bars on some tiles to avoid clutter
+            const hpCur = (x + y * cols) % 7 === 0 ? hpMax - ((x * 7 + y * 11) % 40) : hpMax;
+            const isCapital = (x === Math.floor(cols * 0.25) && y === Math.floor(rows * 0.18) && zone === 'NORTH')
+                || (x === Math.floor(cols * 0.75) && y === Math.floor(rows * 0.5) && zone === 'EAST')
+                || (x === Math.floor(cols * 0.5) && y === Math.floor(rows * 0.85) && zone === 'SOUTH')
+                || (x === Math.floor(cols * 0.15) && y === Math.floor(rows * 0.55) && zone === 'WEST');
+            tiles.push({
+                tile_id: pseudoUuid(x * 100000 + y),
+                x, y,
+                zone,
+                level: lvl,
+                hp_current: hpCur,
+                hp_max: hpMax,
+                defense_pct: 0.1 + ((x + y) % 5) * 0.02,
+                owner_fraction_id: null,
+                is_capital: isCapital,
+                upgrade_status: null,
+                upgrade_target_level: null,
+                upgrade_cost: null,
+                upgrade_contributed: null,
+                upgrade_started_at: null,
+                upgrade_ready_at: null,
+                upgrade_failed_at: null,
+            });
+        }
+    }
+    // Mines
+    const mineCount = 40;
+    for (let i = 0; i < mineCount; i++) {
+        const x = (i * 37) % cols;
+        const y = (i * 53) % rows;
+        const zone = zoneFor(x, y, cols, rows);
+        const types: MineType[] = ['DEFAULT', 'IMPROVED', 'EPIC'];
+        const mine_type = types[i % types.length];
+        const hp_max = 100;
+        const hp_current = 60 + (i % 40);
+        mines.push({
+            mine_id: pseudoUuid(999999 + i),
+            x, y, zone, mine_type,
+            output: 10 + (i % 5) * 5,
+            hp_current,
+            hp_max,
+            owner_fraction_id: null,
+        });
+    }
+    return { tiles, mines };
+}
+
+async function generateMockMapWithProgress(onProgress?: (loaded: number, total?: number) => void): Promise<MapResponse> {
+    const data = generateMockMap();
+    const json = JSON.stringify(data);
+    const total = json.length;
+    let loaded = 0;
+    const steps = 8;
+    for (let i = 1; i <= steps; i++) {
+        await new Promise(r => setTimeout(r, 60));
+        loaded = Math.round((total * i) / steps);
+        onProgress?.(loaded, total);
+    }
+    return data;
+}
