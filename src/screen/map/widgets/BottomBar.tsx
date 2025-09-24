@@ -9,13 +9,13 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 					<button onClick={() => setMode('defence')} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #000', background: mode === 'defence' ? 'linear-gradient(180deg, #0078FD 25%, #014ACB 100%)' : 'transparent', color: '#fff', boxShadow: mode === 'defence' ? 'inset 0 -4px 0 rgba(3,58,152,1)' : undefined }}>Defence</button>
 				</div>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-					<button onClick={onOpenClans} aria-label="Chat" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #B3FD09 25%, #9CDF02 100%)', boxShadow: 'inset 0 -4px 0 #5C8401' }}>
+					<button onClick={onOpenClans} aria-label="Chat" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #FF4444 25%, #CC0000 100%)', boxShadow: 'inset 0 -4px 0 #800000' }}>
 						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
 							<path d="M4 6.5C4 5.12 5.12 4 6.5 4h11C18.88 4 20 5.12 20 6.5v7c0 1.38-1.12 2.5-2.5 2.5H9l-4 4v-4.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
 						</svg>
 					</button>
 					<div ref={menuRef} style={{ position: 'relative' }}>
-						<button onClick={onToggleMenu} aria-label="User" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #B3FD09 25%, #9CDF02 100%)', boxShadow: 'inset 0 -4px 0 #5C8401' }}>
+						<button onClick={onToggleMenu} aria-label="User" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #FF4444 25%, #CC0000 100%)', boxShadow: 'inset 0 -4px 0 #800000' }}>
 							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
 								<path d="M12 12a4 4 0 100-8 4 4 0 000 8z" stroke="white" strokeWidth="1.5" />
 								<path d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
