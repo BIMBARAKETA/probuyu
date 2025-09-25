@@ -1,21 +1,10 @@
 import type { ReactElement } from 'react';
+import React from 'react';
+import { BoldTitle } from '../../../core/text_styles';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
 
-// Подключаем шрифт напрямую
-const fontStyle = `
-  @font-face {
-    font-family: 'Bowlby One SC';
-    src: url('/fonts/BowlbyOneSC-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-  }
-`;
-
-// Добавляем стиль в head
-if (typeof document !== 'undefined') {
-  const style = document.createElement('style');
-  style.textContent = fontStyle;
-  document.head.appendChild(style);
-}
+// Стили шрифта теперь управляются через text_styles
 
 export default function TopBar(): ReactElement {
 	return (
@@ -28,34 +17,29 @@ export default function TopBar(): ReactElement {
 				transform: 'translateX(-50%)', 
 				width: 390, 
 				height: 68, 
-				background: '#0e254d', 
+				background: colors.blue2, 
 				borderRadius: '0 0 10px 10px',
 				zIndex: 1
 			}} />
 			
 			<div style={{ position: 'absolute', left: 'calc(50% + 195px - 79px - 16px)', top: '16px', zIndex: 2 }}>
-				<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: '0.5px solid #000000' }}>
-					<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: '#08162e', borderRadius: 8 }} />
-					<div style={{ width: 79, height: 28, background: '#202d42', borderRadius: 8 }} />
+				<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
+					<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue3, borderRadius: 8 }} />
+					<div style={{ width: 79, height: 28, background: colors.blue4, borderRadius: 8 }} />
 					<div style={{ 
-						position: 'absolute', 
-						top: 7, 
-						right: 12, 
-						bottom: 8, 
-						left: 28, 
+						...BoldTitle({ 
+							position: { top: 7, right: 12, bottom: 8, left: 28 }
+						}),
+						fontSize: 16,
+						lineHeight: '20px',
+						letterSpacing: '0px',
+						WebkitTextStroke: `0.5px ${colors.black}`,
+						textStroke: `0.5px ${colors.black}`,
 						display: 'flex', 
 						alignItems: 'center', 
 						justifyContent: 'flex-start',
-						color: '#ffffff',
-						fontSize: 16,
-						fontWeight: 400,
-						fontFamily: 'Bowlby One SC, cursive, sans-serif',
-						lineHeight: '20px',
-						letterSpacing: '0px',
-						WebkitTextStroke: '0.5px #000000',
-						textStroke: '0.5px #000000',
 						pointerEvents: 'none'
-					}}>
+					} as React.CSSProperties}>
 						2100
 					</div>
 				</div>
