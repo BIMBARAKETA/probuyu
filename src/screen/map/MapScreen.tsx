@@ -9,10 +9,11 @@ import hexTeal from '../../assets/hexes/hex-teal.svg';
 import hexOrange from '../../assets/hexes/hex-orange.svg';
 import hexYellow from '../../assets/hexes/hex-yellow.svg';
 import { createFraction } from '../../api/fractions';
-import { setTileCapital } from '../../api/game';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
-import TileModal, { type Role } from '../cell_info/TileModal';
+import NewTileModal from '../cell_info/NewTileModal';
+
+export type Role = 'viewer' | 'streamer' | 'officer';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 
@@ -29,14 +30,12 @@ export default function MapScreen() {
 	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	// Role menu state
-	const [role, setRole] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
-	const [menuOpen, setMenuOpen] = useState<boolean>(false);
+	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
 	const [clansOpen, setClansOpen] = useState<boolean>(false);
 	const [fractionName, setFractionName] = useState<string>('');
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
 	const menuRef = useRef<HTMLDivElement | null>(null);
-	const [fractionId] = useState<string | undefined>(() => localStorage.getItem('fraction_id') || undefined);
 
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
@@ -60,14 +59,6 @@ export default function MapScreen() {
 		return () => abort.abort();
 	}, []);
 
-	useEffect(() => {
-		function onDocClick(e: MouseEvent) {
-			if (!menuRef.current) return;
-			if (!menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-		}
-		document.addEventListener('click', onDocClick);
-		return () => document.removeEventListener('click', onDocClick);
-	}, []);
 
 	const cols = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.x)) + 1 : 50), [tiles]);
 	const rows = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.y)) + 1 : 100), [tiles]);
@@ -89,11 +80,7 @@ export default function MapScreen() {
 		if (tile) setSelected({ tile });
 	};
 
-	const applyRole = (r: Role) => { setRole(r); localStorage.setItem('role', r); setMenuOpen(false); };
-
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };
-
-	async function handleSetCapital(tileId: string, fractionIdValue: string) { await setTileCapital(tileId, fractionIdValue); }
 
 	if (status === 'loading' || status === 'idle') return <Loading loaded={loaded} total={total} />;
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
@@ -121,7 +108,7 @@ export default function MapScreen() {
 				capitals={tiles.filter(t => t.is_capital).map(t => ({ x: t.x, y: t.y }))}
 			/>
 
-			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => setMenuOpen(v => !v)} />
+			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
 
 			{clansOpen && (
 				<div style={{ position: 'fixed', inset: 0, background: '#00000055', zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={() => !creating && setClansOpen(false)}>
@@ -144,7 +131,7 @@ export default function MapScreen() {
 			)}
 
 			{selected.tile && (
-				<TileModal tile={selected.tile} onClose={() => setSelected({ tile: null })} role={role} defaultFractionId={fractionId} onSetCapital={handleSetCapital} />
+				<NewTileModal tile={selected.tile} onClose={() => setSelected({ tile: null })} role={role} />
 			)}
 		</div>
 	);
