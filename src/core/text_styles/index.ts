@@ -1,0 +1,141 @@
+// Текстовые стили для переиспользования в компонентах
+import { addFontStyles } from '../fonts';
+import { colors } from '../app_colors';
+
+// Добавляем стили шрифтов при импорте
+addFontStyles();
+
+// Интерфейс только для параметров расположения
+export interface TextStyleProps {
+  position?: {
+    top?: number;
+    right?: number;
+    bottom?: number;
+    left?: number;
+  };
+  transform?: string;
+  marginTop?: number;
+  marginBottom?: number;
+  marginLeft?: number;
+  marginRight?: number;
+  paddingTop?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
+  paddingRight?: number;
+  zIndex?: number;
+  display?: string;
+  alignItems?: string;
+  justifyContent?: string;
+  textAlign?: string;
+  width?: number | string;
+  height?: number | string;
+  [key: string]: any; // Для дополнительных CSS свойств расположения
+}
+
+// Базовые стили шрифта Bowlby One SC (только внешний вид)
+const baseFontStyle = {
+  fontFamily: 'Bowlby One SC, cursive, sans-serif',
+  fontWeight: 400,
+  WebkitTextStroke: `1px ${colors.black}`,
+  textStroke: `1px ${colors.black}`,
+} as const;
+
+// Стили для заголовков (только внешний вид)
+export const BoldTitle = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 25,
+    lineHeight: '28px',
+    letterSpacing: '-0.1px',
+    color: colors.white,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для подзаголовков (только внешний вид)
+export const SmallCursiveSubTitle = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 20,
+    lineHeight: '30px',
+    letterSpacing: '-1px',
+    color: colors.blue9,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для мелкого текста (только внешний вид)
+export const SmallText = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 13,
+    lineHeight: '30px',
+    letterSpacing: '-0.5px',
+    color: colors.blue9,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для кнопок (только внешний вид)
+export const ButtonText = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 15,
+    fontWeight: 200,
+    lineHeight: '20px',
+    letterSpacing: '-0.2px',
+    color: colors.white,
+    WebkitTextStroke: `0.5px ${colors.black}`,  // Уменьшенная толщина контура
+    textStroke: `0.5px ${colors.black}`,        // Уменьшенная толщина контура
+    textTransform: 'uppercase' as const,
+    textShadow: `
+      -1px -1px 0 ${colors.black},
+      1px -1px 0 ${colors.black},
+      -1px 1px 0 ${colors.black},
+      1px 1px 0 ${colors.black},
+      0 -1px 0 ${colors.black},
+      0 1px 0 ${colors.black},
+      -1px 0 0 ${colors.black},
+      1px 0 0 ${colors.black}
+    `,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для режимов (только внешний вид)
+export const ModeText = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 14,
+    color: colors.white,
+    WebkitTextStroke: `0.5px ${colors.black}`,  // Уменьшенная толщина контура
+    textStroke: `0.5px ${colors.black}`,        // Уменьшенная толщина контура
+    letterSpacing: '-0.5px',         // Межбуквенное расстояние
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};

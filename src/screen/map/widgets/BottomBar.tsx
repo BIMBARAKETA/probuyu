@@ -1,31 +1,101 @@
 import type { ReactElement, RefObject } from 'react';
+import React from 'react';
+import { ModeText } from '../../../core/text_styles';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import { GreenButton } from '../../../shared/buttons';
+
+// CSS стили для компонента
+const componentStyles = `
+  .mode-switcher {
+    position: relative;
+    background: ${colors.blue2};
+    border: 1px solid ${colors.black};
+    border-radius: 12px;
+    width: 209px;
+    height: 44px;
+  }
+  
+  .mode-background {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 97px;
+    height: 36px;
+    background: linear-gradient(180deg, ${colors.blue13} 25%, ${colors.blue14} 100%);
+    border-radius: 12px;
+    box-shadow: inset 0 -4px 0 rgba(3,58,152,1);
+    border: 1px solid ${colors.black};
+    transition: transform 0.3s ease-in-out;
+  }
+  
+  .mode-background.defence {
+    transform: translateX(104px);
+  }
+  
+  .mode-button {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    width: 97px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: ${colors.white};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
+    cursor: pointer;
+    z-index: 2;
+  }
+  
+  .mode-button.defence {
+    right: 1px;
+    left: auto;
+    width: 104px;
+  }
+  
+`;
+
+// Добавляем стиль в head
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.textContent = componentStyles;
+  document.head.appendChild(style);
+}
 
 export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggleMenu }: { mode: 'attack' | 'defence'; setMode: (m: 'attack' | 'defence') => void; onOpenClans: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
+	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
-			<div style={{ background: '#0E254D', boxShadow: 'inset 0 2px 0 rgba(0,0,0,0.25)', padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 4, background: '#0E254D', border: '1px solid #000', borderRadius: 12 }}>
-					<button onClick={() => setMode('attack')} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #000', background: mode === 'attack' ? 'linear-gradient(180deg, #0078FD 25%, #014ACB 100%)' : 'transparent', color: '#fff', boxShadow: mode === 'attack' ? 'inset 0 -4px 0 rgba(3,58,152,1)' : undefined }}>Attack</button>
-					<button onClick={() => setMode('defence')} style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #000', background: mode === 'defence' ? 'linear-gradient(180deg, #0078FD 25%, #014ACB 100%)' : 'transparent', color: '#fff', boxShadow: mode === 'defence' ? 'inset 0 -4px 0 rgba(3,58,152,1)' : undefined }}>Defence</button>
+			<div style={{ background: colors.blue2, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderRadius: '10px 10px 0 0' }}>
+				<div className="mode-switcher">
+					<div className={`mode-background ${mode === 'defence' ? 'defence' : ''}`} />
+					<button onClick={() => setMode('attack')} className="mode-button" style={ModeText() as React.CSSProperties}>Attack</button>
+					<button onClick={() => setMode('defence')} className="mode-button defence" style={ModeText() as React.CSSProperties}>Defence</button>
 				</div>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-					<button onClick={onOpenClans} aria-label="Chat" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #B3FD09 25%, #9CDF02 100%)', boxShadow: 'inset 0 -4px 0 #5C8401' }}>
-						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
-							<path d="M4 6.5C4 5.12 5.12 4 6.5 4h11C18.88 4 20 5.12 20 6.5v7c0 1.38-1.12 2.5-2.5 2.5H9l-4 4v-4.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-						</svg>
-					</button>
+					<GreenButton 
+						onClick={onOpenClans}
+						iconSrc="/src/assets/top-bottom-bar-icons/cloud.svg"
+						iconAlt="Cloud"
+						iconWidth={24}
+						iconHeight={24}
+					/>
 					<div ref={menuRef} style={{ position: 'relative' }}>
-						<button onClick={onToggleMenu} aria-label="User" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #B3FD09 25%, #9CDF02 100%)', boxShadow: 'inset 0 -4px 0 #5C8401' }}>
-							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
-								<path d="M12 12a4 4 0 100-8 4 4 0 000 8z" stroke="white" strokeWidth="1.5" />
-								<path d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-							</svg>
-						</button>
+						<GreenButton 
+							onClick={onToggleMenu}
+							iconSrc="/src/assets/top-bottom-bar-icons/chad.svg"
+							iconAlt="Chad"
+							iconWidth={24}
+							iconHeight={25}
+						/>
 					</div>
 				</div>
 			</div>
 			<div style={{ height: 34, display: 'grid', placeItems: 'center' }}>
-				<div style={{ width: 140, height: 5, borderRadius: 2.5, background: '#fff' }} />
+				<div style={{ width: 140, height: 5, borderRadius: 2.5, background: colors.white }} />
 			</div>
 		</div>
 	);

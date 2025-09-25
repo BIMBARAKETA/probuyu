@@ -9,11 +9,13 @@ import hexTeal from '../../assets/hexes/hex-teal.svg';
 import hexOrange from '../../assets/hexes/hex-orange.svg';
 import hexYellow from '../../assets/hexes/hex-yellow.svg';
 import { createFraction } from '../../api/fractions';
-import { setTileCapital } from '../../api/game';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
-import TileModal, { type Role } from '../cell_info/TileModal';
+import NewTileModal from '../cell_info/NewTileModal';
+
+export type Role = 'viewer' | 'streamer' | 'officer';
 import BottomBar from './widgets/BottomBar';
+import TopBar from './widgets/TopBar';
 
 interface SelectedTileState { tile: ApiTile | null; }
 
@@ -28,14 +30,12 @@ export default function MapScreen() {
 	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	// Role menu state
-	const [role, setRole] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
-	const [menuOpen, setMenuOpen] = useState<boolean>(false);
+	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
 	const [clansOpen, setClansOpen] = useState<boolean>(false);
 	const [fractionName, setFractionName] = useState<string>('');
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
 	const menuRef = useRef<HTMLDivElement | null>(null);
-	const [fractionId] = useState<string | undefined>(() => localStorage.getItem('fraction_id') || undefined);
 
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
@@ -59,14 +59,6 @@ export default function MapScreen() {
 		return () => abort.abort();
 	}, []);
 
-	useEffect(() => {
-		function onDocClick(e: MouseEvent) {
-			if (!menuRef.current) return;
-			if (!menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-		}
-		document.addEventListener('click', onDocClick);
-		return () => document.removeEventListener('click', onDocClick);
-	}, []);
 
 	const cols = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.x)) + 1 : 50), [tiles]);
 	const rows = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.y)) + 1 : 100), [tiles]);
@@ -88,51 +80,17 @@ export default function MapScreen() {
 		if (tile) setSelected({ tile });
 	};
 
-	const applyRole = (r: Role) => { setRole(r); localStorage.setItem('role', r); setMenuOpen(false); };
-
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };
-
-	async function handleSetCapital(tileId: string, fractionIdValue: string) { await setTileCapital(tileId, fractionIdValue); }
 
 	if (status === 'loading' || status === 'idle') return <Loading loaded={loaded} total={total} />;
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
 
 	return (
-		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#0E254D' }}>
+		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#dddfe7' }}>
 			{/* Header (Figma-like Navigation bar) */}
 			<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
-				<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, padding: '8px 12px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
-					<div style={{ display: 'flex', alignItems: 'center', gap: 8.5, padding: '6px 12px', borderRadius: 24, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', boxShadow: 'inset 0 -5px 0 rgba(255,255,255,0.1)' }}>
-						<svg width="6" height="12" viewBox="0 0 6 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-							<path d="M5 1L1 6L5 11" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-						</svg>
-						<span style={{ color: '#fff', fontSize: 16, letterSpacing: '-0.43px' }}>Close</span>
-					</div>
-					<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-						<button onClick={() => { setClansOpen(true); setCreateError(''); }} aria-label="Chat" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #B3FD09 25%, #9CDF02 100%)', boxShadow: 'inset 0 -4px 0 #5C8401' }}>
-							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
-								<path d="M4 6.5C4 5.12 5.12 4 6.5 4h11C18.88 4 20 5.12 20 6.5v7c0 1.38-1.12 2.5-2.5 2.5H9l-4 4v-4.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-							</svg>
-						</button>
-						<div ref={menuRef} style={{ position: 'relative' }}>
-							<button onClick={() => setMenuOpen((v) => !v)} aria-label="User" style={{ width: 44, height: 44, borderRadius: 8, border: '1px solid #000', background: 'linear-gradient(180deg, #B3FD09 25%, #9CDF02 100%)', boxShadow: 'inset 0 -4px 0 #5C8401' }}>
-								<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
-									<path d="M12 12a4 4 0 100-8 4 4 0 000 8z" stroke="white" strokeWidth="1.5" />
-									<path d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-								</svg>
-							</button>
-							{menuOpen && (
-								<div style={{ position: 'absolute', top: 50, right: 0, width: 220, background: '#ffffff', border: '1px solid #cfcfcf', borderRadius: 10, boxShadow: '0 8px 24px #00000026', padding: 8 }}>
-									<div style={{ fontSize: 12, color: '#666', padding: '8px 10px' }}>Выберите роль</div>
-									<div style={{ display: 'grid', gap: 6 }}>
-										<button onClick={() => applyRole('viewer')} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: '1px solid #ddd', background: role === 'viewer' ? '#eef7ff' : '#fff', cursor: 'pointer' }}>Зритель {role === 'viewer' ? '✓' : ''}</button>
-										<button onClick={() => applyRole('streamer')} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: '1px solid #ddd', background: role === 'streamer' ? '#eef7ff' : '#fff', cursor: 'pointer' }}>Стример {role === 'streamer' ? '✓' : ''}</button>
-										<button onClick={() => applyRole('officer')} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: '1px solid #ddd', background: role === 'officer' ? '#eef7ff' : '#fff', cursor: 'pointer' }}>Офицер {role === 'officer' ? '✓' : ''}</button>
-									</div>
-								</div>
-							)}
-						</div>
-					</div>
+				<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
+					<TopBar />
 				</div>
 			</div>
 
@@ -150,7 +108,7 @@ export default function MapScreen() {
 				capitals={tiles.filter(t => t.is_capital).map(t => ({ x: t.x, y: t.y }))}
 			/>
 
-			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => setMenuOpen(v => !v)} />
+			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
 
 			{clansOpen && (
 				<div style={{ position: 'fixed', inset: 0, background: '#00000055', zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={() => !creating && setClansOpen(false)}>
@@ -173,7 +131,7 @@ export default function MapScreen() {
 			)}
 
 			{selected.tile && (
-				<TileModal tile={selected.tile} onClose={() => setSelected({ tile: null })} role={role} defaultFractionId={fractionId} onSetCapital={handleSetCapital} />
+				<NewTileModal tile={selected.tile} onClose={() => setSelected({ tile: null })} role={role} />
 			)}
 		</div>
 	);
