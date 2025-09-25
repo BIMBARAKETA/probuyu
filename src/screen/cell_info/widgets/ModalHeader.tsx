@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { BoldTitle } from '../../../core/text_styles';
-import { colors } from '../../../core/app_colors';
+import closeIcon from '../../../assets/tile-info/X.svg';
 
 interface ModalHeaderProps {
   title: string;
@@ -20,7 +20,7 @@ export default function ModalHeader({ title, onClose }: ModalHeaderProps): React
       </h3>
       
       <img 
-        src="/src/assets/tile-info/X.svg" 
+        src={closeIcon} 
         alt="Close" 
         style={{
           position: 'absolute',

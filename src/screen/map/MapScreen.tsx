@@ -93,7 +93,6 @@ export default function MapScreen() {
 		WEST: yellowGrass,
 	} as const;
 
-	async function handleSetCapital(tileId: string, fractionIdValue: string) { await setTileCapital(tileId, fractionIdValue); }
 
 	if (status === 'loading' || status === 'idle') return <Loading loaded={loaded} total={total} />;
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;

@@ -3,6 +3,8 @@ import React from 'react';
 import { BoldTitle } from '../../../core/text_styles';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import squareIcon from '../../../assets/top-bottom-bar-icons/square_but.svg';
 
 // Стили шрифта теперь управляются через text_styles
 
@@ -44,8 +46,8 @@ export default function TopBar(): ReactElement {
 					</div>
 				</div>
 			</div>
-			<img src="/src/assets/top-bottom-bar-icons/coin.svg" alt="Coin" style={{ position: 'absolute', top: 15, left: 'calc(50% + 195px - 79px - 16px - 12px)', width: 32, height: 32, zIndex: 3 }} />
-			<img src="/src/assets/top-bottom-bar-icons/square_but.svg" alt="Square Button" style={{ position: 'absolute', top: 7, left: 'calc(50% - 195px + 16px)', width: 44, height: 44, zIndex: 3 }} />
+			<img src={coinIcon} alt="Coin" style={{ position: 'absolute', top: 15, left: 'calc(50% + 195px - 79px - 16px - 12px)', width: 32, height: 32, zIndex: 3 }} />
+			<img src={squareIcon} alt="Square Button" style={{ position: 'absolute', top: 7, left: 'calc(50% - 195px + 16px)', width: 44, height: 44, zIndex: 3 }} />
 		</div>
 	);
 }

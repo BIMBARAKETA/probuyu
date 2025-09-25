@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
+import gerbIcon from '../../../assets/tile-info/gerb.svg';
 
 interface TeamInfoProps {
   teamName: string;
@@ -26,7 +27,7 @@ export default function TeamInfo({ teamName, ownerName }: TeamInfoProps): ReactE
     }}>
       {/* Герб внутри фона окна */}
       <img 
-        src="/src/assets/tile-info/gerb.svg" 
+        src={gerbIcon} 
         alt="Gerb" 
         style={{
           position: 'absolute',

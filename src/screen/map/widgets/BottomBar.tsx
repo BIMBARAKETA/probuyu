@@ -4,6 +4,8 @@ import { ModeText } from '../../../core/text_styles';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { GreenButton } from '../../../shared/buttons';
+import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
+import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 
 // CSS стили для компонента
 const componentStyles = `
@@ -78,7 +80,7 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 					<GreenButton 
 						onClick={onOpenClans}
-						iconSrc="/src/assets/top-bottom-bar-icons/cloud.svg"
+						iconSrc={cloudIcon}
 						iconAlt="Cloud"
 						iconWidth={24}
 						iconHeight={24}
@@ -86,7 +88,7 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 					<div ref={menuRef} style={{ position: 'relative' }}>
 						<GreenButton 
 							onClick={onToggleMenu}
-							iconSrc="/src/assets/top-bottom-bar-icons/chad.svg"
+							iconSrc={chadIcon}
 							iconAlt="Chad"
 							iconWidth={24}
 							iconHeight={25}

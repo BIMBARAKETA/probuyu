@@ -12,7 +12,7 @@ interface NewTileModalProps {
 	role: Role;
 }
 
-export default function NewTileModal({ tile, onClose, role }: NewTileModalProps): ReactElement {
+export default function NewTileModal({ onClose }: NewTileModalProps): ReactElement {
 	
 	return (
 		<div style={{ position: 'fixed', inset: 0, background: colors.blackTransparent, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, zIndex: 40 }} onClick={onClose}>
