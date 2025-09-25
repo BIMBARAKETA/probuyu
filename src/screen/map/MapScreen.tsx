@@ -15,6 +15,10 @@ import NewTileModal from '../cell_info/NewTileModal';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 import BottomBar from './widgets/BottomBar';
+import blueGrass from '../../assets/hexes/grasses/blue_grass.svg';
+import greenGrass from '../../assets/hexes/grasses/green_grass.svg';
+import orangeGrass from '../../assets/hexes/grasses/orange_grass.svg';
+import yellowGrass from '../../assets/hexes/grasses/yellow_grass.svg';
 import TopBar from './widgets/TopBar';
 
 interface SelectedTileState { tile: ApiTile | null; }
@@ -82,6 +86,15 @@ export default function MapScreen() {
 
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };
 
+	const grassIconByZone = {
+		NORTH: blueGrass,
+		EAST: greenGrass,
+		SOUTH: orangeGrass,
+		WEST: yellowGrass,
+	} as const;
+
+	async function handleSetCapital(tileId: string, fractionIdValue: string) { await setTileCapital(tileId, fractionIdValue); }
+
 	if (status === 'loading' || status === 'idle') return <Loading loaded={loaded} total={total} />;
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
 
@@ -106,6 +119,7 @@ export default function MapScreen() {
 				mines={mines}
 				mineIconByType={mineIconByType}
 				capitals={tiles.filter(t => t.is_capital).map(t => ({ x: t.x, y: t.y }))}
+				grassIconByZone={grassIconByZone}
 			/>
 
 			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />

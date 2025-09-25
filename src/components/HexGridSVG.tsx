@@ -1,5 +1,5 @@
-import { useRef, useState, useCallback } from 'react';
-import type { ReactElement, WheelEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
+import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { ApiMine, ApiTile, MineType } from '../api/map';
 
 interface HexGridSVGProps {
@@ -14,6 +14,7 @@ interface HexGridSVGProps {
 	mines?: ApiMine[];
 	mineIconByType?: Record<MineType, string>;
 	capitals?: Array<{ x: number; y: number }>;
+	grassIconByZone?: Partial<Record<ApiTile['zone'], string>>;
 }
 
 function computeStarPoints(cx: number, cy: number, spikes: number, outerR: number, innerR: number): string {
@@ -41,6 +42,7 @@ export default function HexGridSVG({
 	mines = [],
 	mineIconByType,
 	capitals = [],
+	grassIconByZone = {},
 }: HexGridSVGProps) {
 	// --- Layout Constants ---
 	const hexWidth = tileWidth;
@@ -65,37 +67,76 @@ export default function HexGridSVG({
 	const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
 
 	// Canvas extents (content size equals viewBox at scale=1)
-	const width = Math.ceil(ORIGIN_X + (cols - 1) * DIAG_DX + (rows - 1) * LINE_DX + hexWidth);
-	const height = Math.ceil(ORIGIN_Y + (cols - 1) * DIAG_DY + (rows - 1) * LINE_DY + hexHeight);
+	// Account for extra tiles in later rows (combine both rules)
+	const maxOffsetEvery2Rows = Math.floor((rows - 1) / 2);
+	const maxOffsetEvery4Rows = rows <= 3 ? 0 : Math.floor((rows - 4) / 4) + 1;
+	const maxColOffset = maxOffsetEvery2Rows + maxOffsetEvery4Rows;
+	const maxCols = cols + maxColOffset;
+	const width = Math.ceil(ORIGIN_X + (maxCols - 1) * DIAG_DX + (rows - 1) * LINE_DX + hexWidth);
+	const height = Math.ceil(ORIGIN_Y + (maxCols - 1) * DIAG_DY + (rows - 1) * LINE_DY + hexHeight);
 
 	// Zoom limits and clamping
 	const MIN_SCALE = 1;
-	const MAX_SCALE = 20;
+	const MAX_SCALE = 100;
 	const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-	const clampView = useCallback((x: number, y: number, s: number) => {
-		const scale = clamp(s, MIN_SCALE, MAX_SCALE);
-		const minX = width - width * scale;
-		const minY = height - height * scale;
-		return {
-			x: clamp(x, minX, 0),
-			y: clamp(y, minY, 0),
-			scale,
-		};
-	}, [width, height]);
+
+	// Deterministic 10% chance based on coords
+	function hasGrass(col: number, row: number): boolean {
+		let h = (col * 73856093) ^ (row * 19349663);
+		h ^= (h >>> 13);
+		h = (h * 1274126177) >>> 0;
+		return (h % 100) < 10;
+	}
 
 	// --- Rendering Layers ---
 	const tilesLayer: ReactElement[] = [];
+	const grassesLayer: ReactElement[] = [];
 	const hpBarsLayer: ReactElement[] = [];
 	const minesLayer: ReactElement[] = [];
 	const capitalsLayer: ReactElement[] = [];
 
 	for (let row = 0; row < rows; row += 1) {
-		for (let col = 0; col < cols; col += 1) {
+		// Calculate column offset: combine both rules
+		// Rule 1: every 2 rows add 1 tile offset
+		const offsetEvery2Rows = Math.floor(row / 2);
+		// Rule 2: every 4 rows add 1 additional tile offset (starting from row 3)
+		const offsetEvery4Rows = row < 3 ? 0 : Math.floor((row - 3) / 4) + 1;
+		// Combined offset from previous rules
+		const colOffset = offsetEvery2Rows + offsetEvery4Rows;
+		const totalCols = cols + colOffset;
+		
+		// Rule 3: limit tiles based on row position
+		let startCol, endCol;
+		
+		// For top half: draw last N tiles (current behavior)
+		// For bottom half: draw first N tiles (mirror behavior)
+		const midRow = Math.floor(rows / 2);
+		
+		if (row <= midRow) {
+			// Top half: draw last N tiles
+			const additionalTiles = row * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = Math.max(0, totalCols - maxTilesToDraw);
+			endCol = totalCols;
+		} else {
+			// Bottom half: draw first N tiles (mirror of top)
+			const mirrorRow = rows - 1 - row; // mirror position from top
+			const additionalTiles = mirrorRow * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = 0;
+			endCol = Math.min(totalCols, maxTilesToDraw);
+		}
+		
+		for (let col = startCol; col < endCol; col += 1) {
 			const x = Math.round(ORIGIN_X + col * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
 			const y = Math.round(ORIGIN_Y + col * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
 
+			// Map visual coordinates back to API coordinates
+			const apiCol = col - colOffset;
+			const isValidApiTile = apiCol >= 0 && apiCol < cols;
+
 			// Tile
-			const tileSvg = getTileSvg ? getTileSvg(col, row) : undefined;
+			const tileSvg = getTileSvg && isValidApiTile ? getTileSvg(apiCol, row) : undefined;
 			if (tileSvg) {
 				tilesLayer.push(
 					<image
@@ -105,15 +146,28 @@ export default function HexGridSVG({
 						y={y}
 						width={hexWidth}
 						height={hexHeight}
-						onClick={() => onTileClick?.(col, row)}
+						onClick={() => isValidApiTile && onTileClick?.(apiCol, row)}
 						style={{ cursor: onTileClick ? 'pointer' : 'default' }}
 					/>
 				);
 			}
 
-			// HP Bar
-			const apiTile = apiTiles.find(t => t.x === col && t.y === row);
-			if (apiTile && apiTile.hp_current < apiTile.hp_max) {
+			// Grass (10% chance) centered on tile and color-matched by zone
+			const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
+			if (apiTile && hasGrass(col, row)) {
+				const grassHref = apiTile.zone ? grassIconByZone[apiTile.zone] : undefined;
+				if (grassHref) {
+					const size = hexWidth * 0.35;
+					const gx = x + (hexWidth - size) / 2;
+					const gy = y + (hexHeight - size) / 2;
+					grassesLayer.push(
+						<image key={`grass-${col}-${row}`} href={grassHref} x={gx} y={gy} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
+					);
+				}
+			}
+
+			// HP Bar (only for tiles that are within visible boundaries)
+			if (apiTile && apiTile.hp_current < apiTile.hp_max && col >= startCol && col < endCol) {
 				const hpBarWidth = hexWidth * 0.7;
 				const hpBarHeight = 8;
 				const hpPercent = apiTile.hp_current / apiTile.hp_max;
@@ -122,11 +176,24 @@ export default function HexGridSVG({
 
 				hpBarsLayer.push(
 					<g key={`hp-${col}-${row}`} transform={`translate(${hpX.toFixed(4)}, ${hpY.toFixed(4)})`}>
-						<rect x={0} y={0} width={hpBarWidth} height={hpBarHeight} fill="#222222" rx={4} ry={4} />
-						<rect x={1} y={1} width={(hpBarWidth - 2) * hpPercent} height={hpBarHeight - 2} fill="#B3FD09" rx={3} ry={3} />
-						<text x={hpBarWidth / 2} y={hpBarHeight / 2} textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={6} fontWeight="bold" style={{ pointerEvents: 'none', userSelect: 'none' }}>
-							{apiTile.hp_current} HP
-						</text>
+						{/* Background (empty/damaged part) */}
+						<rect 
+							x={0} y={0} 
+							width={hpBarWidth} 
+							height={hpBarHeight} 
+							fill="#222222" 
+							rx={3} ry={3}
+							stroke="#000" 
+							strokeWidth={0.5}
+						/>
+						{/* Foreground (current HP) */}
+						<rect 
+							x={1} y={1} 
+							width={(hpBarWidth - 2) * hpPercent} 
+							height={hpBarHeight - 2} 
+							fill="#B3FD09" 
+							rx={2.5} ry={2.5}
+						/>
 					</g>
 				);
 			}
@@ -135,31 +202,97 @@ export default function HexGridSVG({
 
 	// Mines
 	for (const m of mines) {
-		const x = Math.round(ORIGIN_X + m.x * DIAG_DX + m.y * LINE_DX + m.y * ROW_SHIFT_X);
-		const y = Math.round(ORIGIN_Y + m.x * DIAG_DY + m.y * LINE_DY + m.y * ROW_SHIFT_Y);
-		const size = hexWidth * 0.5;
-		const mineX = x + (hexWidth - size) / 2;
-		const mineY = y + (hexHeight - size) / 2;
-		const href = mineIconByType?.[m.mine_type];
-		if (href) {
-			minesLayer.push(
-				<image key={m.mine_id} href={href} x={mineX} y={mineY} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
-			);
+		// Convert API coordinates to visual coordinates with all rules applied
+		const apiCol = m.x;
+		const row = m.y;
+		
+		// Apply same logic as for tiles
+		const offsetEvery2Rows = Math.floor(row / 2);
+		const offsetEvery4Rows = row < 3 ? 0 : Math.floor((row - 3) / 4) + 1;
+		const colOffset = offsetEvery2Rows + offsetEvery4Rows;
+		const totalCols = cols + colOffset;
+		const visualCol = apiCol + colOffset;
+		
+		// Check if this mine is in visible area (apply rule 3)
+		let startCol, endCol;
+		const midRow = Math.floor(rows / 2);
+		
+		if (row <= midRow) {
+			// Top half: draw last N tiles
+			const additionalTiles = row * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = Math.max(0, totalCols - maxTilesToDraw);
+			endCol = totalCols;
+		} else {
+			// Bottom half: draw first N tiles (mirror of top)
+			const mirrorRow = rows - 1 - row;
+			const additionalTiles = mirrorRow * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = 0;
+			endCol = Math.min(totalCols, maxTilesToDraw);
+		}
+		
+		// Only draw mine if it's in visible range
+		if (visualCol >= startCol && visualCol < endCol) {
+			const x = Math.round(ORIGIN_X + visualCol * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
+			const y = Math.round(ORIGIN_Y + visualCol * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
+			const size = hexWidth * 0.5;
+			const mineX = x + (hexWidth - size) / 2;
+			const mineY = y + (hexHeight - size) / 2;
+			const href = mineIconByType?.[m.mine_type];
+			if (href) {
+				minesLayer.push(
+					<image key={m.mine_id} href={href} x={mineX} y={mineY} width={size} height={size} preserveAspectRatio="xMidYMid meet" />
+				);
+			}
 		}
 	}
 
 	// Capitals
 	for (const c of capitals) {
-		const x = Math.round(ORIGIN_X + c.x * DIAG_DX + c.y * LINE_DX + c.y * ROW_SHIFT_X);
-		const y = Math.round(ORIGIN_Y + c.x * DIAG_DY + c.y * LINE_DY + c.y * ROW_SHIFT_Y);
-		const cx = x + hexWidth / 2;
-		const cy = y + hexHeight / 2;
-		const outer = hexWidth * 0.3;
-		const inner = outer * 0.45;
-		const points = computeStarPoints(cx, cy, 5, outer, inner);
-		capitalsLayer.push(
-			<polygon key={`cap-${c.x}-${c.y}`} points={points} fill="#ffd34d" stroke="#a07200" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-		);
+		// Convert API coordinates to visual coordinates with all rules applied
+		const apiCol = c.x;
+		const row = c.y;
+		
+		// Apply same logic as for tiles
+		const offsetEvery2Rows = Math.floor(row / 2);
+		const offsetEvery4Rows = row < 3 ? 0 : Math.floor((row - 3) / 4) + 1;
+		const colOffset = offsetEvery2Rows + offsetEvery4Rows;
+		const totalCols = cols + colOffset;
+		const visualCol = apiCol + colOffset;
+		
+		// Check if this capital is in visible area (apply rule 3)
+		let startCol, endCol;
+		const midRow = Math.floor(rows / 2);
+		
+		if (row <= midRow) {
+			// Top half: draw last N tiles
+			const additionalTiles = row * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = Math.max(0, totalCols - maxTilesToDraw);
+			endCol = totalCols;
+		} else {
+			// Bottom half: draw first N tiles (mirror of top)
+			const mirrorRow = rows - 1 - row;
+			const additionalTiles = mirrorRow * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = 0;
+			endCol = Math.min(totalCols, maxTilesToDraw);
+		}
+		
+		// Only draw capital if it's in visible range
+		if (visualCol >= startCol && visualCol < endCol) {
+			const x = Math.round(ORIGIN_X + visualCol * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
+			const y = Math.round(ORIGIN_Y + visualCol * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
+			const cx = x + hexWidth / 2;
+			const cy = y + hexHeight / 2;
+			const outer = hexWidth * 0.3;
+			const inner = outer * 0.45;
+			const points = computeStarPoints(cx, cy, 5, outer, inner);
+			capitalsLayer.push(
+				<polygon key={`cap-${c.x}-${c.y}`} points={points} fill="#ffd34d" stroke="#a07200" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+			);
+		}
 	}
 
 	// --- Interaction State & Handlers ---
@@ -170,7 +303,7 @@ export default function HexGridSVG({
 		startPos: { x: number, y: number };
 		startView: { x: number, y: number };
 	} | null>(null);
-	const panThreshold = 5;
+	const panThreshold = 2;
 
 	const screenToSvg = useCallback((clientX: number, clientY: number) => {
 		const svg = svgRef.current;
@@ -193,22 +326,26 @@ export default function HexGridSVG({
 	}, [view]);
 
 	const onPointerMove = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
-		if (!panState.current) return;
+		const currentPanState = panState.current;
+		if (!currentPanState) return;
 
-		const dx = e.clientX - panState.current.startPos.x;
-		const dy = e.clientY - panState.current.startPos.y;
+		const dx = e.clientX - currentPanState.startPos.x;
+		const dy = e.clientY - currentPanState.startPos.y;
 
-		if (!panState.current.isPanning && Math.hypot(dx, dy) > panThreshold) {
-			panState.current.isPanning = true;
+		if (!currentPanState.isPanning && Math.hypot(dx, dy) > panThreshold) {
+			currentPanState.isPanning = true;
 		}
 
-		if (panState.current.isPanning) {
-			setView(prev => {
-				const next = clampView(panState.current!.startView.x + dx, panState.current!.startView.y + dy, prev.scale);
-				return next;
-			});
+		if (currentPanState.isPanning && currentPanState.startView) {
+			const startView = currentPanState.startView;
+			const sensitivity = 20; // Увеличиваем чувствительность в 2 раза
+			setView(prev => ({
+				...prev,
+				x: startView.x + dx * sensitivity,
+				y: startView.y + dy * sensitivity,
+			}));
 		}
-	}, [clampView]);
+	}, []);
 
 	const onPointerUp = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
 		e.currentTarget.releasePointerCapture(e.pointerId);
@@ -218,41 +355,88 @@ export default function HexGridSVG({
 			const worldX = (p.x - view.x) / view.scale;
 			const worldY = (p.y - view.y) / view.scale;
 
-			let bestCol = -1, bestRow = -1;
+			let bestApiCol = -1, bestRow = -1;
 			let bestDist = Infinity;
 			for (let r = 0; r < rows; r += 1) {
-				for (let c = 0; c < cols; c += 1) {
+				const rOffsetEvery2Rows = Math.floor(r / 2);
+				const rOffsetEvery4Rows = r < 3 ? 0 : Math.floor((r - 3) / 4) + 1;
+				const rColOffset = rOffsetEvery2Rows + rOffsetEvery4Rows;
+				const rTotalCols = cols + rColOffset;
+				
+				// Apply rule 3 for click detection (mirror logic)
+				let rStartCol, rEndCol;
+				const rMidRow = Math.floor(rows / 2);
+				
+				if (r <= rMidRow) {
+					// Top half: draw last N tiles
+					const rAdditionalTiles = r * 3;
+					const rMaxTilesToDraw = Math.min(rColOffset + rAdditionalTiles, rTotalCols);
+					rStartCol = Math.max(0, rTotalCols - rMaxTilesToDraw);
+					rEndCol = rTotalCols;
+				} else {
+					// Bottom half: draw first N tiles (mirror of top)
+					const rMirrorRow = rows - 1 - r;
+					const rAdditionalTiles = rMirrorRow * 3;
+					const rMaxTilesToDraw = Math.min(rColOffset + rAdditionalTiles, rTotalCols);
+					rStartCol = 0;
+					rEndCol = Math.min(rTotalCols, rMaxTilesToDraw);
+				}
+				
+				for (let c = rStartCol; c < rEndCol; c += 1) {
 					const cx = ORIGIN_X + c * DIAG_DX + r * LINE_DX + r * ROW_SHIFT_X + hexWidth / 2;
 					const cy = ORIGIN_Y + c * DIAG_DY + r * LINE_DY + r * ROW_SHIFT_Y + hexHeight / 2;
 					const d = Math.hypot(worldX - cx, worldY - cy);
-					if (d < bestDist) { bestDist = d; bestCol = c; bestRow = r; }
+					if (d < bestDist) { 
+						bestDist = d; 
+						const apiCol = c - rColOffset;
+						if (apiCol >= 0 && apiCol < cols) {
+							bestApiCol = apiCol; 
+							bestRow = r; 
+						}
+					}
 				}
 			}
-			if (bestCol !== -1) onTileClick?.(bestCol, bestRow);
+			if (bestApiCol !== -1) onTileClick?.(bestApiCol, bestRow);
 		}
 		panState.current = null;
 	}, [view, screenToSvg, onTileClick, cols, rows, hexWidth, hexHeight]);
 
-	const onWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
-		e.preventDefault();
-		const { clientX, clientY, deltaY } = e;
-		const p = screenToSvg(clientX, clientY);
-		const zoomFactor = Math.pow(1.005, -deltaY);
-		
-		setView(prev => {
-			const s = clamp(prev.scale * zoomFactor, MIN_SCALE, MAX_SCALE);
-			const dx = (p.x - prev.x) * (1 - s / prev.scale);
-			const dy = (p.y - prev.y) * (1 - s / prev.scale);
-			return clampView(prev.x + dx, prev.y + dy, s);
-		});
-	}, [screenToSvg, clampView]);
+	// Use useEffect to add native wheel listener to avoid passive event listener issues
+	useEffect(() => {
+		const svg = svgRef.current;
+		if (!svg) return;
+
+		const handleWheel = (e: globalThis.WheelEvent) => {
+			e.preventDefault();
+			const { clientX, clientY, deltaY } = e;
+			const pt = svg.createSVGPoint();
+			pt.x = clientX;
+			pt.y = clientY;
+			const ctm = svg.getScreenCTM();
+			const p = ctm ? pt.matrixTransform(ctm.inverse()) : pt;
+			const zoomFactor = Math.pow(1.005, -deltaY);
+			
+			setView(prev => {
+				const s = clamp(prev.scale * zoomFactor, MIN_SCALE, MAX_SCALE);
+				const dx = (p.x - prev.x) * (1 - s / prev.scale);
+				const dy = (p.y - prev.y) * (1 - s / prev.scale);
+				return {
+					x: prev.x + dx,
+					y: prev.y + dy,
+					scale: s,
+				};
+			});
+		};
+
+		svg.addEventListener('wheel', handleWheel, { passive: false });
+		return () => svg.removeEventListener('wheel', handleWheel);
+	}, []);
 
 	return (
 		<svg
 			ref={svgRef}
 			viewBox={`0 0 ${width} ${height}`}
 			className={className}
-			onWheel={onWheel}
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={onPointerUp}
@@ -267,6 +451,7 @@ export default function HexGridSVG({
 		>
 			<g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
 				{tilesLayer}
+				{grassesLayer}
 				{hpBarsLayer}
 				{minesLayer}
 				{capitalsLayer}

@@ -105,9 +105,92 @@ function pseudoUuid(seed: number): string {
 }
 
 function zoneFor(x: number, y: number, cols: number, rows: number): ApiTile['zone'] {
-    // Define zone centers to create quadrant-like areas
+    // Special transition zones for rows 45-56
+    if (y >= 45 && y <= 56) {
+        // First, calculate what the zone would be normally
+        const centers = {
+            'NORTH': { x: cols * 0.25, y: rows * 0.25 }, // Top-left - Teal
+            'EAST':  { x: cols * 0.75, y: rows * 0.25 }, // Top-right - Green
+            'WEST':  { x: cols * 0.25, y: rows * 0.75 }, // Bottom-left - Yellow
+            'SOUTH': { x: cols * 0.75, y: rows * 0.75 }, // Bottom-right - Orange
+        };
+        let minD = Infinity;
+        let originalZone: ApiTile['zone'] = 'NORTH';
+        for (const [z, center] of Object.entries(centers)) {
+            const d = Math.hypot(x - center.x, y - center.y);
+            if (d < minD) {
+                minD = d;
+                originalZone = z as ApiTile['zone'];
+            }
+        }
+        
+        // Count current NORTH tiles in this row to maintain the same amount
+        let northCount = 0;
+        for (let testX = 0; testX < cols; testX++) {
+            const testCenters = centers;
+            let testMinD = Infinity;
+            let testZone: ApiTile['zone'] = 'NORTH';
+            for (const [z, center] of Object.entries(testCenters)) {
+                const d = Math.hypot(testX - center.x, y - center.y);
+                if (d < testMinD) {
+                    testMinD = d;
+                    testZone = z as ApiTile['zone'];
+                }
+            }
+            if (testZone === 'NORTH') northCount++;
+        }
+        
+        // Apply special transition rules
+        if (y === 50) {
+            if (x < northCount) return 'NORTH';
+            if (x < northCount + 4) return 'EAST';
+            return 'SOUTH';
+        } else if (y === 49) {
+            if (x < northCount) return 'NORTH';
+            if (x < northCount + 8) return 'EAST';
+            return 'SOUTH';
+        } else if (y === 48) {
+            if (x < northCount) return 'NORTH';
+            if (x < northCount + 12) return 'EAST';
+            return 'SOUTH';
+        } else if (y === 47) {
+            if (x < northCount) return 'NORTH';
+            if (x < northCount + 16) return 'EAST';
+            return 'SOUTH';
+        } else if (y === 46) {
+            if (x < northCount) return 'NORTH';
+            if (x < northCount + 20) return 'EAST';
+            return 'SOUTH';
+        } else if (y === 45) {
+            if (x < northCount) return 'NORTH';
+            if (x < northCount + 24) return 'EAST';
+            return 'SOUTH';
+        } else if (y === 51) {
+            if (x < 24 && originalZone === 'WEST') return 'NORTH';
+            return originalZone;
+        } else if (y === 52) {
+            if (x < 20 && originalZone === 'WEST') return 'NORTH';
+            return originalZone;
+        } else if (y === 53) {
+            if (x < 16 && originalZone === 'WEST') return 'NORTH';
+            return originalZone;
+        } else if (y === 54) {
+            if (x < 12 && originalZone === 'WEST') return 'NORTH';
+            return originalZone;
+        } else if (y === 55) {
+            if (x < 8 && originalZone === 'WEST') return 'NORTH';
+            return originalZone;
+        } else if (y === 56) {
+            if (x < 4 && originalZone === 'WEST') return 'NORTH';
+            return originalZone;
+        }
+        
+        return originalZone;
+    }
+    
+    // Default zone calculation for other rows
     const centers = {
-        'NORTH': { x: cols * 0.25, y: rows * 0.25 }, // Top-left - Teal in new scheme
+        'NORTH': { x: cols * 0.25, y: rows * 0.25 }, // Top-left - Teal
         'EAST':  { x: cols * 0.75, y: rows * 0.25 }, // Top-right - Green
         'WEST':  { x: cols * 0.25, y: rows * 0.75 }, // Bottom-left - Yellow
         'SOUTH': { x: cols * 0.75, y: rows * 0.75 }, // Bottom-right - Orange
