@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle } from '../../../core/text_styles';
-import closeIcon from '../../../assets/tile-info/X.svg';
+import { BoldTitle } from '../../core/text_styles';
+import closeIcon from '../../assets/tile-info/X.svg';
 
 interface ModalHeaderProps {
   title: string;

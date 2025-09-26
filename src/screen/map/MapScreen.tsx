@@ -11,15 +11,17 @@ import hexYellow from '../../assets/hexes/hex-yellow.svg';
 import { createFraction } from '../../api/fractions';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
-import NewTileModal from '../cell_info/NewTileModal';
+import TileModal_Basic from '../cell_info/TileModal_Basic';
+import TileModal_Contribute from '../cell_info/TileModal_Contribute';
+import TileModal_AbleToDefend from '../cell_info/TileModal_AbleToDefend';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
-import BottomBar from './widgets/BottomBar';
+import { BottomBar } from '../../shared/widgets';
 import blueGrass from '../../assets/hexes/grasses/blue_grass.svg';
 import greenGrass from '../../assets/hexes/grasses/green_grass.svg';
 import orangeGrass from '../../assets/hexes/grasses/orange_grass.svg';
 import yellowGrass from '../../assets/hexes/grasses/yellow_grass.svg';
-import TopBar from './widgets/TopBar';
+import { TopBar } from '../../shared/widgets';
 
 interface SelectedTileState { tile: ApiTile | null; }
 
@@ -29,6 +31,7 @@ export default function MapScreen() {
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
+	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defend'>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
@@ -143,8 +146,41 @@ export default function MapScreen() {
 				</div>
 			)}
 
-			{selected.tile && (
-				<NewTileModal tile={selected.tile} onClose={() => setSelected({ tile: null })} role={role} />
+			{selected.tile && modalType === 'basic' && (
+				<TileModal_Basic 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToContribute={() => setModalType('contribute')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'contribute' && (
+				<TileModal_Contribute 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToBasic={() => setModalType('basic')}
+					onSwitchToDefend={() => setModalType('defend')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'defend' && (
+				<TileModal_AbleToDefend 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToContribute={() => setModalType('contribute')}
+				/>
 			)}
 		</div>
 	);

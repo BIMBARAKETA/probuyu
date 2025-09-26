@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle } from '../../../core/text_styles';
-import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../../core/app_colors';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
-import squareIcon from '../../../assets/top-bottom-bar-icons/square_but.svg';
+import { BoldTitle } from '../../core/text_styles';
+import '../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../core/app_colors';
+import coinIcon from '../../assets/top-bottom-bar-icons/coin.svg';
+import squareIcon from '../../assets/top-bottom-bar-icons/square_but.svg';
 
 // Стили шрифта теперь управляются через text_styles
 
@@ -51,3 +51,4 @@ export default function TopBar(): ReactElement {
 		</div>
 	);
 }
+
