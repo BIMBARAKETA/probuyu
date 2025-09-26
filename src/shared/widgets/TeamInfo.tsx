@@ -1,19 +1,20 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
-import { colors } from '../../../core/app_colors';
-import gerbIcon from '../../../assets/tile-info/gerb.svg';
+import { BoldTitle, SmallCursiveSubTitle } from '../../core/text_styles';
+import { colors } from '../../core/app_colors';
+import gerbIcon from '../../assets/tile-info/gerb.svg';
 
 interface TeamInfoProps {
   teamName: string;
   ownerName: string;
+  top?: number;
 }
 
-export default function TeamInfo({ teamName, ownerName }: TeamInfoProps): ReactElement {
+export default function TeamInfo({ teamName, ownerName, top = 68 }: TeamInfoProps): ReactElement {
   return (
     <div style={{
       position: 'absolute',
-      top: 68,
+      top,
       left: 14,
       right: 0,
       bottom: 0,

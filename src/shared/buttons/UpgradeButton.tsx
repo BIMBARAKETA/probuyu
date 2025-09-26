@@ -8,6 +8,8 @@ interface UpgradeButtonProps {
   text?: string;
   width?: number;
   height?: number;
+  top?: number;
+  left?: number;
   style?: React.CSSProperties;
   className?: string;
 }
@@ -17,6 +19,8 @@ export default function UpgradeButton({
   text = "upgrade",
   width = 326,
   height = 48,
+  top = 238,
+  left = 14,
   style = {},
   className = ""
 }: UpgradeButtonProps): ReactElement {
@@ -31,8 +35,8 @@ export default function UpgradeButton({
       onMouseLeave={() => setIsPressed(false)}
       style={{
         position: 'absolute',
-        top: 238,
-        left: 14,
+        top,
+        left,
         width,
         height,
         borderRadius: 10,

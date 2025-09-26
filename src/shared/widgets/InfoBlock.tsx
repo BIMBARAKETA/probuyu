@@ -1,25 +1,26 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle, SmallText } from '../../../core/text_styles';
-import { colors } from '../../../core/app_colors';
+import { BoldTitle, SmallText } from '../../core/text_styles';
+import { colors } from '../../core/app_colors';
 
 interface InfoBlockProps {
   label: string;
   value: string;
-  position: 'left' | 'right';
+  left?: string;
+  top?: number;
+  transform?: string;
+  position?: 'left' | 'right';
 }
 
-export default function InfoBlock({ label, value, position }: InfoBlockProps): ReactElement {
+export default function InfoBlock({ label, value, left = '50%', top = 147, transform = 'translate(-50%, -50%)', position = 'left' }: InfoBlockProps): ReactElement {
   const isLeft = position === 'left';
   
   return (
     <div style={{
       position: 'absolute',
-      top: '48.5%',
-      left: isLeft ? 'calc(50% - 0.5px)' : '50%',
-      transform: isLeft 
-        ? 'translate(calc(-50% - 81.1px), calc(-50% + 47px))'
-        : 'translate(calc(-50% + 81.1px), calc(-50% + 47px))',
+      top,
+      left,
+      transform,
       width: 161.5,
       height: 59,
       background: colors.blue5,

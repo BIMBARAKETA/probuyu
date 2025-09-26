@@ -1,11 +1,11 @@
 import type { ReactElement, RefObject } from 'react';
 import React from 'react';
-import { ModeText } from '../../../core/text_styles';
-import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../../core/app_colors';
-import { GreenButton } from '../../../shared/buttons';
-import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
-import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
+import { ModeText } from '../../core/text_styles';
+import '../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../core/app_colors';
+import { GreenButton } from '../buttons';
+import cloudIcon from '../../assets/top-bottom-bar-icons/cloud.svg';
+import chadIcon from '../../assets/top-bottom-bar-icons/chad.svg';
 
 // CSS стили для компонента
 const componentStyles = `
