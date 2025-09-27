@@ -22,6 +22,7 @@ git:
     to: /app
     includePaths:
       - src/
+      - public/
       - package*.json
       - tsconfig*
       - vite.config.ts
@@ -32,6 +33,7 @@ git:
         - package*.json
       beforeSetup:
         - src/
+        - public/
         - tsconfig*
         - .env*
         - vite.config.ts

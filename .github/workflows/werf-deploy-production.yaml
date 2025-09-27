@@ -1,0 +1,36 @@
+name: Werf Deploy Production
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  converge:
+    name: Deploy to production environment
+    runs-on: [ ubuntu-latest ]
+    steps:
+      - name: Install werf
+        uses: werf/actions/install@v2
+        with:
+          channel: stable
+
+      - name: Login to the container registry
+        run: werf cr login cr.yandex
+        env:
+          WERF_PASSWORD: ${{ secrets.WERF_PASSWORD }}
+          WERF_USERNAME: ${{ secrets.WERF_USERNAME }}
+
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - run: |
+          source "$(werf ci-env github --as-file)"
+          werf converge
+        env:
+          WERF_ENV: production
+          WERF_KUBECONFIG_BASE64: ${{ secrets.WERF_KUBECONFIG_BASE64 }}
+          WERF_SECRET_KEY: ${{ secrets.WERF_SECRET_KEY }}
+          WERF_REPO: cr.yandex/${{ secrets.CR_ID }}/${{ github.event.repository.name }}
+          WERF_VALUES_PRODUCTION: .helm/production-values.yaml
+          #WERF_SECRET_VALUES_PRODUCTION: .helm/production-secret-values.yaml
