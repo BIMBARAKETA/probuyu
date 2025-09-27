@@ -1,0 +1,4 @@
+deployment:
+  replicas: 3
+ingress:
+  host: 1xpixelbattle.ru
