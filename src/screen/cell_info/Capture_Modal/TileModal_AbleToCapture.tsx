@@ -2,7 +2,6 @@ import type { ReactElement } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../../core/app_colors';
 import { GreenButton } from '../../../shared/buttons';
 import { ModalContainer, ModalHeader, TeamInfo, InfoBlock } from '../../../shared/widgets';
 

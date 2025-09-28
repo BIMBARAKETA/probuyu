@@ -1,0 +1,536 @@
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
+import type { ApiMine, ApiTile, MineType } from '../../../api/map';
+import { drawHex } from './HexDraw';
+import { drawGrass } from './GrassDraw';
+import { drawMine } from './MinesDraw';
+import { drawHPBar, drawHPText, drawHexBorder } from './HpBarDraw';
+import { drawCapital } from './CapitalDraw';
+
+interface HexGridCanvasProps {
+	cols?: number;
+	rows?: number;
+	tileWidth?: number;
+	tileHeight?: number;
+	apiTiles?: ApiTile[];
+	mines?: ApiMine[];
+	capitals?: { x: number; y: number }[];
+	onTileClick?: (x: number, y: number) => void;
+	mineIconByType?: Record<MineType, string>;
+	capitalIconByZone?: Record<'NORTH' | 'EAST' | 'SOUTH' | 'WEST', string>;
+	className?: string;
+}
+
+const MIN_SCALE = 0.1;
+const MAX_SCALE = 100;
+
+// Hex colors by zone
+const HEX_COLORS = {
+	NORTH: { bg: '#5AA09E', border: '#539894' },  // Teal
+	EAST: { bg: '#84CB41', border: '#79C43B' },   // Green
+	SOUTH: { bg: '#EB7B32', border: '#E76D1A' },  // Orange
+	WEST: { bg: '#F1C943', border: '#E9C034' },   // Yellow
+};
+
+
+export default function HexGridCanvas({
+	cols = 50,
+	rows = 100,
+	tileWidth = 45.61,
+	tileHeight = 50.5,
+	apiTiles = [],
+	onTileClick,
+	mines = [],
+	mineIconByType,
+	capitalIconByZone,
+	className
+}: HexGridCanvasProps): ReactElement {
+	const canvasRef = useRef<HTMLCanvasElement | null>(null);
+	const panState = useRef<{
+		isPanning: boolean;
+		startPos: { x: number, y: number };
+		startView: { x: number, y: number };
+	} | null>(null);
+
+	// Calculate canvas dimensions with high DPI support
+	const pixelRatio = window.devicePixelRatio || 1;
+	const width = window.innerWidth || 1200;
+	const height = window.innerHeight || 800;
+	const canvasWidth = width * pixelRatio;
+	const canvasHeight = height * pixelRatio;
+
+	// Calculate initial view to center the map
+	const initialView = (() => {
+		const hexWidth = tileWidth;
+		const hexHeight = tileHeight;
+		const ROW_SHIFT_X = -hexWidth * 1.35;
+		const ROW_SHIFT_Y = -hexHeight / 1.5;
+		const ORIGIN_X = (rows - 1) * Math.abs(ROW_SHIFT_X);
+		const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
+		
+		// Calculate approximate map dimensions
+		const DIAG_DX = 49.96;
+		const DIAG_DY = 8.69;
+		const LINE_DX = 45.61;
+		const LINE_DY = 50.5;
+		
+		// Estimate map bounds (approximate)
+		const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
+		const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
+		
+		// Center the map on screen with some zoom out
+		const scale = Math.min(width / mapWidth, height / mapHeight) * 0.8;
+		const mapCenterX = mapWidth / 2;
+		const mapCenterY = mapHeight / 2;
+		
+		const centerX = mapCenterX * scale - width / 2;
+		const centerY = mapCenterY * scale - height / 2;
+		
+		return { x: centerX, y: centerY, scale };
+	})();
+
+	const [view, setView] = useState(initialView);
+
+	// Random seed for grass generation (generated once per page load)
+	const grassSeed = useRef<number>(Math.random() * 10000);
+
+	// Common layout constants (avoid duplication)
+	const LAYOUT_CONSTANTS = useMemo(() => ({
+		DIAG_DX: 49.96,
+		DIAG_DY: 8.69,
+		LINE_DX: 44.4,
+		LINE_DY: 52.5, // Увеличил на 1 пиксель для устранения наложения
+		ROW_SHIFT_X: -tileWidth * 1.35,
+		ROW_SHIFT_Y: -tileHeight / 1.5,
+		ORIGIN_X: (rows - 1) * Math.abs(-tileWidth * 1.35),
+		ORIGIN_Y: (rows - 1) * Math.abs(-tileHeight / 1.5)
+	}), [tileWidth, tileHeight, rows]);
+
+	// Simple pseudo-random function based on position and seed
+	const getGrassRandom = useCallback((x: number, y: number): number => {
+		const seed = grassSeed.current;
+		const hash = ((x * 1000 + y * 7 + seed) * 9301 + 49297) % 233280;
+		return hash / 233280; // Returns value between 0 and 1
+	}, []);
+
+	// Common function to calculate row boundaries (avoid duplication)
+	const getRowBoundaries = useCallback((row: number) => {
+		const offsetEvery2Rows = Math.floor(row / 2);
+		const offsetEvery4Rows = row < 3 ? 0 : Math.floor((row - 3) / 4) + 1;
+		const colOffset = offsetEvery2Rows + offsetEvery4Rows;
+		const totalCols = cols + colOffset;
+		
+		let startCol, endCol;
+		const midRow = Math.floor(rows / 2);
+		
+		if (row <= midRow) {
+			const additionalTiles = row * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = Math.max(0, totalCols - maxTilesToDraw);
+			endCol = totalCols;
+		} else {
+			const mirrorRow = rows - 1 - row;
+			const additionalTiles = mirrorRow * 4; // Changed from * 3 to * 4
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = 0;
+			endCol = Math.min(totalCols, maxTilesToDraw);
+		}
+		
+		return { colOffset, totalCols, startCol, endCol };
+	}, [cols, rows]);
+
+	// Common function to calculate hex position (avoid duplication)
+	const getHexPosition = useCallback((col: number, row: number) => {
+		const { DIAG_DX, DIAG_DY, LINE_DX, LINE_DY, ROW_SHIFT_X, ROW_SHIFT_Y, ORIGIN_X, ORIGIN_Y } = LAYOUT_CONSTANTS;
+		const x = Math.round(ORIGIN_X + col * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
+		const y = Math.round(ORIGIN_Y + col * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
+		return { x, y };
+	}, [LAYOUT_CONSTANTS]);
+
+	// Cache for loaded mine images
+	const mineImages = useRef<Record<string, HTMLImageElement>>({});
+	
+	
+	// Cache for loaded capital images
+	const capitalImages = useRef<Record<string, HTMLImageElement>>({});
+
+	// Function to load SVG as image
+		const loadSvgAsImage = useCallback((svgUrl: string, cache: 'mine' | 'capital' = 'mine'): Promise<HTMLImageElement> => {
+		return new Promise((resolve, reject) => {
+			const imageCache = cache === 'mine' ? mineImages.current : capitalImages.current;
+			
+			if (imageCache[svgUrl]) {
+				resolve(imageCache[svgUrl]);
+				return;
+			}
+
+			const img = new Image();
+			img.onload = () => {
+				imageCache[svgUrl] = img;
+				resolve(img);
+			};
+			img.onerror = reject;
+			img.src = svgUrl;
+		});
+	}, []);
+
+	// Function to find hex at world position
+	const findHexAtPosition = useCallback((worldX: number, worldY: number) => {
+		// Check all possible hexes to find the closest one
+		let bestDistance = Infinity;
+		let bestHex: { apiCol: number; row: number } | null = null;
+
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				
+				if (isValidApiTile) {
+					const { x, y } = getHexPosition(col, row);
+					
+					// Check distance to hex center
+					const distance = Math.hypot(worldX - x, worldY - y);
+					if (distance < bestDistance && distance < Math.max(tileWidth, tileHeight) / 2) {
+						bestDistance = distance;
+						bestHex = { apiCol, row };
+					}
+				}
+			}
+		}
+
+		return bestHex;
+	}, [cols, rows, tileWidth, tileHeight, getRowBoundaries, getHexPosition]);
+
+
+
+
+
+
+
+
+	// Render function
+	const render = useCallback((currentView = view) => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+
+		// Set up high DPI rendering
+		canvas.width = canvasWidth;
+		canvas.height = canvasHeight;
+		canvas.style.width = width + 'px';
+		canvas.style.height = height + 'px';
+		ctx.scale(pixelRatio, pixelRatio);
+
+		// Enable anti-aliasing for smooth edges
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = 'high';
+
+		// Clear canvas
+		ctx.clearRect(0, 0, width, height);
+		ctx.fillStyle = '#dddfe7';
+		ctx.fillRect(0, 0, width, height);
+
+		// Apply view transform
+		ctx.save();
+		ctx.translate(-currentView.x, -currentView.y);
+		ctx.scale(currentView.scale, currentView.scale);
+
+		// LAYER 0: Hexes + Grass (base layer - nothing should be covered)
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const { x, y } = getHexPosition(col, row);
+				
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
+				
+				// Only draw hex if it's a valid API tile
+				if (isValidApiTile) {
+					// Get hex colors
+					const zone = apiTile?.zone || 'NORTH';
+					const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+					
+					// Check if this tile is a capital (but don't draw capital yet - that's layer 1)
+					const isCapital = apiTile?.is_capital;
+					
+					if (!isCapital) {
+						// Draw regular hex (capitals will be drawn in layer 1)
+						drawHex(ctx, x, y, tileWidth, tileHeight, colors.bg, colors.border);
+						
+						// Draw grass with 10% chance on same layer as hex
+						if (getGrassRandom(apiCol, row) < 0.1) { // 10% chance - deterministic but random per page load
+							drawGrass(ctx, x, y, tileWidth, tileHeight, zone);
+						}
+					} else {
+						// For capital tiles, still draw base hex but grass will be covered by capital
+						drawHex(ctx, x, y, tileWidth, tileHeight, colors.bg, colors.border);
+					}
+				}
+			}
+		}
+
+		// LAYER 1: Hex borders/outlines (around hexes with HP bars)
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const { x, y } = getHexPosition(col, row);
+				
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
+				
+				// Only draw outline for tiles that have HP bars
+				if (isValidApiTile && apiTile && apiTile.hp_current < apiTile.hp_max) {
+					// Determine outline color based on HP bar logic (use apiCol, row for consistency)
+					const isRedHPBar = (apiCol * 13 + row * 17) % 10 < 3; // 30% chance
+					const showTimerOnGreen = (apiCol * 11 + row * 19) % 10 < 2; // 20% chance for green bars
+					
+					let outlineColor: string;
+					if (isRedHPBar) {
+						// Red HP bar -> red outline
+						outlineColor = '#FF0E0E';
+					} else if (showTimerOnGreen) {
+						// Green HP bar with timer -> green outline
+						outlineColor = '#B3FD09';
+					} else {
+						// Green HP bar with HP -> red outline
+						outlineColor = '#FF0E0E';
+					}
+					
+					drawHexBorder(ctx, x, y, tileWidth, tileHeight, outlineColor);
+				}
+			}
+		}
+
+		// LAYER 2: Capitals (replace hexes where needed)
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const { x, y } = getHexPosition(col, row);
+				
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
+				
+				if (isValidApiTile && apiTile?.is_capital && capitalIconByZone) {
+					const zone = apiTile?.zone || 'NORTH';
+					const capitalIconUrl = capitalIconByZone[zone as keyof typeof capitalIconByZone];
+					if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
+						drawCapital(ctx, x, y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
+					}
+				}
+			}
+		}
+
+		// LAYER 3: Mines (on top of borders but below HP bars)
+		mines.forEach(mine => {
+			const { colOffset, startCol, endCol } = getRowBoundaries(mine.y);
+			const col = mine.x + colOffset;
+			const isValidPosition = col >= startCol && col < endCol && mine.x >= 0 && mine.x < cols;
+			
+			if (isValidPosition) {
+				const { x, y } = getHexPosition(col, mine.y);
+				
+				const mineIconUrl = mineIconByType?.[mine.mine_type];
+				if (mineIconUrl && mineImages.current[mineIconUrl]) {
+					drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
+				}
+			}
+		});
+
+		// LAYER 4: HP bars and timers (top layer - should cover everything)
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const { x, y } = getHexPosition(col, row);
+				
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
+				
+				// Draw HP bar if needed (top layer)
+				if (isValidApiTile && apiTile && apiTile.hp_current < apiTile.hp_max) {
+					const hpPercent = apiTile.hp_current / apiTile.hp_max;
+					// Some HP bars are red (30% chance based on position)
+					const isRedHPBar = (apiCol * 13 + row * 17) % 10 < 3; // 30% chance
+					const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09'; // Red or green
+					drawHPBar(ctx, x, y, tileHeight, hpPercent, hpColor);
+					
+					// Draw HP text above HP bar
+					drawHPText(ctx, x, y, tileHeight, apiTile.hp_current, isRedHPBar, apiCol, row);
+				}
+			}
+		}
+
+		ctx.restore();
+	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition]);
+
+	// Preload mine images
+	useEffect(() => {
+		const loadImages = async () => {
+			const promises = Object.values(mineIconByType || {}).map(url => 
+				loadSvgAsImage(url, 'mine').catch(err => console.warn('Failed to load mine image:', url, err))
+			);
+			await Promise.all(promises);
+			render(); // Re-render after images are loaded
+		};
+
+		if (mineIconByType && Object.keys(mineIconByType).length > 0) {
+			loadImages();
+		}
+	}, [mineIconByType, loadSvgAsImage, render]);
+
+
+	// Preload capital images
+	useEffect(() => {
+		const loadImages = async () => {
+			const promises = Object.values(capitalIconByZone || {}).map(url => 
+				loadSvgAsImage(url, 'capital').catch(err => console.warn('Failed to load capital image:', url, err))
+			);
+			await Promise.all(promises);
+			render(); // Re-render after images are loaded
+		};
+
+		if (capitalIconByZone && Object.keys(capitalIconByZone).length > 0) {
+			loadImages();
+		}
+	}, [capitalIconByZone, loadSvgAsImage, render]);
+
+	// Render on changes
+	useEffect(() => {
+		render();
+	}, [render]);
+
+	// Re-render when view changes
+	useEffect(() => {
+		render(view);
+	}, [view, render]);
+
+	// Pan handlers
+	const onPointerDown = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+		e.preventDefault();
+		panState.current = {
+			isPanning: false,
+			startPos: { x: e.clientX, y: e.clientY },
+			startView: { x: view.x, y: view.y }
+		};
+	}, [view]);
+
+	const onPointerMove = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+		const currentPanState = panState.current;
+		if (!currentPanState) return;
+
+		const dx = e.clientX - currentPanState.startPos.x;
+		const dy = e.clientY - currentPanState.startPos.y;
+
+		if (!currentPanState.isPanning && Math.hypot(dx, dy) > 2) {
+			currentPanState.isPanning = true;
+		}
+
+		if (currentPanState.isPanning && currentPanState.startView) {
+			const sensitivity = 1;
+			setView({
+				...view,
+				x: currentPanState.startView.x - dx * sensitivity,
+				y: currentPanState.startView.y - dy * sensitivity,
+			});
+		}
+	}, [view]);
+
+	const onPointerUp = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+		const currentPanState = panState.current;
+		
+		// If we were panning, don't trigger click
+		if (currentPanState?.isPanning) {
+			panState.current = null;
+			return;
+		}
+		
+		// Handle click on hex
+		if (onTileClick && currentPanState) {
+			const canvas = canvasRef.current;
+			if (!canvas) return;
+			
+			const rect = canvas.getBoundingClientRect();
+			const mouseX = e.clientX - rect.left;
+			const mouseY = e.clientY - rect.top;
+			
+			// Convert screen coordinates to world coordinates
+			const worldX = (mouseX + view.x) / view.scale;
+			const worldY = (mouseY + view.y) / view.scale;
+			
+			// Find which hex was clicked
+			const clickedHex = findHexAtPosition(worldX, worldY);
+			if (clickedHex) {
+				onTileClick(clickedHex.apiCol, clickedHex.row);
+			}
+		}
+		
+		panState.current = null;
+	}, [onTileClick, view]);
+
+	// Zoom handler
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const handleWheel = (e: WheelEvent) => {
+			e.preventDefault();
+			
+			const rect = canvas.getBoundingClientRect();
+			const mouseX = e.clientX - rect.left;
+			const mouseY = e.clientY - rect.top;
+			
+			const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+			
+			setView(prev => {
+				const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * zoomFactor));
+				
+				// Calculate world position of mouse cursor
+				const worldX = (mouseX + prev.x) / prev.scale;
+				const worldY = (mouseY + prev.y) / prev.scale;
+				
+				// Calculate new view position to keep mouse cursor at same world position
+				const newX = worldX * newScale - mouseX;
+				const newY = worldY * newScale - mouseY;
+				
+				return {
+					x: newX,
+					y: newY,
+					scale: newScale
+				};
+			});
+		};
+
+		canvas.addEventListener('wheel', handleWheel, { passive: false });
+		return () => canvas.removeEventListener('wheel', handleWheel);
+	}, []);
+
+	return (
+		<canvas
+			ref={canvasRef}
+			width={canvasWidth}
+			height={canvasHeight}
+			className={className}
+			onPointerDown={onPointerDown}
+			onPointerMove={onPointerMove}
+			onPointerUp={onPointerUp}
+			onPointerCancel={onPointerUp}
+			style={{
+				touchAction: 'none',
+				cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
+				width: '100%',
+				height: '100%',
+			}}
+		/>
+	);
+}

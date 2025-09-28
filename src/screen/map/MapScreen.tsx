@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import HexGridCanvas from '../../components/HexGridCanvas';
+import HexGridCanvas from './components/HexGridCanvas';
 import { fetchMapWithProgress, type ApiTile, type ApiMine, type MineType } from '../../api/map';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
@@ -13,15 +13,10 @@ import TileModal_Contribute from '../cell_info/Contribute_Modal/TileModal_Contri
 import TileModal_AbleToDefend from '../cell_info/Modal_Defend/TileModal_AbleToDefend';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
-import blueGrass from '../../assets/hexes/grasses/blue_grass.svg';
-import greenGrass from '../../assets/hexes/grasses/green_grass.svg';
-import orangeGrass from '../../assets/hexes/grasses/orange_grass.svg';
-import yellowGrass from '../../assets/hexes/grasses/yellow_grass.svg';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
 import blueCapitalFlag from '../../assets/capitals/blue_capital_flag.svg';
 import greenCapitalFlag from '../../assets/capitals/green_capital_flag.svg';
 import yellowCapitalFlag from '../../assets/capitals/yellow_capital_flag.svg';
-import TopBar from './widgets/TopBar';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -80,12 +75,6 @@ export default function MapScreen() {
 
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };
 
-	const grassIconByZone = {
-		NORTH: blueGrass,
-		EAST: greenGrass,
-		SOUTH: orangeGrass,
-		WEST: yellowGrass,
-	} as const;
 
 	const capitalIconByZone = {
 		NORTH: blueCapitalFlag,
@@ -117,7 +106,6 @@ export default function MapScreen() {
 				onTileClick={handleTileClick}
 				mines={mines}
 				mineIconByType={mineIconByType}
-				grassIconByZone={grassIconByZone}
 				capitalIconByZone={capitalIconByZone}
 			/>
 

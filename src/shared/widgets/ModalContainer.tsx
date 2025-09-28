@@ -1,5 +1,4 @@
 import type { ReactElement, ReactNode } from 'react';
-import React from 'react';
 import { colors } from '../../core/app_colors';
 import closeIcon from '../../assets/tile-info/X.svg';
 
