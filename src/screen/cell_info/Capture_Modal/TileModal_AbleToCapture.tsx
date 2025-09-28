@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react';
-import type { ApiTile } from '../../api/map';
-import type { Role } from '../map/MapScreen';
-import '../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../core/app_colors';
-import { UpgradeButton } from '../../shared/buttons';
-import { ModalContainer_Basic, ModalHeader, TeamInfo, InfoBlock } from '../../shared/widgets';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import { GreenButton } from '../../../shared/buttons';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock } from '../../../shared/widgets';
 
 interface TileModalAbleToCaptureProps {
 	tile: ApiTile;
@@ -15,8 +15,8 @@ interface TileModalAbleToCaptureProps {
 export default function TileModal_AbleToCapture({ onClose }: TileModalAbleToCaptureProps): ReactElement {
 	
 	return (
-		<ModalContainer_Basic onClose={onClose}>
-			<ModalHeader title="Capture Tile" onClose={onClose} />
+		<ModalContainer onClose={onClose} width={358} height={302}>
+			<ModalHeader title="Capture Tile" />
 			<TeamInfo teamName="name team" ownerName="owner name" />
 			<InfoBlock 
 				label="territory" 
@@ -34,7 +34,7 @@ export default function TileModal_AbleToCapture({ onClose }: TileModalAbleToCapt
 				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
 				position="right"
 			/>
-			<UpgradeButton text="capture" top={238} left={14} />
-		</ModalContainer_Basic>
+			<GreenButton text="capture" top={238} left={14} />
+		</ModalContainer>
 	);
 }

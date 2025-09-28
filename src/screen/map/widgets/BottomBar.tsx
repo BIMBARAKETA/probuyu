@@ -1,17 +1,17 @@
 import type { ReactElement, RefObject } from 'react';
 import React from 'react';
-import { ModeText } from '../../core/text_styles';
-import '../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../core/app_colors';
-import { GreenButton } from '../buttons';
-import cloudIcon from '../../assets/top-bottom-bar-icons/cloud.svg';
-import chadIcon from '../../assets/top-bottom-bar-icons/chad.svg';
+import { ModeText } from '../../../core/text_styles';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import { GreenButton } from '../../../shared/buttons';
+import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
+import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 
 // CSS стили для компонента
 const componentStyles = `
   .mode-switcher {
     position: relative;
-    background: ${colors.blue2};
+    background: ${colors.blue_panel};
     border: 1px solid ${colors.black};
     border-radius: 12px;
     width: 209px;
@@ -24,7 +24,7 @@ const componentStyles = `
     left: 4px;
     width: 97px;
     height: 36px;
-    background: linear-gradient(180deg, ${colors.blue13} 25%, ${colors.blue14} 100%);
+    background: linear-gradient(180deg, ${colors.blue_grad_bright} 25%, ${colors.blue_grad_dark} 100%);
     border-radius: 12px;
     box-shadow: inset 0 -4px 0 rgba(3,58,152,1);
     border: 1px solid ${colors.black};
@@ -71,7 +71,7 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
-			<div style={{ background: colors.blue2, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderRadius: '10px 10px 0 0' }}>
+			<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderRadius: '10px 10px 0 0' }}>
 				<div className="mode-switcher">
 					<div className={`mode-background ${mode === 'defence' ? 'defence' : ''}`} />
 					<button onClick={() => setMode('attack')} className="mode-button" style={ModeText() as React.CSSProperties}>Attack</button>
@@ -84,6 +84,8 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 						iconAlt="Cloud"
 						iconWidth={24}
 						iconHeight={24}
+						width={44}
+						height={44}
 					/>
 					<div ref={menuRef} style={{ position: 'relative' }}>
 						<GreenButton 
@@ -92,6 +94,8 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 							iconAlt="Chad"
 							iconWidth={24}
 							iconHeight={25}
+							width={44}
+							height={44}
 						/>
 					</div>
 				</div>

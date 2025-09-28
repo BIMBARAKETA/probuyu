@@ -1,0 +1,95 @@
+import type { ReactElement } from 'react';
+import React from 'react';
+import { BoldTitle } from '../../../core/text_styles';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import squareIcon from '../../../assets/top-bottom-bar-icons/square_but.svg';
+
+function TopBarBackground(): ReactElement {
+	return (
+		<div style={{ 
+			position: 'absolute', 
+			top: 0, 
+			left: '50%', 
+			transform: 'translateX(-50%)', 
+			width: 390, 
+			height: 68, 
+			background: colors.blue_panel, 
+			borderRadius: '0 0 10px 10px',
+			zIndex: 1
+		}} />
+	);
+}
+
+function CoinDisplay({ amount = 2100 }: { amount?: number }): ReactElement {
+	return (
+		<div style={{ position: 'absolute', left: 'calc(50% + 195px - 79px - 16px)', top: '16px', zIndex: 2 }}>
+			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
+				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
+				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
+				<div style={{ 
+					...BoldTitle({ 
+						position: { top: 7, right: 12, bottom: 8, left: 28 }
+					}),
+					fontSize: 16,
+					lineHeight: '20px',
+					letterSpacing: '0px',
+					WebkitTextStroke: `0.5px ${colors.black}`,
+					textStroke: `0.5px ${colors.black}`,
+					display: 'flex', 
+					alignItems: 'center', 
+					justifyContent: 'flex-start',
+					pointerEvents: 'none'
+				} as React.CSSProperties}>
+					{amount}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function CoinIcon(): ReactElement {
+	return (
+		<img 
+			src={coinIcon} 
+			alt="Coin" 
+			style={{ 
+				position: 'absolute', 
+				top: 15, 
+				left: 'calc(50% + 195px - 79px - 16px - 12px)', 
+				width: 32, 
+				height: 32, 
+				zIndex: 3 
+			}} 
+		/>
+	);
+}
+
+function SquareButton(): ReactElement {
+	return (
+		<img 
+			src={squareIcon} 
+			alt="Square Button" 
+			style={{ 
+				position: 'absolute', 
+				top: 7, 
+				left: 'calc(50% - 195px + 16px)', 
+				width: 44, 
+				height: 44, 
+				zIndex: 3 
+			}} 
+		/>
+	);
+}
+
+export default function TopBar(): ReactElement {
+	return (
+		<div style={{ position: 'relative' }}>
+			<TopBarBackground />
+			<CoinDisplay />
+			<CoinIcon />
+			<SquareButton />
+		</div>
+	);
+}

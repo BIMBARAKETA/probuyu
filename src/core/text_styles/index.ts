@@ -65,7 +65,7 @@ export const SmallCursiveSubTitle = (props: TextStyleProps = {}) => {
     fontSize: 20,
     lineHeight: '30px',
     letterSpacing: '-1px',
-    color: colors.blue9,
+    color: colors.blue_font_outline,
     ...(position && {
       position: 'absolute' as const,
       ...position,
@@ -82,7 +82,7 @@ export const SmallText = (props: TextStyleProps = {}) => {
     fontSize: 13,
     lineHeight: '30px',
     letterSpacing: '-0.5px',
-    color: colors.blue9,
+    color: colors.blue_font_outline,
     ...(position && {
       position: 'absolute' as const,
       ...position,
