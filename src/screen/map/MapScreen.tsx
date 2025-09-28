@@ -9,17 +9,20 @@ import hexTeal from '../../assets/hexes/hex-teal.svg';
 import hexOrange from '../../assets/hexes/hex-orange.svg';
 import hexYellow from '../../assets/hexes/hex-yellow.svg';
 import { createFraction } from '../../api/fractions';
+import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
-import NewTileModal from '../cell_info/NewTileModal';
-
-export type Role = 'viewer' | 'streamer' | 'officer';
+import TileModal_TileInfo from '../cell_info/Info_Modal/TileModal_TileInfo';
+import TileModal_Contribute from '../cell_info/Contribute_Modal/TileModal_Contribute';
+import TileModal_AbleToDefend from '../cell_info/Modal_Defend/TileModal_AbleToDefend';
 import BottomBar from './widgets/BottomBar';
+import TopBar from './widgets/TopBar';
 import blueGrass from '../../assets/hexes/grasses/blue_grass.svg';
 import greenGrass from '../../assets/hexes/grasses/green_grass.svg';
 import orangeGrass from '../../assets/hexes/grasses/orange_grass.svg';
 import yellowGrass from '../../assets/hexes/grasses/yellow_grass.svg';
-import TopBar from './widgets/TopBar';
+
+export type Role = 'viewer' | 'streamer' | 'officer';
 
 interface SelectedTileState { tile: ApiTile | null; }
 
@@ -29,6 +32,7 @@ export default function MapScreen() {
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
+	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defend'>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
@@ -137,14 +141,47 @@ export default function MapScreen() {
 								try { const resp = await createFraction(fractionName.trim()); setClansOpen(false); setFractionName(''); localStorage.setItem('fraction_id', resp.fraction_id); }
 								catch (err) { setCreateError(err instanceof Error ? err.message : String(err)); }
 								finally { setCreating(false); }
-							}} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid #2b6f2b', background: '#2f8f2f', color: '#fff' }}> {creating ? 'Создаем…' : 'Создать'} </button>
+							}} style={{ padding: '10px 12px', borderRadius: 8, border: `1px solid ${colors.green5}`, background: colors.green4, color: '#fff' }}> {creating ? 'Создаем…' : 'Создать'} </button>
 						</div>
 					</div>
 				</div>
 			)}
 
-			{selected.tile && (
-				<NewTileModal tile={selected.tile} onClose={() => setSelected({ tile: null })} role={role} />
+			{selected.tile && modalType === 'basic' && (
+				<TileModal_TileInfo 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToContribute={() => setModalType('contribute')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'contribute' && (
+				<TileModal_Contribute 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToBasic={() => setModalType('basic')}
+					onSwitchToDefend={() => setModalType('defend')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'defend' && (
+				<TileModal_AbleToDefend 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToContribute={() => setModalType('contribute')}
+				/>
 			)}
 		</div>
 	);
