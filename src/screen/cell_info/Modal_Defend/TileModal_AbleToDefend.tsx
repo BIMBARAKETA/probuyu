@@ -4,7 +4,8 @@ import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { GreenButton } from '../../../shared/buttons';
-import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../../shared/widgets';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, AttackAlert, AttackTime } from '../../../shared/widgets';
+import HpInfo from './widgets/HpInfo';
 
 interface TileModalAbleToDefendProps {
 	tile: ApiTile;
@@ -63,7 +64,7 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }
 				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
 				position="right"
 			/>
-			<ProgressBarHp currentHp={100} maxHp={100} top={300} left={14} />
+			<HpInfo currentHp={75} maxHp={100} top={300} left={14} />
 			<GreenButton text="defend" top={394} left={14} />
 		</ModalContainer>
 	);
