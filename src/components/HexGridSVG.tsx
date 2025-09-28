@@ -169,31 +169,49 @@ export default function HexGridSVG({
 			// HP Bar (only for tiles that are within visible boundaries)
 			if (apiTile && apiTile.hp_current < apiTile.hp_max && col >= startCol && col < endCol) {
 				const hpBarWidth = hexWidth * 0.7;
-				const hpBarHeight = 8;
+				const hpBarHeight = 6;
 				const hpPercent = apiTile.hp_current / apiTile.hp_max;
 				const hpX = x + (hexWidth - hpBarWidth) / 2 + HP_OFFSET_X;
 				const hpY = y - hpBarHeight * 0.7 + HP_OFFSET_Y;
 
 				hpBarsLayer.push(
-					<g key={`hp-${col}-${row}`} transform={`translate(${hpX.toFixed(4)}, ${hpY.toFixed(4)})`}>
-						{/* Background (empty/damaged part) */}
+					<g key={`hp-${col}-${row}`}>
+						{/* Background HP bar */}
 						<rect 
-							x={0} y={0} 
+							x={hpX} y={hpY} 
 							width={hpBarWidth} 
 							height={hpBarHeight} 
-							fill="#222222" 
-							rx={3} ry={3}
-							stroke="#000" 
+							fill="rgba(0, 0, 0, 0.4)" 
+							stroke="#000000" 
 							strokeWidth={0.5}
+							rx={4} ry={4}
 						/>
-						{/* Foreground (current HP) */}
+						{/* Inner shadow effect */}
 						<rect 
-							x={1} y={1} 
-							width={(hpBarWidth - 2) * hpPercent} 
-							height={hpBarHeight - 2} 
-							fill="#B3FD09" 
-							rx={2.5} ry={2.5}
+							x={hpX + 0.5} y={hpY + 0.5} 
+							width={hpBarWidth - 1} 
+							height={3} 
+							fill="rgba(255, 255, 255, 0.1)" 
+							rx={3.5} ry={3.5}
 						/>
+						{/* Current HP bar */}
+						<rect 
+							x={hpX + 0.5} y={hpY + 0.5} 
+							width={(hpBarWidth - 1) * hpPercent} 
+							height={hpBarHeight - 1} 
+							fill="#B3FD09" 
+							rx={4} ry={4}
+						/>
+						{/* Inner highlight for HP bar */}
+						{hpPercent > 0 && (
+							<rect 
+								x={hpX + 1} y={hpY + 1} 
+								width={Math.max(0, (hpBarWidth - 2) * hpPercent)} 
+								height={2} 
+								fill="rgba(255, 255, 255, 0.5)" 
+								rx={3.5} ry={3.5}
+							/>
+						)}
 					</g>
 				);
 			}

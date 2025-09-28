@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import HexGridSVG from '../../components/HexGridSVG';
+import HexGridCanvas from '../../components/HexGridCanvas';
 import { fetchMapWithProgress, type ApiTile, type ApiMine, type MineType } from '../../api/map';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
-import hexGreen from '../../assets/hexes/hex-green.svg';
-import hexTeal from '../../assets/hexes/hex-teal.svg';
-import hexOrange from '../../assets/hexes/hex-orange.svg';
-import hexYellow from '../../assets/hexes/hex-yellow.svg';
 import { createFraction } from '../../api/fractions';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
@@ -21,6 +17,11 @@ import blueGrass from '../../assets/hexes/grasses/blue_grass.svg';
 import greenGrass from '../../assets/hexes/grasses/green_grass.svg';
 import orangeGrass from '../../assets/hexes/grasses/orange_grass.svg';
 import yellowGrass from '../../assets/hexes/grasses/yellow_grass.svg';
+import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
+import blueCapitalFlag from '../../assets/capitals/blue_capital_flag.svg';
+import greenCapitalFlag from '../../assets/capitals/green_capital_flag.svg';
+import yellowCapitalFlag from '../../assets/capitals/yellow_capital_flag.svg';
+import TopBar from './widgets/TopBar';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -71,17 +72,6 @@ export default function MapScreen() {
 	const cols = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.x)) + 1 : 50), [tiles]);
 	const rows = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.y)) + 1 : 100), [tiles]);
 
-	const getTileSvg = (x: number, y: number): string | undefined => {
-		const tile = tiles.find(t => t.x === x && t.y === y);
-		if (!tile) return undefined;
-		switch (tile.zone) {
-			case 'NORTH': return hexTeal;
-			case 'EAST': return hexGreen;
-			case 'SOUTH': return hexOrange;
-			case 'WEST': return hexYellow;
-			default: return undefined;
-		}
-	};
 
 	const handleTileClick = (x: number, y: number) => {
 		const tile = tiles.find(t => t.x === x && t.y === y);
@@ -97,6 +87,13 @@ export default function MapScreen() {
 		WEST: yellowGrass,
 	} as const;
 
+	const capitalIconByZone = {
+		NORTH: blueCapitalFlag,
+		EAST: greenCapitalFlag,
+		SOUTH: orangeCapitalHex,
+		WEST: yellowCapitalFlag,
+	} as const;
+
 
 	if (status === 'loading' || status === 'idle') return <Loading loaded={loaded} total={total} />;
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
@@ -110,19 +107,18 @@ export default function MapScreen() {
 				</div>
 			</div>
 
-			<HexGridSVG
+			<HexGridCanvas
 				cols={cols}
 				rows={rows}
 				tileWidth={62}
 				tileHeight={41}
 				className="map-svg"
-				tiles={tiles}
-				getTileSvg={getTileSvg}
+				apiTiles={tiles}
 				onTileClick={handleTileClick}
 				mines={mines}
 				mineIconByType={mineIconByType}
-				capitals={tiles.filter(t => t.is_capital).map(t => ({ x: t.x, y: t.y }))}
 				grassIconByZone={grassIconByZone}
+				capitalIconByZone={capitalIconByZone}
 			/>
 
 			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />

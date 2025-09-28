@@ -217,10 +217,10 @@ function generateMockMap(cols = 50, rows = 100): MapResponse {
             const hpMax = 100 + lvl * 20;
             // Only show HP bars on some tiles to avoid clutter
             const hpCur = (x + y * cols) % 7 === 0 ? hpMax - ((x * 7 + y * 11) % 40) : hpMax;
-            const isCapital = (x === Math.floor(cols * 0.25) && y === Math.floor(rows * 0.18) && zone === 'NORTH')
-                || (x === Math.floor(cols * 0.75) && y === Math.floor(rows * 0.5) && zone === 'EAST')
-                || (x === Math.floor(cols * 0.5) && y === Math.floor(rows * 0.85) && zone === 'SOUTH')
-                || (x === Math.floor(cols * 0.15) && y === Math.floor(rows * 0.55) && zone === 'WEST');
+            // Create one capital per zone in the center of each zone (except WEST)
+            const isCapital = (x === Math.floor(cols * 0.25) && y === Math.floor(rows * 0.25) && zone === 'NORTH')
+                || (x === Math.floor(cols * 0.75) && y === Math.floor(rows * 0.25) && zone === 'EAST')
+                || (x === Math.floor(cols * 0.75) && y === Math.floor(rows * 0.75) && zone === 'SOUTH');
             tiles.push({
                 tile_id: pseudoUuid(x * 100000 + y),
                 x, y,

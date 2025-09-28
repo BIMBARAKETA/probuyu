@@ -139,3 +139,34 @@ export const ModeText = (props: TextStyleProps = {}) => {
     ...restProps,
   };
 };
+
+// Стили для HP баров (только внешний вид)
+export const HPBarText = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 10,
+    fontWeight: 200,
+    lineHeight: '16px',
+    letterSpacing: '-0.1px',
+    color: colors.white,
+    WebkitTextStroke: `0.5px ${colors.black}`,  // Уменьшенная толщина контура
+    textStroke: `0.5px ${colors.black}`,        // Уменьшенная толщина контура
+    textTransform: 'uppercase' as const,
+    textShadow: `
+      -1px -1px 0 ${colors.black},
+      1px -1px 0 ${colors.black},
+      -1px 1px 0 ${colors.black},
+      1px 1px 0 ${colors.black},
+      0 -1px 0 ${colors.black},
+      0 1px 0 ${colors.black},
+      -1px 0 0 ${colors.black},
+      1px 0 0 ${colors.black}
+    `,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
