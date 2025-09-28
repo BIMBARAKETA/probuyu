@@ -3,6 +3,7 @@ import type { ReactElement, CSSProperties } from 'react';
 import type { ApiTile } from '../../api/map';
 import type { FractionListItem } from '../../api/fractions';
 import { fetchFractionsList } from '../../api/fractions';
+import { colors } from '../../core/app_colors';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -108,7 +109,7 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 										setSubmitting(false);
 									}
 								}}
-								style={{ padding: '10px 14px', borderRadius: 10, border: '2px solid #121212', background: '#2f8f2f', color: '#fff', fontWeight: 700, boxShadow: '0 3px 0 rgba(0,0,0,0.4)' }}
+								style={{ padding: '10px 14px', borderRadius: 10, border: '2px solid #121212', background: colors.green4, color: '#fff', fontWeight: 700, boxShadow: '0 3px 0 rgba(0,0,0,0.4)' }}
 							>
 								{submitting ? 'Отправка…' : 'Установить столицу'}
 							</button>

@@ -1,20 +1,21 @@
 import type { ReactElement, ReactNode } from 'react';
 import React from 'react';
 import { colors } from '../../core/app_colors';
+import closeIcon from '../../assets/tile-info/X.svg';
 
-interface ModalContainerBasicProps {
+interface ModalContainerProps {
   children: ReactNode;
   onClose: () => void;
   width?: number;
   height?: number;
 }
 
-export default function ModalContainer_Basic({ 
+export default function ModalContainer({ 
   children, 
-  onClose, 
-  width = 358, 
-  height = 302 
-}: ModalContainerBasicProps): ReactElement {
+  onClose,
+  width = 358,
+  height = 302
+}: ModalContainerProps): ReactElement {
   return (
     <div 
       style={{ 
@@ -31,7 +32,7 @@ export default function ModalContainer_Basic({
     >
       <div 
         style={{ 
-          background: colors.blue1, 
+          background: colors.blue_dark_container, 
           color: colors.white, 
           borderRadius: 20, 
           width, 
@@ -43,6 +44,22 @@ export default function ModalContainer_Basic({
         }} 
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Кнопка закрытия */}
+        <img 
+          src={closeIcon} 
+          alt="Close" 
+          style={{
+            position: 'absolute',
+            top: 14,
+            right: 14,
+            width: 36,
+            height: 36,
+            cursor: 'pointer',
+            zIndex: 10
+          }}
+          onClick={onClose}
+        />
+        
         {children}
       </div>
     </div>

@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react';
-import type { ApiTile } from '../../api/map';
-import type { Role } from '../map/MapScreen';
-import '../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../core/app_colors';
-import { UpgradeButton } from '../../shared/buttons';
-import { ModalContainer_WithBar, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../shared/widgets';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import { GreenButton } from '../../../shared/buttons';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../../shared/widgets';
 
 interface TileModalAbleToDefendProps {
 	tile: ApiTile;
@@ -16,8 +16,8 @@ interface TileModalAbleToDefendProps {
 export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }: TileModalAbleToDefendProps): ReactElement {
 	
 	return (
-		<ModalContainer_WithBar onClose={onClose} height={458}>
-			<ModalHeader title="Tile info" onClose={onClose} />
+		<ModalContainer onClose={onClose} width={358} height={458}>
+			<ModalHeader title="Tile info" />
 			
 			{/* Стрелочка для перехода к Contribute */}
 			{onSwitchToContribute && (
@@ -35,7 +35,7 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }
 						justifyContent: 'center',
 						fontSize: 20,
 						color: colors.white,
-						background: colors.blue5,
+						background: colors.blue_container,
 						borderRadius: 8,
 						border: `1px solid ${colors.black}`
 					}}
@@ -44,8 +44,8 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }
 				</div>
 			)}
 			
-			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
 			<AttackAlert top={98} left={14} />
+			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
 			<TeamInfo teamName="name team" ownerName="owner name" top={134} />
 			<InfoBlock 
 				label="territory" 
@@ -64,7 +64,7 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }
 				position="right"
 			/>
 			<ProgressBarHp currentHp={100} maxHp={100} top={300} left={14} />
-			<UpgradeButton text="defend" top={394} left={14} />
-		</ModalContainer_WithBar>
+			<GreenButton text="defend" top={394} left={14} />
+		</ModalContainer>
 	);
 }

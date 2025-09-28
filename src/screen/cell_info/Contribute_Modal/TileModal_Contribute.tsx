@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
-import type { ApiTile } from '../../api/map';
-import type { Role } from '../map/MapScreen';
-import '../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../core/app_colors';
-import { UpgradeButton } from '../../shared/buttons';
-import { ModalContainer_WithBar, ModalHeader, TeamInfo, InfoBlock, ProgressBarGoal } from '../../shared/widgets';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import { GreenButton } from '../../../shared/buttons';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock } from '../../../shared/widgets';
+import ProgressBarGoal from './widgets/ProgressBarGoal';
 
 interface TileModalContributeProps {
 	tile: ApiTile;
@@ -17,8 +18,8 @@ interface TileModalContributeProps {
 export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitchToDefend }: TileModalContributeProps): ReactElement {
 	
 	return (
-		<ModalContainer_WithBar onClose={onClose}>
-			<ModalHeader title="Contribute to Tile" onClose={onClose} />
+		<ModalContainer onClose={onClose} width={358} height={372}>
+			<ModalHeader title="Contribute to Tile" />
 			
 			{/* Стрелочка для перехода к Basic */}
 			{onSwitchToBasic && (
@@ -36,7 +37,7 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 						justifyContent: 'center',
 						fontSize: 20,
 						color: colors.white,
-						background: colors.blue5,
+						background: colors.blue_container,
 						borderRadius: 8,
 						border: `1px solid ${colors.black}`
 					}}
@@ -61,7 +62,7 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 						justifyContent: 'center',
 						fontSize: 20,
 						color: colors.white,
-						background: colors.blue5,
+						background: colors.blue_container,
 						borderRadius: 8,
 						border: `1px solid ${colors.black}`
 					}}
@@ -88,7 +89,7 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 				position="right"
 			/>
 			<ProgressBarGoal currentGoal={100} maxGoal={1000} top={234} left={14} />
-			<UpgradeButton text="contribute" top={308} left={14} />
-		</ModalContainer_WithBar>
+			<GreenButton text="contribute" top={308} left={14} />
+		</ModalContainer>
 	);
 }

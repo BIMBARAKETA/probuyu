@@ -1,23 +1,23 @@
 import type { ReactElement } from 'react';
-import type { ApiTile } from '../../api/map';
-import type { Role } from '../map/MapScreen';
-import '../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../core/app_colors';
-import { UpgradeButton } from '../../shared/buttons';
-import { ModalContainer_Basic, ModalHeader, TeamInfo, InfoBlock } from '../../shared/widgets';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
+import { GreenButton } from '../../../shared/buttons';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock } from '../../../shared/widgets';
 
-interface TileModalBasicProps {
+interface TileModalTileInfoProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
 	onSwitchToContribute?: () => void;
 }
 
-export default function TileModal_Basic({ onClose, onSwitchToContribute }: TileModalBasicProps): ReactElement {
+export default function TileModal_TileInfo({ onClose, onSwitchToContribute }: TileModalTileInfoProps): ReactElement {
 	
 	return (
-		<ModalContainer_Basic onClose={onClose}>
-			<ModalHeader title="Tile info" onClose={onClose} />
+		<ModalContainer onClose={onClose} width={358} height={302}>
+			<ModalHeader title="Tile info" />
 			
 			{/* Стрелочка для перехода к Contribute */}
 			{onSwitchToContribute && (
@@ -35,7 +35,7 @@ export default function TileModal_Basic({ onClose, onSwitchToContribute }: TileM
 						justifyContent: 'center',
 						fontSize: 20,
 						color: colors.white,
-						background: colors.blue5,
+						background: colors.blue_container,
 						borderRadius: 8,
 						border: `1px solid ${colors.black}`
 					}}
@@ -61,7 +61,7 @@ export default function TileModal_Basic({ onClose, onSwitchToContribute }: TileM
 				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
 				position="right"
 			/>
-			<UpgradeButton text="upgrade" top={238} left={14} />
-		</ModalContainer_Basic>
+			<GreenButton text="upgrade" top={238} left={14} />
+		</ModalContainer>
 	);
 }

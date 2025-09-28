@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle } from '../../core/text_styles';
-import { colors } from '../../core/app_colors';
-import coinIcon from '../../assets/top-bottom-bar-icons/coin.svg';
+import { BoldTitle } from '../../../../core/text_styles';
+import { colors } from '../../../../core/app_colors';
+import coinIcon from '../../../../assets/top-bottom-bar-icons/coin.svg';
 
 interface ProgressBarGoalProps {
   currentGoal?: number;  // Текущая цель (100)
@@ -25,10 +25,10 @@ export default function ProgressBarGoal({
       left,
       width: 326,
       height: 58,
-      background: colors.blue5,
+      background: colors.blue_container,
       borderRadius: 11,
       border: `1px solid ${colors.black}`,
-      boxShadow: `inset 0 -6px 0 ${colors.blue6}`,
+      boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}`,
     }}>
       {/* Текст цели с монеткой */}
       <div style={{
