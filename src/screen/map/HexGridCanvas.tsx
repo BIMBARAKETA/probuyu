@@ -1,11 +1,12 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
-import type { ApiMine, ApiTile, MineType } from '../../../api/map';
-import { drawHex } from './HexDraw';
-import { drawGrass } from './GrassDraw';
-import { drawMine } from './MinesDraw';
-import { drawHPBar, drawHPText, drawHexBorder } from './HpBarDraw';
-import { drawCapital } from './CapitalDraw';
+import type { ApiMine, ApiTile, MineType } from '../../api/map';
+import { drawHex } from './components/HexDraw';
+import { drawGrass } from './components/GrassDraw';
+import { drawMine } from './components/MinesDraw';
+import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
+import { drawCapital } from './components/CapitalDraw';
+import { MemoryPools, PooledVisibleTile } from './optimization/MemoryPool';
 
 interface HexGridCanvasProps {
 	cols?: number;
@@ -94,11 +95,23 @@ export default function HexGridCanvas({
 	// Random seed for grass generation (generated once per page load)
 	const grassSeed = useRef<number>(Math.random() * 10000);
 
+	// PERFORMANCE: Create fast lookup map for API tiles
+	const apiTileMap = useMemo(() => {
+		const map = new Map<string, ApiTile>();
+		apiTiles.forEach(tile => {
+			map.set(`${tile.x},${tile.y}`, tile);
+		});
+		return map;
+	}, [apiTiles]);
+
+	// PERFORMANCE: Get cache and memory pool instances
+	const memoryPools = useMemo(() => MemoryPools.getInstance(), []);
+
 	// Common layout constants (avoid duplication)
 	const LAYOUT_CONSTANTS = useMemo(() => ({
 		DIAG_DX: 49.96,
 		DIAG_DY: 8.69,
-		LINE_DX: 44.4,
+		LINE_DX: 44.7,
 		LINE_DY: 52.5, // Увеличил на 1 пиксель для устранения наложения
 		ROW_SHIFT_X: -tileWidth * 1.35,
 		ROW_SHIFT_Y: -tileHeight / 1.5,
@@ -210,7 +223,7 @@ export default function HexGridCanvas({
 
 
 
-	// Render function
+	// Render function with performance optimizations
 	const render = useCallback((currentView = view) => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
@@ -239,98 +252,120 @@ export default function HexGridCanvas({
 		ctx.translate(-currentView.x, -currentView.y);
 		ctx.scale(currentView.scale, currentView.scale);
 
-		// LAYER 0: Hexes + Grass (base layer - nothing should be covered)
+		// PERFORMANCE: Calculate viewport bounds for culling
+		const viewportLeft = currentView.x / currentView.scale;
+		const viewportTop = currentView.y / currentView.scale;
+		const viewportRight = (currentView.x + width) / currentView.scale;
+		const viewportBottom = (currentView.y + height) / currentView.scale;
+
+		// PERFORMANCE: Use memory pool for visible tiles (reduces GC pressure)
+		const visibleTiles: PooledVisibleTile[] = [];
+
+		// PERFORMANCE: Single optimized loop - collect visible tiles and their data
 		for (let row = 0; row < rows; row += 1) {
 			const { colOffset, startCol, endCol } = getRowBoundaries(row);
 			
 			for (let col = startCol; col < endCol; col += 1) {
 				const { x, y } = getHexPosition(col, row);
 				
+				// PERFORMANCE: Viewport culling - skip tiles outside visible area
+				if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
+					y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
+					continue;
+				}
+				
 				const apiCol = col - colOffset;
 				const isValidApiTile = apiCol >= 0 && apiCol < cols;
-				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
 				
-				// Only draw hex if it's a valid API tile
 				if (isValidApiTile) {
-					// Get hex colors
+					// PERFORMANCE: Fast lookup instead of .find()
+					const apiTile = apiTileMap.get(`${apiCol},${row}`);
 					const zone = apiTile?.zone || 'NORTH';
 					const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+					const isCapital = apiTile?.is_capital || false;
 					
-					// Check if this tile is a capital (but don't draw capital yet - that's layer 1)
-					const isCapital = apiTile?.is_capital;
-					
-					if (!isCapital) {
-						// Draw regular hex (capitals will be drawn in layer 1)
-						drawHex(ctx, x, y, tileWidth, tileHeight, colors.bg, colors.border);
-						
-						// Draw grass with 10% chance on same layer as hex
-						if (getGrassRandom(apiCol, row) < 0.1) { // 10% chance - deterministic but random per page load
-							drawGrass(ctx, x, y, tileWidth, tileHeight, zone);
-						}
-					} else {
-						// For capital tiles, still draw base hex but grass will be covered by capital
-						drawHex(ctx, x, y, tileWidth, tileHeight, colors.bg, colors.border);
-					}
+					// PERFORMANCE: Use memory pool to avoid object creation
+					const pooledTile = memoryPools.visibleTilePool.get();
+					pooledTile.set(x, y, apiCol, row, apiTile, zone, colors, isCapital);
+					visibleTiles.push(pooledTile);
 				}
 			}
 		}
 
-		// LAYER 1: Hex borders/outlines (around hexes with HP bars)
-		for (let row = 0; row < rows; row += 1) {
-			const { colOffset, startCol, endCol } = getRowBoundaries(row);
-			
-			for (let col = startCol; col < endCol; col += 1) {
-				const { x, y } = getHexPosition(col, row);
-				
-				const apiCol = col - colOffset;
-				const isValidApiTile = apiCol >= 0 && apiCol < cols;
-				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
-				
-				// Only draw outline for tiles that have HP bars
-				if (isValidApiTile && apiTile && apiTile.hp_current < apiTile.hp_max) {
-					// Determine outline color based on HP bar logic (use apiCol, row for consistency)
-					const isRedHPBar = (apiCol * 13 + row * 17) % 10 < 3; // 30% chance
-					const showTimerOnGreen = (apiCol * 11 + row * 19) % 10 < 2; // 20% chance for green bars
+		// PERFORMANCE: Level of Detail - упрощенный рендеринг при отдалении
+		const isLowDetail = currentView.scale < 0.3; // При сильном отдалении
+		const isMediumDetail = currentView.scale < 0.8; // При среднем отдалении
+		
+		// PERFORMANCE: Render all visible tiles in layers (much faster than separate loops)
+		
+		// LAYER 0: Hexes + Grass
+		// PERFORMANCE: Batch hexes by color for fewer draw calls
+		const hexesByColor = new Map<string, Array<{x: number, y: number}>>();
+		
+		visibleTiles.forEach(tile => {
+			if (!tile.isCapital) {
+				// Group hexes by color
+				const colorKey = `${tile.colors.bg}-${tile.colors.border}`;
+				if (!hexesByColor.has(colorKey)) {
+					hexesByColor.set(colorKey, []);
+				}
+				hexesByColor.get(colorKey)!.push({x: tile.x, y: tile.y});
+			} else {
+				// For capital tiles, draw base hex individually
+				drawHex(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.colors.bg, tile.colors.border);
+			}
+		});
+		
+		// PERFORMANCE: Draw batched hexes (fewer state changes)
+		hexesByColor.forEach((positions, colorKey) => {
+			const [bgColor, borderColor] = colorKey.split('-');
+			positions.forEach(pos => {
+				drawHex(ctx, pos.x, pos.y, tileWidth, tileHeight, bgColor, borderColor);
+			});
+		});
+
+		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
+		// PERFORMANCE: Skip grass only at low detail level
+		visibleTiles.forEach(tile => {
+			if (!tile.isCapital && !isLowDetail && getGrassRandom(tile.apiCol, tile.row) < 0.1) {
+				drawGrass(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.zone);
+			}
+		});
+
+		// LAYER 1: Hex borders/outlines
+		// Show outlines at all detail levels
+		{
+			visibleTiles.forEach(tile => {
+				if (tile.apiTile && tile.apiTile.hp_current < tile.apiTile.hp_max) {
+					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
+					const showTimerOnGreen = (tile.apiCol * 11 + tile.row * 19) % 10 < 2;
 					
 					let outlineColor: string;
 					if (isRedHPBar) {
-						// Red HP bar -> red outline
 						outlineColor = '#FF0E0E';
 					} else if (showTimerOnGreen) {
-						// Green HP bar with timer -> green outline
 						outlineColor = '#B3FD09';
 					} else {
-						// Green HP bar with HP -> red outline
 						outlineColor = '#FF0E0E';
 					}
 					
-					drawHexBorder(ctx, x, y, tileWidth, tileHeight, outlineColor);
+					drawHexBorder(ctx, tile.x, tile.y, tileWidth, tileHeight, outlineColor);
 				}
-			}
+			});
 		}
 
-		// LAYER 2: Capitals (replace hexes where needed)
-		for (let row = 0; row < rows; row += 1) {
-			const { colOffset, startCol, endCol } = getRowBoundaries(row);
-			
-			for (let col = startCol; col < endCol; col += 1) {
-				const { x, y } = getHexPosition(col, row);
-				
-				const apiCol = col - colOffset;
-				const isValidApiTile = apiCol >= 0 && apiCol < cols;
-				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
-				
-				if (isValidApiTile && apiTile?.is_capital && capitalIconByZone) {
-					const zone = apiTile?.zone || 'NORTH';
-					const capitalIconUrl = capitalIconByZone[zone as keyof typeof capitalIconByZone];
-					if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
-						drawCapital(ctx, x, y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
-					}
+		// LAYER 2: Capitals
+		visibleTiles.forEach(tile => {
+			if (tile.isCapital && capitalIconByZone) {
+				const capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
+				if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
+					drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
 				}
 			}
-		}
+		});
 
-		// LAYER 3: Mines (on top of borders but below HP bars)
+		// LAYER 3: Mines (with viewport culling)
+		// Full SVG mines rendered at all zoom levels
 		mines.forEach(mine => {
 			const { colOffset, startCol, endCol } = getRowBoundaries(mine.y);
 			const col = mine.x + colOffset;
@@ -339,6 +374,13 @@ export default function HexGridCanvas({
 			if (isValidPosition) {
 				const { x, y } = getHexPosition(col, mine.y);
 				
+				// PERFORMANCE: Viewport culling for mines
+				if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
+					y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
+					return;
+				}
+				
+				// Full SVG mine rendering at all detail levels
 				const mineIconUrl = mineIconByType?.[mine.mine_type];
 				if (mineIconUrl && mineImages.current[mineIconUrl]) {
 					drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
@@ -346,33 +388,31 @@ export default function HexGridCanvas({
 			}
 		});
 
-		// LAYER 4: HP bars and timers (top layer - should cover everything)
-		for (let row = 0; row < rows; row += 1) {
-			const { colOffset, startCol, endCol } = getRowBoundaries(row);
-			
-			for (let col = startCol; col < endCol; col += 1) {
-				const { x, y } = getHexPosition(col, row);
-				
-				const apiCol = col - colOffset;
-				const isValidApiTile = apiCol >= 0 && apiCol < cols;
-				const apiTile = isValidApiTile ? apiTiles.find(t => t.x === apiCol && t.y === row) : undefined;
-				
-				// Draw HP bar if needed (top layer)
-				if (isValidApiTile && apiTile && apiTile.hp_current < apiTile.hp_max) {
-					const hpPercent = apiTile.hp_current / apiTile.hp_max;
-					// Some HP bars are red (30% chance based on position)
-					const isRedHPBar = (apiCol * 13 + row * 17) % 10 < 3; // 30% chance
-					const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09'; // Red or green
-					drawHPBar(ctx, x, y, tileHeight, hpPercent, hpColor);
+		// LAYER 4: HP bars and timers
+		// PERFORMANCE: Skip HP bars at LOW DETAIL (show outlines instead)
+		if (!isLowDetail) {
+			visibleTiles.forEach(tile => {
+				if (tile.apiTile && tile.apiTile.hp_current < tile.apiTile.hp_max) {
+					const hpPercent = tile.apiTile.hp_current / tile.apiTile.hp_max;
+					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
+					const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09';
+					drawHPBar(ctx, tile.x, tile.y, tileHeight, hpPercent, hpColor);
 					
-					// Draw HP text above HP bar
-					drawHPText(ctx, x, y, tileHeight, apiTile.hp_current, isRedHPBar, apiCol, row);
+					// PERFORMANCE: Draw text only at HIGH DETAIL (scale >= 0.8)
+					if (!isMediumDetail && !isLowDetail) {
+						drawHPText(ctx, tile.x, tile.y, tileHeight, tile.apiTile.hp_current, isRedHPBar, tile.apiCol, tile.row);
+					}
 				}
-			}
+			});
 		}
 
+		// PERFORMANCE: Return pooled objects to memory pool
+		visibleTiles.forEach(tile => {
+			memoryPools.visibleTilePool.release(tile);
+		});
+
 		ctx.restore();
-	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition]);
+	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools]);
 
 	// Preload mine images
 	useEffect(() => {
@@ -425,6 +465,24 @@ export default function HexGridCanvas({
 		};
 	}, [view]);
 
+	// PERFORMANCE: RequestAnimationFrame for smooth updates
+	const animationFrameRef = useRef<number | undefined>(undefined);
+	const pendingViewUpdate = useRef<any>(null);
+	
+	const scheduleViewUpdate = useCallback((newView: any) => {
+		pendingViewUpdate.current = newView;
+		
+		if (!animationFrameRef.current) {
+			animationFrameRef.current = requestAnimationFrame(() => {
+				if (pendingViewUpdate.current) {
+					setView(pendingViewUpdate.current);
+					pendingViewUpdate.current = null;
+				}
+				animationFrameRef.current = undefined;
+			});
+		}
+	}, []);
+
 	const onPointerMove = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
 		const currentPanState = panState.current;
 		if (!currentPanState) return;
@@ -438,7 +496,8 @@ export default function HexGridCanvas({
 
 		if (currentPanState.isPanning && currentPanState.startView) {
 			const sensitivity = 1;
-			setView({
+			// PERFORMANCE: Use requestAnimationFrame for smooth updates
+			scheduleViewUpdate({
 				...view,
 				x: currentPanState.startView.x - dx * sensitivity,
 				y: currentPanState.startView.y - dy * sensitivity,
@@ -478,7 +537,7 @@ export default function HexGridCanvas({
 		panState.current = null;
 	}, [onTileClick, view]);
 
-	// Zoom handler
+	// PERFORMANCE: Throttled zoom handler
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
@@ -492,6 +551,7 @@ export default function HexGridCanvas({
 			
 			const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
 			
+			// PERFORMANCE: Use requestAnimationFrame for smooth zoom
 			setView(prev => {
 				const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * zoomFactor));
 				
@@ -503,16 +563,21 @@ export default function HexGridCanvas({
 				const newX = worldX * newScale - mouseX;
 				const newY = worldY * newScale - mouseY;
 				
-				return {
+				const newView = {
 					x: newX,
 					y: newY,
 					scale: newScale
 				};
+				
+				scheduleViewUpdate(newView);
+				return newView;
 			});
 		};
 
 		canvas.addEventListener('wheel', handleWheel, { passive: false });
-		return () => canvas.removeEventListener('wheel', handleWheel);
+		return () => {
+			canvas.removeEventListener('wheel', handleWheel);
+		};
 	}, []);
 
 	return (

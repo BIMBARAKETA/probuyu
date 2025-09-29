@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import HexGridCanvas from './components/HexGridCanvas';
+import HexGridCanvas from './HexGridCanvas';
 import { fetchMapWithProgress, type ApiTile, type ApiMine, type MineType } from '../../api/map';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
