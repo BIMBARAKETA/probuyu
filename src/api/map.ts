@@ -37,30 +37,56 @@ export interface MapResponse {
 	mines: ApiMine[];
 }
 
-// Toggle mocks on for design-only work
-const USE_MOCKS = true;
+import { API_URL } from '../config';
 
-const BASE_URL = 'https://pxl-api.ru.tuna.am';
-const MAP_URL = `${BASE_URL}/api/game/map`;
+// Toggle mocks on for design-only work
+const USE_MOCKS = false; // Temporarily disabled to test real API
+
+const MAP_URL = `${API_URL}/api/game/map`;
 
 function authHeaders() {
 	const token = (localStorage.getItem('jwt') || 'mock').trim();
-	return {
+	console.log('🔑 JWT token from localStorage:', token ? `${token.substring(0, 20)}...` : 'null');
+	
+	const headers = {
 		Accept: 'application/json',
 		Authorization: `Bearer ${token}`,
 	};
+	
+	console.log('📤 Auth headers:', headers);
+	return headers;
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 	if (USE_MOCKS) {
 		return generateMockMap();
 	}
-	const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
-	if (!res.ok) {
-		const text = await res.text().catch(() => '');
-		throw new Error(`Failed to fetch map: ${res.status} ${res.statusText} ${text}`);
+	
+	console.log('🌐 Fetching map from:', MAP_URL);
+	console.log('📡 Headers:', authHeaders());
+	
+	try {
+		const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
+		
+		console.log('📊 Response status:', res.status, res.statusText);
+		console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
+		
+		if (!res.ok) {
+			const text = await res.text().catch(() => '');
+			console.error('❌ API Error Response:', text);
+			throw new Error(`Failed to fetch map: ${res.status} ${res.statusText} ${text}`);
+		}
+		
+		const data = await res.json();
+		console.log('✅ API Response data:', data);
+		console.log('📈 Tiles count:', data.tiles?.length || 0);
+		console.log('⛏️ Mines count:', data.mines?.length || 0);
+		
+		return data;
+	} catch (error) {
+		console.error('💥 Fetch error:', error);
+		throw error;
 	}
-	return res.json();
 }
 
 export async function fetchMapWithProgress(onProgress?: (loaded: number, total?: number) => void, signal?: AbortSignal): Promise<MapResponse> {

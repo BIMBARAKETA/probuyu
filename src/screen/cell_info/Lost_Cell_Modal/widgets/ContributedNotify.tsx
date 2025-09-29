@@ -42,21 +42,7 @@ function NotifyBackground(): ReactElement {
   );
 }
 
-// Внутренний прямоугольник (темно-красный)
-function NotifyInnerBackground(): ReactElement {
-  return (
-    <div style={{
-      position: 'absolute',
-      top: 1,
-      left: 1,
-      width: 356,
-      height: 56,
-      background: colors.red2,
-      borderRadius: 7,
-      border: 'none',
-    }} />
-  );
-}
+// Внутренний прямоугольник (темно-красный) - функция удалена, так как не используется
 
 // Иконка X
 function NotifyIcon(): ReactElement {
