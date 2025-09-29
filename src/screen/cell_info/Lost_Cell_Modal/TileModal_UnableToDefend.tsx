@@ -5,24 +5,27 @@ import '../../../core/fonts'; // Импортируем для инициали�
 import { colors } from '../../../core/app_colors';
 import { GreenButton } from '../../../shared/buttons';
 import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../../shared/widgets';
+import ContributedNotify from './widgets/ContributedNotify';
+import ButtonBlur from './widgets/ButtonBlur';
 
-interface TileModalAbleToDefendProps {
+interface TileModalUnableToDefendProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	onSwitchToContribute?: () => void;
+	onSwitchToDefending?: () => void;
+	onSwitchToCapture?: () => void;
 }
 
-export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending, onSwitchToCapture }: TileModalUnableToDefendProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458}>
 			<ModalHeader title="Tile info" />
 			
-			{/* Стрелочка для перехода к Contribute */}
-			{onSwitchToContribute && (
+			{/* Стрелочка для перехода к Defending */}
+			{onSwitchToDefending && (
 				<div 
-					onClick={onSwitchToContribute}
+					onClick={onSwitchToDefending}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -41,6 +44,31 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }
 					}}
 				>
 					←
+				</div>
+			)}
+			
+			{/* Стрелочка для перехода к Capture */}
+			{onSwitchToCapture && (
+				<div 
+					onClick={onSwitchToCapture}
+					style={{
+						position: 'absolute',
+						top: 14,
+						right: -40, // Справа, выходит за край
+						width: 36,
+						height: 36,
+						cursor: 'pointer',
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						fontSize: 20,
+						color: colors.white,
+						background: colors.blue_container,
+						borderRadius: 8,
+						border: `1px solid ${colors.black}`
+					}}
+				>
+					→
 				</div>
 			)}
 			
@@ -63,8 +91,10 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute }
 				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
 				position="right"
 			/>
-			<ProgressBarHp currentHp={100} maxHp={100} top={300} left={14} />
+			<ProgressBarHp currentHp={0} maxHp={100} top={300} left={14} />
+			<ContributedNotify text="captured by fraction" />
 			<GreenButton text="defend" top={394} left={14} />
+			<ButtonBlur top={394} left={14} />
 		</ModalContainer>
 	);
 }

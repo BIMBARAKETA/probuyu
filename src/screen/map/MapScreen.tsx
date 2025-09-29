@@ -10,7 +10,10 @@ import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
 import TileModal_TileInfo from '../cell_info/Info_Modal/TileModal_TileInfo';
 import TileModal_Contribute from '../cell_info/Contribute_Modal/TileModal_Contribute';
-import TileModal_AbleToDefend from '../cell_info/Modal_Defend/TileModal_AbleToDefend';
+import TileModal_Defended from '../cell_info/Modal_Defended/TileModal_Defended';
+import TileModal_Defending from '../cell_info/Modal_Defending/TileModal_AbleToDefend';
+import TileModal_UnableToDefend from '../cell_info/Lost_Cell_Modal/TileModal_UnableToDefend';
+import TileModal_AbleToCapture from '../cell_info/Capture_Modal/TileModal_AbleToCapture';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -28,7 +31,7 @@ export default function MapScreen() {
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defend'>('basic');
+	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended'>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
@@ -152,12 +155,12 @@ export default function MapScreen() {
 					}} 
 					role={role}
 					onSwitchToBasic={() => setModalType('basic')}
-					onSwitchToDefend={() => setModalType('defend')}
+					onSwitchToDefending={() => setModalType('defending')}
 				/>
 			)}
 			
-			{selected.tile && modalType === 'defend' && (
-				<TileModal_AbleToDefend 
+			{selected.tile && modalType === 'defending' && (
+				<TileModal_Defending 
 					tile={selected.tile} 
 					onClose={() => {
 						setSelected({ tile: null });
@@ -165,6 +168,45 @@ export default function MapScreen() {
 					}} 
 					role={role}
 					onSwitchToContribute={() => setModalType('contribute')}
+					onSwitchToUnableToDefend={() => setModalType('unable_to_defend')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'unable_to_defend' && (
+				<TileModal_UnableToDefend 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToDefending={() => setModalType('defending')}
+					onSwitchToCapture={() => setModalType('capture')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'capture' && (
+				<TileModal_AbleToCapture 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToUnableToDefend={() => setModalType('unable_to_defend')}
+					onSwitchToDefended={() => setModalType('defended')}
+				/>
+			)}
+			
+			{selected.tile && modalType === 'defended' && (
+				<TileModal_Defended 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}} 
+					role={role}
+					onSwitchToCapture={() => setModalType('capture')}
 				/>
 			)}
 		</div>

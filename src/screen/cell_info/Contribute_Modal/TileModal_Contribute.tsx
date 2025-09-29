@@ -12,10 +12,10 @@ interface TileModalContributeProps {
 	onClose: () => void;
 	role: Role;
 	onSwitchToBasic?: () => void;
-	onSwitchToDefend?: () => void;
+	onSwitchToDefending?: () => void;
 }
 
-export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitchToDefend }: TileModalContributeProps): ReactElement {
+export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitchToDefending }: TileModalContributeProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={372}>
@@ -46,10 +46,10 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 				</div>
 			)}
 			
-			{/* Стрелочка для перехода к Defend */}
-			{onSwitchToDefend && (
+			{/* Стрелочка для перехода к Defending */}
+			{onSwitchToDefending && (
 				<div 
-					onClick={onSwitchToDefend}
+					onClick={onSwitchToDefending}
 					style={{
 						position: 'absolute',
 						top: 14,

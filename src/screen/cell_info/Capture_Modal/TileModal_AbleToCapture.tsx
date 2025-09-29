@@ -2,38 +2,96 @@ import type { ReactElement } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
+import { colors } from '../../../core/app_colors';
 import { GreenButton } from '../../../shared/buttons';
-import { ModalContainer, ModalHeader, TeamInfo, InfoBlock } from '../../../shared/widgets';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp } from '../../../shared/widgets';
+import AttackRate from './widgets/AttackRate';
 
 interface TileModalAbleToCaptureProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
+	onSwitchToUnableToDefend?: () => void;
+	onSwitchToDefended?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDefend, onSwitchToDefended }: TileModalAbleToCaptureProps): ReactElement {
 	
 	return (
-		<ModalContainer onClose={onClose} width={358} height={302}>
-			<ModalHeader title="Capture Tile" />
-			<TeamInfo teamName="name team" ownerName="owner name" />
-			<InfoBlock 
+		<ModalContainer onClose={onClose} width={358} height={420}>
+				<ModalHeader title="Tile info" />
+				
+				{/* Стрелочка для перехода к UnableToDefend */}
+				{onSwitchToUnableToDefend && (
+					<div 
+						onClick={onSwitchToUnableToDefend}
+						style={{
+							position: 'absolute',
+							top: 14,
+							left: -86, // Еще на 100px влево (выходит за край)
+							width: 36,
+							height: 36,
+							cursor: 'pointer',
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							fontSize: 20,
+							color: colors.white,
+							background: colors.blue_container,
+							borderRadius: 8,
+							border: `1px solid ${colors.black}`
+						}}
+					>
+						←
+					</div>
+				)}
+				
+				{/* Стрелочка для перехода к Defended */}
+				{onSwitchToDefended && (
+					<div 
+						onClick={onSwitchToDefended}
+						style={{
+							position: 'absolute',
+							top: 14,
+							right: -40, // Справа, выходит за край
+							width: 36,
+							height: 36,
+							cursor: 'pointer',
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							fontSize: 20,
+							color: colors.white,
+							background: colors.blue_container,
+							borderRadius: 8,
+							border: `1px solid ${colors.black}`
+						}}
+					>
+						→
+					</div>
+				)}
+				
+				
+				<AttackRate attacksPerHour={1} top={62} left={16} />
+				<TeamInfo teamName="name team" ownerName="owner name" top={98} />
+				<InfoBlock 
 				label="territory" 
 				value="south" 
 				left="calc(50% - 0.5px)" 
-				top={147} 
-				transform="translate(calc(-50% - 81.1px), calc(-50% + 46.5px))" 
-				position="left"
-			/>
-			<InfoBlock 
+				top={175}
+					transform="translate(calc(-50% - 81.1px), calc(-50% + 46.5px))" 
+					position="left"
+				/>
+				<InfoBlock 
 				label="level" 
 				value="1" 
 				left="50%" 
-				top={147} 
-				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
-				position="right"
-			/>
-			<GreenButton text="capture" top={238} left={14} />
-		</ModalContainer>
+				top={175}
+					transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
+					position="right"
+				/>
+				<ProgressBarHp currentHp={75} maxHp={100} top={264} left={14} />
+				<GreenButton text="capture" top={356} left={14} />
+			</ModalContainer>
 	);
 }
