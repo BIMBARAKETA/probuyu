@@ -19,13 +19,19 @@ export const colors = {
   
   green_shadow: '#5c8301',   
   green_grad_bright: '#cbfe58',   
-  green_grad_dark: '#9ee202',   
+  green_grad_dark: '#9ee202',
+  green_glare: '#cef080',
+  
+  yellow: '#FFD700',
   green4: '#2f8f2f',   // Зеленый (кнопка создания)
   green5: '#2b6f2b',   // Темно-зеленый (граница кнопки)
   
   red_glare: '#ea4d46',    
+  red_bright_glare:'#e28d8a',
   red2: '#c82333',     // Темно-красный (тень)
-  red: '#e52018',     
+  red: '#e52018',
+  red_shadow: '#8f140f', // Темно-красная тень     
+  
   // Серые цвета
   gray1: '#dddfe7',    // Светло-серый (фон карты)
   gray2: '#555555',    // Серый (текст)
