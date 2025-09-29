@@ -1,3 +1,5 @@
+import { API_URL } from '../config';
+
 export interface CreateFractionResponse {
 	fraction_id: string;
 	name: string;
@@ -12,7 +14,7 @@ export async function createFraction(name: string, signal?: AbortSignal): Promis
         return { fraction_id: id, name };
     }
 	const token = (localStorage.getItem('jwt') || 'mock').trim();
-	const res = await fetch('https://pxl-api.ru.tuna.am/api/fractions/create', {
+	const res = await fetch(`${API_URL}/api/fractions/create`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
@@ -49,7 +51,7 @@ export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortS
         return base;
     }
 	const token = (localStorage.getItem('jwt') || 'mock').trim();
-	const url = new URL('https://pxl-api.ru.tuna.am/api/fractions/list');
+	const url = new URL(`${API_URL}/api/fractions/list`);
 	url.searchParams.set('limit', String(limit));
 	url.searchParams.set('offset', String(offset));
 	const res = await fetch(url.toString(), {
