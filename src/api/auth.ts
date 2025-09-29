@@ -46,6 +46,24 @@ export async function login(initData: string, signal?: AbortSignal): Promise<Log
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       console.error('❌ Auth Error Response:', text);
+      console.error('🔍 Error details:');
+      console.error('  - Status:', res.status);
+      console.error('  - Status Text:', res.statusText);
+      console.error('  - Response Body:', text);
+      console.error('  - Request URL:', url);
+      console.error('  - Init Data Length:', initData.length);
+      
+      // Try to parse error response
+      try {
+        const errorData = JSON.parse(text);
+        console.error('  - Parsed Error:', errorData);
+        if (errorData.detail) {
+          console.error('  - Error Detail:', errorData.detail);
+        }
+      } catch (e) {
+        console.error('  - Could not parse error response as JSON');
+      }
+      
       throw new Error(`Authentication failed: ${res.status} ${res.statusText} ${text}`);
     }
 
@@ -74,6 +92,26 @@ export async function login(initData: string, signal?: AbortSignal): Promise<Log
 // Fake Telegram init data for testing (fallback)
 export const FAKE_TELEGRAM_INIT_DATA = 'user=%7B%22id%22%3A123456789%2C%22first_name%22%3A%22Test%22%2C%22last_name%22%3A%22User%22%2C%22username%22%3A%22testuser%22%2C%22language_code%22%3A%22en%22%7D&chat_instance=-1234567890123456789&chat_type=sender&auth_date=1710000000&hash=fake_hash_for_testing';
 
+// Parse and analyze Telegram init data
+function parseInitData(initData: string) {
+  const params = new URLSearchParams(initData);
+  const parsed: any = {};
+  
+  for (const [key, value] of params.entries()) {
+    if (key === 'user') {
+      try {
+        parsed.user = JSON.parse(decodeURIComponent(value));
+      } catch (e) {
+        parsed.user = value;
+      }
+    } else {
+      parsed[key] = value;
+    }
+  }
+  
+  return parsed;
+}
+
 // Get real Telegram WebApp init data
 export function getTelegramInitData(): string {
   // Check if we're running in Telegram WebApp
@@ -87,6 +125,16 @@ export function getTelegramInitData(): string {
     // Use real initData if available
     if (tg.initData && tg.initData.trim() !== '') {
       console.log('✅ Using real Telegram initData');
+      
+      // Parse and analyze the data
+      const parsed = parseInitData(tg.initData);
+      console.log('🔍 Parsed init data:', parsed);
+      console.log('📅 Auth date:', new Date(parsed.auth_date * 1000).toISOString());
+      console.log('🔐 Has hash:', !!parsed.hash);
+      console.log('✍️ Has signature:', !!parsed.signature);
+      console.log('👤 User ID:', parsed.user?.id);
+      console.log('📏 Data length:', tg.initData.length);
+      
       return tg.initData;
     } else {
       console.warn('⚠️ Telegram initData is empty, using fake data');
