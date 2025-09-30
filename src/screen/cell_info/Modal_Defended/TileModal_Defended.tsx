@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react';
+import { useState } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
+import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime, GreenAnimatedNotification } from '../../../shared/widgets';
 import { GreenButton } from '../../../shared/buttons';
-import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../../shared/widgets';
-import DefenceSuccessfullNotify from './widgets/DefenceSuccessfullNotify';
 
 interface TileModalAbleToDefendProps {
 	tile: ApiTile;
@@ -15,7 +15,24 @@ interface TileModalAbleToDefendProps {
 }
 
 export default function TileModal_AbleToDefend({ onClose, onSwitchToCapture }: TileModalAbleToDefendProps): ReactElement {
-	
+	const [showNotification, setShowNotification] = useState(false);
+	const [isAnimating, setIsAnimating] = useState(false);
+
+	const handleDefendClick = () => {
+		if (isAnimating) return; // Предотвращаем повторные клики во время анимации
+		
+		setIsAnimating(true);
+		setShowNotification(true);
+		
+		// Скрываем уведомление через 3 секунды
+		setTimeout(() => {
+			setShowNotification(false);
+			setTimeout(() => {
+				setIsAnimating(false);
+			}, 2000); // Увеличено время ожидания для полной анимации (dropping + exiting)
+		}, 3000);
+	};
+
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458}>
 			<ModalHeader title="Tile info" />
@@ -65,8 +82,24 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToCapture }: T
 				position="right"
 			/>
 			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
-			<DefenceSuccessfullNotify text="defence successful" />
-			<GreenButton text="defend" top={394} left={14} />
+			
+			{/* Анимированное уведомление */}
+			{showNotification && (
+				<GreenAnimatedNotification 
+					text="defence successful" 
+					isVisible={showNotification}
+				/>
+			)}
+			
+			{/* Кнопка с анимацией уведомления */}
+			<GreenButton 
+				text="defend" 
+				onClick={handleDefendClick}
+				top={394} 
+				left={14} 
+				width={326} 
+				height={48}
+			/>
 		</ModalContainer>
 	);
 }

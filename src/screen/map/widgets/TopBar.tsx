@@ -17,6 +17,7 @@ function TopBarBackground(): ReactElement {
 			height: 68, 
 			background: colors.blue_panel, 
 			borderRadius: '0 0 10px 10px',
+			boxShadow: `inset 0 -6px 0 ${colors.blue_panel_shadow}, inset 0 -7px 0 ${colors.blue_panel_shadow_bright}`,
 			zIndex: 1
 		}} />
 	);

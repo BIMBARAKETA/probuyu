@@ -6,19 +6,73 @@ import closeIcon from '../../../../assets/tile-info/X.svg';
 
 interface DefenceSuccessfullNotifyProps {
   text?: string;
+  isVisible?: boolean;
 }
 
-// Основной контейнер виджета
-function NotifyContainer({ children }: { children: React.ReactNode }): ReactElement {
+// Основной контейнер виджета с анимацией
+function NotifyContainer({ children, isVisible }: { children: React.ReactNode; isVisible: boolean }): ReactElement {
+  const [phase, setPhase] = React.useState<'hidden' | 'drop' | 'normal'>('hidden');
+
+  React.useEffect(() => {
+    console.log('isVisible changed:', isVisible);
+    if (isVisible) {
+      console.log('Starting drop phase - falling below normal position');
+      setPhase('drop');
+      // Через время анимации опускания переходим к обычной позиции
+      setTimeout(() => {
+        console.log('Moving to normal position');
+        setPhase('normal');
+      }, 500); // время опускания
+    } else {
+      console.log('Hiding notification');
+      setPhase('hidden');
+    }
+  }, [isVisible]);
+
+  // Вычисляем позицию в зависимости от фазы
+  const getTopPosition = () => {
+    const baseTop = 'calc(50vh - 229px - 58px - 42px)'; // Обычная позиция модального окна
+    
+    switch (phase) {
+      case 'hidden':
+        return 'calc(50vh - 229px - 58px - 42px - 150px)'; // Скрыта сверху
+      case 'drop':
+        return 'calc(50vh - 229px - 58px - 42px + 35px)'; // На 35px ниже обычной позиции
+      case 'normal':
+        return baseTop; // Обычная позиция
+      default:
+        return baseTop;
+    }
+  };
+
+  // Определяем скорость анимации для каждой фазы
+  const getTransition = () => {
+    switch (phase) {
+      case 'drop':
+        return 'top 0.5s ease-in'; // Падение с ускорением к концу (без замедления)
+      case 'normal':
+        return 'top 0.3s ease-out'; // Быстрый старт, замедление к концу (0.3s)
+      case 'hidden':
+        return 'top 0.4s ease-in, opacity 0.2s ease-in'; // Быстрое скрытие
+      default:
+        return 'top 0.3s ease-out';
+    }
+  };
+
+  const position = getTopPosition();
+  console.log(`Phase: ${phase}, Position: ${position}`);
+
   return (
     <div style={{
       position: 'fixed',
-      top: 'calc(50vh - 229px - 58px - 42px)', // 50vh - половина высоты модального окна (229px) - высота виджета (58px) - расстояние (42px)
+      top: position,
       left: '50%',
-      transform: 'translateX(-50%)', // Центрирование по горизонтали
+      transform: 'translateX(-50%)',
       width: 358,
       height: 58,
-      zIndex: 50, // Выше модального окна (z-index: 40)
+      zIndex: 50,
+      transition: getTransition(),
+      opacity: phase === 'hidden' ? 0 : 1,
     }}>
       {children}
     </div>
@@ -77,10 +131,11 @@ function NotifyText({ text }: { text: string }): ReactElement {
 }
 
 export default function DefenceSuccessfullNotify({ 
-  text = "defence successful"
+  text = "defence successful",
+  isVisible = false
 }: DefenceSuccessfullNotifyProps): ReactElement {
   return (
-    <NotifyContainer>
+    <NotifyContainer isVisible={isVisible}>
       <NotifyBackground />
       <NotifyIcon />
       <NotifyText text={text} />
