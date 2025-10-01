@@ -13,12 +13,11 @@ export async function createFraction(name: string, signal?: AbortSignal): Promis
         const id = `mock-${Math.random().toString(36).slice(2, 10)}`;
         return { fraction_id: id, name };
     }
-	const token = (localStorage.getItem('jwt') || 'mock').trim();
 	const res = await fetch(`${API_URL}/api/fractions/create`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
-			Authorization: `Bearer ${token}`,
+			Authorization: 'Bearer test',
 		},
 		body: JSON.stringify({ name }),
 		signal,
@@ -50,14 +49,13 @@ export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortS
         }));
         return base;
     }
-	const token = (localStorage.getItem('jwt') || 'mock').trim();
 	const url = new URL(`${API_URL}/api/fractions/list`);
 	url.searchParams.set('limit', String(limit));
 	url.searchParams.set('offset', String(offset));
 	const res = await fetch(url.toString(), {
 		headers: {
 			Accept: 'application/json',
-			Authorization: `Bearer ${token}`,
+			Authorization: 'Bearer test',
 		},
 		signal,
 	});

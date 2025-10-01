@@ -45,7 +45,7 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 			.finally(() => setLoadingFractions(false));
 	}, [role]);
 
-	const hpPercent = Math.max(0, Math.min(1, tile.hp_current / Math.max(1, tile.hp_max)));
+	const hpPercent = Math.max(0, Math.min(1, tile.hp / Math.max(1, 1000)));
 
 	return (
 		<div style={{ position: 'fixed', inset: 0, background: '#00000080', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={onClose}>
@@ -55,7 +55,7 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 					{/* Big HP text */}
 					<div style={{ textAlign: 'center', marginBottom: 10 }}>
 						<div style={{ fontFamily: 'inherit', fontWeight: 900, fontSize: 72, lineHeight: '72px', letterSpacing: 1, ...outlinedTextStyle('#FFFFFF', '#121212', 4) }}>
-							{tile.hp_current} HP
+							{tile.hp} HP
 						</div>
 					</div>
 
@@ -75,7 +75,7 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 						<div><b>Координаты:</b> x={tile.x}, y={tile.y}</div>
 						<div><b>Зона:</b> {tile.zone}</div>
 						<div><b>Уровень:</b> {tile.level}</div>
-						<div><b>Защита:</b> {(tile.defense_pct * 100).toFixed(0)}%</div>
+						<div><b>Защита:</b> {(tile.defense * 100).toFixed(0)}%</div>
 					</div>
 
 					{/* Streamer action */}
@@ -101,7 +101,7 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 									setSubmitting(true);
 									setError('');
 									try {
-										await onSetCapital(tile.tile_id, selectedFractionId);
+										await onSetCapital(tile.id, selectedFractionId);
 										onClose();
 									} catch (err) {
 										setError(err instanceof Error ? err.message : String(err));
