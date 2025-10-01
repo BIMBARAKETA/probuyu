@@ -280,9 +280,12 @@ export default function HexGridCanvas({
 				if (isValidApiTile) {
 					// PERFORMANCE: Fast lookup instead of .find()
 					const apiTile = apiTileMap.get(`${apiCol},${row}`);
-					const zone = apiTile?.zone || 'NORTH';
+					
+					// Check if there's a mine at this position and use mine's zone for hex color
+					const mineAtPosition = mines.find(mine => mine.x === apiCol && mine.y === row);
+					const zone = mineAtPosition?.zone || apiTile?.zone || 'NORTH';
 					const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
-					const isCapital = apiTile?.is_capital || false;
+					const isCapital = false; // Capitals are now handled separately
 					
 					// PERFORMANCE: Use memory pool to avoid object creation
 					const pooledTile = memoryPools.visibleTilePool.get();
@@ -336,7 +339,7 @@ export default function HexGridCanvas({
 		// Show outlines at all detail levels
 		{
 			visibleTiles.forEach(tile => {
-				if (tile.apiTile && tile.apiTile.hp_current < tile.apiTile.hp_max) {
+				if (tile.apiTile && tile.apiTile.hp < 1000) {
 					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
 					const showTimerOnGreen = (tile.apiCol * 11 + tile.row * 19) % 10 < 2;
 					
@@ -365,7 +368,6 @@ export default function HexGridCanvas({
 		});
 
 		// LAYER 3: Mines (with viewport culling)
-		// Full SVG mines rendered at all zoom levels
 		mines.forEach(mine => {
 			const { colOffset, startCol, endCol } = getRowBoundaries(mine.y);
 			const col = mine.x + colOffset;
@@ -380,10 +382,29 @@ export default function HexGridCanvas({
 					return;
 				}
 				
-				// Full SVG mine rendering at all detail levels
-				const mineIconUrl = mineIconByType?.[mine.mine_type];
-				if (mineIconUrl && mineImages.current[mineIconUrl]) {
-					drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
+				if (isLowDetail) {
+					// PERFORMANCE: Draw simple squares at low detail
+					const squareSize = Math.min(tileWidth, tileHeight) * 0.3;
+					const squareX = x - squareSize / 2;
+					const squareY = y - squareSize / 2;
+					
+					ctx.save();
+					// Color based on mine type
+					if (mine.type === 'EPIC') {
+						ctx.fillStyle = '#FF6B35'; // Orange for epic
+					} else if (mine.type === 'IMPROVED') {
+						ctx.fillStyle = '#4ECDC4'; // Teal for improved
+					} else {
+						ctx.fillStyle = '#95A5A6'; // Gray for default
+					}
+					ctx.fillRect(squareX, squareY, squareSize, squareSize);
+					ctx.restore();
+				} else {
+					// Full SVG mine rendering at medium/high detail
+					const mineIconUrl = mineIconByType?.[mine.type];
+					if (mineIconUrl && mineImages.current[mineIconUrl]) {
+						drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
+					}
 				}
 			}
 		});
@@ -392,15 +413,15 @@ export default function HexGridCanvas({
 		// PERFORMANCE: Skip HP bars at LOW DETAIL (show outlines instead)
 		if (!isLowDetail) {
 			visibleTiles.forEach(tile => {
-				if (tile.apiTile && tile.apiTile.hp_current < tile.apiTile.hp_max) {
-					const hpPercent = tile.apiTile.hp_current / tile.apiTile.hp_max;
+				if (tile.apiTile && tile.apiTile.hp < 1000) {
+					const hpPercent = tile.apiTile.hp / 1000;
 					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
 					const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09';
 					drawHPBar(ctx, tile.x, tile.y, tileHeight, hpPercent, hpColor);
 					
 					// PERFORMANCE: Draw text only at HIGH DETAIL (scale >= 0.8)
 					if (!isMediumDetail && !isLowDetail) {
-						drawHPText(ctx, tile.x, tile.y, tileHeight, tile.apiTile.hp_current, isRedHPBar, tile.apiCol, tile.row);
+						drawHPText(ctx, tile.x, tile.y, tileHeight, tile.apiTile.hp, isRedHPBar, tile.apiCol, tile.row);
 					}
 				}
 			});

@@ -15,10 +15,17 @@ const USE_MOCKS = false; // Use real API for auth
 
 export async function login(initData: string, signal?: AbortSignal): Promise<LoginResponse> {
   if (USE_MOCKS) {
-    // Mock implementation
+    // Mock implementation - but log real data for debugging
+    console.log('🔧 Using MOCK auth (server auth not working)');
+    console.log('📝 Real init data would be:', initData.substring(0, 50) + '...');
+    
     await new Promise(r => setTimeout(r, 200));
+    const mockToken = 'mock_jwt_token_' + Date.now();
+    
+    console.log('✅ Mock auth successful, token:', mockToken.substring(0, 20) + '...');
+    
     return {
-      access_token: 'mock_jwt_token_12345',
+      access_token: mockToken,
       token_type: 'Bearer',
       expires_in: 3600
     };
