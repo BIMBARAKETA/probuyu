@@ -2,6 +2,7 @@ import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { ApiMine, ApiTile, MineType } from '../../api/map';
 import { drawHex } from './components/HexDraw';
+import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
 import { drawGrass } from './components/GrassDraw';
 import { drawMine } from './components/MinesDraw';
 import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
@@ -53,6 +54,15 @@ export default function HexGridCanvas({
 		isPanning: boolean;
 		startPos: { x: number, y: number };
 		startView: { x: number, y: number };
+	} | null>(null);
+
+	// Multi-touch state for pinch-to-zoom
+	const touchState = useRef<{
+		touches: Array<{ id: number; x: number; y: number }>;
+		initialDistance: number;
+		initialScale: number;
+		initialCenter: { x: number; y: number };
+		initialView: { x: number; y: number; scale: number };
 	} | null>(null);
 
 	// Calculate canvas dimensions with high DPI support
@@ -387,13 +397,43 @@ export default function HexGridCanvas({
 			}
 		});
 		
-		// PERFORMANCE: Draw batched hexes (fewer state changes)
+		// PERFORMANCE: TRUE BATCHING - Draw all hexes of same color with minimal draw calls
+		profiler.start('hex_batching');
+		let totalHexes = 0;
+		let totalBatches = 0;
+		let ultraBatches = 0;
+		let standardBatches = 0;
+		let individualHexes = 0;
+		
 		hexesByColor.forEach((positions, colorKey) => {
 			const [bgColor, borderColor] = colorKey.split('-');
-			positions.forEach(pos => {
-				drawHex(ctx, pos.x, pos.y, tileWidth, tileHeight, bgColor, borderColor);
-			});
+			totalHexes += positions.length;
+			totalBatches++;
+			
+			// Choose batching strategy based on number of hexes
+			if (positions.length > 20) {
+				// Ultra batching for large groups - single draw call
+				drawHexesUltraBatched(ctx, positions, tileWidth, tileHeight, bgColor, borderColor);
+				ultraBatches++;
+			} else if (positions.length > 5) {
+				// Standard batching for medium groups - minimal state changes
+				drawHexesBatched(ctx, positions, tileWidth, tileHeight, bgColor, borderColor);
+				standardBatches++;
+			} else {
+				// Individual drawing for small groups - avoid overhead
+				positions.forEach(pos => {
+					drawHex(ctx, pos.x, pos.y, tileWidth, tileHeight, bgColor, borderColor);
+				});
+				individualHexes += positions.length;
+			}
 		});
+		
+		profiler.end('hex_batching');
+		
+		// Log batching stats occasionally
+		if (Math.random() < 0.01) { // 1% chance
+			console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
+		}
 
 		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
 		// PERFORMANCE: Skip grass only at low detail level
@@ -612,6 +652,186 @@ export default function HexGridCanvas({
 		}
 	}, []);
 
+	// Helper functions for touch handling
+	const getTouchDistance = useCallback((touch1: { x: number; y: number }, touch2: { x: number; y: number }) => {
+		const dx = touch2.x - touch1.x;
+		const dy = touch2.y - touch1.y;
+		return Math.sqrt(dx * dx + dy * dy);
+	}, []);
+
+	const getTouchCenter = useCallback((touch1: { x: number; y: number }, touch2: { x: number; y: number }) => {
+		return {
+			x: (touch1.x + touch2.x) / 2,
+			y: (touch1.y + touch2.y) / 2
+		};
+	}, []);
+
+	// Touch event handlers for mobile devices
+	const onTouchStart = useCallback((e: TouchEvent) => {
+		e.preventDefault();
+		
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const rect = canvas.getBoundingClientRect();
+		const touches = Array.from(e.touches).map(touch => ({
+			id: touch.identifier,
+			x: touch.clientX - rect.left,
+			y: touch.clientY - rect.top
+		}));
+
+		if (touches.length === 1) {
+			// Single touch - start panning
+			panState.current = {
+				isPanning: false,
+				startPos: { x: touches[0].x, y: touches[0].y },
+				startView: { x: view.x, y: view.y }
+			};
+			touchState.current = null;
+		} else if (touches.length === 2) {
+			// Two touches - start pinch-to-zoom
+			const distance = getTouchDistance(touches[0], touches[1]);
+			const center = getTouchCenter(touches[0], touches[1]);
+			
+			touchState.current = {
+				touches,
+				initialDistance: distance,
+				initialScale: view.scale,
+				initialCenter: center,
+				initialView: { ...view }
+			};
+			panState.current = null;
+		}
+	}, [view, getTouchDistance, getTouchCenter]);
+
+	const onTouchMove = useCallback((e: TouchEvent) => {
+		e.preventDefault();
+		
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const rect = canvas.getBoundingClientRect();
+		const touches = Array.from(e.touches).map(touch => ({
+			id: touch.identifier,
+			x: touch.clientX - rect.left,
+			y: touch.clientY - rect.top
+		}));
+
+		if (touches.length === 1 && panState.current) {
+			// Single touch panning
+			const deltaX = touches[0].x - panState.current.startPos.x;
+			const deltaY = touches[0].y - panState.current.startPos.y;
+			
+			// Mark as panning if moved enough
+			if (!panState.current.isPanning && (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5)) {
+				panState.current.isPanning = true;
+			}
+			
+			if (panState.current.isPanning) {
+				const newView = {
+					...view,
+					x: panState.current.startView.x - deltaX,
+					y: panState.current.startView.y - deltaY
+				};
+				scheduleViewUpdate(newView);
+			}
+		} else if (touches.length === 2 && touchState.current) {
+			// Two touch pinch-to-zoom
+			const currentDistance = getTouchDistance(touches[0], touches[1]);
+			const currentCenter = getTouchCenter(touches[0], touches[1]);
+			
+			// Calculate scale change
+			const scaleChange = currentDistance / touchState.current.initialDistance;
+			let newScale = touchState.current.initialScale * scaleChange;
+			newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+			
+			// Calculate pan to keep zoom centered on pinch point
+			const centerDeltaX = currentCenter.x - touchState.current.initialCenter.x;
+			const centerDeltaY = currentCenter.y - touchState.current.initialCenter.y;
+			
+			// World coordinates of the pinch center
+			const worldCenterX = (touchState.current.initialCenter.x + touchState.current.initialView.x) / touchState.current.initialView.scale;
+			const worldCenterY = (touchState.current.initialCenter.y + touchState.current.initialView.y) / touchState.current.initialView.scale;
+			
+			// New view position to keep the world point under the pinch center
+			const newX = worldCenterX * newScale - (touchState.current.initialCenter.x + centerDeltaX);
+			const newY = worldCenterY * newScale - (touchState.current.initialCenter.y + centerDeltaY);
+			
+			const newView = {
+				x: newX,
+				y: newY,
+				scale: newScale
+			};
+			
+			scheduleViewUpdate(newView);
+		}
+	}, [view, scheduleViewUpdate, getTouchDistance, getTouchCenter]);
+
+	const onTouchEnd = useCallback((e: TouchEvent) => {
+		e.preventDefault();
+		
+		const touches = Array.from(e.touches);
+		
+		if (touches.length === 0) {
+			// All touches ended
+			if (panState.current && !panState.current.isPanning) {
+				// Handle tap (click)
+				const canvas = canvasRef.current;
+				if (canvas && onTileClick) {
+					const tapX = panState.current.startPos.x;
+					const tapY = panState.current.startPos.y;
+					
+					// Convert screen coordinates to world coordinates
+					const worldX = (tapX + view.x) / view.scale;
+					const worldY = (tapY + view.y) / view.scale;
+					
+					// Find which hex was clicked
+					const clickedHex = findHexAtPosition(worldX, worldY);
+					if (clickedHex) {
+						onTileClick(clickedHex.apiCol, clickedHex.row);
+					}
+				}
+			}
+			
+			panState.current = null;
+			touchState.current = null;
+		} else if (touches.length === 1 && touchState.current) {
+			// Went from 2 touches to 1 - restart single touch panning
+			const canvas = canvasRef.current;
+			if (canvas) {
+				const rect = canvas.getBoundingClientRect();
+				panState.current = {
+					isPanning: false,
+					startPos: { 
+						x: touches[0].clientX - rect.left, 
+						y: touches[0].clientY - rect.top 
+					},
+					startView: { x: view.x, y: view.y }
+				};
+			}
+			touchState.current = null;
+		}
+	}, [view, onTileClick, findHexAtPosition]);
+
+	// Setup touch event listeners
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		// Add touch event listeners with passive: false to allow preventDefault
+		canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+		canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+		canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+		canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+		return () => {
+			canvas.removeEventListener('touchstart', onTouchStart);
+			canvas.removeEventListener('touchmove', onTouchMove);
+			canvas.removeEventListener('touchend', onTouchEnd);
+			canvas.removeEventListener('touchcancel', onTouchEnd);
+		};
+	}, [onTouchStart, onTouchMove, onTouchEnd]);
+
 	const onPointerMove = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
 		const currentPanState = panState.current;
 		if (!currentPanState) return;
@@ -725,6 +945,14 @@ export default function HexGridCanvas({
 					cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
 					width: '100%',
 					height: '100%',
+					// Mobile optimizations
+					WebkitTouchCallout: 'none',
+					WebkitUserSelect: 'none',
+					userSelect: 'none',
+					// Prevent scrolling on mobile
+					overscrollBehavior: 'none',
+					// Better touch response
+					WebkitTapHighlightColor: 'transparent',
 				}}
 			/>
 			
