@@ -39,7 +39,8 @@ export default function ModalContainer({
           padding: 16, 
           border: `2px solid ${colors.black}`, 
           position: 'relative',
-          boxSizing: 'border-box' 
+          boxSizing: 'border-box',
+          transition: 'height 0.3s ease-in-out'
         }} 
         onClick={(e) => e.stopPropagation()}
       >

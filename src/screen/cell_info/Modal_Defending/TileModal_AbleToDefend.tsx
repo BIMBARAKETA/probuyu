@@ -12,9 +12,10 @@ interface TileModalAbleToDefendProps {
 	role: Role;
 	onSwitchToContribute?: () => void;
 	onSwitchToUnableToDefend?: () => void;
+	onOpenDefenceTile?: () => void;
 }
 
-export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute, onSwitchToUnableToDefend }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute, onSwitchToUnableToDefend, onOpenDefenceTile }: TileModalAbleToDefendProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458}>
@@ -91,7 +92,7 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToContribute, 
 				position="right"
 			/>
 			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
-			<GreenButton text="defend" top={394} left={14} />
+			<GreenButton text="defend" top={394} left={14} onClick={onOpenDefenceTile} />
 		</ModalContainer>
 	);
 }

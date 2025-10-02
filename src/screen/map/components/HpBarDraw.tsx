@@ -61,18 +61,20 @@ export function drawHPBar(ctx: CanvasRenderingContext2D, x: number, y: number, h
 	// Current HP bar (colored part)
 	const currentWidth = Math.max(0, (hpBarWidth - 2) * hpPercent);
 	if (currentWidth > 0) {
+		// Save context for clipping
+		ctx.save();
+		
+		// Create clipping path for HP bar shape
+		drawRoundedRect(hpX + 1, hpY + 1, currentWidth + 2, hpBarHeight, 3);
+		ctx.clip(); // Устанавливаем маску обрезки
+		
 		// HP fill with specified color
 		drawRoundedRect(hpX + 1, hpY + 1, currentWidth + 2, hpBarHeight, 3);
 		ctx.fillStyle = color;
 		ctx.fill();
-		
-		// HP border
-		drawRoundedRect(hpX + 0.75, hpY + 0.75, currentWidth + 2.5, hpBarHeight + 0.5, 3.25);
-		ctx.strokeStyle = '#000000';
-		ctx.lineWidth = 0.5;
-		ctx.stroke();
 
 		// Inner shadow for HP part (inset 0px 2px 0px rgba(255, 255, 255, 0.5))
+		// Теперь тень будет обрезана по форме HP бара
 		const hpShadowGradient = ctx.createLinearGradient(hpX + 1, hpY + 1, hpX + 1, hpY + 3);
 		hpShadowGradient.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
 		hpShadowGradient.addColorStop(0.7, 'rgba(255, 255, 255, 0.2)');
@@ -81,6 +83,15 @@ export function drawHPBar(ctx: CanvasRenderingContext2D, x: number, y: number, h
 		drawRoundedRect(hpX + 1, hpY + 1, currentWidth + 2, 2, 3);
 		ctx.fillStyle = hpShadowGradient;
 		ctx.fill();
+		
+		// Restore context (убираем маску)
+		ctx.restore();
+		
+		// HP border (рисуем после восстановления контекста, чтобы граница была видна)
+		drawRoundedRect(hpX + 0.75, hpY + 0.75, currentWidth + 2.5, hpBarHeight + 0.5, 3.25);
+		ctx.strokeStyle = '#000000';
+		ctx.lineWidth = 0.5;
+		ctx.stroke();
 	}
 
 	ctx.restore();

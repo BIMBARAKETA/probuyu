@@ -37,7 +37,7 @@ export default function ProgressBarGoal({
         left: 16,
         display: 'flex',
         alignItems: 'center',
-        gap: 6
+        gap: 0 // Без промежутка между текстом и монеткой
       }}>
         <div style={{
           ...BoldTitle(),
@@ -47,14 +47,15 @@ export default function ProgressBarGoal({
         } as React.CSSProperties}>
           Goal: {currentGoal}/{maxGoal}
         </div>
-        <img 
-          src={coinIcon} 
-          alt="Coin" 
-          style={{
-            width: 24,
-            height: 24
-          }}
-        />
+        <div style={{
+          width: 20,
+          height: 20,
+          backgroundImage: `url(${coinIcon})`,
+          backgroundSize: 'contain',
+          backgroundRepeat: 'no-repeat',
+          backgroundPosition: 'center',
+          transform: 'translateY(0px) translateX(6px)', // Как в тексте с балансом
+        }} />
       </div>
     </div>
   );

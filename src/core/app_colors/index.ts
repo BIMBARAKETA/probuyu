@@ -8,21 +8,29 @@ export const colors = {
   blue_dark_container: '#032a70',  
   blue_bright_container: '#70b1f9',      
   blue_container: '#0549c2',       
+  blue_light_bright_container: '#215ec9',
   blue_shadow: '#043690',
-  blue_panel: '#0e254d',      
+  blue_panel: '#0e254d',
+  blue_panel_shadow_bright: '#3e5171', 
+  blue_panel_shadow: '#011437',       
   blue_elem_shadow: '#08162e', 
+  blue_elem_shadow_bright: '#80a7e8',
   blue_elem_dark: '#202d42',  
   blue_font: '#032d77',       
   blue_font_outline: '#9fccfe', 
+  blue_outline: '#376dce',
   blue_grad_bright: '#0078fd', 
-  blue_grad_dark: '#014acb',   
-  
+  blue_grad_dark: '#014acb',
+
   green_shadow: '#5c8301',   
-  green_grad_bright: '#cbfe58',   
-  green_grad_dark: '#9ee202',
+  green_grad_bright: '#c1f054',  
+  green_grad: '#aef607',
+  green_grad_dark: '#9fe403',
   green_glare: '#cef080',
+  green_blur: '#8bc34a',
+  green_bright_shadow: '#ddfe90', // Внутренняя тень для HP бара
+  green: '#b3fd09', // Монотонный зеленый для прогресс-бара
   
-  yellow: '#FFD700',
   green4: '#2f8f2f',   // Зеленый (кнопка создания)
   green5: '#2b6f2b',   // Темно-зеленый (граница кнопки)
   
@@ -31,7 +39,7 @@ export const colors = {
   red2: '#c82333',     // Темно-красный (тень)
   red: '#e52018',
   red_shadow: '#8f140f', // Темно-красная тень     
-  
+  red_rad_glare: '#e84a44',
   // Серые цвета
   gray1: '#dddfe7',    // Светло-серый (фон карты)
   gray2: '#555555',    // Серый (текст)

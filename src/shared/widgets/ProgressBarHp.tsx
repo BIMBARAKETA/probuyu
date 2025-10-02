@@ -66,10 +66,23 @@ function HpProgressBar({ currentHp, maxHp }: { currentHp: number; maxHp: number 
         <div style={{
           width: `${progress}%`,
           height: '100%',
-          background: `linear-gradient(90deg, ${colors.green_grad_bright} 0%, ${colors.green_grad_dark} 100%)`,
+          background: colors.green,
           borderRadius: 6,
-          transition: 'width 0.3s ease'
-        }} />
+          transition: 'width 0.3s ease',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+          {/* Внутренняя тень - резкие границы, закрывает нижнюю половину, чуть уже прогресс-бара */}
+          <div style={{
+            position: 'absolute',
+            top: '50%', // Начинается с середины
+            left: 2, // Отступ слева
+            width: 'calc(100% - 4px)', // Уже на 4px (по 2px с каждой стороны)
+            height: '50%', // Нижняя половина
+            background: colors.green_bright_shadow,
+            borderRadius: '4px 4px 0 0', // Скругление только сверху, острые края снизу
+          }} />
+        </div>
       )}
     </div>
   );

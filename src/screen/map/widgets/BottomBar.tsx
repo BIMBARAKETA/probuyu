@@ -26,7 +26,7 @@ const componentStyles = `
     height: 36px;
     background: linear-gradient(180deg, ${colors.blue_grad_bright} 25%, ${colors.blue_grad_dark} 100%);
     border-radius: 12px;
-    box-shadow: inset 0 -4px 0 rgba(3,58,152,1);
+    box-shadow: inset 0 -4px 0 rgba(3,58,152,1), inset 0 -5px 0 ${colors.blue_elem_shadow_bright};
     border: 1px solid ${colors.black};
     transition: transform 0.3s ease-in-out;
   }
