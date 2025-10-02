@@ -1,24 +1,18 @@
 import type { ReactElement } from 'react';
+import React, { useState } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { ModalContainer, ModalHeader, TimeWithBg, HpInfoBlock, ProgressBar } from '../../../shared/widgets';
+import { ModalContainer, ModalHeader, TimeWithBg, HpInfoBlock, ProgressBar, ButtonMaskOverlay } from '../../../shared/widgets';
 import AttackRate from '../Capture_Modal/widgets/AttackRate';
 import RedButton from '../Capture_Modal/widgets/RedButton';
-import ButtonBlur from './widgets/ButtonBlur';
 
 interface TileModalCapturedProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	onSwitchToUnableToDefend?: () => void;
-	onSwitchToDefended?: () => void;
-	onSwitchToCapturing?: () => void;
-	onSwitchToCapture?: () => void;
-	currentHp?: number;
-	maxHp?: number;
 }
 
 // Внутренний контейнер
@@ -119,130 +113,21 @@ function HpInfoBlockElement({ currentHp = 80, maxHp = 100 }: { currentHp?: numbe
 	);
 }
 
-// Стрелки навигации
-function NavigationArrows({ onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCapturing, onSwitchToCapture }: {
-	onSwitchToUnableToDefend?: () => void;
-	onSwitchToDefended?: () => void;
-	onSwitchToCapturing?: () => void;
-	onSwitchToCapture?: () => void;
-}): ReactElement {
-	return (
-		<>
-			{/* Стрелочка для перехода к UnableToDefend */}
-			{onSwitchToUnableToDefend && (
-				<div 
-					onClick={onSwitchToUnableToDefend}
-					style={{
-						position: 'absolute',
-						top: 14,
-						left: -86, // Еще на 100px влево (выходит за край)
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					←
-				</div>
-			)}
-			
-			{/* Стрелочка для перехода к Defended */}
-			{onSwitchToDefended && (
-				<div 
-					onClick={onSwitchToDefended}
-					style={{
-						position: 'absolute',
-						top: 14,
-						right: -40, // Справа, выходит за край
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					→
-				</div>
-			)}
-			
-			{/* Нижняя правая стрелка для перехода к Capturing */}
-			{onSwitchToCapturing && (
-				<div 
-					onClick={onSwitchToCapturing}
-					style={{
-						position: 'absolute',
-						top: 64, // 50 пикселей ниже верхней правой (14 + 50)
-						right: -40,
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.black,
-						background: '#FFD700',
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					→
-				</div>
-			)}
-			
-			{/* Нижняя левая стрелка для возврата к Capture */}
-			{onSwitchToCapture && (
-				<div 
-					onClick={onSwitchToCapture}
-					style={{
-						position: 'absolute',
-						top: 64, // 50 пикселей ниже верхней левой (14 + 50)
-						left: -40, // Слева, выходит за край
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.black,
-						background: '#FFD700',
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					←
-				</div>
-			)}
-		</>
-	);
-}
+export default function TileModal_Captured({ onClose }: TileModalCapturedProps): ReactElement {
+	const [currentHp, setCurrentHp] = useState(100);
+	const maxHp = 100;
+	const [isMaskActive, setIsMaskActive] = useState(false);
 
-export default function TileModal_Captured({ onClose, onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCapturing, onSwitchToCapture, currentHp = 80, maxHp = 100 }: TileModalCapturedProps): ReactElement {
+	const handleCaptureClick = () => {
+		if (isMaskActive) return;
+		setIsMaskActive(true);
+		setCurrentHp(prev => Math.max(0, prev - 20));
+		setTimeout(() => setIsMaskActive(false), 300);
+	};
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={375}>
 			<ModalHeader title="Capture tile" />
-
-			<NavigationArrows 
-				onSwitchToUnableToDefend={onSwitchToUnableToDefend}
-				onSwitchToDefended={onSwitchToDefended}
-				onSwitchToCapturing={onSwitchToCapturing}
-				onSwitchToCapture={onSwitchToCapture}
-			/>
 
 			<AttackRate attacksPerHour={1} top={62} left={16} />
 			<TimeWithBg hours={0} minutes={30} seconds={31} top={102} left={16} />
@@ -252,8 +137,8 @@ export default function TileModal_Captured({ onClose, onSwitchToUnableToDefend, 
 			<ProgressBarElement currentHp={currentHp} maxHp={maxHp} />
 			<HpInfoBlockElement currentHp={currentHp} maxHp={maxHp} />
 
-			<RedButton text="capture" top={311} left={14} width={326} height={48} />
-			<ButtonBlur top={311} left={14} width={326} height={48} />
+			<RedButton text="capture" top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
+			<ButtonMaskOverlay top={311} left={14} width={326} height={48} isVisible={!isMaskActive} zIndex={35} />
 		</ModalContainer>
 	);
 }

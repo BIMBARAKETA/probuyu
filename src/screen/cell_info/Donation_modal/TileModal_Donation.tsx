@@ -29,6 +29,7 @@ interface TileModalDonationProps {
 	progress?: number;
 	currentGoal?: number;
 	maxGoal?: number;
+	onOpenGoldContribution?: () => void;
 }
 
 // Контейнер с уровнями и прогресс-баром
@@ -238,11 +239,13 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 function SecondInnerContainer({ 
     moveRightSecond, 
     moveDownThird, 
-    onSecondTransitionEnd 
+    onSecondTransitionEnd,
+    onThirdTransitionEnd,
 }: { 
     moveRightSecond: boolean; 
     moveDownThird: boolean; 
     onSecondTransitionEnd: (e: React.TransitionEvent<HTMLDivElement>) => void; 
+    onThirdTransitionEnd: (e: React.TransitionEvent<HTMLDivElement>) => void;
 }): ReactElement {
     return (
         // Невидимая обёртка-маска
@@ -271,7 +274,7 @@ function SecondInnerContainer({
                 transition: 'top 0.5s ease-in-out',
                 overflowY: 'auto',
                 overflowX: 'hidden'
-            }}>
+            }} onTransitionEnd={(e) => { if (e.propertyName === 'top') onThirdTransitionEnd(e); }}>
                 {/* Внутренний прямоугольник 310x62 */}
                 <div style={{
                     position: 'absolute',
@@ -712,19 +715,21 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000 }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, onOpenGoldContribution }: TileModalDonationProps): ReactElement {
 	const [isPressed, setIsPressed] = React.useState(false);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(false);
 	const [isThirdContainerMovingDown, setIsThirdContainerMovingDown] = React.useState(false);
+    const [buttonMode, setButtonMode] = React.useState<1 | 2>(1);
+    const [isTextSwapped, setIsTextSwapped] = React.useState(false);
 
 	const handleButtonClick = () => {
-		setIsExpanded(true);
-		// После растяжения модалки запускаем горизонтальное смещение второго контейнера (без вертикального этапа)
-		setTimeout(() => {
-			setIsSecondContainerMovingRight(true);
-		}, 500);
-	};
+    	setIsExpanded(true);
+    	// После растяжения модалки запускаем горизонтальное смещение второго контейнера (без вертикального этапа)
+    	setTimeout(() => {
+    		setIsSecondContainerMovingRight(true);
+    	}, 500);
+    };
 
 	const handleSecondContainerTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
 		if (e.propertyName !== 'left') return;
@@ -732,6 +737,14 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 		// Когда второй контейнер закончил смещение вправо — запускаем третий
 		setIsThirdContainerMovingDown(true);
 	};
+
+    const handleThirdContainerTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
+        if (e.propertyName !== 'top') return;
+        if (!isThirdContainerMovingDown) return;
+        // После всех анимаций — запускаем своп текстов на кнопке и переключаем режим
+        setIsTextSwapped(true);
+        setButtonMode(2);
+    };
 
 	return (
 		<ModalContainer onClose={onClose} width={358} height={isExpanded ? 678 : 442} heightTransitionDuration={0.5}>
@@ -743,6 +756,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
                 moveRightSecond={isSecondContainerMovingRight} 
                 moveDownThird={isThirdContainerMovingDown} 
                 onSecondTransitionEnd={handleSecondContainerTransitionEnd}
+                onThirdTransitionEnd={handleThirdContainerTransitionEnd}
             />
 			
 			{/* Кнопка Start Funding (синяя) */}
@@ -750,7 +764,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 				onMouseDown={() => setIsPressed(true)}
 				onMouseUp={() => setIsPressed(false)}
 				onMouseLeave={() => setIsPressed(false)}
-				onClick={handleButtonClick}
+				onClick={buttonMode === 1 ? handleButtonClick : onOpenGoldContribution}
 				style={{
 					position: 'absolute',
 					bottom: 16,
@@ -807,15 +821,32 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					}} />
 				</div>
 				
-				{/* Текст кнопки */}
-				<div style={{
-					...ButtonText(),
-					position: 'relative',
-					zIndex: 2,
-					marginTop: isPressed ? '4px' : '0px',
-					transition: 'margin-top 0.1s ease-out',
-				} as React.CSSProperties}>
-					start funding
+				{/* Тексты кнопки (два слоя), оба обрезаются границами кнопки */}
+				<div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 2 }}>
+					{/* Стартовый текст: базово по центру; после свопа уходит вниз на 74px */}
+					<div style={{
+						...ButtonText(),
+						position: 'absolute',
+						top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
+						left: '50%',
+						transform: 'translate(-50%, -50%)',
+						whiteSpace: 'nowrap',
+						transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+					} as React.CSSProperties}>
+						start funding
+					</div>
+					{/* Новый текст: базово top:-50 (выше кнопки), затем в центр */}
+					<div style={{
+						...ButtonText(),
+						position: 'absolute',
+						top: isTextSwapped ? '50%' : '-50px',
+						left: '50%',
+						transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
+						whiteSpace: 'nowrap',
+                        transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+					} as React.CSSProperties}>
+						invest
+					</div>
 				</div>
 			</button>
 		</ModalContainer>
