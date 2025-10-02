@@ -22,6 +22,19 @@ export const colors = {
   blue_grad_bright: '#0078fd', 
   blue_grad_dark: '#014acb',
 
+  // Золотые цвета
+  gold_bright_grad: '#ffb902',
+  gold_dark_grad: '#ffe091',
+  gold: '#ffb800',
+
+  silver_bright_grad: '#E5E9F0',
+  silver_dark_grad: '#BFCADC',
+  silver: '#BFCADC',
+
+  bronze_bright_grad: '#DEB28C',
+  bronze_dark_grad: '#CB864A',
+  bronze: '#CB864A',
+  // Зеленые цвета
   green_shadow: '#5c8301',   
   green_grad_bright: '#c1f054',  
   green_grad: '#aef607',

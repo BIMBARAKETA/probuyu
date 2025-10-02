@@ -61,7 +61,6 @@ function ProgressBarElement({ currentHp = 100, maxHp = 100 }: { currentHp?: numb
 	const progressPercent = Math.round(((maxHp - currentHp) / maxHp) * 100);
 	
 	// Позиция текста - привязан к правому краю внутреннего контейнера
-	const containerLeft = 15; // Левый край внутреннего контейнера
 	const containerRight = 15 + 326; // Правая граница внутреннего контейнера
 	const textRight = 26; // 26px от правого края внутреннего контейнера
 	

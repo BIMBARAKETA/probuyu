@@ -19,6 +19,7 @@ import TileModal_Capturing from '../cell_info/Capturing_Modal/TileModal_Capturin
 import TileModal_GoldContribution from '../cell_info/GoldContribution_Modal/TileModal_GoldContribution';
 import TileModal_Defence from '../cell_info/Defence_Tile/TileModal_Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_Modal/TileModal_Upgrade';
+import TileModal_Donation from '../cell_info/Donation_modal/TileModal_Donation';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -36,7 +37,7 @@ export default function MapScreen() {
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'capturing' | 'gold_contribution' | 'defence_tile' | 'upgrade'>('basic');
+	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'capturing' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation'>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
@@ -149,6 +150,7 @@ export default function MapScreen() {
 				role={role}
 				onSwitchToContribute={() => setModalType('contribute')}
 				onOpenUpgrade={() => setModalType('upgrade')}
+				onOpenDonation={() => setModalType('donation')}
 			/>
 		)}
 			
@@ -275,6 +277,22 @@ export default function MapScreen() {
 					setSelected({ tile: null });
 					setModalType('basic');
 				}}
+			/>
+		)}
+
+		{selected.tile && modalType === 'donation' && (
+			<TileModal_Donation 
+				onClose={() => {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}}
+				currentLevel={1}
+				upgradeTime="1h"
+				incomeBoost={10}
+				autoRegen={100}
+				progress={0}
+				currentGoal={100}
+				maxGoal={1000}
 			/>
 		)}
 	</div>
