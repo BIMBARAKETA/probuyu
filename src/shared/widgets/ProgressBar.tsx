@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+
 import { colors } from '../../core/app_colors';
 
 interface ProgressBarProps {

@@ -7,6 +7,7 @@ import { GreenButton } from '../../../shared/buttons';
 import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../../shared/widgets';
 import ContributedNotify from './widgets/ContributedNotify';
 import ButtonBlur from './widgets/ButtonBlur';
+import React from 'react';
 
 interface TileModalUnableToDefendProps {
 	tile: ApiTile;
@@ -17,7 +18,23 @@ interface TileModalUnableToDefendProps {
 }
 
 export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending, onSwitchToCapture }: TileModalUnableToDefendProps): ReactElement {
-	
+	const [isMaskActive, setIsMaskActive] = React.useState(false);
+	const [isNotifyVisible, setIsNotifyVisible] = React.useState(false);
+
+	const handleButtonClick = () => {
+		// Запуск маски
+		setIsMaskActive(true);
+		// Показ уведомления
+		setIsNotifyVisible(true);
+		// Скрыть уведомление спустя время и поднять маску
+		setTimeout(() => {
+			setIsNotifyVisible(false);
+		}, 1800);
+		setTimeout(() => {
+			setIsMaskActive(false);
+		}, 2000);
+	};
+
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458}>
 			<ModalHeader title="Tile info" />
@@ -91,10 +108,13 @@ export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending,
 				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
 				position="right"
 			/>
-			<ProgressBarHp currentHp={0} maxHp={100} top={300} left={14} />
-			<ContributedNotify text="captured by fraction" />
-			<GreenButton text="defend" top={394} left={14} />
-			<ButtonBlur top={394} left={14} />
+			{/* Оборачиваем HP бар, чтобы гарантировать z-index выше маски */}
+			<div style={{ position: 'absolute', top: 300, left: 14, zIndex: 20 }}>
+				<ProgressBarHp currentHp={0} maxHp={100} top={0} left={0} />
+			</div>
+			<ContributedNotify text="captured by fraction" isVisible={isNotifyVisible} />
+			<GreenButton text="defend" top={394} left={14} onClick={handleButtonClick} />
+			<ButtonBlur top={394} left={14} isActive={isMaskActive} />
 		</ModalContainer>
 	);
 }

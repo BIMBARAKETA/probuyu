@@ -7,13 +7,15 @@ interface ModalContainerProps {
   onClose: () => void;
   width?: number;
   height?: number;
+  heightTransitionDuration?: number;
 }
 
 export default function ModalContainer({ 
   children, 
   onClose,
   width = 358,
-  height = 302
+  height = 302,
+  heightTransitionDuration = 0
 }: ModalContainerProps): ReactElement {
   return (
     <div 
@@ -40,7 +42,7 @@ export default function ModalContainer({
           border: `2px solid ${colors.black}`, 
           position: 'relative',
           boxSizing: 'border-box',
-          transition: 'height 0.3s ease-in-out'
+          transition: heightTransitionDuration > 0 ? `height ${heightTransitionDuration}s ease-in-out` : 'none'
         }} 
         onClick={(e) => e.stopPropagation()}
       >
