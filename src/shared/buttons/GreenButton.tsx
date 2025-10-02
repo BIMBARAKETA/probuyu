@@ -17,6 +17,7 @@ interface GreenButtonProps {
   style?: React.CSSProperties;
   className?: string;
   children?: React.ReactNode;
+  disabled?: boolean;
 }
 
 export default function GreenButton({ 
@@ -32,7 +33,8 @@ export default function GreenButton({
   left,
   style = {},
   className = "",
-  children 
+  children,
+  disabled = false
 }: GreenButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
 
@@ -48,19 +50,21 @@ export default function GreenButton({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    cursor: 'pointer',
+    cursor: disabled ? 'not-allowed' : 'pointer',
     overflow: 'hidden',
     outline: 'none',
+    transition: 'top 0.3s ease-in-out',
     ...style
   };
 
   return (
     <button 
       className={`green-button ${className} ${isPressed ? 'pressed' : ''}`}
-      onClick={onClick}
-      onMouseDown={() => setIsPressed(true)}
-      onMouseUp={() => setIsPressed(false)}
-      onMouseLeave={() => setIsPressed(false)}
+      onClick={disabled ? undefined : onClick}
+      onMouseDown={disabled ? undefined : () => setIsPressed(true)}
+      onMouseUp={disabled ? undefined : () => setIsPressed(false)}
+      onMouseLeave={disabled ? undefined : () => setIsPressed(false)}
+      disabled={disabled}
       style={buttonStyle}
     >
       {/* Второй квадрат (green_glare) с анимацией */}

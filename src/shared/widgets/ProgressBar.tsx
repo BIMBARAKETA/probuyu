@@ -15,15 +15,12 @@ interface ProgressBarProps {
 function ProgressBarFill({ progress, length }: { progress: number; length: number }): ReactElement {
   return (
     <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
+      position: 'relative',
       width: `${progress}%`,
       height: '100%',
       background: colors.green,
       borderRadius: 6,
       transition: 'width 0.3s ease',
-      position: 'relative',
       overflow: 'hidden'
     }}>
       {/* Внутренняя тень - резкие границы, закрывает нижнюю половину, чуть уже прогресс-бара */}

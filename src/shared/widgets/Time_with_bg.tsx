@@ -20,7 +20,7 @@ function TimeBlock({ value, left }: { value: number; left: number }): ReactEleme
       left,
       width: 50,
       height: 46,
-      background: colors.blue_shadow,
+      background: `linear-gradient(to bottom, ${colors.blue_shadow} 0%, ${colors.blue_light_bright_container} 95%)`,
       border: `1px solid ${colors.black}`,
       borderRadius: 12,
       display: 'flex',

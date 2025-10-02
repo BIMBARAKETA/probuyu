@@ -28,9 +28,9 @@ function InnerContainer(): ReactElement {
 			left: 15,
 			width: 326,
 			height: 131,
-			background: colors.blue_container,
-			borderRadius: 11,
-			border: `1px solid ${colors.black}`,
+		background: colors.blue_light_bright_container,
+		borderRadius: 11,
+		border: `1px solid ${colors.black}`,
 			zIndex: 40,
 		}} />
 	);

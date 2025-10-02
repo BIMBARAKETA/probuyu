@@ -13,9 +13,10 @@ interface TileModalContributeProps {
 	role: Role;
 	onSwitchToBasic?: () => void;
 	onSwitchToDefending?: () => void;
+	onOpenGoldContribution?: () => void;
 }
 
-export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitchToDefending }: TileModalContributeProps): ReactElement {
+export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitchToDefending, onOpenGoldContribution }: TileModalContributeProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={372}>
@@ -89,7 +90,12 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 				position="right"
 			/>
 			<ProgressBarGoal currentGoal={100} maxGoal={1000} top={234} left={14} />
-			<GreenButton text="contribute" top={308} left={14} />
+			<GreenButton 
+				text="Contribute gold" 
+				top={308} 
+				left={14} 
+				onClick={onOpenGoldContribution}
+			/>
 		</ModalContainer>
 	);
 }

@@ -8,6 +8,7 @@ export const colors = {
   blue_dark_container: '#032a70',  
   blue_bright_container: '#70b1f9',      
   blue_container: '#0549c2',       
+  blue_light_bright_container: '#215ec9',
   blue_shadow: '#043690',
   blue_panel: '#0e254d',
   blue_panel_shadow_bright: '#3e5171', 
@@ -19,8 +20,8 @@ export const colors = {
   blue_font_outline: '#9fccfe', 
   blue_outline: '#376dce',
   blue_grad_bright: '#0078fd', 
-  blue_grad_dark: '#014acb',   
-  
+  blue_grad_dark: '#014acb',
+
   green_shadow: '#5c8301',   
   green_grad_bright: '#c1f054',  
   green_grad: '#aef607',

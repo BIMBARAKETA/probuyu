@@ -11,9 +11,10 @@ interface TileModalTileInfoProps {
 	onClose: () => void;
 	role: Role;
 	onSwitchToContribute?: () => void;
+	onOpenUpgrade?: () => void;
 }
 
-export default function TileModal_TileInfo({ onClose, onSwitchToContribute }: TileModalTileInfoProps): ReactElement {
+export default function TileModal_TileInfo({ onClose, onSwitchToContribute, onOpenUpgrade }: TileModalTileInfoProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={302}>
@@ -61,7 +62,7 @@ export default function TileModal_TileInfo({ onClose, onSwitchToContribute }: Ti
 				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
 				position="right"
 			/>
-			<GreenButton text="upgrade" top={238} left={14} />
+			<GreenButton text="upgrade" top={238} left={14} onClick={onOpenUpgrade} />
 		</ModalContainer>
 	);
 }
