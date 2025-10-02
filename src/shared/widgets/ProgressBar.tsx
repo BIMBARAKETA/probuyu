@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-// React import not needed with JSX transform
+
 import { colors } from '../../core/app_colors';
 
 interface ProgressBarProps {

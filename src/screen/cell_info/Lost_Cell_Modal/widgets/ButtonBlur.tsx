@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-// no default React import required
+
 import { colors } from '../../../../core/app_colors';
 
 interface ButtonBlurProps {
