@@ -373,8 +373,6 @@ export default function TileModalGoldContribution({
 			let currentGoal = goalValue;
 			let currentBal = currentBalance;
 			let step = 0;
-      // totalSteps не используется, поэтому убран
-			
 			const animateStep = () => {
 				if (currentInput > 0) {
 					currentInput--;

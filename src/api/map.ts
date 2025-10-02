@@ -1,35 +1,24 @@
 export interface ApiTile {
-	tile_id: string;
+	id: string;
 	x: number;
 	y: number;
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 	level: number;
-	hp_current: number;
-	hp_max: number;
-	defense_pct: number;
-	owner_fraction_id: string | null;
-	is_capital: boolean;
-	upgrade_status: string | null;
-	upgrade_target_level: number | null;
-	upgrade_cost: number | null;
-	upgrade_contributed: number | null;
-	upgrade_started_at: string | null;
-	upgrade_ready_at: string | null;
-	upgrade_failed_at: string | null;
+	hp: number;
+	defense: number;
 }
 
 export type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
 
 export interface ApiMine {
-	mine_id: string;
+	id: string;
 	x: number;
 	y: number;
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
-	mine_type: MineType;
+	type: MineType;
+	hp: number;
+	defense: number;
 	output: number;
-	hp_current: number;
-	hp_max: number;
-	owner_fraction_id: string | null;
 }
 
 export interface MapResponse {
@@ -37,64 +26,196 @@ export interface MapResponse {
 	mines: ApiMine[];
 }
 
-// Toggle mocks on for design-only work
-const USE_MOCKS = true;
+import { API_URL } from '../config';
 
-const BASE_URL = 'https://pxl-api.ru.tuna.am';
-const MAP_URL = `${BASE_URL}/api/game/map`;
+// Toggle mocks on for design-only work
+const USE_MOCKS = false; // Use real API data from server
+
+const MAP_URL = `${API_URL}/api/game/map`;
 
 function authHeaders() {
-	const token = (localStorage.getItem('jwt') || 'mock').trim();
-	return {
+	const headers = {
 		Accept: 'application/json',
-		Authorization: `Bearer ${token}`,
+		Authorization: 'Bearer test',
 	};
+	
+	console.log('📤 Auth headers:', headers);
+	return headers;
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 	if (USE_MOCKS) {
-		return generateMockMap();
+		console.log('🔧 Using MOCK data for map');
+		const mockData = generateMockMap();
+		
+		// DEBUG: Analyze mock mine zones distribution
+		if (mockData.mines?.length > 0) {
+			const mineZones: Record<string, number> = {};
+			mockData.mines.forEach((mine: ApiMine) => {
+				mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
+			});
+			console.log('🔍 Mock mine zones:', mineZones);
+			
+			// Show first few mines
+			console.log('🔍 First 5 mock mines:');
+			mockData.mines.slice(0, 5).forEach((mine: ApiMine, i: number) => {
+				console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+			});
+		}
+		
+		return mockData;
 	}
-	const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
-	if (!res.ok) {
-		const text = await res.text().catch(() => '');
-		throw new Error(`Failed to fetch map: ${res.status} ${res.statusText} ${text}`);
+	
+	console.log('🌐 Fetching map from:', MAP_URL);
+	console.log('📡 Headers:', authHeaders());
+	
+	try {
+		const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
+		
+		console.log('📊 Response status:', res.status, res.statusText);
+		console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
+		
+		if (!res.ok) {
+			const text = await res.text().catch(() => '');
+			console.error('❌ API Error Response:', text);
+			console.error('🔍 Full error details:');
+			console.error('  - Status:', res.status);
+			console.error('  - Status Text:', res.statusText);
+			console.error('  - URL:', MAP_URL);
+			console.error('  - Headers sent:', authHeaders());
+			throw new Error(`Failed to fetch map: ${res.status} ${res.statusText} ${text}`);
+		}
+		
+		const data = await res.json();
+		console.log('✅ API Response data received');
+		console.log('📈 Tiles count:', data.tiles?.length || 0);
+		console.log('⛏️ Mines count:', data.mines?.length || 0);
+		
+		// DEBUG: Analyze mine zones distribution
+		if (data.mines?.length > 0) {
+			const mineZones: Record<string, number> = {};
+			data.mines.forEach((mine: any) => {
+				mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
+			});
+			console.log('🔍 Mine zones from server:', mineZones);
+			
+			// Show first few mines
+			console.log('🔍 First 5 mines from server:');
+			data.mines.slice(0, 5).forEach((mine: any, i: number) => {
+				console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+			});
+		}
+		
+		return data;
+	} catch (error) {
+		console.error('💥 Fetch error details:', error);
+		console.error('🔍 Error type:', typeof error);
+		console.error('🔍 Error message:', error instanceof Error ? error.message : String(error));
+		console.error('🔍 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+		throw error;
 	}
-	return res.json();
 }
 
 export async function fetchMapWithProgress(onProgress?: (loaded: number, total?: number) => void, signal?: AbortSignal): Promise<MapResponse> {
 	if (USE_MOCKS) {
 		return generateMockMapWithProgress(onProgress);
 	}
-	const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
-	if (!res.ok) {
-		const text = await res.text().catch(() => '');
-		throw new Error(`Failed to fetch map: ${res.status} ${res.statusText} ${text}`);
-	}
+	
+	console.log('🌐 Fetching map with progress from:', MAP_URL);
+	console.log('📡 Headers:', authHeaders());
+	
+	try {
+		const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
+		
+		console.log('📊 Response status:', res.status, res.statusText);
+		console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
+		
+		if (!res.ok) {
+			const text = await res.text().catch(() => '');
+			console.error('❌ API Error Response:', text);
+			console.error('🔍 Full error details:');
+			console.error('  - Status:', res.status);
+			console.error('  - Status Text:', res.statusText);
+			console.error('  - URL:', MAP_URL);
+			console.error('  - Headers sent:', authHeaders());
+			throw new Error(`Failed to fetch map: ${res.status} ${res.statusText} ${text}`);
+		}
 
-	const totalHeader = res.headers.get('content-length');
-	const total = totalHeader ? parseInt(totalHeader, 10) : undefined;
+		const totalHeader = res.headers.get('content-length');
+		const total = totalHeader ? parseInt(totalHeader, 10) : undefined;
+		console.log('📏 Content length:', total);
 
-	if (!res.body || typeof (res.body as any).getReader !== 'function') {
-		const data = await res.json();
-		onProgress?.(1, 1);
+		if (!res.body || typeof (res.body as any).getReader !== 'function') {
+			console.log('📄 Using simple JSON parsing (no streaming)');
+			const data = await res.json();
+			onProgress?.(1, 1);
+			
+			console.log('✅ API Response data received');
+			console.log('📈 Tiles count:', data.tiles?.length || 0);
+			console.log('⛏️ Mines count:', data.mines?.length || 0);
+			
+			// DEBUG: Analyze mine zones distribution
+			if (data.mines?.length > 0) {
+				const mineZones: Record<string, number> = {};
+				data.mines.forEach((mine: any) => {
+					mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
+				});
+				console.log('🔍 Mine zones from server:', mineZones);
+				
+				// Show first few mines
+				console.log('🔍 First 5 mines from server:');
+				data.mines.slice(0, 5).forEach((mine: any, i: number) => {
+					console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+				});
+			}
+			
+			return data;
+		}
+
+		console.log('🔄 Using streaming JSON parsing');
+		const reader = res.body.getReader();
+		const decoder = new TextDecoder();
+		let received = 0;
+		let text = '';
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			received += value.byteLength;
+			text += decoder.decode(value, { stream: true });
+			onProgress?.(received, total);
+		}
+		text += decoder.decode();
+		
+		console.log('📄 Parsing streamed JSON data');
+		const data = JSON.parse(text);
+		
+		console.log('✅ API Response data received via streaming');
+		console.log('📈 Tiles count:', data.tiles?.length || 0);
+		console.log('⛏️ Mines count:', data.mines?.length || 0);
+		
+		// DEBUG: Analyze mine zones distribution
+		if (data.mines?.length > 0) {
+			const mineZones: Record<string, number> = {};
+			data.mines.forEach((mine: any) => {
+				mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
+			});
+			console.log('🔍 Mine zones from server:', mineZones);
+			
+			// Show first few mines
+			console.log('🔍 First 5 mines from server:');
+			data.mines.slice(0, 5).forEach((mine: any, i: number) => {
+				console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+			});
+		}
+		
 		return data;
+	} catch (error) {
+		console.error('💥 Fetch with progress error details:', error);
+		console.error('🔍 Error type:', typeof error);
+		console.error('🔍 Error message:', error instanceof Error ? error.message : String(error));
+		console.error('🔍 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+		throw error;
 	}
-
-	const reader = res.body.getReader();
-	const decoder = new TextDecoder();
-	let received = 0;
-	let text = '';
-	while (true) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		received += value.byteLength;
-		text += decoder.decode(value, { stream: true });
-		onProgress?.(received, total);
-	}
-	text += decoder.decode();
-	return JSON.parse(text);
 } 
 
 // ------------------ MOCKS ------------------
@@ -217,49 +338,64 @@ function generateMockMap(cols = 50, rows = 100): MapResponse {
             const hpMax = 100 + lvl * 20;
             // Only show HP bars on some tiles to avoid clutter
             const hpCur = (x + y * cols) % 7 === 0 ? hpMax - ((x * 7 + y * 11) % 40) : hpMax;
-            // Create one capital per zone in the center of each zone (except WEST)
-            const isCapital = (x === Math.floor(cols * 0.25) && y === Math.floor(rows * 0.25) && zone === 'NORTH')
-                || (x === Math.floor(cols * 0.75) && y === Math.floor(rows * 0.25) && zone === 'EAST')
-                || (x === Math.floor(cols * 0.75) && y === Math.floor(rows * 0.75) && zone === 'SOUTH');
             tiles.push({
-                tile_id: pseudoUuid(x * 100000 + y),
+                id: pseudoUuid(x * 100000 + y),
                 x, y,
                 zone,
                 level: lvl,
-                hp_current: hpCur,
-                hp_max: hpMax,
-                defense_pct: 0.1 + ((x + y) % 5) * 0.02,
-                owner_fraction_id: null,
-                is_capital: isCapital,
-                upgrade_status: null,
-                upgrade_target_level: null,
-                upgrade_cost: null,
-                upgrade_contributed: null,
-                upgrade_started_at: null,
-                upgrade_ready_at: null,
-                upgrade_failed_at: null,
+                hp: hpCur,
+                defense: 0.1 + ((x + y) % 5) * 0.02,
             });
         }
     }
-    // Mines
-    const mineCount = 40;
-    for (let i = 0; i < mineCount; i++) {
-        const x = (i * 37) % cols;
-        const y = (i * 53) % rows;
-        const zone = zoneFor(x, y, cols, rows);
-        const types: MineType[] = ['DEFAULT', 'IMPROVED', 'EPIC'];
-        const mine_type = types[i % types.length];
-        const hp_max = 100;
-        const hp_current = 60 + (i % 40);
-        mines.push({
-            mine_id: pseudoUuid(999999 + i),
-            x, y, zone, mine_type,
-            output: 10 + (i % 5) * 5,
-            hp_current,
-            hp_max,
-            owner_fraction_id: null,
-        });
-    }
+    // Mines - generate with realistic zone distribution
+    // Target: EAST=42%, WEST=48%, NORTH=9%, SOUTH=1%
+    const mineCount = 250; // More mines for better distribution
+    const targetDistribution = {
+        EAST: Math.floor(mineCount * 0.42),   // 105 mines
+        WEST: Math.floor(mineCount * 0.48),   // 120 mines  
+        NORTH: Math.floor(mineCount * 0.09),  // 22 mines
+        SOUTH: Math.floor(mineCount * 0.01),  // 3 mines
+    };
+    
+    console.log('🎯 Target mine distribution:', targetDistribution);
+    
+    // Generate mines for each zone
+    Object.entries(targetDistribution).forEach(([targetZone, count]) => {
+        for (let i = 0; i < count; i++) {
+            let attempts = 0;
+            let x, y, zone;
+            
+            // Try to find coordinates that belong to target zone
+            do {
+                x = Math.floor(Math.random() * cols);
+                y = Math.floor(Math.random() * rows);
+                zone = zoneFor(x, y, cols, rows);
+                attempts++;
+            } while (zone !== targetZone && attempts < 100);
+            
+            // If we couldn't find the right zone, use any coordinates
+            if (attempts >= 100) {
+                x = Math.floor(Math.random() * cols);
+                y = Math.floor(Math.random() * rows);
+                zone = targetZone; // Force the target zone
+            }
+            
+            const types: MineType[] = ['DEFAULT', 'IMPROVED', 'EPIC'];
+            const mine_type = types[mines.length % types.length];
+            const hp_current = 60 + (mines.length % 40);
+            
+            mines.push({
+                id: pseudoUuid(999999 + mines.length),
+                x, y, 
+                zone: targetZone as ApiMine['zone'], 
+                type: mine_type,
+                hp: hp_current,
+                defense: 0.1 + (mines.length % 5) * 0.05,
+                output: 0.1 + (mines.length % 5) * 0.05,
+            });
+        }
+    });
     return { tiles, mines };
 }
 

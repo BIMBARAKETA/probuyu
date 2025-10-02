@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import HexGridCanvas from './components/HexGridCanvas';
+import HexGridCanvas from './HexGridCanvas';
 import { fetchMapWithProgress, type ApiTile, type ApiMine, type MineType } from '../../api/map';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
@@ -51,8 +51,25 @@ export default function MapScreen() {
 
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
-		const tg = (window as any).Telegram?.WebApp;
-		try { tg?.ready?.(); tg?.expand?.(); tg?.setBackgroundColor?.('#0E254D'); tg?.setHeaderColor?.('#0E254D'); } catch {}
+		if (window.Telegram?.WebApp) {
+			const tg = window.Telegram.WebApp;
+			console.log('📱 Initializing Telegram WebApp...');
+			console.log('🔍 WebApp version:', tg.version);
+			console.log('📱 Platform:', tg.platform);
+			console.log('🎨 Color scheme:', tg.colorScheme);
+			
+			try {
+				tg.ready();
+				tg.expand();
+				tg.setBackgroundColor('#0E254D');
+				tg.setHeaderColor('#0E254D');
+				console.log('✅ Telegram WebApp initialized successfully');
+			} catch (error) {
+				console.error('❌ Failed to initialize Telegram WebApp:', error);
+			}
+		} else {
+			console.log('ℹ️ Not running in Telegram WebApp environment');
+		}
 	}, []);
 
 	useEffect(() => {

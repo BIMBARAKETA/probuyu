@@ -1,0 +1,969 @@
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
+import type { ApiMine, ApiTile, MineType } from '../../api/map';
+import { drawHex } from './components/HexDraw';
+import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
+import { drawGrass } from './components/GrassDraw';
+import { drawMine } from './components/MinesDraw';
+import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
+import { drawCapital } from './components/CapitalDraw';
+import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
+import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
+import PerformanceOverlay from '../../components/PerformanceOverlay';
+
+interface HexGridCanvasProps {
+	cols?: number;
+	rows?: number;
+	tileWidth?: number;
+	tileHeight?: number;
+	apiTiles?: ApiTile[];
+	mines?: ApiMine[];
+	capitals?: { x: number; y: number }[];
+	onTileClick?: (x: number, y: number) => void;
+	mineIconByType?: Record<MineType, string>;
+	capitalIconByZone?: Record<'NORTH' | 'EAST' | 'SOUTH' | 'WEST', string>;
+	className?: string;
+}
+
+const MIN_SCALE = 0.1;
+const MAX_SCALE = 100;
+
+// Hex colors by zone
+const HEX_COLORS = {
+	NORTH: { bg: '#5AA09E', border: '#539894' },  // Teal
+	EAST: { bg: '#84CB41', border: '#79C43B' },   // Green
+	SOUTH: { bg: '#EB7B32', border: '#E76D1A' },  // Orange
+	WEST: { bg: '#F1C943', border: '#E9C034' },   // Yellow
+};
+
+
+export default function HexGridCanvas({
+	cols = 50,
+	rows = 100,
+	tileWidth = 45.61,
+	tileHeight = 50.5,
+	apiTiles = [],
+	onTileClick,
+	mines = [],
+	mineIconByType,
+	capitalIconByZone,
+	className
+}: HexGridCanvasProps): ReactElement {
+	const canvasRef = useRef<HTMLCanvasElement | null>(null);
+	const panState = useRef<{
+		isPanning: boolean;
+		startPos: { x: number, y: number };
+		startView: { x: number, y: number };
+	} | null>(null);
+
+	// Multi-touch state for pinch-to-zoom
+	const touchState = useRef<{
+		touches: Array<{ id: number; x: number; y: number }>;
+		initialDistance: number;
+		initialScale: number;
+		initialCenter: { x: number; y: number };
+		initialView: { x: number; y: number; scale: number };
+	} | null>(null);
+
+	// Calculate canvas dimensions with high DPI support
+	const pixelRatio = window.devicePixelRatio || 1;
+	const width = window.innerWidth || 1200;
+	const height = window.innerHeight || 800;
+	const canvasWidth = width * pixelRatio;
+	const canvasHeight = height * pixelRatio;
+
+	// Calculate initial view to center the map
+	const initialView = (() => {
+		const hexWidth = tileWidth;
+		const hexHeight = tileHeight;
+		const ROW_SHIFT_X = -hexWidth * 1.35;
+		const ROW_SHIFT_Y = -hexHeight / 1.5;
+		const ORIGIN_X = (rows - 1) * Math.abs(ROW_SHIFT_X);
+		const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
+		
+		// Calculate approximate map dimensions
+		const DIAG_DX = 49.96;
+		const DIAG_DY = 8.69;
+		const LINE_DX = 45.61;
+		const LINE_DY = 50.5;
+		
+		// Estimate map bounds (approximate)
+		const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
+		const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
+		
+		// Center the map on screen with some zoom out
+		const scale = Math.min(width / mapWidth, height / mapHeight) * 0.8;
+		const mapCenterX = mapWidth / 2;
+		const mapCenterY = mapHeight / 2;
+		
+		const centerX = mapCenterX * scale - width / 2;
+		const centerY = mapCenterY * scale - height / 2;
+		
+		return { x: centerX, y: centerY, scale };
+	})();
+
+	const [view, setView] = useState(initialView);
+
+	// Random seed for grass generation (generated once per page load)
+	const grassSeed = useRef<number>(Math.random() * 10000);
+
+	// PERFORMANCE: Create fast lookup map for API tiles
+	const apiTileMap = useMemo(() => {
+		const map = new Map<string, ApiTile>();
+		apiTiles.forEach(tile => {
+			map.set(`${tile.x},${tile.y}`, tile);
+		});
+		return map;
+	}, [apiTiles]);
+
+	// PERFORMANCE: Create fast lookup map for mines - CRITICAL OPTIMIZATION
+	const minesByPositionMap = useMemo(() => {
+		const map = new Map<string, ApiMine>();
+		mines.forEach(mine => {
+			map.set(`${mine.x},${mine.y}`, mine);
+		});
+		return map;
+	}, [mines]);
+
+	// PERFORMANCE: Get cache and memory pool instances
+	const memoryPools = useMemo(() => MemoryPools.getInstance(), []);
+	
+	// PERFORMANCE: Initialize profiling tools
+	const profiler = useMemo(() => PerformanceProfiler.getInstance(), []);
+	const fpsMonitor = useMemo(() => new FPSMonitor(), []);
+	const memoryMonitor = useMemo(() => new MemoryMonitor(), []);
+	
+	// State for performance overlay
+	const [showPerformanceOverlay, setShowPerformanceOverlay] = useState(false);
+	
+	// Start FPS monitoring
+	useEffect(() => {
+		fpsMonitor.start();
+		return () => fpsMonitor.stop();
+	}, [fpsMonitor]);
+	
+	// PERFORMANCE: Keyboard shortcuts for profiling
+	useEffect(() => {
+		const handleKeyPress = (e: KeyboardEvent) => {
+			// Ctrl+P - показать статистику производительности
+			if (e.ctrlKey && e.key === 'p') {
+				e.preventDefault();
+				console.group('🔍 Performance Profile (Manual)');
+				console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+				memoryMonitor.logMemoryInfo();
+				profiler.logStats();
+				console.log('💾 Memory Pool Stats:', memoryPools.getStats());
+				console.groupEnd();
+			}
+			
+			// Ctrl+O - переключить overlay производительности
+			if (e.ctrlKey && e.key === 'o') {
+				e.preventDefault();
+				setShowPerformanceOverlay(prev => !prev);
+			}
+			
+			// Ctrl+R - сбросить статистику
+			if (e.ctrlKey && e.key === 'r') {
+				e.preventDefault();
+				profiler.clearStats();
+				console.log('🔄 Performance stats cleared');
+			}
+		};
+		
+		document.addEventListener('keydown', handleKeyPress);
+		return () => document.removeEventListener('keydown', handleKeyPress);
+	}, [profiler, fpsMonitor, memoryMonitor, memoryPools]);
+
+	// Common layout constants (avoid duplication)
+	const LAYOUT_CONSTANTS = useMemo(() => ({
+		DIAG_DX: 49.96,
+		DIAG_DY: 8.69,
+		LINE_DX: 44.7,
+		LINE_DY: 52.5, // Увеличил на 1 пиксель для устранения наложения
+		ROW_SHIFT_X: -tileWidth * 1.35,
+		ROW_SHIFT_Y: -tileHeight / 1.5,
+		ORIGIN_X: (rows - 1) * Math.abs(-tileWidth * 1.35),
+		ORIGIN_Y: (rows - 1) * Math.abs(-tileHeight / 1.5)
+	}), [tileWidth, tileHeight, rows]);
+
+	// Simple pseudo-random function based on position and seed
+	const getGrassRandom = useCallback((x: number, y: number): number => {
+		const seed = grassSeed.current;
+		const hash = ((x * 1000 + y * 7 + seed) * 9301 + 49297) % 233280;
+		return hash / 233280; // Returns value between 0 and 1
+	}, []);
+
+	// Common function to calculate row boundaries (avoid duplication)
+	const getRowBoundaries = useCallback((row: number) => {
+		const offsetEvery2Rows = Math.floor(row / 2);
+		const offsetEvery4Rows = row < 3 ? 0 : Math.floor((row - 3) / 4) + 1;
+		const colOffset = offsetEvery2Rows + offsetEvery4Rows;
+		const totalCols = cols + colOffset;
+		
+		let startCol, endCol;
+		const midRow = Math.floor(rows / 2);
+		
+		if (row <= midRow) {
+			const additionalTiles = row * 3;
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = Math.max(0, totalCols - maxTilesToDraw);
+			endCol = totalCols;
+		} else {
+			const mirrorRow = rows - 1 - row;
+			const additionalTiles = mirrorRow * 4; // Changed from * 3 to * 4
+			const maxTilesToDraw = Math.min(colOffset + additionalTiles, totalCols);
+			startCol = 0;
+			endCol = Math.min(totalCols, maxTilesToDraw);
+		}
+		
+		return { colOffset, totalCols, startCol, endCol };
+	}, [cols, rows]);
+
+	// Common function to calculate hex position (avoid duplication)
+	const getHexPosition = useCallback((col: number, row: number) => {
+		const { DIAG_DX, DIAG_DY, LINE_DX, LINE_DY, ROW_SHIFT_X, ROW_SHIFT_Y, ORIGIN_X, ORIGIN_Y } = LAYOUT_CONSTANTS;
+		const x = Math.round(ORIGIN_X + col * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
+		const y = Math.round(ORIGIN_Y + col * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
+		return { x, y };
+	}, [LAYOUT_CONSTANTS]);
+
+	// Cache for loaded mine images
+	const mineImages = useRef<Record<string, HTMLImageElement>>({});
+	
+	
+	// Cache for loaded capital images
+	const capitalImages = useRef<Record<string, HTMLImageElement>>({});
+
+	// Function to load SVG as image
+		const loadSvgAsImage = useCallback((svgUrl: string, cache: 'mine' | 'capital' = 'mine'): Promise<HTMLImageElement> => {
+		return new Promise((resolve, reject) => {
+			const imageCache = cache === 'mine' ? mineImages.current : capitalImages.current;
+			
+			if (imageCache[svgUrl]) {
+				resolve(imageCache[svgUrl]);
+				return;
+			}
+
+			const img = new Image();
+			img.onload = () => {
+				imageCache[svgUrl] = img;
+				resolve(img);
+			};
+			img.onerror = reject;
+			img.src = svgUrl;
+		});
+	}, []);
+
+	// Function to find hex at world position
+	const findHexAtPosition = useCallback((worldX: number, worldY: number) => {
+		// Check all possible hexes to find the closest one
+		let bestDistance = Infinity;
+		let bestHex: { apiCol: number; row: number } | null = null;
+
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				
+				if (isValidApiTile) {
+					const { x, y } = getHexPosition(col, row);
+					
+					// Check distance to hex center
+					const distance = Math.hypot(worldX - x, worldY - y);
+					if (distance < bestDistance && distance < Math.max(tileWidth, tileHeight) / 2) {
+						bestDistance = distance;
+						bestHex = { apiCol, row };
+					}
+				}
+			}
+		}
+
+		return bestHex;
+	}, [cols, rows, tileWidth, tileHeight, getRowBoundaries, getHexPosition]);
+
+
+
+
+
+
+
+
+	// Render function with performance optimizations
+	const render = useCallback((currentView = view) => {
+		profiler.start('total_render');
+		
+		const canvas = canvasRef.current;
+		if (!canvas) {
+			profiler.end('total_render');
+			return;
+		}
+
+		const ctx = canvas.getContext('2d');
+		if (!ctx) {
+			profiler.end('total_render');
+			return;
+		}
+
+		// Set up high DPI rendering
+		canvas.width = canvasWidth;
+		canvas.height = canvasHeight;
+		canvas.style.width = width + 'px';
+		canvas.style.height = height + 'px';
+		ctx.scale(pixelRatio, pixelRatio);
+
+		// Enable anti-aliasing for smooth edges
+		ctx.imageSmoothingEnabled = true;
+		ctx.imageSmoothingQuality = 'high';
+
+		// Clear canvas
+		ctx.clearRect(0, 0, width, height);
+		ctx.fillStyle = '#dddfe7';
+		ctx.fillRect(0, 0, width, height);
+
+		// Apply view transform
+		ctx.save();
+		ctx.translate(-currentView.x, -currentView.y);
+		ctx.scale(currentView.scale, currentView.scale);
+
+		// PERFORMANCE: Calculate viewport bounds for culling
+		const viewportLeft = currentView.x / currentView.scale;
+		const viewportTop = currentView.y / currentView.scale;
+		const viewportRight = (currentView.x + width) / currentView.scale;
+		const viewportBottom = (currentView.y + height) / currentView.scale;
+
+		// PERFORMANCE: Use memory pool for visible tiles (reduces GC pressure)
+		const visibleTiles: PooledVisibleTile[] = [];
+
+		// PERFORMANCE: Single optimized loop - collect visible tiles and their data
+		profiler.start('collect_visible_tiles');
+		for (let row = 0; row < rows; row += 1) {
+			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+			
+			for (let col = startCol; col < endCol; col += 1) {
+				const { x, y } = getHexPosition(col, row);
+				
+				// PERFORMANCE: Viewport culling - skip tiles outside visible area
+				if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
+					y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
+					continue;
+				}
+				
+				const apiCol = col - colOffset;
+				const isValidApiTile = apiCol >= 0 && apiCol < cols;
+				
+				if (isValidApiTile) {
+					// PERFORMANCE: Fast lookup instead of .find()
+					const apiTile = apiTileMap.get(`${apiCol},${row}`);
+					
+					// PERFORMANCE: Fast lookup for mines - O(1) instead of O(n)
+					const mineAtPosition = minesByPositionMap.get(`${apiCol},${row}`);
+					const zone = mineAtPosition?.zone || apiTile?.zone || 'NORTH';
+					const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+					const isCapital = false; // Capitals are now handled separately
+					
+					// PERFORMANCE: Use memory pool to avoid object creation
+					const pooledTile = memoryPools.visibleTilePool.get();
+					pooledTile.set(x, y, apiCol, row, apiTile, zone, colors, isCapital);
+					visibleTiles.push(pooledTile);
+				}
+			}
+		}
+		profiler.end('collect_visible_tiles');
+
+		// PERFORMANCE: Level of Detail - упрощенный рендеринг при отдалении
+		const isLowDetail = currentView.scale < 0.3; // При сильном отдалении
+		const isMediumDetail = currentView.scale < 0.8; // При среднем отдалении
+		
+		// PERFORMANCE: Render all visible tiles in layers (much faster than separate loops)
+		
+		// LAYER 0: Hexes + Grass
+		profiler.start('layer0_hexes');
+		// PERFORMANCE: Batch hexes by color for fewer draw calls
+		const hexesByColor = new Map<string, Array<{x: number, y: number}>>();
+		
+		visibleTiles.forEach(tile => {
+			if (!tile.isCapital) {
+				// Group hexes by color
+				const colorKey = `${tile.colors.bg}-${tile.colors.border}`;
+				if (!hexesByColor.has(colorKey)) {
+					hexesByColor.set(colorKey, []);
+				}
+				hexesByColor.get(colorKey)!.push({x: tile.x, y: tile.y});
+			} else {
+				// For capital tiles, draw base hex individually
+				drawHex(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.colors.bg, tile.colors.border);
+			}
+		});
+		
+		// PERFORMANCE: TRUE BATCHING - Draw all hexes of same color with minimal draw calls
+		profiler.start('hex_batching');
+		let totalHexes = 0;
+		let totalBatches = 0;
+		let ultraBatches = 0;
+		let standardBatches = 0;
+		let individualHexes = 0;
+		
+		hexesByColor.forEach((positions, colorKey) => {
+			const [bgColor, borderColor] = colorKey.split('-');
+			totalHexes += positions.length;
+			totalBatches++;
+			
+			// Choose batching strategy based on number of hexes
+			if (positions.length > 20) {
+				// Ultra batching for large groups - single draw call
+				drawHexesUltraBatched(ctx, positions, tileWidth, tileHeight, bgColor, borderColor);
+				ultraBatches++;
+			} else if (positions.length > 5) {
+				// Standard batching for medium groups - minimal state changes
+				drawHexesBatched(ctx, positions, tileWidth, tileHeight, bgColor, borderColor);
+				standardBatches++;
+			} else {
+				// Individual drawing for small groups - avoid overhead
+				positions.forEach(pos => {
+					drawHex(ctx, pos.x, pos.y, tileWidth, tileHeight, bgColor, borderColor);
+				});
+				individualHexes += positions.length;
+			}
+		});
+		
+		profiler.end('hex_batching');
+		
+		// Log batching stats occasionally
+		if (Math.random() < 0.01) { // 1% chance
+			console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
+		}
+
+		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
+		// PERFORMANCE: Skip grass only at low detail level
+		visibleTiles.forEach(tile => {
+			if (!tile.isCapital && !isLowDetail && getGrassRandom(tile.apiCol, tile.row) < 0.1) {
+				drawGrass(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.zone);
+			}
+		});
+		profiler.end('layer0_hexes');
+
+		// LAYER 1: Hex borders/outlines
+		profiler.start('layer1_outlines');
+		// Show outlines at all detail levels
+		{
+			visibleTiles.forEach(tile => {
+				if (tile.apiTile && tile.apiTile.hp < 1000) {
+					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
+					const showTimerOnGreen = (tile.apiCol * 11 + tile.row * 19) % 10 < 2;
+					
+					let outlineColor: string;
+					if (isRedHPBar) {
+						outlineColor = '#FF0E0E';
+					} else if (showTimerOnGreen) {
+						outlineColor = '#B3FD09';
+					} else {
+						outlineColor = '#FF0E0E';
+					}
+					
+					drawHexBorder(ctx, tile.x, tile.y, tileWidth, tileHeight, outlineColor);
+				}
+			});
+		}
+		profiler.end('layer1_outlines');
+
+		// LAYER 2: Capitals
+		profiler.start('layer2_capitals');
+		visibleTiles.forEach(tile => {
+			if (tile.isCapital && capitalIconByZone) {
+				const capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
+				if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
+					drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
+				}
+			}
+		});
+		profiler.end('layer2_capitals');
+
+		// PERFORMANCE: Pre-filter visible mines using object pooling
+		profiler.start('layer3_mines');
+		const visibleMines: PooledVisibleMine[] = [];
+		
+		mines.forEach(mine => {
+			const { colOffset, startCol, endCol } = getRowBoundaries(mine.y);
+			const col = mine.x + colOffset;
+			const isValidPosition = col >= startCol && col < endCol && mine.x >= 0 && mine.x < cols;
+			
+			if (isValidPosition) {
+				const { x, y } = getHexPosition(col, mine.y);
+				
+				// PERFORMANCE: Viewport culling
+				if (x + tileWidth >= viewportLeft && x - tileWidth <= viewportRight &&
+					y + tileHeight >= viewportTop && y - tileHeight <= viewportBottom) {
+					
+					// PERFORMANCE: Use object pool to avoid creating new objects
+					const pooledMine = memoryPools.visibleMinePool.get();
+					pooledMine.set(mine, x, y);
+					visibleMines.push(pooledMine);
+				}
+			}
+		});
+
+		// LAYER 3: Mines (already viewport culled)
+		visibleMines.forEach((pooledMine) => {
+			const { mine, x, y } = pooledMine;
+			
+			if (isLowDetail) {
+				// PERFORMANCE: Draw simple squares at low detail
+				const squareSize = Math.min(tileWidth, tileHeight) * 0.3;
+				const squareX = x - squareSize / 2;
+				const squareY = y - squareSize / 2;
+				
+				ctx.save();
+				// Color based on mine type
+				if (mine.type === 'EPIC') {
+					ctx.fillStyle = '#FF6B35'; // Orange for epic
+				} else if (mine.type === 'IMPROVED') {
+					ctx.fillStyle = '#4ECDC4'; // Teal for improved
+				} else {
+					ctx.fillStyle = '#95A5A6'; // Gray for default
+				}
+				ctx.fillRect(squareX, squareY, squareSize, squareSize);
+				ctx.restore();
+			} else {
+				// Full SVG mine rendering at medium/high detail
+				const mineIconUrl = mineIconByType?.[mine.type as MineType];
+				if (mineIconUrl && mineImages.current[mineIconUrl]) {
+					drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
+				}
+			}
+		});
+		profiler.end('layer3_mines');
+
+		// LAYER 4: HP bars and timers
+		profiler.start('layer4_hpbars');
+		// PERFORMANCE: Skip HP bars at LOW DETAIL (show outlines instead)
+		if (!isLowDetail) {
+			visibleTiles.forEach(tile => {
+				if (tile.apiTile && tile.apiTile.hp < 1000) {
+					const hpPercent = tile.apiTile.hp / 1000;
+					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
+					const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09';
+					drawHPBar(ctx, tile.x, tile.y, tileHeight, hpPercent, hpColor);
+					
+					// PERFORMANCE: Draw text only at HIGH DETAIL (scale >= 0.8)
+					if (!isMediumDetail && !isLowDetail) {
+						drawHPText(ctx, tile.x, tile.y, tileHeight, tile.apiTile.hp, isRedHPBar, tile.apiCol, tile.row);
+					}
+				}
+			});
+		}
+		profiler.end('layer4_hpbars');
+
+		// PERFORMANCE: Return pooled objects to memory pool
+		profiler.start('cleanup_pools');
+		visibleTiles.forEach(tile => {
+			memoryPools.visibleTilePool.release(tile);
+		});
+		
+		// PERFORMANCE: Return pooled mines to memory pool
+		visibleMines.forEach(pooledMine => {
+			memoryPools.visibleMinePool.release(pooledMine);
+		});
+		profiler.end('cleanup_pools');
+
+		ctx.restore();
+		
+		// PERFORMANCE: End total render measurement and log stats periodically
+		const totalTime = profiler.end('total_render');
+		
+		// Log performance stats every 60 frames (~1 second at 60fps)
+		if (Math.random() < 0.016) { // ~1/60 chance
+			console.group('🔍 Performance Profile');
+			console.log(`🎯 Total Render: ${totalTime.toFixed(2)}ms`);
+			console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+			memoryMonitor.logMemoryInfo();
+			profiler.logStats();
+			console.groupEnd();
+		}
+	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor]);
+
+	// Preload mine images
+	useEffect(() => {
+		const loadImages = async () => {
+			const promises = Object.values(mineIconByType || {}).map(url => 
+				loadSvgAsImage(url, 'mine').catch(err => console.warn('Failed to load mine image:', url, err))
+			);
+			await Promise.all(promises);
+			render(); // Re-render after images are loaded
+		};
+
+		if (mineIconByType && Object.keys(mineIconByType).length > 0) {
+			loadImages();
+		}
+	}, [mineIconByType, loadSvgAsImage, render]);
+
+
+	// Preload capital images
+	useEffect(() => {
+		const loadImages = async () => {
+			const promises = Object.values(capitalIconByZone || {}).map(url => 
+				loadSvgAsImage(url, 'capital').catch(err => console.warn('Failed to load capital image:', url, err))
+			);
+			await Promise.all(promises);
+			render(); // Re-render after images are loaded
+		};
+
+		if (capitalIconByZone && Object.keys(capitalIconByZone).length > 0) {
+			loadImages();
+		}
+	}, [capitalIconByZone, loadSvgAsImage, render]);
+
+	// Render on changes
+	useEffect(() => {
+		render();
+	}, [render]);
+
+	// Re-render when view changes
+	useEffect(() => {
+		render(view);
+	}, [view, render]);
+
+	// Pan handlers
+	const onPointerDown = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+		e.preventDefault();
+		panState.current = {
+			isPanning: false,
+			startPos: { x: e.clientX, y: e.clientY },
+			startView: { x: view.x, y: view.y }
+		};
+	}, [view]);
+
+	// PERFORMANCE: RequestAnimationFrame for smooth updates
+	const animationFrameRef = useRef<number | undefined>(undefined);
+	const pendingViewUpdate = useRef<any>(null);
+	
+	const scheduleViewUpdate = useCallback((newView: any) => {
+		pendingViewUpdate.current = newView;
+		
+		if (!animationFrameRef.current) {
+			animationFrameRef.current = requestAnimationFrame(() => {
+				if (pendingViewUpdate.current) {
+					setView(pendingViewUpdate.current);
+					pendingViewUpdate.current = null;
+				}
+				animationFrameRef.current = undefined;
+			});
+		}
+	}, []);
+
+	// Helper functions for touch handling
+	const getTouchDistance = useCallback((touch1: { x: number; y: number }, touch2: { x: number; y: number }) => {
+		const dx = touch2.x - touch1.x;
+		const dy = touch2.y - touch1.y;
+		return Math.sqrt(dx * dx + dy * dy);
+	}, []);
+
+	const getTouchCenter = useCallback((touch1: { x: number; y: number }, touch2: { x: number; y: number }) => {
+		return {
+			x: (touch1.x + touch2.x) / 2,
+			y: (touch1.y + touch2.y) / 2
+		};
+	}, []);
+
+	// Touch event handlers for mobile devices
+	const onTouchStart = useCallback((e: TouchEvent) => {
+		e.preventDefault();
+		
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const rect = canvas.getBoundingClientRect();
+		const touches = Array.from(e.touches).map(touch => ({
+			id: touch.identifier,
+			x: touch.clientX - rect.left,
+			y: touch.clientY - rect.top
+		}));
+
+		if (touches.length === 1) {
+			// Single touch - start panning
+			panState.current = {
+				isPanning: false,
+				startPos: { x: touches[0].x, y: touches[0].y },
+				startView: { x: view.x, y: view.y }
+			};
+			touchState.current = null;
+		} else if (touches.length === 2) {
+			// Two touches - start pinch-to-zoom
+			const distance = getTouchDistance(touches[0], touches[1]);
+			const center = getTouchCenter(touches[0], touches[1]);
+			
+			touchState.current = {
+				touches,
+				initialDistance: distance,
+				initialScale: view.scale,
+				initialCenter: center,
+				initialView: { ...view }
+			};
+			panState.current = null;
+		}
+	}, [view, getTouchDistance, getTouchCenter]);
+
+	const onTouchMove = useCallback((e: TouchEvent) => {
+		e.preventDefault();
+		
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const rect = canvas.getBoundingClientRect();
+		const touches = Array.from(e.touches).map(touch => ({
+			id: touch.identifier,
+			x: touch.clientX - rect.left,
+			y: touch.clientY - rect.top
+		}));
+
+		if (touches.length === 1 && panState.current) {
+			// Single touch panning
+			const deltaX = touches[0].x - panState.current.startPos.x;
+			const deltaY = touches[0].y - panState.current.startPos.y;
+			
+			// Mark as panning if moved enough
+			if (!panState.current.isPanning && (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5)) {
+				panState.current.isPanning = true;
+			}
+			
+			if (panState.current.isPanning) {
+				const newView = {
+					...view,
+					x: panState.current.startView.x - deltaX,
+					y: panState.current.startView.y - deltaY
+				};
+				scheduleViewUpdate(newView);
+			}
+		} else if (touches.length === 2 && touchState.current) {
+			// Two touch pinch-to-zoom
+			const currentDistance = getTouchDistance(touches[0], touches[1]);
+			const currentCenter = getTouchCenter(touches[0], touches[1]);
+			
+			// Calculate scale change
+			const scaleChange = currentDistance / touchState.current.initialDistance;
+			let newScale = touchState.current.initialScale * scaleChange;
+			newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+			
+			// Calculate pan to keep zoom centered on pinch point
+			const centerDeltaX = currentCenter.x - touchState.current.initialCenter.x;
+			const centerDeltaY = currentCenter.y - touchState.current.initialCenter.y;
+			
+			// World coordinates of the pinch center
+			const worldCenterX = (touchState.current.initialCenter.x + touchState.current.initialView.x) / touchState.current.initialView.scale;
+			const worldCenterY = (touchState.current.initialCenter.y + touchState.current.initialView.y) / touchState.current.initialView.scale;
+			
+			// New view position to keep the world point under the pinch center
+			const newX = worldCenterX * newScale - (touchState.current.initialCenter.x + centerDeltaX);
+			const newY = worldCenterY * newScale - (touchState.current.initialCenter.y + centerDeltaY);
+			
+			const newView = {
+				x: newX,
+				y: newY,
+				scale: newScale
+			};
+			
+			scheduleViewUpdate(newView);
+		}
+	}, [view, scheduleViewUpdate, getTouchDistance, getTouchCenter]);
+
+	const onTouchEnd = useCallback((e: TouchEvent) => {
+		e.preventDefault();
+		
+		const touches = Array.from(e.touches);
+		
+		if (touches.length === 0) {
+			// All touches ended
+			if (panState.current && !panState.current.isPanning) {
+				// Handle tap (click)
+				const canvas = canvasRef.current;
+				if (canvas && onTileClick) {
+					const tapX = panState.current.startPos.x;
+					const tapY = panState.current.startPos.y;
+					
+					// Convert screen coordinates to world coordinates
+					const worldX = (tapX + view.x) / view.scale;
+					const worldY = (tapY + view.y) / view.scale;
+					
+					// Find which hex was clicked
+					const clickedHex = findHexAtPosition(worldX, worldY);
+					if (clickedHex) {
+						onTileClick(clickedHex.apiCol, clickedHex.row);
+					}
+				}
+			}
+			
+			panState.current = null;
+			touchState.current = null;
+		} else if (touches.length === 1 && touchState.current) {
+			// Went from 2 touches to 1 - restart single touch panning
+			const canvas = canvasRef.current;
+			if (canvas) {
+				const rect = canvas.getBoundingClientRect();
+				panState.current = {
+					isPanning: false,
+					startPos: { 
+						x: touches[0].clientX - rect.left, 
+						y: touches[0].clientY - rect.top 
+					},
+					startView: { x: view.x, y: view.y }
+				};
+			}
+			touchState.current = null;
+		}
+	}, [view, onTileClick, findHexAtPosition]);
+
+	// Setup touch event listeners
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		// Add touch event listeners with passive: false to allow preventDefault
+		canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+		canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+		canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+		canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+		return () => {
+			canvas.removeEventListener('touchstart', onTouchStart);
+			canvas.removeEventListener('touchmove', onTouchMove);
+			canvas.removeEventListener('touchend', onTouchEnd);
+			canvas.removeEventListener('touchcancel', onTouchEnd);
+		};
+	}, [onTouchStart, onTouchMove, onTouchEnd]);
+
+	const onPointerMove = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+		const currentPanState = panState.current;
+		if (!currentPanState) return;
+
+		const dx = e.clientX - currentPanState.startPos.x;
+		const dy = e.clientY - currentPanState.startPos.y;
+
+		if (!currentPanState.isPanning && Math.hypot(dx, dy) > 2) {
+			currentPanState.isPanning = true;
+		}
+
+		if (currentPanState.isPanning && currentPanState.startView) {
+			const sensitivity = 1;
+			// PERFORMANCE: Use requestAnimationFrame for smooth updates
+			scheduleViewUpdate({
+				...view,
+				x: currentPanState.startView.x - dx * sensitivity,
+				y: currentPanState.startView.y - dy * sensitivity,
+			});
+		}
+	}, [view]);
+
+	const onPointerUp = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+		const currentPanState = panState.current;
+		
+		// If we were panning, don't trigger click
+		if (currentPanState?.isPanning) {
+			panState.current = null;
+			return;
+		}
+		
+		// Handle click on hex
+		if (onTileClick && currentPanState) {
+			const canvas = canvasRef.current;
+			if (!canvas) return;
+			
+			const rect = canvas.getBoundingClientRect();
+			const mouseX = e.clientX - rect.left;
+			const mouseY = e.clientY - rect.top;
+			
+			// Convert screen coordinates to world coordinates
+			const worldX = (mouseX + view.x) / view.scale;
+			const worldY = (mouseY + view.y) / view.scale;
+			
+			// Find which hex was clicked
+			const clickedHex = findHexAtPosition(worldX, worldY);
+			if (clickedHex) {
+				onTileClick(clickedHex.apiCol, clickedHex.row);
+			}
+		}
+		
+		panState.current = null;
+	}, [onTileClick, view]);
+
+	// PERFORMANCE: Throttled zoom handler
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+
+		const handleWheel = (e: WheelEvent) => {
+			e.preventDefault();
+			
+			const rect = canvas.getBoundingClientRect();
+			const mouseX = e.clientX - rect.left;
+			const mouseY = e.clientY - rect.top;
+			
+			const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+			
+			// PERFORMANCE: Use requestAnimationFrame for smooth zoom
+			setView(prev => {
+				const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * zoomFactor));
+				
+				// Calculate world position of mouse cursor
+				const worldX = (mouseX + prev.x) / prev.scale;
+				const worldY = (mouseY + prev.y) / prev.scale;
+				
+				// Calculate new view position to keep mouse cursor at same world position
+				const newX = worldX * newScale - mouseX;
+				const newY = worldY * newScale - mouseY;
+				
+				const newView = {
+					x: newX,
+					y: newY,
+					scale: newScale
+				};
+				
+				scheduleViewUpdate(newView);
+				return newView;
+			});
+		};
+
+		canvas.addEventListener('wheel', handleWheel, { passive: false });
+		return () => {
+			canvas.removeEventListener('wheel', handleWheel);
+		};
+	}, []);
+
+	return (
+		<>
+			<canvas
+				ref={canvasRef}
+				width={canvasWidth}
+				height={canvasHeight}
+				className={className}
+				onPointerDown={onPointerDown}
+				onPointerMove={onPointerMove}
+				onPointerUp={onPointerUp}
+				onPointerCancel={onPointerUp}
+				style={{
+					touchAction: 'none',
+					cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
+					width: '100%',
+					height: '100%',
+					// Mobile optimizations
+					WebkitTouchCallout: 'none',
+					WebkitUserSelect: 'none',
+					userSelect: 'none',
+					// Prevent scrolling on mobile
+					overscrollBehavior: 'none',
+					// Better touch response
+					WebkitTapHighlightColor: 'transparent',
+				}}
+			/>
+			
+			{/* Performance Overlay */}
+			<PerformanceOverlay
+				show={showPerformanceOverlay}
+				profiler={profiler}
+				fpsMonitor={fpsMonitor}
+				memoryMonitor={memoryMonitor}
+				memoryPools={memoryPools}
+			/>
+		</>
+	);
+}
