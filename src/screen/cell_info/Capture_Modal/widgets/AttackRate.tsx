@@ -37,7 +37,7 @@ function RateText({ attacksPerHour }: { attacksPerHour: number }): ReactElement 
       zIndex: 100, // Увеличиваем z-index для отображения поверх всех элементов
       whiteSpace: 'nowrap', // Запрещаем перенос на новую строку
     } as React.CSSProperties}>
-      attack {attacksPerHour} tile per hour
+      attack {attacksPerHour} tiles per hour
     </div>
   );
 }
