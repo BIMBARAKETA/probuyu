@@ -69,7 +69,7 @@ function ButtonBackground({ width, height }: { width: number; height: number }):
 }
 
 // Текст кнопки
-function ButtonTextComponent({ text, width, height }: { text: string; width: number; height: number }): ReactElement {
+function ButtonTextComponent({ text }: { text: string }): ReactElement {
   return (
     <div style={{
       ...ButtonText(),
@@ -97,7 +97,7 @@ export default function RedButton({
   return (
     <ButtonContainer top={top} left={left} width={width} height={height} onClick={onClick}>
       <ButtonBackground width={width} height={height} />
-      <ButtonTextComponent text={text} width={width} height={height} />
+      <ButtonTextComponent text={text} />
     </ButtonContainer>
   );
 }

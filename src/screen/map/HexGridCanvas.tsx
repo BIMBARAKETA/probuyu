@@ -6,7 +6,9 @@ import { drawGrass } from './components/GrassDraw';
 import { drawMine } from './components/MinesDraw';
 import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
 import { drawCapital } from './components/CapitalDraw';
-import { MemoryPools, PooledVisibleTile } from './optimization/MemoryPool';
+import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
+import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
+import PerformanceOverlay from '../../components/PerformanceOverlay';
 
 interface HexGridCanvasProps {
 	cols?: number;
@@ -104,8 +106,63 @@ export default function HexGridCanvas({
 		return map;
 	}, [apiTiles]);
 
+	// PERFORMANCE: Create fast lookup map for mines - CRITICAL OPTIMIZATION
+	const minesByPositionMap = useMemo(() => {
+		const map = new Map<string, ApiMine>();
+		mines.forEach(mine => {
+			map.set(`${mine.x},${mine.y}`, mine);
+		});
+		return map;
+	}, [mines]);
+
 	// PERFORMANCE: Get cache and memory pool instances
 	const memoryPools = useMemo(() => MemoryPools.getInstance(), []);
+	
+	// PERFORMANCE: Initialize profiling tools
+	const profiler = useMemo(() => PerformanceProfiler.getInstance(), []);
+	const fpsMonitor = useMemo(() => new FPSMonitor(), []);
+	const memoryMonitor = useMemo(() => new MemoryMonitor(), []);
+	
+	// State for performance overlay
+	const [showPerformanceOverlay, setShowPerformanceOverlay] = useState(false);
+	
+	// Start FPS monitoring
+	useEffect(() => {
+		fpsMonitor.start();
+		return () => fpsMonitor.stop();
+	}, [fpsMonitor]);
+	
+	// PERFORMANCE: Keyboard shortcuts for profiling
+	useEffect(() => {
+		const handleKeyPress = (e: KeyboardEvent) => {
+			// Ctrl+P - показать статистику производительности
+			if (e.ctrlKey && e.key === 'p') {
+				e.preventDefault();
+				console.group('🔍 Performance Profile (Manual)');
+				console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+				memoryMonitor.logMemoryInfo();
+				profiler.logStats();
+				console.log('💾 Memory Pool Stats:', memoryPools.getStats());
+				console.groupEnd();
+			}
+			
+			// Ctrl+O - переключить overlay производительности
+			if (e.ctrlKey && e.key === 'o') {
+				e.preventDefault();
+				setShowPerformanceOverlay(prev => !prev);
+			}
+			
+			// Ctrl+R - сбросить статистику
+			if (e.ctrlKey && e.key === 'r') {
+				e.preventDefault();
+				profiler.clearStats();
+				console.log('🔄 Performance stats cleared');
+			}
+		};
+		
+		document.addEventListener('keydown', handleKeyPress);
+		return () => document.removeEventListener('keydown', handleKeyPress);
+	}, [profiler, fpsMonitor, memoryMonitor, memoryPools]);
 
 	// Common layout constants (avoid duplication)
 	const LAYOUT_CONSTANTS = useMemo(() => ({
@@ -225,11 +282,19 @@ export default function HexGridCanvas({
 
 	// Render function with performance optimizations
 	const render = useCallback((currentView = view) => {
+		profiler.start('total_render');
+		
 		const canvas = canvasRef.current;
-		if (!canvas) return;
+		if (!canvas) {
+			profiler.end('total_render');
+			return;
+		}
 
 		const ctx = canvas.getContext('2d');
-		if (!ctx) return;
+		if (!ctx) {
+			profiler.end('total_render');
+			return;
+		}
 
 		// Set up high DPI rendering
 		canvas.width = canvasWidth;
@@ -262,6 +327,7 @@ export default function HexGridCanvas({
 		const visibleTiles: PooledVisibleTile[] = [];
 
 		// PERFORMANCE: Single optimized loop - collect visible tiles and their data
+		profiler.start('collect_visible_tiles');
 		for (let row = 0; row < rows; row += 1) {
 			const { colOffset, startCol, endCol } = getRowBoundaries(row);
 			
@@ -281,8 +347,8 @@ export default function HexGridCanvas({
 					// PERFORMANCE: Fast lookup instead of .find()
 					const apiTile = apiTileMap.get(`${apiCol},${row}`);
 					
-					// Check if there's a mine at this position and use mine's zone for hex color
-					const mineAtPosition = mines.find(mine => mine.x === apiCol && mine.y === row);
+					// PERFORMANCE: Fast lookup for mines - O(1) instead of O(n)
+					const mineAtPosition = minesByPositionMap.get(`${apiCol},${row}`);
 					const zone = mineAtPosition?.zone || apiTile?.zone || 'NORTH';
 					const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
 					const isCapital = false; // Capitals are now handled separately
@@ -294,6 +360,7 @@ export default function HexGridCanvas({
 				}
 			}
 		}
+		profiler.end('collect_visible_tiles');
 
 		// PERFORMANCE: Level of Detail - упрощенный рендеринг при отдалении
 		const isLowDetail = currentView.scale < 0.3; // При сильном отдалении
@@ -302,6 +369,7 @@ export default function HexGridCanvas({
 		// PERFORMANCE: Render all visible tiles in layers (much faster than separate loops)
 		
 		// LAYER 0: Hexes + Grass
+		profiler.start('layer0_hexes');
 		// PERFORMANCE: Batch hexes by color for fewer draw calls
 		const hexesByColor = new Map<string, Array<{x: number, y: number}>>();
 		
@@ -334,8 +402,10 @@ export default function HexGridCanvas({
 				drawGrass(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.zone);
 			}
 		});
+		profiler.end('layer0_hexes');
 
 		// LAYER 1: Hex borders/outlines
+		profiler.start('layer1_outlines');
 		// Show outlines at all detail levels
 		{
 			visibleTiles.forEach(tile => {
@@ -356,8 +426,10 @@ export default function HexGridCanvas({
 				}
 			});
 		}
+		profiler.end('layer1_outlines');
 
 		// LAYER 2: Capitals
+		profiler.start('layer2_capitals');
 		visibleTiles.forEach(tile => {
 			if (tile.isCapital && capitalIconByZone) {
 				const capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
@@ -366,8 +438,12 @@ export default function HexGridCanvas({
 				}
 			}
 		});
+		profiler.end('layer2_capitals');
 
-		// LAYER 3: Mines (with viewport culling)
+		// PERFORMANCE: Pre-filter visible mines using object pooling
+		profiler.start('layer3_mines');
+		const visibleMines: PooledVisibleMine[] = [];
+		
 		mines.forEach(mine => {
 			const { colOffset, startCol, endCol } = getRowBoundaries(mine.y);
 			const col = mine.x + colOffset;
@@ -376,40 +452,51 @@ export default function HexGridCanvas({
 			if (isValidPosition) {
 				const { x, y } = getHexPosition(col, mine.y);
 				
-				// PERFORMANCE: Viewport culling for mines
-				if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
-					y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
-					return;
-				}
-				
-				if (isLowDetail) {
-					// PERFORMANCE: Draw simple squares at low detail
-					const squareSize = Math.min(tileWidth, tileHeight) * 0.3;
-					const squareX = x - squareSize / 2;
-					const squareY = y - squareSize / 2;
+				// PERFORMANCE: Viewport culling
+				if (x + tileWidth >= viewportLeft && x - tileWidth <= viewportRight &&
+					y + tileHeight >= viewportTop && y - tileHeight <= viewportBottom) {
 					
-					ctx.save();
-					// Color based on mine type
-					if (mine.type === 'EPIC') {
-						ctx.fillStyle = '#FF6B35'; // Orange for epic
-					} else if (mine.type === 'IMPROVED') {
-						ctx.fillStyle = '#4ECDC4'; // Teal for improved
-					} else {
-						ctx.fillStyle = '#95A5A6'; // Gray for default
-					}
-					ctx.fillRect(squareX, squareY, squareSize, squareSize);
-					ctx.restore();
-				} else {
-					// Full SVG mine rendering at medium/high detail
-					const mineIconUrl = mineIconByType?.[mine.type];
-					if (mineIconUrl && mineImages.current[mineIconUrl]) {
-						drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
-					}
+					// PERFORMANCE: Use object pool to avoid creating new objects
+					const pooledMine = memoryPools.visibleMinePool.get();
+					pooledMine.set(mine, x, y);
+					visibleMines.push(pooledMine);
 				}
 			}
 		});
 
+		// LAYER 3: Mines (already viewport culled)
+		visibleMines.forEach((pooledMine) => {
+			const { mine, x, y } = pooledMine;
+			
+			if (isLowDetail) {
+				// PERFORMANCE: Draw simple squares at low detail
+				const squareSize = Math.min(tileWidth, tileHeight) * 0.3;
+				const squareX = x - squareSize / 2;
+				const squareY = y - squareSize / 2;
+				
+				ctx.save();
+				// Color based on mine type
+				if (mine.type === 'EPIC') {
+					ctx.fillStyle = '#FF6B35'; // Orange for epic
+				} else if (mine.type === 'IMPROVED') {
+					ctx.fillStyle = '#4ECDC4'; // Teal for improved
+				} else {
+					ctx.fillStyle = '#95A5A6'; // Gray for default
+				}
+				ctx.fillRect(squareX, squareY, squareSize, squareSize);
+				ctx.restore();
+			} else {
+				// Full SVG mine rendering at medium/high detail
+				const mineIconUrl = mineIconByType?.[mine.type as MineType];
+				if (mineIconUrl && mineImages.current[mineIconUrl]) {
+					drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
+				}
+			}
+		});
+		profiler.end('layer3_mines');
+
 		// LAYER 4: HP bars and timers
+		profiler.start('layer4_hpbars');
 		// PERFORMANCE: Skip HP bars at LOW DETAIL (show outlines instead)
 		if (!isLowDetail) {
 			visibleTiles.forEach(tile => {
@@ -426,14 +513,35 @@ export default function HexGridCanvas({
 				}
 			});
 		}
+		profiler.end('layer4_hpbars');
 
 		// PERFORMANCE: Return pooled objects to memory pool
+		profiler.start('cleanup_pools');
 		visibleTiles.forEach(tile => {
 			memoryPools.visibleTilePool.release(tile);
 		});
+		
+		// PERFORMANCE: Return pooled mines to memory pool
+		visibleMines.forEach(pooledMine => {
+			memoryPools.visibleMinePool.release(pooledMine);
+		});
+		profiler.end('cleanup_pools');
 
 		ctx.restore();
-	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools]);
+		
+		// PERFORMANCE: End total render measurement and log stats periodically
+		const totalTime = profiler.end('total_render');
+		
+		// Log performance stats every 60 frames (~1 second at 60fps)
+		if (Math.random() < 0.016) { // ~1/60 chance
+			console.group('🔍 Performance Profile');
+			console.log(`🎯 Total Render: ${totalTime.toFixed(2)}ms`);
+			console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+			memoryMonitor.logMemoryInfo();
+			profiler.logStats();
+			console.groupEnd();
+		}
+	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor]);
 
 	// Preload mine images
 	useEffect(() => {
@@ -602,21 +710,32 @@ export default function HexGridCanvas({
 	}, []);
 
 	return (
-		<canvas
-			ref={canvasRef}
-			width={canvasWidth}
-			height={canvasHeight}
-			className={className}
-			onPointerDown={onPointerDown}
-			onPointerMove={onPointerMove}
-			onPointerUp={onPointerUp}
-			onPointerCancel={onPointerUp}
-			style={{
-				touchAction: 'none',
-				cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
-				width: '100%',
-				height: '100%',
-			}}
-		/>
+		<>
+			<canvas
+				ref={canvasRef}
+				width={canvasWidth}
+				height={canvasHeight}
+				className={className}
+				onPointerDown={onPointerDown}
+				onPointerMove={onPointerMove}
+				onPointerUp={onPointerUp}
+				onPointerCancel={onPointerUp}
+				style={{
+					touchAction: 'none',
+					cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
+					width: '100%',
+					height: '100%',
+				}}
+			/>
+			
+			{/* Performance Overlay */}
+			<PerformanceOverlay
+				show={showPerformanceOverlay}
+				profiler={profiler}
+				fpsMonitor={fpsMonitor}
+				memoryMonitor={memoryMonitor}
+				memoryPools={memoryPools}
+			/>
+		</>
 	);
 }

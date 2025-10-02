@@ -132,6 +132,26 @@ export class PooledVisibleTile implements Poolable {
   }
 }
 
+// Объект для хранения информации о видимой шахте
+export class PooledVisibleMine implements Poolable {
+  public mine: any = undefined;
+  public x: number = 0;
+  public y: number = 0;
+  
+  public set(mine: any, x: number, y: number): this {
+    this.mine = mine;
+    this.x = x;
+    this.y = y;
+    return this;
+  }
+  
+  public reset(): void {
+    this.mine = undefined;
+    this.x = 0;
+    this.y = 0;
+  }
+}
+
 // Объект для массива чисел (для координат и т.д.)
 export class PooledNumberArray implements Poolable {
   public data: number[] = [];
@@ -161,6 +181,7 @@ export class MemoryPools {
   public readonly pointPool = new ObjectPool<PooledPoint>(() => new PooledPoint(), 50, 200);
   public readonly rectPool = new ObjectPool<PooledRect>(() => new PooledRect(), 20, 100);
   public readonly visibleTilePool = new ObjectPool<PooledVisibleTile>(() => new PooledVisibleTile(), 100, 500);
+  public readonly visibleMinePool = new ObjectPool<PooledVisibleMine>(() => new PooledVisibleMine(), 20, 100);
   public readonly numberArrayPool = new ObjectPool<PooledNumberArray>(() => new PooledNumberArray(), 10, 50);
   
   private constructor() {}
@@ -178,6 +199,7 @@ export class MemoryPools {
       points: { size: this.pointPool.getSize(), maxSize: 200 },
       rects: { size: this.rectPool.getSize(), maxSize: 100 },
       visibleTiles: { size: this.visibleTilePool.getSize(), maxSize: 500 },
+      visibleMines: { size: this.visibleMinePool.getSize(), maxSize: 100 },
       numberArrays: { size: this.numberArrayPool.getSize(), maxSize: 50 }
     };
   }
@@ -187,6 +209,7 @@ export class MemoryPools {
     this.pointPool.clear();
     this.rectPool.clear();
     this.visibleTilePool.clear();
+    this.visibleMinePool.clear();
     this.numberArrayPool.clear();
   }
 }

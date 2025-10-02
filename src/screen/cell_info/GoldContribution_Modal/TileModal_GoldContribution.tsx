@@ -221,7 +221,7 @@ function FailureText({ isNotEnoughGold = false }: { isNotEnoughGold?: boolean })
 }
 
 // Текст "Not enough gold"
-function NotEnoughGoldText({ isNotEnoughGold = false, isTextAnimating = false }: { isNotEnoughGold?: boolean; isTextAnimating?: boolean }): ReactElement {
+function NotEnoughGoldText({ isTextAnimating = false }: { isTextAnimating?: boolean }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -258,7 +258,7 @@ function AdditionalRectangle({ inputValue, onInputChange, onNumberClick, isNotEn
 			<InputField value={inputValue} onChange={onInputChange} />
 			<InputFieldBorder isAnimating={isBorderAnimating} />
 			<ThreeSquares onNumberClick={onNumberClick} isNotEnoughGold={isNotEnoughGold} />
-			<NotEnoughGoldText isNotEnoughGold={isNotEnoughGold} isTextAnimating={isTextAnimating} />
+			<NotEnoughGoldText isTextAnimating={isTextAnimating} />
 			<FailureText isNotEnoughGold={isNotEnoughGold} />
 		</div>
 	);
@@ -373,7 +373,6 @@ export default function TileModalGoldContribution({
 			let currentGoal = goalValue;
 			let currentBal = currentBalance;
 			let step = 0;
-			const totalSteps = currentInputValue;
 			
 			const animateStep = () => {
 				if (currentInput > 0) {

@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import React from 'react';
 import { colors } from '../../core/app_colors';
 
 interface ProgressBarProps {
@@ -12,7 +11,7 @@ interface ProgressBarProps {
 }
 
 // Полоска прогресс-бара
-function ProgressBarFill({ progress, length }: { progress: number; length: number }): ReactElement {
+function ProgressBarFill({ progress }: { progress: number }): ReactElement {
   return (
     <div style={{
       position: 'relative',
@@ -38,7 +37,7 @@ function ProgressBarFill({ progress, length }: { progress: number; length: numbe
 }
 
 // Полная полоска с внутренней тенью
-function ProgressBarFull({ length }: { length: number }): ReactElement {
+function ProgressBarFull(): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -83,11 +82,11 @@ export default function ProgressBar({
       zIndex
     }}>
       {/* Полная полоска с внутренней тенью */}
-      <ProgressBarFull length={length} />
+      <ProgressBarFull />
       
       {/* Заполнение прогресс-бара */}
       {progress > 0 && (
-        <ProgressBarFill progress={progress} length={length} />
+        <ProgressBarFill progress={progress} />
       )}
     </div>
   );
