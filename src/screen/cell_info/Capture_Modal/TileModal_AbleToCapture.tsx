@@ -13,10 +13,11 @@ interface TileModalAbleToCaptureProps {
 	role: Role;
 	onSwitchToUnableToDefend?: () => void;
 	onSwitchToDefended?: () => void;
-	onSwitchToCapturing?: () => void;
+    onSwitchToCapturing?: () => void;
+    onSwitchToCaptured?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCapturing }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCapturing, onSwitchToCaptured }: TileModalAbleToCaptureProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={420}>
@@ -92,32 +93,8 @@ export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDef
 					position="right"
 				/>
 				<ProgressBarHp currentHp={75} maxHp={100} top={264} left={14} />
-				{/* Нижняя правая стрелка для перехода к Capturing */}
-				{onSwitchToCapturing && (
-					<div 
-						onClick={onSwitchToCapturing}
-						style={{
-							position: 'absolute',
-						top: 64, // 50 пикселей ниже верхней правой (14 + 50)
-						right: -40, // Справа, выходит за край (как верхняя правая)
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.black,
-						background: '#FFD700',
-							borderRadius: 8,
-							border: `1px solid ${colors.black}`
-						}}
-					>
-						→
-					</div>
-				)}
-				
-				<RedButton text="capture" top={356} left={14} width={326} height={48} />
+                
+                <RedButton text="capture" top={356} left={14} width={326} height={48} onClick={onSwitchToCaptured} />
 			</ModalContainer>
 	);
 }

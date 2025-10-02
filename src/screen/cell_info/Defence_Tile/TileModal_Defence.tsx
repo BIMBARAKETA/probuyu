@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { ModalContainer, ModalHeader, TimeWithBg } from '../../../shared/widgets';
+import { ModalContainer, ModalHeader, TimeWithBg, InnerContainerBlue, AdditionalBluePanel, ButtonMaskOverlay } from '../../../shared/widgets';
 import { GreenButton } from '../../../shared/buttons';
 
 interface TileModalDefenceProps {
@@ -73,23 +73,13 @@ function HpProgressBar({ currentHp, maxHp }: { currentHp: number; maxHp: number 
 
 // Внутренний контейнер
 function InnerContainer({ currentHp, maxHp, hpBonus }: { currentHp: number; maxHp: number; hpBonus: number }): ReactElement {
-	return (
-		<div style={{
-			position: 'absolute',
-			top: 128,
-			left: 16,
-			width: 326,
-			height: 112,
-			background: colors.blue_light_bright_container,
-			borderRadius: 11,
-			border: `1px solid ${colors.black}`,
-			zIndex: 40,
-		}}>
-			<HpText currentHp={currentHp} maxHp={maxHp} />
-			<HpProgressBar currentHp={currentHp} maxHp={maxHp} />
-			<AdditionalRectangle hpBonus={hpBonus} />
-		</div>
-	);
+  return (
+    <InnerContainerBlue top={128} left={16} height={112}>
+      <HpText currentHp={currentHp} maxHp={maxHp} />
+      <HpProgressBar currentHp={currentHp} maxHp={maxHp} />
+      <AdditionalRectangle hpBonus={hpBonus} />
+    </InnerContainerBlue>
+  );
 }
 
 // Текст Total HP
@@ -112,23 +102,11 @@ function TotalHpText({ hpBonus }: { hpBonus: number }): ReactElement {
 
 // Дополнительный прямоугольник
 function AdditionalRectangle({ hpBonus }: { hpBonus: number }): ReactElement {
-	return (
-		<div style={{
-			position: 'absolute',
-			bottom: 0,
-			left: 0,
-			width: 326,
-			height: 48,
-			background: colors.blue_container,
-			borderRadius: '0 0 10px 10px',
-			border: 'none',
-			borderTop: `1px solid ${colors.blue_elem_shadow_bright}`,
-			boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_elem_shadow_bright}`,
-			zIndex: 45,
-		}}>
-			<TotalHpText hpBonus={hpBonus} />
-		</div>
-	);
+  return (
+    <AdditionalBluePanel anchor="bottom" height={48} borderTop={{ enabled: true, color: colors.blue_elem_shadow_bright }}>
+      <TotalHpText hpBonus={hpBonus} />
+    </AdditionalBluePanel>
+  );
 }
 
 export default function TileModalDefence({ onClose, currentHp: initialHp = 75, maxHp = 100, hpBonus = 20 }: TileModalDefenceProps): ReactElement {
@@ -169,23 +147,9 @@ export default function TileModalDefence({ onClose, currentHp: initialHp = 75, m
 			onClick={handleDefendClick} 
 			disabled={isButtonDisabled} 
 		/>
-		
-		{/* Маска на кнопке */}
-		<div style={{
-			position: 'absolute',
-			top: 259,
-			left: 16,
-			width: 326,
-			height: 48,
-			background: colors.blue_dark_container,
-			opacity: 0.2,
-			borderRadius: 10,
-			transform: isButtonDisabled ? 'translateY(0px)' : 'translateY(-48px)',
-			zIndex: 35,
-			overflow: 'hidden',
-			pointerEvents: 'none',
-			transition: 'transform 0.3s ease-in-out',
-		}} />
+    
+    {/* Маска на кнопке */}
+    <ButtonMaskOverlay top={259} left={16} width={326} height={48} isVisible={!isButtonDisabled} zIndex={35} />
 		</ModalContainer>
 	);
 }
