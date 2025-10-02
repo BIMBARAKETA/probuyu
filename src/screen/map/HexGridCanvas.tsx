@@ -879,7 +879,11 @@ export default function HexGridCanvas({
 			// Find which hex was clicked
 			const clickedHex = findHexAtPosition(worldX, worldY);
 			if (clickedHex) {
+				console.log(`🖱️ Canvas click detected at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)})`);
+				console.log(`🔍 Found hex at grid position (${clickedHex.apiCol}, ${clickedHex.row})`);
 				onTileClick(clickedHex.apiCol, clickedHex.row);
+			} else {
+				console.log(`🖱️ Canvas click at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) - no hex found`);
 			}
 		}
 		

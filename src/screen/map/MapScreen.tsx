@@ -13,6 +13,7 @@ import TileModal_Contribute from '../cell_info/Contribute_Modal/TileModal_Contri
 import TileModal_Defended from '../cell_info/Modal_Defended/TileModal_Defended';
 import TileModal_Defending from '../cell_info/Modal_Defending/TileModal_AbleToDefend';
 import TileModal_UnableToDefend from '../cell_info/Lost_Cell_Modal/TileModal_UnableToDefend';
+import TokenSwitcher from '../../components/TokenSwitcher';
 import TileModal_AbleToCapture from '../cell_info/Capture_Modal/TileModal_AbleToCapture';
 import TileModal_Captured from '../cell_info/Captured_Modal/TileModal_Captured';
 import TileModal_GoldContribution from '../cell_info/GoldContribution_Modal/TileModal_GoldContribution';
@@ -95,7 +96,17 @@ export default function MapScreen() {
 
 	const handleTileClick = (x: number, y: number) => {
 		const tile = tiles.find(t => t.x === x && t.y === y);
-		if (tile) setSelected({ tile });
+		if (tile) {
+			console.log(`🎯 Tile clicked:`);
+			console.log(`  ID: ${tile.id}`);
+			console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
+			console.log(`  Zone: ${tile.zone}`);
+			console.log(`  HP: ${tile.hp}`);
+			console.log(`  Level: ${tile.level}`);
+			setSelected({ tile });
+		} else {
+			console.log(`❌ No tile found at coordinates (${x}, ${y})`);
+		}
 	};
 
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };
@@ -114,6 +125,9 @@ export default function MapScreen() {
 
 	return (
 		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#dddfe7' }}>
+			{/* Token Switcher */}
+			<TokenSwitcher />
+			
 			{/* Header (Figma-like Navigation bar) */}
 			<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
 				<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>

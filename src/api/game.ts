@@ -1,8 +1,12 @@
 import { API_URL } from '../config';
+import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
 const USE_MOCKS = true;
 
 export async function setTileCapital(tileId: string, fractionId: string, signal?: AbortSignal): Promise<void> {
+    const currentToken = getCurrentToken();
+    console.log(`🏛️ Setting tile capital for tile ${tileId}, fraction ${fractionId} with token: ${currentToken.name} (${currentToken.description})`);
+    
     if (USE_MOCKS) {
         // simulate success
         await new Promise(r => setTimeout(r, 120));
@@ -13,7 +17,7 @@ export async function setTileCapital(tileId: string, fractionId: string, signal?
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
-			Authorization: 'Bearer test',
+			Authorization: getAuthHeader(),
 		},
 		body: JSON.stringify({ fraction_id: fractionId }),
 		signal,
