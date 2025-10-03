@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import React from 'react';
 import { colors } from '../../core/app_colors';
 
 interface ButtonMaskOverlayProps {

@@ -107,15 +107,6 @@ export default function HexGridCanvas({
 	// Random seed for grass generation (generated once per page load)
 	const grassSeed = useRef<number>(Math.random() * 10000);
 
-	// PERFORMANCE: Create fast lookup map for API tiles
-	const apiTileMap = useMemo(() => {
-		const map = new Map<string, ApiTile>();
-		apiTiles.forEach(tile => {
-			map.set(`${tile.x},${tile.y}`, tile);
-		});
-		return map;
-	}, [apiTiles]);
-
 	// PERFORMANCE: Create fast lookup map for mines - CRITICAL OPTIMIZATION
 	const minesByPositionMap = useMemo(() => {
 		const map = new Map<string, ApiMine>();
@@ -219,11 +210,13 @@ export default function HexGridCanvas({
 		return { colOffset, totalCols, startCol, endCol };
 	}, [cols, rows]);
 
-	// Common function to calculate hex position (avoid duplication)
-	const getHexPosition = useCallback((col: number, row: number) => {
+	// Common function to calculate hex position (direct API coordinates, no offsets)
+	const getHexPosition = useCallback((apiX: number, apiY: number) => {
 		const { DIAG_DX, DIAG_DY, LINE_DX, LINE_DY, ROW_SHIFT_X, ROW_SHIFT_Y, ORIGIN_X, ORIGIN_Y } = LAYOUT_CONSTANTS;
-		const x = Math.round(ORIGIN_X + col * DIAG_DX + row * LINE_DX + row * ROW_SHIFT_X);
-		const y = Math.round(ORIGIN_Y + col * DIAG_DY + row * LINE_DY + row * ROW_SHIFT_Y);
+		
+		// Use API coordinates directly without any offsets
+		const x = Math.round(ORIGIN_X + apiX * DIAG_DX + apiY * LINE_DX + apiY * ROW_SHIFT_X);
+		const y = Math.round(ORIGIN_Y + apiX * DIAG_DY + apiY * LINE_DY + apiY * ROW_SHIFT_Y);
 		return { x, y };
 	}, [LAYOUT_CONSTANTS]);
 
@@ -255,33 +248,24 @@ export default function HexGridCanvas({
 	}, []);
 
 	// Function to find hex at world position
-	const findHexAtPosition = useCallback((worldX: number, worldY: number) => {
-		// Check all possible hexes to find the closest one
+	const findHexAtPosition = useCallback((worldX: number, worldY: number): { apiCol: number; row: number } | null => {
+		// Check all API tiles to find the closest one
 		let bestDistance = Infinity;
 		let bestHex: { apiCol: number; row: number } | null = null;
 
-		for (let row = 0; row < rows; row += 1) {
-			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+		apiTiles.forEach(apiTile => {
+			const { x, y } = getHexPosition(apiTile.x, apiTile.y);
 			
-			for (let col = startCol; col < endCol; col += 1) {
-				const apiCol = col - colOffset;
-				const isValidApiTile = apiCol >= 0 && apiCol < cols;
-				
-				if (isValidApiTile) {
-					const { x, y } = getHexPosition(col, row);
-					
-					// Check distance to hex center
-					const distance = Math.hypot(worldX - x, worldY - y);
-					if (distance < bestDistance && distance < Math.max(tileWidth, tileHeight) / 2) {
-						bestDistance = distance;
-						bestHex = { apiCol, row };
-					}
-				}
+			// Check distance to hex center
+			const distance = Math.hypot(worldX - x, worldY - y);
+			if (distance < bestDistance && distance < Math.max(tileWidth, tileHeight) / 2) {
+				bestDistance = distance;
+				bestHex = { apiCol: apiTile.x, row: apiTile.y };
 			}
-		}
+		});
 
 		return bestHex;
-	}, [cols, rows, tileWidth, tileHeight, getRowBoundaries, getHexPosition]);
+	}, [apiTiles, tileWidth, tileHeight, getHexPosition]);
 
 
 
@@ -336,40 +320,60 @@ export default function HexGridCanvas({
 		// PERFORMANCE: Use memory pool for visible tiles (reduces GC pressure)
 		const visibleTiles: PooledVisibleTile[] = [];
 
-		// PERFORMANCE: Single optimized loop - collect visible tiles and their data
+		// PERFORMANCE: Collect only API tiles that exist - no additional generation
 		profiler.start('collect_visible_tiles');
-		for (let row = 0; row < rows; row += 1) {
-			const { colOffset, startCol, endCol } = getRowBoundaries(row);
+		
+		// Process only actual API tiles
+		apiTiles.forEach(apiTile => {
+			// Calculate hex position based on API coordinates directly
+			const { x, y } = getHexPosition(apiTile.x, apiTile.y);
 			
-			for (let col = startCol; col < endCol; col += 1) {
-				const { x, y } = getHexPosition(col, row);
-				
-				// PERFORMANCE: Viewport culling - skip tiles outside visible area
-				if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
-					y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
-					continue;
-				}
-				
-				const apiCol = col - colOffset;
-				const isValidApiTile = apiCol >= 0 && apiCol < cols;
-				
-				if (isValidApiTile) {
-					// PERFORMANCE: Fast lookup instead of .find()
-					const apiTile = apiTileMap.get(`${apiCol},${row}`);
-					
-					// PERFORMANCE: Fast lookup for mines - O(1) instead of O(n)
-					const mineAtPosition = minesByPositionMap.get(`${apiCol},${row}`);
-					const zone = mineAtPosition?.zone || apiTile?.zone || 'NORTH';
-					const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
-					const isCapital = false; // Capitals are now handled separately
-					
-					// PERFORMANCE: Use memory pool to avoid object creation
-					const pooledTile = memoryPools.visibleTilePool.get();
-					pooledTile.set(x, y, apiCol, row, apiTile, zone, colors, isCapital);
-					visibleTiles.push(pooledTile);
-				}
+			// PERFORMANCE: Viewport culling - skip tiles outside visible area
+			if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
+				y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
+				return;
 			}
-		}
+			
+			// PERFORMANCE: Fast lookup for mines - O(1) instead of O(n)
+			const mineAtPosition = minesByPositionMap.get(`${apiTile.x},${apiTile.y}`);
+			const zone = mineAtPosition?.zone || apiTile.zone || 'NORTH';
+			const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+			const isCapital = false; // Capitals are now handled separately
+			
+			// PERFORMANCE: Use memory pool to avoid object creation
+			const pooledTile = memoryPools.visibleTilePool.get();
+			pooledTile.set(x, y, apiTile.x, apiTile.y, apiTile, zone, colors, isCapital);
+			visibleTiles.push(pooledTile);
+		});
+		
+		// Add hexes under mines that don't have corresponding API tiles
+		mines.forEach(mine => {
+			// Check if there's already an API tile at this position
+			const hasApiTile = apiTiles.some(tile => tile.x === mine.x && tile.y === mine.y);
+			if (hasApiTile) {
+				return; // Skip if API tile already exists at this position
+			}
+			
+			// Calculate hex position for mine
+			const { x, y } = getHexPosition(mine.x, mine.y);
+			
+			// PERFORMANCE: Viewport culling - skip tiles outside visible area
+			if (x + tileWidth < viewportLeft || x - tileWidth > viewportRight ||
+				y + tileHeight < viewportTop || y - tileHeight > viewportBottom) {
+				return;
+			}
+			
+			// Use mine's zone for hex color
+			const zone = mine.zone || 'NORTH';
+			const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+			const isCapital = false;
+			
+			// PERFORMANCE: Use memory pool to avoid object creation
+			const pooledTile = memoryPools.visibleTilePool.get();
+			pooledTile.set(x, y, mine.x, mine.y, null, zone, colors, isCapital); // apiTile = null for mine-only positions
+			visibleTiles.push(pooledTile);
+		});
+		
 		profiler.end('collect_visible_tiles');
 
 		// PERFORMANCE: Level of Detail - упрощенный рендеринг при отдалении
@@ -485,22 +489,17 @@ export default function HexGridCanvas({
 		const visibleMines: PooledVisibleMine[] = [];
 		
 		mines.forEach(mine => {
-			const { colOffset, startCol, endCol } = getRowBoundaries(mine.y);
-			const col = mine.x + colOffset;
-			const isValidPosition = col >= startCol && col < endCol && mine.x >= 0 && mine.x < cols;
+			// Use mine coordinates directly from API
+			const { x, y } = getHexPosition(mine.x, mine.y);
 			
-			if (isValidPosition) {
-				const { x, y } = getHexPosition(col, mine.y);
+			// PERFORMANCE: Viewport culling
+			if (x + tileWidth >= viewportLeft && x - tileWidth <= viewportRight &&
+				y + tileHeight >= viewportTop && y - tileHeight <= viewportBottom) {
 				
-				// PERFORMANCE: Viewport culling
-				if (x + tileWidth >= viewportLeft && x - tileWidth <= viewportRight &&
-					y + tileHeight >= viewportTop && y - tileHeight <= viewportBottom) {
-					
-					// PERFORMANCE: Use object pool to avoid creating new objects
-					const pooledMine = memoryPools.visibleMinePool.get();
-					pooledMine.set(mine, x, y);
-					visibleMines.push(pooledMine);
-				}
+				// PERFORMANCE: Use object pool to avoid creating new objects
+				const pooledMine = memoryPools.visibleMinePool.get();
+				pooledMine.set(mine, x, y);
+				visibleMines.push(pooledMine);
 			}
 		});
 

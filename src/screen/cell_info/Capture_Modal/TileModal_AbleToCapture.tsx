@@ -17,7 +17,7 @@ interface TileModalAbleToCaptureProps {
     onSwitchToCaptured?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCapturing, onSwitchToCaptured }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCaptured }: Omit<TileModalAbleToCaptureProps, 'onSwitchToCapturing'>): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={420}>
