@@ -95,18 +95,44 @@ export default function MapScreen() {
 
 
 	const handleTileClick = (x: number, y: number) => {
+		// First, try to find API tile
 		const tile = tiles.find(t => t.x === x && t.y === y);
 		if (tile) {
-			console.log(`🎯 Tile clicked:`);
+			console.log(`🎯 API Tile clicked:`);
 			console.log(`  ID: ${tile.id}`);
 			console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
 			console.log(`  Zone: ${tile.zone}`);
 			console.log(`  HP: ${tile.hp}`);
 			console.log(`  Level: ${tile.level}`);
 			setSelected({ tile });
-		} else {
-			console.log(`❌ No tile found at coordinates (${x}, ${y})`);
+			return;
 		}
+		
+		// If no API tile found, check if there's a mine at this position
+		const mine = mines.find(m => m.x === x && m.y === y);
+		if (mine) {
+			console.log(`🎯 Mine-only position clicked:`);
+			console.log(`  Mine ID: ${mine.id}`);
+			console.log(`  Coordinates: (${mine.x}, ${mine.y})`);
+			console.log(`  Zone: ${mine.zone}`);
+			console.log(`  Mine Type: ${mine.type}`);
+			console.log(`  Mine HP: ${mine.hp}`);
+			
+			// Create a pseudo-tile for mine-only positions
+			const pseudoTile: ApiTile = {
+				id: `mine-${mine.id}`,
+				x: mine.x,
+				y: mine.y,
+				zone: mine.zone,
+				level: 1,
+				hp: mine.hp,
+				defense: mine.defense
+			};
+			setSelected({ tile: pseudoTile });
+			return;
+		}
+		
+		console.log(`❌ No tile or mine found at coordinates (${x}, ${y})`);
 	};
 
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };

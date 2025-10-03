@@ -8,6 +8,7 @@ import { drawMine } from './components/MinesDraw';
 import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
 import { drawCapital } from './components/CapitalDraw';
 import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
+import { CompiledPaths } from './optimization/CompiledPaths';
 import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
 import PerformanceOverlay from '../../components/PerformanceOverlay';
 
@@ -118,6 +119,7 @@ export default function HexGridCanvas({
 
 	// PERFORMANCE: Get cache and memory pool instances
 	const memoryPools = useMemo(() => MemoryPools.getInstance(), []);
+	const compiledPaths = useMemo(() => CompiledPaths.getInstance(), []);
 	
 	// PERFORMANCE: Initialize profiling tools
 	const profiler = useMemo(() => PerformanceProfiler.getInstance(), []);
@@ -247,25 +249,47 @@ export default function HexGridCanvas({
 		});
 	}, []);
 
-	// Function to find hex at world position
+	// Function to find hex at world position using exact hex boundaries
 	const findHexAtPosition = useCallback((worldX: number, worldY: number): { apiCol: number; row: number } | null => {
-		// Check all API tiles to find the closest one
-		let bestDistance = Infinity;
-		let bestHex: { apiCol: number; row: number } | null = null;
-
-		apiTiles.forEach(apiTile => {
+		// Create a temporary canvas context for hit testing
+		const tempCanvas = document.createElement('canvas');
+		const tempCtx = tempCanvas.getContext('2d');
+		if (!tempCtx) return null;
+		
+		// First, check API tiles
+		for (const apiTile of apiTiles) {
 			const { x, y } = getHexPosition(apiTile.x, apiTile.y);
 			
-			// Check distance to hex center
-			const distance = Math.hypot(worldX - x, worldY - y);
-			if (distance < bestDistance && distance < Math.max(tileWidth, tileHeight) / 2) {
-				bestDistance = distance;
-				bestHex = { apiCol: apiTile.x, row: apiTile.y };
+			// Create exact hex path for this tile
+			const hexPath = compiledPaths.createScaledHexPath(x, y, tileWidth, tileHeight);
+			
+			// Test if point is inside this hex path
+			if (tempCtx.isPointInPath(hexPath, worldX, worldY)) {
+				return { apiCol: apiTile.x, row: apiTile.y };
 			}
-		});
+		}
+		
+		// If no API tile found, check mines (for hexes under mines without API tiles)
+		for (const mine of mines) {
+			// Check if there's already an API tile at this position
+			const hasApiTile = apiTiles.some(tile => tile.x === mine.x && tile.y === mine.y);
+			if (hasApiTile) {
+				continue; // Skip if API tile already exists (already checked above)
+			}
+			
+			const { x, y } = getHexPosition(mine.x, mine.y);
+			
+			// Create exact hex path for this mine position
+			const hexPath = compiledPaths.createScaledHexPath(x, y, tileWidth, tileHeight);
+			
+			// Test if point is inside this hex path
+			if (tempCtx.isPointInPath(hexPath, worldX, worldY)) {
+				return { apiCol: mine.x, row: mine.y };
+			}
+		}
 
-		return bestHex;
-	}, [apiTiles, tileWidth, tileHeight, getHexPosition]);
+		return null;
+	}, [apiTiles, mines, tileWidth, tileHeight, getHexPosition]);
 
 
 
