@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { colors } from '../../core/app_colors';
+import { colors } from '../../../core/app_colors';
 
 interface InnerContainerBlueProps {
   top: number;

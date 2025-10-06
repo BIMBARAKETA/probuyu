@@ -4,17 +4,21 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime, GreenAnimatedNotification } from '../../../shared/widgets';
-import { GreenButton } from '../../../shared/buttons';
+import { AttackAlert, NotifyBanner } from '../../../shared/widgets';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
+import { ProgressBarHp } from '../../../shared/widgets/progress';
+import { AttackTime } from '../../../shared/widgets/status';
+import { RedButton } from '../../../shared/widgets';
 
 interface TileModalAbleToDefendProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	onSwitchToCapture?: () => void;
+  navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_AbleToDefend({ onClose, onSwitchToCapture }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalAbleToDefendProps): ReactElement {
 	const [showNotification, setShowNotification] = useState(false);
 	const [isAnimating, setIsAnimating] = useState(false);
 
@@ -34,13 +38,11 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToCapture }: T
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={458}>
-			<ModalHeader title="Tile info" />
+		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
 			
-			{/* Стрелочка для перехода к Capture */}
-			{onSwitchToCapture && (
-				<div 
-					onClick={onSwitchToCapture}
+      {/* Стрелочка для перехода к Capture */}
+        <div 
+          onClick={() => navigate('capture')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -60,45 +62,30 @@ export default function TileModal_AbleToDefend({ onClose, onSwitchToCapture }: T
 				>
 					←
 				</div>
-			)}
 			
 			<AttackAlert top={98} left={14} />
+			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
+				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+				</div>
+			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
-			<TeamInfo teamName="name team" ownerName="owner name" top={134} />
-			<InfoBlock 
-				label="territory" 
-				value="south" 
-				left="calc(50% - 0.5px)" 
-				top={211} 
-				transform="translate(calc(-50% - 81.1px), calc(-50% + 46.5px))" 
-				position="left"
-			/>
-			<InfoBlock 
-				label="level" 
-				value="1" 
-				left="50%" 
-				top={211} 
-				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
-				position="right"
-			/>
 			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
 			
 			{/* Анимированное уведомление */}
 			{showNotification && (
-				<GreenAnimatedNotification 
-					text="defence successful" 
-					isVisible={showNotification}
-				/>
+				<NotifyBanner text="defence successful" palette="green" isVisible={showNotification} />
 			)}
 			
 			{/* Кнопка с анимацией уведомления */}
-			<GreenButton 
+			<RedButton 
 				text="defend" 
 				onClick={handleDefendClick}
 				top={394} 
 				left={14} 
 				width={326} 
 				height={48}
+				palette="green"
 			/>
 		</ModalContainer>
 	);

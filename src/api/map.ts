@@ -29,7 +29,7 @@ export interface MapResponse {
 import { API_URL } from '../config';
 
 // Toggle mocks on for design-only work
-const USE_MOCKS = false; // Use real API data from server
+const USE_MOCKS = true; // Use mock data instead of server
 
 const MAP_URL = `${API_URL}/api/game/map`;
 

@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
-import { ButtonText, BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
-import { ModalContainer, ModalHeader, TimeWithBg } from '../../../shared/widgets';
+import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { TimeWithBg } from '../../../shared/widgets/status';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
@@ -45,13 +46,13 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 			gap: 8,
 			zIndex: 50,
 		}}>
-			{/* Левый текст */}
-			<div style={{
-				...ButtonText(),
-				flexShrink: 0,
-			} as React.CSSProperties}>
-				{currentLevel} lvl
-			</div>
+		{/* Левый текст */}
+		<div style={{
+			...DonationThinText(),
+			flexShrink: 0,
+		} as React.CSSProperties}>
+			{currentLevel} lvl
+		</div>
 			
 			{/* Прогресс-бар */}
 			<div style={{
@@ -83,13 +84,13 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 				</div>
 			</div>
 			
-			{/* Правый текст */}
-			<div style={{
-				...ButtonText(),
-				flexShrink: 0,
-			} as React.CSSProperties}>
-				{currentLevel + 1} lvl
-			</div>
+		{/* Правый текст */}
+		<div style={{
+			...DonationThinText(),
+			flexShrink: 0,
+		} as React.CSSProperties}>
+			{currentLevel + 1} lvl
+		</div>
 		</div>
 	);
 }
@@ -138,7 +139,7 @@ function FutureBonusesText(): ReactElement {
 function UpgradeTimeText({ time }: { time: string }): ReactElement {
 	return (
 		<div style={{
-			...ButtonText(),
+			...DonationThinText(),
 			position: 'absolute',
 			top: 46,
 			left: 12,
@@ -153,7 +154,7 @@ function UpgradeTimeText({ time }: { time: string }): ReactElement {
 function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 	return (
 		<div style={{
-			...ButtonText(),
+			...DonationThinText(),
 			position: 'absolute',
 			top: 72,
 			left: 12,
@@ -168,7 +169,7 @@ function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 function AutoRegenText({ regen }: { regen: number }): ReactElement {
 	return (
 		<div style={{
-			...ButtonText(),
+			...DonationThinText(),
 			position: 'absolute',
 			top: 98,
 			left: 12,
@@ -184,9 +185,9 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 186 - 134, // Позиционируем от низа внутреннего контейнера
+			top: 186 - 134 - 2, // Позиционируем от низа внутреннего контейнера
 			left: 0,
-			width: 326,
+			width: 324,
 			height: 134,
 			background: colors.blue_container,
 			borderRadius: '0 0 10px 10px',
@@ -301,7 +302,7 @@ function SecondInnerContainer({
 
                     {/* Текст name (top:9, left:100) как у list of top donors */}
                     <div style={{
-                        ...ButtonText(),
+                        ...DonationThinText(),
                         position: 'absolute',
                         top: 12,
                         left: 100,
@@ -354,10 +355,8 @@ function SecondInnerContainer({
                         }} />
                         {/* Текст справа внутри, размер на 2 меньше чем у list donors */}
                         <div style={{
-                            ...ButtonText(),
+                            ...DonationThinText(),
                             fontSize: 13,
-                            WebkitTextStroke: `0.5px ${colors.black}`,
-                            textStroke: `0.5px ${colors.black}`,
                             textTransform: 'none'
                         } as React.CSSProperties}>
                             50
@@ -438,7 +437,7 @@ function SecondInnerContainer({
 
                     {/* Текст name (top:12, left:100) */}
                     <div style={{
-                        ...ButtonText(),
+                        ...DonationThinText(),
                         position: 'absolute',
                         top: 12,
                         left: 100,
@@ -491,10 +490,8 @@ function SecondInnerContainer({
                         }} />
                         {/* Текст справа внутри */}
                         <div style={{
-                            ...ButtonText(),
+                            ...DonationThinText(),
                             fontSize: 13,
-                            WebkitTextStroke: `0.5px ${colors.black}`,
-                            textStroke: `0.5px ${colors.black}`,
                             textTransform: 'none'
                         } as React.CSSProperties}>
                             50
@@ -575,7 +572,7 @@ function SecondInnerContainer({
 
                     {/* Текст name (top:12, left:100) */}
                     <div style={{
-                        ...ButtonText(),
+                        ...DonationThinText(),
                         position: 'absolute',
                         top: 12,
                         left: 100,
@@ -628,10 +625,8 @@ function SecondInnerContainer({
                         }} />
                         {/* Текст справа внутри */}
                         <div style={{
-                            ...ButtonText(),
+                            ...DonationThinText(),
                             fontSize: 13,
-                            WebkitTextStroke: `0.5px ${colors.black}`,
-                            textStroke: `0.5px ${colors.black}`,
                             textTransform: 'none'
                         } as React.CSSProperties}>
                             50
@@ -701,15 +696,15 @@ function SecondInnerContainer({
                 zIndex: 1,
                 transition: 'left 0.5s ease-in-out',
             }} onTransitionEnd={onSecondTransitionEnd}>
-                {/* Заголовок списка доноров */}
-                <div style={{
-                    ...ButtonText(),
-                    position: 'absolute',
-                    top: 12,
-                    left: 16,
-                } as React.CSSProperties}>
-                    list of top donors
-                </div>
+			{/* Заголовок списка доноров */}
+			<div style={{
+				...DonationThinText(),
+				position: 'absolute',
+				top: 12,
+				left: 16,
+			} as React.CSSProperties}>
+				list of top donors
+			</div>
             </div>
         </div>
     );
@@ -747,8 +742,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
     };
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={isExpanded ? 678 : 442} heightTransitionDuration={0.5}>
-			<ModalHeader title="Donation" />
+		<ModalContainer onClose={onClose} width={358} height={isExpanded ? 678 : 442} heightTransitionDuration={0.5} animateAppear appearDurationMs={400} title="Donation">
 			<TimeWithBg top={70} left={16} hours={0} minutes={0} seconds={0} />
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />
@@ -823,30 +817,30 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 				
 				{/* Тексты кнопки (два слоя), оба обрезаются границами кнопки */}
 				<div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 2 }}>
-					{/* Стартовый текст: базово по центру; после свопа уходит вниз на 74px */}
-					<div style={{
-						...ButtonText(),
-						position: 'absolute',
-						top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
-						left: '50%',
-						transform: 'translate(-50%, -50%)',
-						whiteSpace: 'nowrap',
-						transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-					} as React.CSSProperties}>
-						start funding
-					</div>
-					{/* Новый текст: базово top:-50 (выше кнопки), затем в центр */}
-					<div style={{
-						...ButtonText(),
-						position: 'absolute',
-						top: isTextSwapped ? '50%' : '-50px',
-						left: '50%',
-						transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
-						whiteSpace: 'nowrap',
-                        transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-					} as React.CSSProperties}>
-						invest
-					</div>
+				{/* Стартовый текст: базово по центру; после свопа уходит вниз на 74px */}
+				<div style={{
+					...DonationThinText(),
+					position: 'absolute',
+					top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
+					left: '50%',
+					transform: 'translate(-50%, -50%)',
+					whiteSpace: 'nowrap',
+					transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+				} as React.CSSProperties}>
+					start funding
+				</div>
+				{/* Новый текст: базово top:-50 (выше кнопки), затем в центр */}
+				<div style={{
+					...DonationThinText(),
+					position: 'absolute',
+					top: isTextSwapped ? '50%' : '-50px',
+					left: '50%',
+					transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
+					whiteSpace: 'nowrap',
+                    transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+				} as React.CSSProperties}>
+					invest
+				</div>
 				</div>
 			</button>
 		</ModalContainer>

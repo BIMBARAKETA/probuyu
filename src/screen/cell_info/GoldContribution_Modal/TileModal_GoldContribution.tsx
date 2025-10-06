@@ -2,8 +2,8 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { ModalContainer, ModalHeader } from '../../../shared/widgets';
-import { GreenButton } from '../../../shared/buttons';
+import { RedButton } from '../../../shared/widgets';
+import { ModalContainer } from '../../../shared/widgets/containers';
 
 // CSS анимация для вращения монетки
 const coinSpinKeyframes = `
@@ -412,8 +412,7 @@ export default function TileModalGoldContribution({
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={isNotEnoughGold ? 418 : 394}>
-			<ModalHeader title="Gold contribution" />
+		<ModalContainer onClose={onClose} width={358} height={isNotEnoughGold ? 418 : 394} animateAppear appearDurationMs={400} title="Gold contribution">
 			<InnerContainer currentGoal={goalValue} maxGoal={maxGoal} isAnimating={isGoalAnimating} isCoinSpinning={isCoinSpinning} isNotEnoughGold={isNotEnoughGold} />
 			<AdditionalRectangle 
 				inputValue={inputValue} 
@@ -424,12 +423,12 @@ export default function TileModalGoldContribution({
 				isBorderAnimating={isBorderAnimating}
 			/>
 			<BalanceWithCoin balance={currentBalance} isCoinSpinning={isCoinSpinning} />
-			<GreenButton 
+			<RedButton 
 				text="Contribute gold" 
 				top={isNotEnoughGold ? 334 - 6 + 24 : 334 - 6} 
 				left={14} 
-				disabled={inputValue === '' || inputValue === '0'}
 				onClick={handleContributeClick}
+				palette="green"
 			/>
 			<ButtonMask isVisible={inputValue !== '' && inputValue !== '0'} isNotEnoughGold={isNotEnoughGold} />
 		</ModalContainer>

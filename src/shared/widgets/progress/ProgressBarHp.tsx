@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle } from '../../core/text_styles';
-import { colors } from '../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { colors } from '../../../core/app_colors';
 
 interface ProgressBarHpProps {
   currentHp?: number;  // Текущее HP (75) - также используется для расчета прогресса
@@ -27,20 +27,34 @@ function HpBackground(): ReactElement {
   );
 }
 
-// Текст HP
+// Текст HP - двухслойный
 function HpText({ currentHp, maxHp }: { currentHp: number; maxHp: number }): ReactElement {
+  const text = `HP: ${currentHp}/${maxHp}`;
   return (
-    <div style={{
-      ...BoldTitle(),
-      fontSize: 20,
-      letterSpacing: '-1px',
-      transform: 'translateY(-6px)',
-      position: 'absolute',
-      top: 16,
-      left: 12,
-    } as React.CSSProperties}>
-      HP: {currentHp}/{maxHp}
-    </div>
+    <>
+      {/* Контур (stroke) */}
+      <div style={{
+        ...MediumValueTextStroke(),
+        transform: 'translateY(-6px)',
+        position: 'absolute',
+        top: 16,
+        left: 12,
+        zIndex: 1
+      } as React.CSSProperties}>
+        {text}
+      </div>
+      {/* Заливка (fill) */}
+      <div style={{
+        ...MediumValueTextFill(),
+        transform: 'translateY(-6px)',
+        position: 'absolute',
+        top: 16,
+        left: 12,
+        zIndex: 2
+      } as React.CSSProperties}>
+        {text}
+      </div>
+    </>
   );
 }
 

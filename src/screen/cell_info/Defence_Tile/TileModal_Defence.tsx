@@ -2,8 +2,10 @@ import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { ModalContainer, ModalHeader, TimeWithBg, InnerContainerBlue, AdditionalBluePanel, ButtonMaskOverlay } from '../../../shared/widgets';
-import { GreenButton } from '../../../shared/buttons';
+import { ButtonMaskOverlay } from '../../../shared/widgets';
+import { ModalContainer, InnerContainerBlue, AdditionalBluePanel } from '../../../shared/widgets/containers';
+import { TimeWithBg } from '../../../shared/widgets/status';
+import { RedButton } from '../../../shared/widgets';
 
 interface TileModalDefenceProps {
 	onClose: () => void;
@@ -134,22 +136,21 @@ export default function TileModalDefence({ onClose, currentHp: initialHp = 75, m
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={323}>
-			<ModalHeader title="Defence tile" />
+		<ModalContainer onClose={onClose} width={358} height={323} animateAppear appearDurationMs={400} title="Defence tile">
 			<TimeWithBg top={62} left={16} hours={0} minutes={0} seconds={0} />
 			<InnerContainer currentHp={currentHp} maxHp={maxHp} hpBonus={hpBonus} />
 			
 		{/* Кнопка Defend */}
-		<GreenButton 
+		<RedButton 
 			text="defend" 
 			top={259} 
 			left={16} 
 			onClick={handleDefendClick} 
-			disabled={isButtonDisabled} 
+			palette="green"
 		/>
     
-    {/* Маска на кнопке */}
-    <ButtonMaskOverlay top={259} left={16} width={326} height={48} isVisible={!isButtonDisabled} zIndex={35} />
+    {/* Маска на кнопке: показываем только во время блокировки (анимации) */}
+    <ButtonMaskOverlay top={259} left={16} width={326} height={48} isVisible={isButtonDisabled} zIndex={35} />
 		</ModalContainer>
 	);
 }

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { BoldTitle } from '../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 
 interface AttackTimeProps {
   hours?: number;
@@ -30,24 +30,38 @@ function formatTime(value: number): string {
   return value.toString().padStart(2, '0');
 }
 
-// Текст времени
+// Текст времени - двухслойный
 function TimeText({ hours, minutes, seconds }: { hours: number; minutes: number; seconds: number }): ReactElement {
   const timeString = `${formatTime(hours)}:${formatTime(minutes)}:${formatTime(seconds)}`;
+  const text = `${timeString} minutes left`;
 
   return (
-    <div style={{
-      ...BoldTitle(),
-      fontSize: 20,
-      letterSpacing: '-1px',
-      position: 'absolute',
-      top: 0,
-      left: 2, // 2px от левого края виджета (14 + 2 = 16px от края модального окна)
-      transform: 'translateY(-6px)', // Только вертикальное смещение
-      zIndex: 100, // Увеличиваем z-index для отображения поверх всех элементов
-      whiteSpace: 'nowrap', // Запрещаем перенос на новую строку
-    } as React.CSSProperties}>
-      {timeString} minutes left
-    </div>
+    <>
+      {/* Контур (stroke) */}
+      <div style={{
+        ...MediumValueTextStroke(),
+        position: 'absolute',
+        top: 0,
+        left: 2,
+        transform: 'translateY(-6px)',
+        zIndex: 100,
+        whiteSpace: 'nowrap',
+      } as React.CSSProperties}>
+        {text}
+      </div>
+      {/* Заливка (fill) */}
+      <div style={{
+        ...MediumValueTextFill(),
+        position: 'absolute',
+        top: 0,
+        left: 2,
+        transform: 'translateY(-6px)',
+        zIndex: 101,
+        whiteSpace: 'nowrap',
+      } as React.CSSProperties}>
+        {text}
+      </div>
+    </>
   );
 }
 
