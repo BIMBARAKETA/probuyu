@@ -3,21 +3,22 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { GreenButton } from '../../../shared/buttons';
-import { ModalContainer, ModalHeader, TeamInfo, InfoBlock, ProgressBarHp, AttackAlert, AttackTime } from '../../../shared/widgets';
-import ContributedNotify from './widgets/ContributedNotify';
-import ButtonBlur from './widgets/ButtonBlur';
+import { AttackAlert, RedButton } from '../../../shared/widgets';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
+import { ProgressBarHp } from '../../../shared/widgets/progress';
+import { AttackTime } from '../../../shared/widgets/status';
+import { NotifyBanner, ButtonMaskOverlay } from '../../../shared/widgets';
 import React from 'react';
 
 interface TileModalUnableToDefendProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	onSwitchToDefending?: () => void;
-	onSwitchToCapture?: () => void;
+  navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending, onSwitchToCapture }: TileModalUnableToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ onClose, navigate }: TileModalUnableToDefendProps): ReactElement {
 	const [isMaskActive, setIsMaskActive] = React.useState(false);
 	const [isNotifyVisible, setIsNotifyVisible] = React.useState(false);
 
@@ -36,13 +37,11 @@ export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending,
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={458}>
-			<ModalHeader title="Tile info" />
+		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
 			
 			{/* Стрелочка для перехода к Defending */}
-			{onSwitchToDefending && (
-				<div 
-					onClick={onSwitchToDefending}
+                <div 
+                    onClick={() => navigate('defending')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -61,13 +60,11 @@ export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending,
 					}}
 				>
 					←
-				</div>
-			)}
+                </div>
 			
 			{/* Стрелочка для перехода к Capture */}
-			{onSwitchToCapture && (
-				<div 
-					onClick={onSwitchToCapture}
+                <div 
+                    onClick={() => navigate('capture')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -86,35 +83,22 @@ export default function TileModal_UnableToDefend({ onClose, onSwitchToDefending,
 					}}
 				>
 					→
-				</div>
-			)}
+                </div>
 			
 			<AttackAlert top={98} left={14} />
+			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
+				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+				</div>
+			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
-			<TeamInfo teamName="name team" ownerName="owner name" top={134} />
-			<InfoBlock 
-				label="territory" 
-				value="south" 
-				left="calc(50% - 0.5px)" 
-				top={211} 
-				transform="translate(calc(-50% - 81.1px), calc(-50% + 46.5px))" 
-				position="left"
-			/>
-			<InfoBlock 
-				label="level" 
-				value="1" 
-				left="50%" 
-				top={211} 
-				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
-				position="right"
-			/>
 			{/* Оборачиваем HP бар, чтобы гарантировать z-index выше маски */}
 			<div style={{ position: 'absolute', top: 300, left: 14, zIndex: 20 }}>
 				<ProgressBarHp currentHp={0} maxHp={100} top={0} left={0} />
 			</div>
-			<ContributedNotify text="captured by fraction" isVisible={isNotifyVisible} />
-			<GreenButton text="defend" top={394} left={14} onClick={handleButtonClick} />
-			<ButtonBlur top={394} left={14} isActive={isMaskActive} />
+			<NotifyBanner text="captured by fraction" palette="red" isVisible={isNotifyVisible} />
+			<RedButton text="defend" top={394} left={14} onClick={handleButtonClick} palette="green" />
+			<ButtonMaskOverlay top={394} left={14} width={326} height={48} isVisible={isMaskActive} />
 		</ModalContainer>
 	);
 }

@@ -6,9 +6,9 @@ interface ButtonMaskOverlayProps {
   left: number;
   width: number;
   height: number;
-  isVisible: boolean; // true: поднята (скрыта), false: на кнопке
+  isVisible: boolean;
   zIndex?: number;
-  transformDurationMs?: number;
+  transitionMs?: number;
 }
 
 export default function ButtonMaskOverlay({
@@ -17,8 +17,8 @@ export default function ButtonMaskOverlay({
   width,
   height,
   isVisible,
-  zIndex = 60,
-  transformDurationMs = 300,
+  zIndex = 5,
+  transitionMs = 300,
 }: ButtonMaskOverlayProps): ReactElement {
   return (
     <div style={{
@@ -30,11 +30,11 @@ export default function ButtonMaskOverlay({
       background: colors.blue_dark_container,
       opacity: 0.2,
       borderRadius: 10,
-      transform: isVisible ? `translateY(-${height}px)` : 'translateY(0px)',
       zIndex,
       overflow: 'hidden',
-      transition: `transform ${transformDurationMs}ms ease-in-out`,
       pointerEvents: 'none',
+      transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,
+      transition: `transform ${transitionMs}ms ease-in-out`,
     }} />
   );
 }

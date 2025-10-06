@@ -1,17 +1,17 @@
-export { default as ModalContainer } from './ModalContainer';
-export { default as ModalHeader } from './ModalHeader';
-export { default as TeamInfo } from './TeamInfo';
-export { default as InfoBlock } from './InfoBlock';
-export { default as ProgressBarHp } from './ProgressBarHp';
-export { default as ProgressBar } from './ProgressBar';
+// Aggregated grouped exports
+export * as containers from './containers';
+export * as info from './info';
+export * as status from './status';
+export * as progress from './progress';
+
+// Keep flat exports for backward compatibility (widgets without subfolders)
 export { default as AttackAlert } from './AttackAlert';
-export { default as AttackTime } from './AttackTime';
-export { default as GreenAnimatedNotification } from './Green_animated_notification';
-export { default as TimeWithBg } from './Time_with_bg';
-export { default as HpInfoBlock } from './HpInfoBlock';
-export { default as InnerContainerBlue } from './InnerContainerBlue';
-export { default as AdditionalBluePanel } from './AdditionalBluePanel';
 export { default as ButtonMaskOverlay } from './ButtonMaskOverlay';
 export { default as NotifyBanner } from './NotifyBanner';
-export { default as TopDonaters } from './TopDonaters';
-export { default as SecondaryInfoText } from './SecondaryInfoText';
+export { default as RedButton } from './RedButton';
+
+// Re-export from subfolders for backward compatibility
+export { ModalContainer, ModalHeader, InnerContainerBlue, AdditionalBluePanel } from './containers';
+export { TeamInfo, InfoBlock, TopDonaters, SecondaryInfoText } from './info';
+export { AttackTime, TimeWithBg, TopStatText } from './status';
+export { ProgressBarHp, ProgressBar, GoalProgress } from './progress';

@@ -3,7 +3,7 @@ import React from 'react';
 import { ModeText } from '../../../core/text_styles';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { GreenButton } from '../../../shared/buttons';
+import { RedButton } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 
@@ -78,7 +78,7 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 					<button onClick={() => setMode('defence')} className="mode-button defence" style={ModeText() as React.CSSProperties}>Defence</button>
 				</div>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-					<GreenButton 
+					<RedButton 
 						onClick={onOpenClans}
 						iconSrc={cloudIcon}
 						iconAlt="Cloud"
@@ -86,9 +86,11 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 						iconHeight={24}
 						width={44}
 						height={44}
+						iconOffsetTop={2}
+						palette="green"
 					/>
 					<div ref={menuRef} style={{ position: 'relative' }}>
-						<GreenButton 
+						<RedButton 
 							onClick={onToggleMenu}
 							iconSrc={chadIcon}
 							iconAlt="Chad"
@@ -96,6 +98,8 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 							iconHeight={25}
 							width={44}
 							height={44}
+							iconOffsetTop={2}
+							palette="green"
 						/>
 					</div>
 				</div>

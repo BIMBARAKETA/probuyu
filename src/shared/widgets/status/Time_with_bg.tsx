@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { colors } from '../../core/app_colors';
-import { BoldTitle } from '../../core/text_styles';
+import { colors } from '../../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 
 interface TimeWithBgProps {
   hours?: number;
@@ -27,11 +27,21 @@ function TimeBlock({ value, left }: { value: number; left: number }): ReactEleme
       alignItems: 'center',
       justifyContent: 'center',
     }}>
+      {/* Контур (stroke) */}
       <span style={{
-        ...BoldTitle(),
-        fontSize: 20,
-        letterSpacing: '-1px',
+        ...MediumValueTextStroke(),
         textAlign: 'center',
+        position: 'absolute',
+        zIndex: 1
+      } as React.CSSProperties}>
+        {value.toString().padStart(2, '0')}
+      </span>
+      {/* Заливка (fill) */}
+      <span style={{
+        ...MediumValueTextFill(),
+        textAlign: 'center',
+        position: 'absolute',
+        zIndex: 2
       } as React.CSSProperties}>
         {value.toString().padStart(2, '0')}
       </span>
