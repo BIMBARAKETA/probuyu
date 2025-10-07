@@ -18,12 +18,10 @@ interface InfoBlockProps {
 	current?: number;
 	max?: number;
 	borderRadius?: number; // Радиус скругления углов (по умолчанию 11)
-	shadowColor?: string; // Цвет внутренней тени (по умолчанию blue_shadow)
-	outlineColor?: string; // Цвет контура внутренней тени (по умолчанию blue_outline)
 }
 
 // Левый прямоугольник - фон и тени
-function LeftRectangle({ width, height, zIndex, borderRadius, shadowColor, outlineColor }: { width: number; height: number; zIndex: number; borderRadius: number; shadowColor: string; outlineColor: string }): ReactElement {
+function LeftRectangle({ width, height, zIndex, borderRadius }: { width: number; height: number; zIndex: number; borderRadius: number }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -34,14 +32,14 @@ function LeftRectangle({ width, height, zIndex, borderRadius, shadowColor, outli
       background: colors.blue_container,
       borderRadius: `0 0 0 ${borderRadius}px`,
       border: 'none',
-      boxShadow: `inset 0 -6px 0 ${shadowColor}, inset 0 -7px 0 ${outlineColor}`,
+      boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
       zIndex: zIndex - 2,
     }} />
   );
 }
 
 // Правый прямоугольник - фон и тени
-function RightRectangle({ width, height, zIndex, borderRadius, shadowColor, outlineColor }: { width: number; height: number; zIndex: number; borderRadius: number; shadowColor: string; outlineColor: string }): ReactElement {
+function RightRectangle({ width, height, zIndex, borderRadius }: { width: number; height: number; zIndex: number; borderRadius: number }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -52,7 +50,7 @@ function RightRectangle({ width, height, zIndex, borderRadius, shadowColor, outl
       background: colors.blue_container,
       borderRadius: `0 0 ${borderRadius}px 0`,
       border: 'none',
-      boxShadow: `inset 0 -6px 0 ${shadowColor}, inset 0 -7px 0 ${outlineColor}`,
+      boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
       zIndex: zIndex - 2,
     }} />
   );
@@ -162,9 +160,7 @@ export default function InfoBlock({
 	rightValue = "20",
 	current = 100,
 	max = 100,
-	borderRadius = 11,
-	shadowColor = colors.blue_shadow,
-	outlineColor = colors.blue_outline
+	borderRadius = 11
 }: InfoBlockProps): ReactElement {
   return (
     <div style={{
@@ -175,8 +171,8 @@ export default function InfoBlock({
       width: width * 2 + 1,
       height,
     }}>
-      <LeftRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} shadowColor={shadowColor} outlineColor={outlineColor} />
-      <RightRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} shadowColor={shadowColor} outlineColor={outlineColor} />
+      <LeftRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} />
+      <RightRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} />
       <LeftRectangleOutline width={width} height={height} zIndex={zIndex} />
       <RightRectangleOutline width={width} height={height} zIndex={zIndex} />
       <div style={{

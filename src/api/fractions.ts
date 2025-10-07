@@ -1,4 +1,5 @@
 import { API_URL } from '../config';
+import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
 export interface CreateFractionResponse {
 	fraction_id: string;
@@ -8,6 +9,9 @@ export interface CreateFractionResponse {
 const USE_MOCKS = true;
 
 export async function createFraction(name: string, signal?: AbortSignal): Promise<CreateFractionResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`🏭 Creating fraction "${name}" with token: ${currentToken.name} (${currentToken.description})`);
+    
     if (USE_MOCKS) {
         await new Promise(r => setTimeout(r, 150));
         const id = `mock-${Math.random().toString(36).slice(2, 10)}`;
@@ -17,7 +21,7 @@ export async function createFraction(name: string, signal?: AbortSignal): Promis
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
-			Authorization: 'Bearer test',
+			Authorization: getAuthHeader(),
 		},
 		body: JSON.stringify({ name }),
 		signal,
@@ -38,6 +42,9 @@ export interface FractionListItem {
 }
 
 export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortSignal): Promise<FractionListItem[]> {
+    const currentToken = getCurrentToken();
+    console.log(`📋 Fetching fractions list with token: ${currentToken.name} (${currentToken.description})`);
+    
     if (USE_MOCKS) {
         await new Promise(r => setTimeout(r, 120));
         const base: FractionListItem[] = Array.from({ length: Math.min(8, limit) }).map((_, i) => ({
@@ -55,7 +62,7 @@ export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortS
 	const res = await fetch(url.toString(), {
 		headers: {
 			Accept: 'application/json',
-			Authorization: 'Bearer test',
+			Authorization: getAuthHeader(),
 		},
 		signal,
 	});

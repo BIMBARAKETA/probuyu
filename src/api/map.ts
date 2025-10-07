@@ -27,6 +27,7 @@ export interface MapResponse {
 }
 
 import { API_URL } from '../config';
+import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
 // Toggle mocks on for design-only work
 const USE_MOCKS = true; // Use mock data instead of server
@@ -34,11 +35,13 @@ const USE_MOCKS = true; // Use mock data instead of server
 const MAP_URL = `${API_URL}/api/game/map`;
 
 function authHeaders() {
+	const currentToken = getCurrentToken();
 	const headers = {
 		Accept: 'application/json',
-		Authorization: 'Bearer test',
+		Authorization: getAuthHeader(),
 	};
 	
+	console.log(`📤 API Request with token: ${currentToken.name} (${currentToken.description})`);
 	console.log('📤 Auth headers:', headers);
 	return headers;
 }
