@@ -15,7 +15,7 @@ interface TileModalAbleToCaptureProps {
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, onSwitchToUnableToDefend, onSwitchToDefended, onSwitchToCaptured }: Omit<TileModalAbleToCaptureProps, 'onSwitchToCapturing'>): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, navigate }: TileModalAbleToCaptureProps): ReactElement {
 	
 	return (
         <ModalContainer onClose={onClose} width={358} height={420} animateAppear appearDurationMs={400} title="Tile info">
