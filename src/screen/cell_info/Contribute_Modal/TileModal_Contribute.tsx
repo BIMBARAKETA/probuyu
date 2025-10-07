@@ -3,29 +3,26 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { GreenButton } from '../../../shared/buttons';
-import { ModalContainer, ModalHeader, TeamInfo, InfoBlock } from '../../../shared/widgets';
-import ProgressBarGoal from './widgets/ProgressBarGoal';
+import { RedButton } from '../../../shared/widgets';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
+import { GoalProgress } from '../../../shared/widgets/progress';
 
 interface TileModalContributeProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	onSwitchToBasic?: () => void;
-	onSwitchToDefending?: () => void;
-	onOpenGoldContribution?: () => void;
+  navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitchToDefending, onOpenGoldContribution }: TileModalContributeProps): ReactElement {
+export default function TileModal_Contribute({ onClose, navigate }: TileModalContributeProps): ReactElement {
 	
 	return (
-		<ModalContainer onClose={onClose} width={358} height={372}>
-			<ModalHeader title="Contribute to Tile" />
+		<ModalContainer onClose={onClose} width={358} height={372} animateAppear appearDurationMs={400} title="Contribute to Tile">
 			
 			{/* Стрелочка для перехода к Basic */}
-			{onSwitchToBasic && (
-				<div 
-					onClick={onSwitchToBasic}
+        <div 
+          onClick={() => navigate('basic')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -44,13 +41,11 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 					}}
 				>
 					←
-				</div>
-			)}
+        </div>
 			
 			{/* Стрелочка для перехода к Defending */}
-			{onSwitchToDefending && (
-				<div 
-					onClick={onSwitchToDefending}
+        <div 
+          onClick={() => navigate('defending')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -69,32 +64,20 @@ export default function TileModal_Contribute({ onClose, onSwitchToBasic, onSwitc
 					}}
 				>
 					→
-				</div>
-			)}
+        </div>
 			
-			<TeamInfo teamName="name team" ownerName="owner name" />
-			<InfoBlock 
-				label="territory" 
-				value="south" 
-				left="calc(50% - 0.5px)" 
-				top={145} 
-				transform="translate(calc(-50% - 81.1px), calc(-50% + 46.5px))" 
-				position="left"
-			/>
-			<InfoBlock 
-				label="level" 
-				value="1" 
-				left="50%" 
-				top={145} 
-				transform="translate(calc(-50% + 81.1px), calc(-50% + 46.5px))" 
-				position="right"
-			/>
-			<ProgressBarGoal currentGoal={100} maxGoal={1000} top={234} left={14} />
-			<GreenButton 
+			<TeamInfo teamName="name team" ownerName="owner name">
+				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+				</div>
+			</TeamInfo>
+			<GoalProgress current={100} max={1000} top={234} left={14} />
+      <RedButton 
 				text="Contribute gold" 
 				top={308} 
 				left={14} 
-				onClick={onOpenGoldContribution}
+        onClick={() => navigate('gold_contribution')}
+				palette="green"
 			/>
 		</ModalContainer>
 	);

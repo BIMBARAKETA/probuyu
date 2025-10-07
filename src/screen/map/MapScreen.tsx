@@ -32,15 +32,16 @@ export type Role = 'viewer' | 'streamer' | 'officer';
 interface SelectedTileState { tile: ApiTile | null; }
 
 export default function MapScreen() {
-	const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 	const [error, setError] = useState<string>('');
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-	const [modalType, setModalType] = useState<'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation'>('basic');
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation';
+const [modalType, setModalType] = useState<ModalType>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
-	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
+const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
@@ -71,7 +72,9 @@ export default function MapScreen() {
 		} else {
 			console.log('ℹ️ Not running in Telegram WebApp environment');
 		}
-	}, []);
+}, []);
+
+// Listener removed: red arrow to open all-widgets demo deleted
 
 	useEffect(() => {
 		const abort = new AbortController();
@@ -196,84 +199,75 @@ export default function MapScreen() {
 				</div>
 			)}
 
-		{selected.tile && modalType === 'basic' && (
+      {selected.tile && modalType === 'basic' && (
 			<TileModal_TileInfo 
 				tile={selected.tile} 
-				onClose={() => {
+          onClose={() => {
 					setSelected({ tile: null });
 					setModalType('basic');
 				}} 
 				role={role}
-				onSwitchToContribute={() => setModalType('contribute')}
-				onOpenUpgrade={() => setModalType('upgrade')}
-				onOpenDonation={() => setModalType('donation')}
+          navigate={(t) => setModalType(t)}
 			/>
 		)}
 			
 			{selected.tile && modalType === 'contribute' && (
-				<TileModal_Contribute 
+        <TileModal_Contribute 
 					tile={selected.tile} 
 					onClose={() => {
 						setSelected({ tile: null });
 						setModalType('basic');
 					}} 
 					role={role}
-					onSwitchToBasic={() => setModalType('basic')}
-					onSwitchToDefending={() => setModalType('defending')}
-					onOpenGoldContribution={() => setModalType('gold_contribution')}
+          navigate={(t) => setModalType(t)}
 				/>
 			)}
 			
 			{selected.tile && modalType === 'defending' && (
-				<TileModal_Defending 
+        <TileModal_Defending 
 					tile={selected.tile} 
 					onClose={() => {
 						setSelected({ tile: null });
 						setModalType('basic');
 					}} 
 					role={role}
-					onSwitchToContribute={() => setModalType('contribute')}
-					onSwitchToUnableToDefend={() => setModalType('unable_to_defend')}
-					onOpenDefenceTile={() => setModalType('defence_tile')}
+          navigate={(t) => setModalType(t)}
 				/>
 			)}
 			
 			{selected.tile && modalType === 'unable_to_defend' && (
-				<TileModal_UnableToDefend 
+        <TileModal_UnableToDefend 
 					tile={selected.tile} 
 					onClose={() => {
 						setSelected({ tile: null });
 						setModalType('basic');
 					}} 
 					role={role}
-					onSwitchToDefending={() => setModalType('defending')}
-					onSwitchToCapture={() => setModalType('capture')}
+          navigate={(t) => setModalType(t)}
 				/>
 			)}
 			
 			{selected.tile && modalType === 'capture' && (
-				<TileModal_AbleToCapture 
+        <TileModal_AbleToCapture 
 					tile={selected.tile} 
 					onClose={() => {
 						setSelected({ tile: null });
 						setModalType('basic');
 					}} 
 					role={role}
-					onSwitchToUnableToDefend={() => setModalType('unable_to_defend')}
-					onSwitchToDefended={() => setModalType('defended')}
-					onSwitchToCaptured={() => setModalType('captured')}
+          navigate={(t) => setModalType(t)}
 				/>
 			)}
 			
 			{selected.tile && modalType === 'defended' && (
-				<TileModal_Defended 
+        <TileModal_Defended 
 					tile={selected.tile} 
 					onClose={() => {
 						setSelected({ tile: null });
 						setModalType('basic');
 					}} 
 					role={role}
-					onSwitchToCapture={() => setModalType('capture')}
+          navigate={(t) => setModalType(t)}
 				/>
 			)}
 			

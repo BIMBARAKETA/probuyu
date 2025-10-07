@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../core/app_colors';
-import { BoldTitle } from '../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill } from '../../core/text_styles';
 
 interface AttackAlertProps {
   top?: number;
@@ -16,63 +16,66 @@ function AlertContainer({ top, left, children }: { top: number; left: number; ch
       top,
       left,
       width: 326,
-      height: 54, // Увеличена высота для второго прямоугольника (46 + 8 = 54)
+      height: 50, // Подгоняем под новую высоту акцентного прямоугольника
     }}>
       {children}
     </div>
   );
 }
 
-// Первый прямоугольник (основной)
-function AlertBackground(): ReactElement {
+// Убрали фон с red_glare — остался один акцентный прямоугольник
+
+// Второй прямоугольник (ярко-красный)
+function AlertAccent({ children }: { children?: React.ReactNode }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
       top: 0,
       left: 0,
       width: 326,
-      height: 46,
-      background: colors.red_glare,
-      borderRadius: '20px 20px 8px 8px', // Сильно скругленные верхние углы
-      border: `1px solid ${colors.black}`,
-      boxShadow: `inset 0 -4px 0 ${colors.red2}`,
-      boxSizing: 'border-box',
-    }} />
-  );
-}
-
-// Второй прямоугольник (ярко-красный)
-function AlertAccent(): ReactElement {
-  return (
-    <div style={{
-      position: 'absolute',
-      top: 8, // На 8px ниже первого
-      left: 1, // Сдвинут на 1px вправо для центрирования
-      width: 324, // На 2px меньше
-      height: 46,
+      height: 50,
       background: colors.red,
-      borderRadius: '20px 20px 8px 8px', // Сильно скругленные верхние углы
-      border: 'none',
-      boxShadow: `inset 0 -4px 0 ${colors.red2}`,
-    }} />
+      borderRadius: '12px 12px 8px 8px', // Верхние углы стали на 2px острее
+      border: `1px solid ${colors.black}`,
+      boxShadow: `inset 0 -6px 0 ${colors.red2}, inset 0 6px 0 ${colors.red_glare}`,
+      zIndex: 1,
+    }}>
+      {children}
+    </div>
   );
 }
 
-// Текст "under attack"
+// Текст "under attack" - двухслойный
 function AlertText(): ReactElement {
   return (
-    <div style={{
-      ...BoldTitle(),
-      fontSize: 20,
-      letterSpacing: '-1px',
-      position: 'absolute',
-      top: 10, // 10px от верхнего ребра первого прямоугольника
-      left: '50%',
-      transform: 'translate(-50%, -6px)', // Центрирование по горизонтали + вертикальное смещение
-      zIndex: 10, // Поверх всех остальных элементов
-    } as React.CSSProperties}>
-      under attack
-    </div>
+    <>
+      {/* Контур (stroke) */}
+      <div style={{
+        ...MediumValueTextStroke(),
+        position: 'absolute',
+        top: 'calc(50% - 5px)',
+        left: 0,
+        right: 0,
+        textAlign: 'center',
+        transform: 'translateY(-50%)',
+        zIndex: -1,
+      } as React.CSSProperties}>
+        under attack
+      </div>
+      {/* Заливка (fill) */}
+      <div style={{
+        ...MediumValueTextFill(),
+        position: 'absolute',
+        top: 'calc(50% - 5px)',
+        left: 0,
+        right: 0,
+        textAlign: 'center',
+        transform: 'translateY(-50%)',
+        zIndex: 0,
+      } as React.CSSProperties}>
+        under attack
+      </div>
+    </>
   );
 }
 
@@ -82,9 +85,9 @@ export default function AttackAlert({
 }: AttackAlertProps): ReactElement {
   return (
     <AlertContainer top={top} left={left}>
-      <AlertBackground />
-      <AlertAccent />
-      <AlertText />
+      <AlertAccent>
+        <AlertText />
+      </AlertAccent>
     </AlertContainer>
   );
 }

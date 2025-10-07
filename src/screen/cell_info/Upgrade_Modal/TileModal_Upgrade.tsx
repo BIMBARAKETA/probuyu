@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
-import { ButtonText, BoldTitle } from '../../../core/text_styles';
-import { ModalContainer, ModalHeader, TimeWithBg } from '../../../shared/widgets';
-import { GreenButton } from '../../../shared/buttons';
+import { DonationThinText, BoldTitle } from '../../../core/text_styles';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { TimeWithBg } from '../../../shared/widgets/status';
+import { RedButton } from '../../../shared/widgets';
 
 interface TileModalUpgradeProps {
 	onClose: () => void;
@@ -27,13 +28,13 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 			gap: 8,
 			zIndex: 50,
 		}}>
-			{/* Левый текст */}
-			<div style={{
-				...ButtonText(),
-				flexShrink: 0,
-			} as React.CSSProperties}>
-				{currentLevel} lvl
-			</div>
+		{/* Левый текст */}
+		<div style={{
+			...DonationThinText(),
+			flexShrink: 0,
+		} as React.CSSProperties}>
+			{currentLevel} lvl
+		</div>
 			
 			{/* Прогресс-бар */}
 			<div style={{
@@ -65,13 +66,13 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 				</div>
 			</div>
 			
-			{/* Правый текст */}
-			<div style={{
-				...ButtonText(),
-				flexShrink: 0,
-			} as React.CSSProperties}>
-				{currentLevel + 1} lvl
-			</div>
+		{/* Правый текст */}
+		<div style={{
+			...DonationThinText(),
+			flexShrink: 0,
+		} as React.CSSProperties}>
+			{currentLevel + 1} lvl
+		</div>
 		</div>
 	);
 }
@@ -120,7 +121,7 @@ function FutureBonusesText(): ReactElement {
 function UpgradeTimeText({ time }: { time: string }): ReactElement {
 	return (
 		<div style={{
-			...ButtonText(),
+			...DonationThinText(),
 			position: 'absolute',
 			top: 46,
 			left: 12,
@@ -135,7 +136,7 @@ function UpgradeTimeText({ time }: { time: string }): ReactElement {
 function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 	return (
 		<div style={{
-			...ButtonText(),
+			...DonationThinText(),
 			position: 'absolute',
 			top: 72,
 			left: 12,
@@ -150,7 +151,7 @@ function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 function AutoRegenText({ regen }: { regen: number }): ReactElement {
 	return (
 		<div style={{
-			...ButtonText(),
+			...DonationThinText(),
 			position: 'absolute',
 			top: 98,
 			left: 12,
@@ -166,9 +167,9 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 186 - 134, // Позиционируем от низа внутреннего контейнера
+			top: 186 - 134 - 2, // Позиционируем от низа внутреннего контейнера
 			left: 0,
-			width: 326,
+			width: 324,
 			height: 134,
 			background: colors.blue_container,
 			borderRadius: '0 0 10px 10px',
@@ -202,18 +203,17 @@ export default function TileModalUpgrade({ onClose, currentLevel = 1, upgradeTim
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={398}>
-			<ModalHeader title="Tile update" />
+		<ModalContainer onClose={onClose} width={358} height={398} animateAppear appearDurationMs={400} title="Tile update">
 			<TimeWithBg top={70} left={16} hours={0} minutes={0} seconds={0} />
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			
 			{/* Кнопка Upgrade */}
-			<GreenButton 
+			<RedButton 
 				text="upgrade" 
 				top={398 - 48 - 16} 
 				left={16} 
 				onClick={handleUpgradeClick} 
-				disabled={isButtonDisabled} 
+				palette="green"
 			/>
 			
 			{/* Маска на кнопке */}

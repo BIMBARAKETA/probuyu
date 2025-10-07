@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import { colors } from '../../core/app_colors';
+import { colors } from '../../../core/app_colors';
 
 interface ProgressBarProps {
   progress?: number; // Процент прогресса от 0 до 100
