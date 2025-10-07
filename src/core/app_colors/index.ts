@@ -11,6 +11,8 @@ export const colors = {
   blue_light_bright_container: '#215ec9',
   blue_shadow: '#043690',
   blue_panel: '#0e254d',
+  blue_divider: '#364663',
+  blue_active_highlight: 'rgba(47, 137, 245, 0.2)', // #2F89F5 at 20% opacity
   blue_panel_shadow_bright: '#3e5171', 
   blue_panel_shadow: '#011437',       
   blue_elem_shadow: '#08162e', 
