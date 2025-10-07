@@ -19,6 +19,9 @@ import TileModal_GoldContribution from '../cell_info/GoldContribution_Modal/Tile
 import TileModal_Defence from '../cell_info/Defence_Tile/TileModal_Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_Modal/TileModal_Upgrade';
 import TileModal_Donation from '../cell_info/Donation_modal/TileModal_Donation';
+import TileModal_MineInfo from '../cell_info/Mine_Info_Modal/TileModal_MineInfo';
+import TileModal_Test from '../cell_info/Test_Modal/TileModal_Test';
+import TileModal_Faction from '../cell_info/Faction_Modal/TileModal_Faction';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -36,7 +39,7 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
@@ -288,6 +291,42 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				currentGoal={100}
 				maxGoal={1000}
 				onOpenGoldContribution={() => setModalType('gold_contribution')}
+			/>
+		)}
+
+		{selected.tile && modalType === 'mine_info' && (
+			<TileModal_MineInfo 
+				tile={selected.tile}
+				onClose={() => {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}}
+				role={role}
+				navigate={(t) => setModalType(t)}
+			/>
+		)}
+
+		{selected.tile && modalType === 'test' && (
+			<TileModal_Test 
+				tile={selected.tile}
+				onClose={() => {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}}
+				role={role}
+				navigate={(t) => setModalType(t)}
+			/>
+		)}
+
+		{selected.tile && modalType === 'faction' && (
+			<TileModal_Faction 
+				tile={selected.tile}
+				onClose={() => {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}}
+				role={role}
+				navigate={(t) => setModalType(t)}
 			/>
 		)}
 	</div>

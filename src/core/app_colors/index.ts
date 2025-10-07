@@ -21,6 +21,8 @@ export const colors = {
   blue_outline: '#376dce',
   blue_grad_bright: '#0078fd', 
   blue_grad_dark: '#014acb',
+  blue_cyan_grad_bright: '#96C6FB',
+  blue_cyan_grad_dark: '#6CAFF9',
 
   // Золотые цвета
   gold_bright_grad: '#ffb902',

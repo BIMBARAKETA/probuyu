@@ -261,3 +261,44 @@ export const MediumValueTextFill = (props: TextStyleProps = {}) => {
     ...restProps,
   };
 };
+
+// Стили для очень маленького текста значений - контур (stroke layer)
+export const ExtremelyLowValueTextStroke = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    fontFamily: 'Bowlby One SC, cursive, sans-serif',
+    fontWeight: 400,
+    fontSize: 14,
+    lineHeight: '12px',
+    letterSpacing: '0px',
+    color: 'transparent',
+    WebkitTextStroke: `2px ${colors.black}`,
+    textStroke: `2px ${colors.black}`,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для очень маленького текста значений - заливка (fill layer)
+export const ExtremelyLowValueTextFill = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    fontFamily: 'Bowlby One SC, cursive, sans-serif',
+    fontWeight: 400,
+    fontSize: 14,
+    lineHeight: '12px',
+    letterSpacing: '0px',
+    color: colors.white,
+    WebkitTextStroke: '0 transparent',
+    textStroke: '0 transparent',
+    textShadow: 'none',
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
