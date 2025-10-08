@@ -17,10 +17,11 @@ interface InfoBlockProps {
 	rightValue?: string;
 	current?: number;
 	max?: number;
+	borderRadius?: number; // Радиус скругления углов (по умолчанию 11)
 }
 
 // Левый прямоугольник - фон и тени
-function LeftRectangle({ width, height, zIndex }: { width: number; height: number; zIndex: number }): ReactElement {
+function LeftRectangle({ width, height, zIndex, borderRadius }: { width: number; height: number; zIndex: number; borderRadius: number }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -29,7 +30,7 @@ function LeftRectangle({ width, height, zIndex }: { width: number; height: numbe
       width,
       height,
       background: colors.blue_container,
-      borderRadius: '0 0 0 11px',
+      borderRadius: `0 0 0 ${borderRadius}px`,
       border: 'none',
       boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
       zIndex: zIndex - 2,
@@ -38,7 +39,7 @@ function LeftRectangle({ width, height, zIndex }: { width: number; height: numbe
 }
 
 // Правый прямоугольник - фон и тени
-function RightRectangle({ width, height, zIndex }: { width: number; height: number; zIndex: number }): ReactElement {
+function RightRectangle({ width, height, zIndex, borderRadius }: { width: number; height: number; zIndex: number; borderRadius: number }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -47,7 +48,7 @@ function RightRectangle({ width, height, zIndex }: { width: number; height: numb
       width,
       height,
       background: colors.blue_container,
-      borderRadius: '0 0 11px 0',
+      borderRadius: `0 0 ${borderRadius}px 0`,
       border: 'none',
       boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
       zIndex: zIndex - 2,
@@ -158,7 +159,8 @@ export default function InfoBlock({
 	rightLabel = "damage",
 	rightValue = "20",
 	current = 100,
-	max = 100
+	max = 100,
+	borderRadius = 11
 }: InfoBlockProps): ReactElement {
   return (
     <div style={{
@@ -169,8 +171,8 @@ export default function InfoBlock({
       width: width * 2 + 1,
       height,
     }}>
-      <LeftRectangle width={width} height={height} zIndex={zIndex} />
-      <RightRectangle width={width} height={height} zIndex={zIndex} />
+      <LeftRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} />
+      <RightRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} />
       <LeftRectangleOutline width={width} height={height} zIndex={zIndex} />
       <RightRectangleOutline width={width} height={height} zIndex={zIndex} />
       <div style={{

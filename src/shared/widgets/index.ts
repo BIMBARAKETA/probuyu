@@ -9,6 +9,7 @@ export { default as AttackAlert } from './AttackAlert';
 export { default as ButtonMaskOverlay } from './ButtonMaskOverlay';
 export { default as NotifyBanner } from './NotifyBanner';
 export { default as RedButton } from './RedButton';
+export { default as LightEffect } from './LightEffect';
 
 // Re-export from subfolders for backward compatibility
 export { ModalContainer, ModalHeader, InnerContainerBlue, AdditionalBluePanel } from './containers';

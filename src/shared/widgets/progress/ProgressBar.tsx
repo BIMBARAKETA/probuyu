@@ -19,7 +19,7 @@ function ProgressBarFill({ progress }: { progress: number }): ReactElement {
       width: `${progress}%`,
       height: '100%',
       background: colors.green,
-      borderRadius: 6,
+      borderRadius: 10,
       transition: 'width 0.3s ease',
       overflow: 'hidden'
     }}>
@@ -47,7 +47,7 @@ function ProgressBarFull(): ReactElement {
       width: '100%',
       height: '100%',
       background: colors.blue_panel,
-      borderRadius: 6,
+      borderRadius: 10,
       overflow: 'hidden'
     }}>
       {/* Внутренняя тень полной полоски */}

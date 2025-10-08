@@ -45,7 +45,8 @@ function ButtonContainer({ top, left, width, height, children, onClick, onMouseD
         height,
         cursor: onClick ? 'pointer' : 'default',
         zIndex: 10,
-      }}>
+        contain: 'layout style paint',
+      } as React.CSSProperties}>
       {children}
     </div>
   );

@@ -8,22 +8,25 @@ interface TeamInfoProps {
   teamName: string;
   ownerName: string;
   top?: number;
+  width?: number;
+  height?: number;
   children?: ReactNode;
 }
 
 // Внутренний контейнер (фон + relative для позиционирования детей)
-function TeamInnerContainer({ children }: { children?: ReactNode }): ReactElement {
+function TeamInnerContainer({ width, height, children }: { width: number; height: number; children?: ReactNode }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
       top: 0,
       left: '50%',
       transform: 'translateX(-50%)',
-      width: 326,
-      height: 152,
+      width,
+      height,
       background: colors.blue_bright_container,
       borderRadius: 12,
       border: `1px solid ${colors.black}`,
+      overflow: 'hidden',
       zIndex: 2
     }}>
       {children}
@@ -135,7 +138,7 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
   );
 }
 
-export default function TeamInfo({ teamName, ownerName, top = 68, children }: TeamInfoProps): ReactElement {
+export default function TeamInfo({ teamName, ownerName, top = 68, width = 326, height = 152, children }: TeamInfoProps): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -145,7 +148,7 @@ export default function TeamInfo({ teamName, ownerName, top = 68, children }: Te
       bottom: 0,
       zIndex: 2,
     }}>
-      <TeamInnerContainer>
+      <TeamInnerContainer width={width} height={height}>
         <TeamGerb />
         <TeamTexts teamName={teamName} ownerName={ownerName} />
         {children}
