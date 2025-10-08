@@ -79,7 +79,10 @@ export default function LightEffect({
 	const [scale, setScale] = useState(animate ? initialScale : 1);
 	const [opacity, setOpacity] = useState(animate ? 0 : 1);
 	const [phase, setPhase] = useState<'grow' | 'shrink' | 'fade' | 'done'>(animate ? 'grow' : 'done');
+<<<<<<< HEAD
 	const [, setRotationCount] = useState(0);
+=======
+>>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
 	
 	useEffect(() => {
 		if (!animate) return;
@@ -95,10 +98,9 @@ export default function LightEffect({
 		
 		// Фаза 2: Возврат к 100% и частичное замедление (прозрачность остается 100%)
 		const timer2 = setTimeout(() => {
-			setScale(1);
-			setPhase('shrink');
-			setRotationCount(1);
-		}, phase1Duration + 10);
+		setScale(1);
+		setPhase('shrink');
+	}, phase1Duration + 10);
 		
 		// Фаза 3: Полное исчезновение - уменьшение до 1%, замедление до 0, уменьшение прозрачности до 0%
 		const timer3 = setTimeout(() => {

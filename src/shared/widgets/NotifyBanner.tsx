@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { ButtonText } from '../../core/text_styles';
 import { colors } from '../../core/app_colors';
-import closeIcon from '../../assets/tile-info/X.svg';
+import RedButton from './RedButton';
 
 interface NotifyBannerProps {
   text: string;
@@ -11,6 +11,7 @@ interface NotifyBannerProps {
   durations?: { dropMs?: number; settleMs?: number; hideMs?: number };
   offsetPx?: number; // Насколько ниже базовой позиции опускается на фазе drop
   zIndex?: number;
+  onClose?: () => void;
 }
 
 function getPalette(palette: 'green' | 'red') {
@@ -35,6 +36,7 @@ export default function NotifyBanner({
   durations = { dropMs: 500, settleMs: 300, hideMs: 200 },
   offsetPx = 35,
   zIndex = 50,
+  onClose,
 }: NotifyBannerProps): ReactElement {
   const [phase, setPhase] = React.useState<'hidden' | 'drop' | 'normal'>('hidden');
 
@@ -87,7 +89,18 @@ export default function NotifyBanner({
         border: `1px solid ${colors.black}`,
         boxShadow: paletteVals.shadow,
       }} />
-      <img src={closeIcon} alt="Close" style={{ position: 'absolute', top: 12, right: 12, width: 32, height: 32, zIndex: 10 }} />
+      {/* Кнопка закрытия */}
+      {onClose && (
+        <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}>
+          <RedButton 
+            text="X" 
+            width={32} 
+            height={32} 
+            palette="red"
+            onClick={onClose}
+          />
+        </div>
+      )}
       {/* Опаздывающий контур текста */}
       {(() => {
         // Определяем смещения для fill/stroke по фазам

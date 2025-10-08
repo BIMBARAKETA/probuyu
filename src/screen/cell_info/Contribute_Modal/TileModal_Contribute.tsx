@@ -68,7 +68,7 @@ export default function TileModal_Contribute({ onClose, navigate }: TileModalCon
 			
 			<TeamInfo teamName="name team" ownerName="owner name">
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 				</div>
 			</TeamInfo>
 			<GoalProgress current={100} max={1000} top={234} left={14} />

@@ -20,6 +20,7 @@ export const colors = {
   blue_font_outline: '#9fccfe', 
   blue_outline: '#376dce',
   blue_grad_bright: '#0078fd', 
+  blue_grad_medium: '#053da4',
   blue_grad_dark: '#014acb',
   blue_cyan_grad_bright: '#96C6FB',
   blue_cyan_grad_dark: '#6CAFF9',

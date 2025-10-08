@@ -3,7 +3,7 @@ import React from 'react';
 import { BoldTitle } from '../../../core/text_styles';
 import { modalPopStyle } from './ModalTransitionWrapper';
 import { colors } from '../../../core/app_colors';
-import closeIcon from '../../../assets/tile-info/X.svg';
+import RedButton from '../RedButton';
 
 interface ModalContainerProps {
   children: ReactNode;
@@ -89,19 +89,15 @@ export default function ModalContainer({
         )}
 
         {/* Кнопка закрытия */}
-        <img 
-          src={closeIcon} 
-          alt="Close" 
-          style={{
-            position: 'absolute',
-            top: 14,
-            right: 14,
-            width: 36,
-            height: 36,
-            cursor: 'pointer',
-            zIndex: 10
-          }}
+        <RedButton
+          text="X"
+          top={14}
+          right={14}
+          width={36}
+          height={36}
           onClick={onClose}
+          zIndex={10}
+          palette="red"
         />
         
         {children}

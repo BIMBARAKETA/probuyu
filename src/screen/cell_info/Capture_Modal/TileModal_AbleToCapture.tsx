@@ -70,7 +70,7 @@ export default function TileModal_AbleToCapture({ onClose, navigate }: TileModal
 				<TopStatText text={`attack 1 tiles per hour`} top={62} left={16} />
 				<TeamInfo teamName="name team" ownerName="owner name" top={98}>
 					<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-						<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+						<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 					</div>
 				</TeamInfo>
 				<ProgressBarHp currentHp={75} maxHp={100} top={264} left={14} />

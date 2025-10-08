@@ -10,9 +10,12 @@ export { default as ButtonMaskOverlay } from './ButtonMaskOverlay';
 export { default as NotifyBanner } from './NotifyBanner';
 export { default as RedButton } from './RedButton';
 export { default as LightEffect } from './LightEffect';
+export { default as ScrollPanel } from './ScrollPanel';
+export { default as DonorCard } from './DonorCard';
+export { default as Selector } from './Selector';
 
 // Re-export from subfolders for backward compatibility
 export { ModalContainer, ModalHeader, InnerContainerBlue, AdditionalBluePanel } from './containers';
-export { TeamInfo, InfoBlock, TopDonaters, SecondaryInfoText } from './info';
+export { TeamInfo, InfoBlock, SecondaryInfoText } from './info';
 export { AttackTime, TimeWithBg, TopStatText } from './status';
 export { ProgressBarHp, ProgressBar, GoalProgress } from './progress';

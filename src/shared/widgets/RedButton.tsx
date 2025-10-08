@@ -5,8 +5,10 @@ import { colors } from '../../core/app_colors';
 
 interface RedButtonProps {
   text?: string;
+  children?: React.ReactNode;
   top?: number;
   left?: number;
+  right?: number;
   width?: number;
   height?: number;
   onClick?: () => void;
@@ -17,12 +19,14 @@ interface RedButtonProps {
   iconHeight?: number;
   iconOffsetTop?: number;
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
+  zIndex?: number;
 }
 
 // Контейнер для кнопки
-function ButtonContainer({ top, left, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave }: { 
+function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10 }: { 
   top?: number; 
-  left?: number; 
+  left?: number;
+  right?: number;
   width: number; 
   height: number; 
   children: React.ReactNode;
@@ -30,6 +34,7 @@ function ButtonContainer({ top, left, width, height, children, onClick, onMouseD
   onMouseDown?: () => void;
   onMouseUp?: () => void;
   onMouseLeave?: () => void;
+  zIndex?: number;
 }): ReactElement {
   return (
     <div 
@@ -38,13 +43,14 @@ function ButtonContainer({ top, left, width, height, children, onClick, onMouseD
       onMouseUp={onMouseUp}
       onMouseLeave={onMouseLeave}
       style={{
-        position: top !== undefined || left !== undefined ? 'absolute' : 'relative',
+        position: top !== undefined || left !== undefined || right !== undefined ? 'absolute' : 'relative',
         top,
         left,
+        right,
         width,
         height,
         cursor: onClick ? 'pointer' : 'default',
-        zIndex: 10,
+        zIndex,
         contain: 'layout style paint',
       } as React.CSSProperties}>
       {children}
@@ -149,9 +155,11 @@ function ButtonTextComponent({ text, isPressed }: { text: string; isPressed: boo
 }
 
 export default function RedButton({ 
-  text = "button",
+  text,
+  children,
   top,
   left,
+  right,
   width = 326,
   height = 48,
   onClick,
@@ -161,7 +169,8 @@ export default function RedButton({
   iconWidth = 24,
   iconHeight = 24,
   iconOffsetTop = 0,
-  ensureAnimationMs = 350
+  ensureAnimationMs = 350,
+  zIndex
 }: RedButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
@@ -182,16 +191,21 @@ export default function RedButton({
 
   const handleMouseUp = () => scheduleRelease();
   const handleMouseLeave = () => scheduleRelease();
+  
+  const displayText = children || text || "button";
+  
   return (
     <ButtonContainer 
       top={top} 
-      left={left} 
+      left={left}
+      right={right}
       width={width} 
       height={height} 
       onClick={onClick}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
+      zIndex={zIndex}
     >
       <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} />
       {iconSrc && (
@@ -211,7 +225,24 @@ export default function RedButton({
           }}
         />
       )}
-      {!iconSrc && <ButtonTextComponent text={text} isPressed={isPressed} />}
+      {!iconSrc && <ButtonTextComponent text={typeof displayText === 'string' ? displayText : ''} isPressed={isPressed} />}
+      {!iconSrc && typeof displayText !== 'string' && (
+        <div style={{
+          position: 'absolute',
+          top: isPressed ? 10 : 6,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transition: 'top 0.15s ease-in-out',
+          zIndex: 11,
+          color: '#ffffff',
+        }}>
+          {displayText}
+        </div>
+      )}
     </ButtonContainer>
   );
 }

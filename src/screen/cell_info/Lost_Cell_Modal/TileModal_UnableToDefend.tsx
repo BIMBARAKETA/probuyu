@@ -88,7 +88,7 @@ export default function TileModal_UnableToDefend({ onClose, navigate }: TileModa
 			<AttackAlert top={98} left={14} />
 			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 				</div>
 			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
@@ -96,7 +96,12 @@ export default function TileModal_UnableToDefend({ onClose, navigate }: TileModa
 			<div style={{ position: 'absolute', top: 300, left: 14, zIndex: 20 }}>
 				<ProgressBarHp currentHp={0} maxHp={100} top={0} left={0} />
 			</div>
-			<NotifyBanner text="captured by fraction" palette="red" isVisible={isNotifyVisible} />
+			<NotifyBanner 
+			text="captured by fraction" 
+			palette="red" 
+			isVisible={isNotifyVisible}
+			onClose={() => setIsNotifyVisible(false)}
+		/>
 			<RedButton text="defend" top={394} left={14} onClick={handleButtonClick} palette="green" />
 			<ButtonMaskOverlay top={394} left={14} width={326} height={48} isVisible={isMaskActive} />
 		</ModalContainer>

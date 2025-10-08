@@ -3,7 +3,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import LightEffect from '../../../shared/widgets/LightEffect';
+import { Selector } from '../../../shared/widgets';
 
 interface TileModalTestProps {
 	tile: ApiTile;
@@ -16,12 +16,28 @@ export default function TileModal_Test({ onClose }: TileModalTestProps): ReactEl
 	return (
 		<ModalContainer onClose={onClose} width={358} height={302} animateAppear appearDurationMs={400} title="Test modal">
 			
-			<LightEffect 
-				size={225}
-				top={38.5}
-				left={66.5}
-				animate={true}
-			/>
+		{/* Текст "attack" над селектором */}
+		<div style={{
+			position: 'absolute',
+			top: 'calc(15% + 20px - 16px)',
+			left: 104,
+			fontFamily: 'Bowlby One SC, cursive, sans-serif',
+			fontWeight: 400,
+			fontSize: 12,
+			lineHeight: '12px',
+			letterSpacing: '0px',
+			color: '#9fccfe',
+		}}>
+			attack
+		</div>
+		
+		<Selector 
+			text="all levels"
+			top="calc(15% + 20px)"
+			left={104}
+			width={150}
+			height={44}
+		/>
 			
 		</ModalContainer>
 	);

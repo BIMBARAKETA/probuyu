@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useState } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
@@ -17,6 +18,7 @@ interface TileModalAbleToDefendProps {
 }
 
 export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalAbleToDefendProps): ReactElement {
+	const [showNotification, setShowNotification] = useState(true);
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
@@ -71,13 +73,20 @@ export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalA
 			<AttackAlert top={98} left={14} />
 			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 				</div>
 			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
 			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
       <RedButton text="defend" top={394} left={14} onClick={() => navigate('defence_tile')} palette="green" />
-			<NotifyBanner text="defence successful" palette="green" isVisible={true} />
+		{showNotification && (
+			<NotifyBanner 
+				text="defence successful" 
+				palette="green" 
+				isVisible={showNotification}
+				onClose={() => setShowNotification(false)}
+			/>
+		)}
 		</ModalContainer>
 	);
 }

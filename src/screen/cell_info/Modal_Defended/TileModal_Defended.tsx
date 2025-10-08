@@ -66,16 +66,21 @@ export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalA
 			<AttackAlert top={98} left={14} />
 			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={0} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 				</div>
 			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
 			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
 			
-			{/* Анимированное уведомление */}
-			{showNotification && (
-				<NotifyBanner text="defence successful" palette="green" isVisible={showNotification} />
-			)}
+		{/* Анимированное уведомление */}
+		{showNotification && (
+			<NotifyBanner 
+				text="defence successful" 
+				palette="green" 
+				isVisible={showNotification}
+				onClose={() => setShowNotification(false)}
+			/>
+		)}
 			
 			{/* Кнопка с анимацией уведомления */}
 			<RedButton 

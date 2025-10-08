@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
-import { MediumValueTextStroke, MediumValueTextFill, SmallText } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 
 interface InfoBlockProps {
 	top?: number;
@@ -20,90 +20,37 @@ interface InfoBlockProps {
 	borderRadius?: number; // Радиус скругления углов (по умолчанию 11)
 }
 
-// Левый прямоугольник - фон и тени
-function LeftRectangle({ width, height, zIndex, borderRadius }: { width: number; height: number; zIndex: number; borderRadius: number }): ReactElement {
-  return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width,
-      height,
-      background: colors.blue_container,
-      borderRadius: `0 0 0 ${borderRadius}px`,
-      border: 'none',
-      boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
-      zIndex: zIndex - 2,
-    }} />
-  );
-}
-
-// Правый прямоугольник - фон и тени
-function RightRectangle({ width, height, zIndex, borderRadius }: { width: number; height: number; zIndex: number; borderRadius: number }): ReactElement {
-  return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      right: 2, // Сдвиг на 2px влево
-      width,
-      height,
-      background: colors.blue_container,
-      borderRadius: `0 0 ${borderRadius}px 0`,
-      border: 'none',
-      boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
-      zIndex: zIndex - 2,
-    }} />
-  );
-}
-
-// Левый прямоугольник - контур
-function LeftRectangleOutline({ width, height, zIndex }: { width: number; height: number; zIndex: number }): ReactElement {
-  return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width,
-      height,
-      background: 'transparent',
-      borderRadius: '0 0 0 11px',
-      border: 'none',
-      borderTop: `1px solid ${colors.blue_outline}`,
-      borderRight: `1px solid ${colors.blue_outline}`,
-      zIndex: zIndex,
-    }} />
-  );
-}
-
-// Правый прямоугольник - контур
-function RightRectangleOutline({ width, height, zIndex }: { width: number; height: number; zIndex: number }): ReactElement {
-  return (
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      right: 2, // Сдвиг на 2px влево
-      width,
-      height,
-      background: 'transparent',
-      borderRadius: '0 0 11px 0',
-      border: 'none',
-      borderTop: `1px solid ${colors.blue_outline}`,
-      borderLeft: `1px solid ${colors.blue_outline}`,
-      zIndex: zIndex,
-    }} />
-  );
-}
-
-// Лейбл (подпись)
+// Лейбл (подпись) - двухслойный
 function HpLabel({ label }: { label: string }): ReactElement {
   return (
-    <div style={{
-      ...SmallText(),
-      WebkitTextStroke: `1px ${colors.blue_font}`,
-      transform: 'translateY(-2px)',
-      marginBottom: -6
-    } as React.CSSProperties}>
-      {label}
+    <div style={{ position: 'relative', display: 'inline-block', marginBottom: -6 }}>
+      {/* Контур (stroke) */}
+      <div style={{
+        ...SmallTextStroke(),
+        transform: 'translateY(-2px)',
+        position: 'absolute',
+        top: 0,
+        left: 0,
+      } as React.CSSProperties}>
+        {label}
+      </div>
+      {/* Заливка (fill) */}
+      <div style={{
+        ...SmallTextFill(),
+        transform: 'translateY(-2px)',
+        position: 'absolute',
+        top: 0,
+        left: 0,
+      } as React.CSSProperties}>
+        {label}
+      </div>
+      {/* Невидимый текст для сохранения размера */}
+      <div style={{
+        ...SmallTextFill(),
+        transform: 'translateY(-2px)',
+      } as React.CSSProperties}>
+        {label}
+      </div>
     </div>
   );
 }
@@ -148,7 +95,7 @@ function HpValue({ value }: { value: string }): ReactElement {
 
 export default function InfoBlock({
 	top = 172,
-	left = 23,
+	left = 22,
 	right = 23,
 	bottom,
 	width = 162.5,
@@ -162,19 +109,44 @@ export default function InfoBlock({
 	max = 100,
 	borderRadius = 11
 }: InfoBlockProps): ReactElement {
+  const totalWidth = width * 2 + 1;
+  
   return (
     <div style={{
       position: 'absolute',
       ...(bottom !== undefined ? { bottom } : { top }),
       left,
       right,
-      width: width * 2 + 1,
+      width: totalWidth,
       height,
     }}>
-      <LeftRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} />
-      <RightRectangle width={width} height={height} zIndex={zIndex} borderRadius={borderRadius} />
-      <LeftRectangleOutline width={width} height={height} zIndex={zIndex} />
-      <RightRectangleOutline width={width} height={height} zIndex={zIndex} />
+      {/* Единый прямоугольник */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: totalWidth,
+        height,
+        background: colors.blue_container,
+        borderRadius: `0 0 ${borderRadius}px ${borderRadius}px`,
+        boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
+        border: `1px solid ${colors.blue_outline}`,
+        borderBottom: 'none',
+        zIndex: zIndex - 2,
+      }} />
+      
+      {/* Вертикальная линия по центру */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 1,
+        height,
+        background: colors.blue_outline,
+        zIndex: zIndex,
+      }} />
+      
       <div style={{
         position: 'absolute',
         top: 0,
@@ -193,7 +165,7 @@ export default function InfoBlock({
       <div style={{
         position: 'absolute',
         top: 0,
-        right: 2,
+        right: 0,
         width,
         height,
         display: 'flex',

@@ -180,6 +180,7 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 					transition: 'transform 0.15s ease-in-out, opacity 0.15s ease-in-out',
 					opacity: textScale < 0.7 ? 0 : 1,
 				}}>
+<<<<<<< HEAD
 					{/* Контур (stroke) */}
 					<div style={{
 						...MediumValueTextStroke(),
@@ -205,6 +206,33 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 					} as React.CSSProperties}>
 						{mineConfig[mineLevel].name}
 					</div>
+=======
+				{/* Контур (stroke) */}
+				<div style={{
+					...MediumValueTextStroke(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+				} as React.CSSProperties}>
+					{mineConfig[mineLevel].name}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+				} as React.CSSProperties}>
+					{mineConfig[mineLevel].name}
+				</div>
+				{/* Невидимая копия для размера */}
+				<div style={{
+					...MediumValueTextFill(),
+					visibility: 'hidden',
+				} as React.CSSProperties}>
+					{mineConfig[mineLevel].name}
+				</div>
+>>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
 				</div>
 
 				{/* Стрелка */}
@@ -231,6 +259,7 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 						height={16} 
 					/>
 					
+<<<<<<< HEAD
 					{/* Текст прогресса */}
 					<div style={{ position: 'absolute', top: 'calc(50% + 1px)', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 70 }}>
 						{/* Контур (stroke) */}
@@ -258,7 +287,36 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 						} as React.CSSProperties}>
 							{current}\{max}
 						</div>
+=======
+				{/* Текст прогресса */}
+				<div style={{ position: 'absolute', top: 'calc(50% + 1px)', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 70 }}>
+					{/* Контур (stroke) */}
+					<div style={{
+						...ExtremelyLowValueTextStroke(),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+					} as React.CSSProperties}>
+						{current}\{max}
+>>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
 					</div>
+					{/* Заливка (fill) */}
+					<div style={{
+						...ExtremelyLowValueTextFill(),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+					} as React.CSSProperties}>
+						{current}\{max}
+					</div>
+					{/* Невидимая копия для размера */}
+					<div style={{
+						...ExtremelyLowValueTextFill(),
+						visibility: 'hidden',
+					} as React.CSSProperties}>
+						{current}\{max}
+					</div>
+				</div>
 				</div>
 			</div>
 
@@ -287,6 +345,7 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 				boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
 				zIndex: 40,
 			}}>
+<<<<<<< HEAD
 				{/* Текст "capture mines: 1/3" - контур */}
 				<div style={{
 					...ButtonText({ position: { top: 12, left: 12 } }),
@@ -320,6 +379,41 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 				} as React.CSSProperties}>
 					faction income: +8/hr
 				</div>
+=======
+			{/* Текст "capture mines: 1/3" - контур */}
+			<div style={{
+				...ButtonText({ position: { top: 12, left: 12 } }),
+				color: 'transparent',
+			} as React.CSSProperties}>
+				capture mines: 1/3
+			</div>
+			{/* Текст "capture mines: 1/3" - заливка */}
+			<div style={{
+				...ButtonText({ position: { top: 12, left: 12 } }),
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+				zIndex: 1,
+			} as React.CSSProperties}>
+				capture mines: 1/3
+			</div>
+
+			{/* Текст "faction income: +8/hr" - контур */}
+			<div style={{
+				...ButtonText({ position: { top: 38, left: 12 } }),
+				color: 'transparent',
+			} as React.CSSProperties}>
+				faction income: +8/hr
+			</div>
+			{/* Текст "faction income: +8/hr" - заливка */}
+			<div style={{
+				...ButtonText({ position: { top: 38, left: 12 } }),
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+				zIndex: 1,
+			} as React.CSSProperties}>
+				faction income: +8/hr
+			</div>
+>>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
 			</div>
 
 			<RedButton 

@@ -100,7 +100,7 @@ function ProgressBarElement({ currentHp = 80, maxHp = 100 }: { currentHp?: numbe
 // HP Info Block
 function HpInfoBlockElement({ currentHp = 80, maxHp = 100 }: { currentHp?: number; maxHp?: number }): ReactElement {
 	return (
-    <InfoBlock top={236} left={16} width={162.5} height={58} zIndex={45} leftLabel="HP" rightLabel="damage" rightValue="20" leftValue={`${currentHp}/${maxHp}`} />
+    <InfoBlock top={236} left={15} width={162.5} height={58} zIndex={45} leftLabel="HP" rightLabel="damage" rightValue="20" leftValue={`${currentHp}/${maxHp}`} />
 	);
 }
 
