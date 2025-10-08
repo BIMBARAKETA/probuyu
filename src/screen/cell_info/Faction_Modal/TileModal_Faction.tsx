@@ -13,7 +13,7 @@ interface TileModalFactionProps {
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
 }
 
-export default function TileModal_Faction({ onClose, navigate }: TileModalFactionProps): ReactElement {
+export default function TileModal_Faction({ onClose }: TileModalFactionProps): ReactElement {
 	return (
 		<ModalContainer onClose={onClose} width={358} height={600} animateAppear appearDurationMs={400} title="Faction">
 			

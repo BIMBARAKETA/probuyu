@@ -10,7 +10,6 @@ import { ProgressBar } from '../../../shared/widgets/progress';
 import { RedButton, LightEffect } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke, ExtremelyLowValueTextFill, ButtonText } from '../../../core/text_styles';
 import defaultMine from '../../../assets/mines/default_mine.svg';
-import improvedMine from '../../../assets/mines/improved_mine.svg';
 import epicMine from '../../../assets/mines/epic_mine.svg';
 import arrow from '../../../assets/tile-info/arrow.svg';
 
@@ -23,7 +22,7 @@ interface TileModalMineInfoProps {
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info') => void;
 }
 
-export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineInfoProps): ReactElement {
+export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps): ReactElement {
 	const [mineLevel, setMineLevel] = useState<MineLevel>('default');
 	const [current, setCurrent] = useState(0);
 	const [textScale, setTextScale] = useState(1);
@@ -187,7 +186,7 @@ export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineI
 						position: 'absolute',
 						top: 0,
 						left: 0,
-					}}>
+					} as React.CSSProperties}>
 						{mineConfig[mineLevel].name}
 					</div>
 					{/* Заливка (fill) */}
@@ -196,14 +195,14 @@ export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineI
 						position: 'absolute',
 						top: 0,
 						left: 0,
-					}}>
+					} as React.CSSProperties}>
 						{mineConfig[mineLevel].name}
 					</div>
 					{/* Невидимая копия для размера */}
 					<div style={{
 						...MediumValueTextFill(),
 						visibility: 'hidden',
-					}}>
+					} as React.CSSProperties}>
 						{mineConfig[mineLevel].name}
 					</div>
 				</div>
@@ -240,7 +239,7 @@ export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineI
 							position: 'absolute',
 							top: 0,
 							left: 0,
-						}}>
+						} as React.CSSProperties}>
 							{current}\{max}
 						</div>
 						{/* Заливка (fill) */}
@@ -249,14 +248,14 @@ export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineI
 							position: 'absolute',
 							top: 0,
 							left: 0,
-						}}>
+						} as React.CSSProperties}>
 							{current}\{max}
 						</div>
 						{/* Невидимая копия для размера */}
 						<div style={{
 							...ExtremelyLowValueTextFill(),
 							visibility: 'hidden',
-						}}>
+						} as React.CSSProperties}>
 							{current}\{max}
 						</div>
 					</div>
@@ -292,17 +291,16 @@ export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineI
 				<div style={{
 					...ButtonText({ position: { top: 12, left: 12 } }),
 					color: 'transparent',
-				}}>
+				} as React.CSSProperties}>
 					capture mines: 1/3
 				</div>
 				{/* Текст "capture mines: 1/3" - заливка */}
 				<div style={{
 					...ButtonText({ position: { top: 12, left: 12 } }),
 					WebkitTextStroke: '0 transparent',
-					textStroke: '0 transparent',
 					textShadow: 'none',
 					zIndex: 1,
-				}}>
+				} as React.CSSProperties}>
 					capture mines: 1/3
 				</div>
 
@@ -310,17 +308,16 @@ export default function TileModal_MineInfo({ onClose, navigate }: TileModalMineI
 				<div style={{
 					...ButtonText({ position: { top: 38, left: 12 } }),
 					color: 'transparent',
-				}}>
+				} as React.CSSProperties}>
 					faction income: +8/hr
 				</div>
 				{/* Текст "faction income: +8/hr" - заливка */}
 				<div style={{
 					...ButtonText({ position: { top: 38, left: 12 } }),
 					WebkitTextStroke: '0 transparent',
-					textStroke: '0 transparent',
 					textShadow: 'none',
 					zIndex: 1,
-				}}>
+				} as React.CSSProperties}>
 					faction income: +8/hr
 				</div>
 			</div>

@@ -79,7 +79,7 @@ export default function LightEffect({
 	const [scale, setScale] = useState(animate ? initialScale : 1);
 	const [opacity, setOpacity] = useState(animate ? 0 : 1);
 	const [phase, setPhase] = useState<'grow' | 'shrink' | 'fade' | 'done'>(animate ? 'grow' : 'done');
-	const [rotationCount, setRotationCount] = useState(0);
+	const [, setRotationCount] = useState(0);
 	
 	useEffect(() => {
 		if (!animate) return;
@@ -122,7 +122,7 @@ export default function LightEffect({
 	
 	// Определяем стиль анимации в зависимости от фазы
 	const getRotationAnimation = () => {
-		if (phase === 'initial' || phase === 'grow') {
+		if (phase === 'grow') {
 			return 'lightEffectRotate 2s linear infinite';
 		} else if (phase === 'shrink') {
 			// Замедление в фазе 3 (не до нуля)

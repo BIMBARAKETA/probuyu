@@ -12,7 +12,7 @@ interface TileModalTestProps {
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test') => void;
 }
 
-export default function TileModal_Test({ onClose, navigate }: TileModalTestProps): ReactElement {
+export default function TileModal_Test({ onClose }: TileModalTestProps): ReactElement {
 	return (
 		<ModalContainer onClose={onClose} width={358} height={302} animateAppear appearDurationMs={400} title="Test modal">
 			
