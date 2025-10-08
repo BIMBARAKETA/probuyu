@@ -13,9 +13,11 @@ interface TileModalAbleToCaptureProps {
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
+	onCapture: (tile: ApiTile) => void;
+	totalDamage: number;
 }
 
-export default function TileModal_AbleToCapture({ onClose, navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, navigate, tile, onCapture, totalDamage }: TileModalAbleToCaptureProps): ReactElement {
 	
 	return (
         <ModalContainer onClose={onClose} width={358} height={420} animateAppear appearDurationMs={400} title="Tile info">
@@ -73,7 +75,7 @@ export default function TileModal_AbleToCapture({ onClose, navigate }: TileModal
 						<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 					</div>
 				</TeamInfo>
-				<ProgressBarHp currentHp={75} maxHp={100} top={264} left={14} />
+				<ProgressBarHp currentHp={tile.hp - totalDamage} maxHp={tile.hp} totalDamage={totalDamage} top={264} left={14} />
                 
                 <Button text="capture" top={356} left={14} width={326} height={48} onClick={() => navigate('captured')} />
 			</ModalContainer>

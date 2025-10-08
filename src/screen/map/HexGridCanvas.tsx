@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
-import type { ApiMine, ApiTile, MineType } from '../../api/map';
+import type { ApiMine, ApiTile, MineType, ApiEvent } from '../../api/map';
 import { drawHex } from './components/HexDraw';
 import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
 import { drawGrass } from './components/GrassDraw';
@@ -19,6 +19,7 @@ interface HexGridCanvasProps {
 	tileHeight?: number;
 	apiTiles?: ApiTile[];
 	mines?: ApiMine[];
+	events?: ApiEvent[];
 	capitals?: { x: number; y: number }[];
 	onTileClick?: (x: number, y: number) => void;
 	mineIconByType?: Record<MineType, string>;
@@ -46,6 +47,7 @@ export default function HexGridCanvas({
 	apiTiles = [],
 	onTileClick,
 	mines = [],
+	events = [],
 	mineIconByType,
 	capitalIconByZone,
 	className
@@ -604,7 +606,7 @@ export default function HexGridCanvas({
 			profiler.logStats();
 			console.groupEnd();
 		}
-	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor]);
+	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor, events]);
 
 	// Preload mine images
 	useEffect(() => {

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HexGridCanvas from './HexGridCanvas';
-import { fetchMapWithProgress, type ApiTile, type ApiMine, type MineType } from '../../api/map';
+import { fetchMapWithProgress, type ApiTile, type ApiMine, type MineType, type ApiEvent } from '../../api/map';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
-import { createFraction } from '../../api/fractions';
+import { createFraction, getMyFaction } from '../../api/fractions';
+import { attackTile } from '../../api/game';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
@@ -47,6 +48,7 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [error, setError] = useState<string>('');
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
+	const [events, setEvents] = useState<ApiEvent[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
 type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list';
 const [modalType, setModalType] = useState<ModalType>('basic');
@@ -87,7 +89,27 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		} else {
 			console.log('ℹ️ Not running in Telegram WebApp environment');
 		}
-}, []);
+
+		const abort = new AbortController();
+		
+		// Sync faction status
+		getMyFaction(abort.signal)
+			.then(faction => {
+				if (faction) {
+					localStorage.setItem('fraction_id', faction.id);
+					console.log(`✅ User's faction ID (${faction.id}) saved to localStorage.`);
+				} else {
+					localStorage.removeItem('fraction_id');
+					console.log(`🗑️ No faction for user, removed fraction_id from localStorage.`);
+				}
+			})
+			.catch(err => {
+				if (abort.signal.aborted) return;
+				console.error(" faction check failed:", err);
+			});
+
+		return () => abort.abort();
+	}, []);
 
 // Listener removed: red arrow to open all-widgets demo deleted
 
@@ -97,7 +119,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		setLoaded(0);
 		setTotal(undefined);
 		fetchMapWithProgress((l, t) => { setLoaded(l); setTotal(t); }, abort.signal)
-			.then((data) => { setTiles(data.tiles); setMines(data.mines || []); setStatus('ready'); })
+			.then((data) => { setTiles(data.tiles); setMines(data.mines || []); setEvents(data.events || []); setStatus('ready'); })
 			.catch((err: unknown) => {
 				if (abort.signal.aborted) return;
 				if ((err as any)?.name === 'AbortError') return;
@@ -119,9 +141,16 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			console.log(`🎯 API Tile clicked:`);
 			console.log(`  ID: ${tile.id}`);
 			console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
-			console.log(`  Zone: ${tile.zone}`);
-			console.log(`  HP: ${tile.hp}`);
-			console.log(`  Level: ${tile.level}`);
+			console.log(`  Faction ID: ${tile.faction_id}`);
+
+			if (tile.faction_id === null) {
+				console.log('  -> No faction, opening CAPTURE modal.');
+				setModalType('capture');
+			} else {
+				console.log(`  -> Faction found, opening FACTION modal.`);
+				setModalType('faction');
+			}
+
 			setSelected({ tile });
 			return;
 		}
@@ -144,13 +173,46 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				zone: mine.zone,
 				level: 1,
 				hp: mine.hp,
-				defense: mine.defense
+				defense: mine.defense,
+				faction_id: mine.faction_id,
 			};
+			setModalType('mine_info');
 			setSelected({ tile: pseudoTile });
 			return;
 		}
 		
 		console.log(`❌ No tile or mine found at coordinates (${x}, ${y})`);
+	};
+
+	const [tileDamage, setTileDamage] = useState<Record<string, number>>({});
+
+	const handleCapture = async (tile: ApiTile) => {
+		try {
+			const response = await attackTile(tile.id);
+			const initiatorFractionId = localStorage.getItem('fraction_id');
+			if (!initiatorFractionId) {
+				console.error('No fraction_id found in localStorage');
+				return;
+			}
+			
+			// Сохраняем total_damage для отображения в UI
+			setTileDamage(prev => ({ ...prev, [tile.id]: response.total_damage }));
+			
+			const newEvent: ApiEvent = {
+				tile_id: tile.id,
+				x: tile.x,
+				y: tile.y,
+				type: 'battle',
+				initiator_fraction_id: initiatorFractionId,
+				end_time: response.battle_end_time * 1000, // Convert to milliseconds if needed
+				goal: 0,
+				progress: 0,
+			};
+			setEvents(prevEvents => [...prevEvents, newEvent]);
+			setModalType('captured');
+		} catch (error) {
+			console.error('Failed to capture tile:', error);
+		}
 	};
 
 	const mineIconByType: Record<MineType, string> = { DEFAULT: defaultMine, IMPROVED: improvedMine, EPIC: epicMine };
@@ -192,6 +254,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				apiTiles={tiles}
 				onTileClick={handleTileClick}
 				mines={mines}
+				events={events}
 				mineIconByType={mineIconByType}
 				capitalIconByZone={capitalIconByZone}
 			/>
@@ -278,6 +341,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					}} 
 					role={role}
           navigate={(t) => setModalType(t)}
+					onCapture={handleCapture}
+					totalDamage={tileDamage[selected.tile.id] || 0}
 				/>
 			)}
 			

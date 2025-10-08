@@ -71,4 +71,46 @@ export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortS
 		throw new Error(`Fetch fractions failed: ${res.status} ${res.statusText} ${text}`);
 	}
 	return res.json();
-} 
+}
+
+export interface MyFactionResponse {
+	id: string;
+	owner_id: string;
+	capital_tile_id: string | null;
+	name: string;
+	created_at: string; // Assuming ISO 8601 format
+	gold_balance: number;
+  }
+  
+  export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionResponse | null> {
+	const currentToken = getCurrentToken();
+	console.log(`🏰 Fetching user's faction with token: ${currentToken.name} (${currentToken.description})`);
+  
+	// if (USE_MOCKS) {
+	//   // Simulate not being in a faction
+	//   await new Promise(r => setTimeout(r, 100));
+	//   return null; 
+	// }
+  
+	const res = await fetch(`${API_URL}/api/factions/my`, {
+	  headers: {
+		Accept: 'application/json',
+		Authorization: getAuthHeader(),
+	  },
+	  signal,
+	});
+  
+	if (res.status === 404) {
+	  console.log('🙂 User is not in a faction');
+	  return null;
+	}
+  
+	if (!res.ok) {
+	  const text = await res.text().catch(() => '');
+	  throw new Error(`Fetch my faction failed: ${res.status} ${res.statusText} ${text}`);
+	}
+  
+	const data: MyFactionResponse = await res.json();
+	console.log(`✅ Fetched user's faction: ${data.name} (ID: ${data.id})`);
+	return data;
+  } 

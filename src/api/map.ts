@@ -6,6 +6,7 @@ export interface ApiTile {
 	level: number;
 	hp: number;
 	defense: number;
+	faction_id: string | null;
 }
 
 export type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
@@ -19,18 +20,28 @@ export interface ApiMine {
 	hp: number;
 	defense: number;
 	output: number;
+	faction_id: string | null;
+}
+
+export interface ApiEvent {
+	tile_id: string;
+	x: number;
+	y: number;
+	type: "battle" | "upgrade";
+	initiator_fraction_id: string;
+	end_time: number; // Using number for timestamp (e.g., Date.now() + duration)
+	goal: number;
+	progress: number;
 }
 
 export interface MapResponse {
 	tiles: ApiTile[];
 	mines: ApiMine[];
+	events: ApiEvent[];
 }
 
 import { API_URL } from '../config';
 import { getAuthHeader, getCurrentToken } from '../mock/tokens';
-
-// Toggle mocks on for design-only work
-const USE_MOCKS = true; // Use mock data instead of server
 
 const MAP_URL = `${API_URL}/api/game/map`;
 
@@ -47,28 +58,6 @@ function authHeaders() {
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
-	if (USE_MOCKS) {
-		console.log('🔧 Using MOCK data for map');
-		const mockData = generateMockMap();
-		
-		// DEBUG: Analyze mock mine zones distribution
-		if (mockData.mines?.length > 0) {
-			const mineZones: Record<string, number> = {};
-			mockData.mines.forEach((mine: ApiMine) => {
-				mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
-			});
-			console.log('🔍 Mock mine zones:', mineZones);
-			
-			// Show first few mines
-			console.log('🔍 First 5 mock mines:');
-			mockData.mines.slice(0, 5).forEach((mine: ApiMine, i: number) => {
-				console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
-			});
-		}
-		
-		return mockData;
-	}
-	
 	console.log('🌐 Fetching map from:', MAP_URL);
 	console.log('📡 Headers:', authHeaders());
 	
@@ -120,10 +109,6 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 }
 
 export async function fetchMapWithProgress(onProgress?: (loaded: number, total?: number) => void, signal?: AbortSignal): Promise<MapResponse> {
-	if (USE_MOCKS) {
-		return generateMockMapWithProgress(onProgress);
-	}
-	
 	console.log('🌐 Fetching map with progress from:', MAP_URL);
 	console.log('📡 Headers:', authHeaders());
 	

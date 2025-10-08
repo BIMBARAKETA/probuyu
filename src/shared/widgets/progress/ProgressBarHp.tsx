@@ -6,6 +6,7 @@ import { colors } from '../../../core/app_colors';
 interface ProgressBarHpProps {
   currentHp?: number;  // Текущее HP (75) - также используется для расчета прогресса
   maxHp?: number;      // Максимальное HP (100)
+  totalDamage?: number; // Общий урон, полученный от атак
   top?: number;
   left?: number;
 }
@@ -27,9 +28,11 @@ function HpBackground(): ReactElement {
   );
 }
 
-// Текст HP - двухслойный
-function HpText({ currentHp, maxHp }: { currentHp: number; maxHp: number }): ReactElement {
-  const text = `HP: ${currentHp}/${maxHp}`;
+//  HP - двухслойный
+function HpText({ currentHp, maxHp, totalDamage }: { currentHp: number; maxHp: number; totalDamage?: number }): ReactElement {
+  const text = totalDamage !== undefined && totalDamage > 0 
+    ? `HP ${maxHp}-${totalDamage}/${maxHp}` 
+    : `HP: ${currentHp}/${maxHp}`;
   return (
     <>
       {/* Контур (stroke) */}
@@ -105,6 +108,7 @@ function HpProgressBar({ currentHp, maxHp }: { currentHp: number; maxHp: number 
 export default function ProgressBarHp({ 
   currentHp = 75,
   maxHp = 100,
+  totalDamage,
   top = 200, 
   left = 14 
 }: ProgressBarHpProps): ReactElement {
@@ -117,7 +121,7 @@ export default function ProgressBarHp({
       height: 74,
     }}>
       <HpBackground />
-      <HpText currentHp={currentHp} maxHp={maxHp} />
+      <HpText currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} />
       <HpProgressBar currentHp={currentHp} maxHp={maxHp} />
     </div>
   );
