@@ -1,198 +1,127 @@
 import type { ReactElement } from 'react';
+import React from 'react';
 import { colors } from '../../../../core/app_colors';
-import { ButtonText } from '../../../../core/text_styles';
-import userAvatar from '../../../../assets/profile_photos/top1don.jpg';
-import defenceIcon from '../../../../assets/main_menu/faction_screen/defence_icon.png';
-import attackIcon from '../../../../assets/main_menu/faction_screen/attack_icon.png';
-import coinIcon from '../../../../assets/main_menu/faction_screen/coin22.png';
+import gerbIcon from '../../../../assets/main_menu/faction_screen/gerb.png';
+import peopleIcon from '../../../../assets/main_menu/faction_screen/people.png';
 
-
-// Props Interface
-interface FactionHeaderProps {
-	userName?: string;
-	userLevel?: number;
-	defenceAmount?: string;
-	attackAmount?: string;
-	goldAmount?: string;
-}
-
-// --- Re-designed Sub-components ---
-
-const Stat = ({ icon, value }: { icon: string | ReactElement, value: string }) => (
-	<div style={{
-		position: 'relative',
-		display: 'flex',
-		alignItems: 'center',
-	}}>
-		<div style={{ // Icon container is part of the flex flow to set height, but on top with z-index
-			zIndex: 1,
-			display: 'flex',
-			alignItems: 'center'
-		}}>
-			{/* The img tag has no sizing styles, so it will render at its natural size */}
-			{typeof icon === 'string' ? <img src={icon} alt="stat" /> : icon}
-		</div>
-		<div style={{ // The dark container for the number
-			background: 'rgba(0, 0, 0, 0.4)',
-			border: '0.5px solid #000000',
-			boxShadow: 'inset 0px 8px 0px rgba(255, 255, 255, 0.1)',
-			borderRadius: '4px', // Updated corner radius
-			padding: '2px 4px 0px 16px', // Correct padding
-			marginLeft: '-16px', // Pulls the container under the icon
-			display: 'flex',
-			alignItems: 'center',
-		}}>
-			<span style={{ 
-				...ButtonText(), 
-				fontSize: 14,
-			} as React.CSSProperties}>{value}</span>
-		</div>
-	</div>
-);
-
-const LevelIndicator = ({ level }: { level: number }) => (
-	<div style={{
-		position: 'absolute',
-		left: 0,
-		top: -3,
-		display: 'flex',
-		flexDirection: 'row',
-		justifyContent: 'center',
-		alignItems: 'center',
-		padding: '0px 2px',
-		width: '19px',
-		height: '12px',
-		background: '#B3FD09',
-		border: '0.5px solid #000000',
-		boxShadow: 'inset 0px 4px 0px rgba(255, 255, 255, 0.4)',
-		borderRadius: '2px',
-		zIndex: 1, // Ensure it's on top of the progress bar
-		// Text styles to match Figma
-		fontFamily: 'Bowlby One SC, cursive, sans-serif',
-		fontWeight: 400,
-		fontSize: 10,
-		color: colors.black,
-		lineHeight: '12px',
-	} as React.CSSProperties}>
-		{level}
-	</div>
-);
-
-const LevelProgressBar = () => (
-	<div style={{
-		width: '91px',
-		height: '6px',
-		background: 'rgba(0, 0, 0, 0.4)',
-		border: '0.5px solid #000000',
-		boxShadow: 'inset 0px 4px 0px rgba(255, 255, 255, 0.1)',
-		borderRadius: '4px',
-		overflow: 'hidden',
-	}}>
-		<div style={{
-			width: '70%', // Mock progress
-			height: '100%',
-			background: colors.green_grad,
-			borderRadius: '4px', // Match parent border-radius for the fill
-		}}/>
-	</div>
-);
-
-const LevelDisplay = ({ level }: { level: number }) => (
-    <div style={{
-		position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        width: '100%',
-		paddingLeft: '8px', // Adjust spacing
-		marginTop: '4px',
-    }}>
-        <LevelIndicator level={level} />
-        <LevelProgressBar />
-    </div>
-);
-
-const UserAvatar = () => (
-	<img 
-		src={userAvatar} 
-		alt="User Avatar" 
-		style={{ 
-			width: 52, 
-			height: 52, 
-			borderRadius: '16px', 
-			border: `3px solid ${colors.green}`,
-			marginRight: '-24px',
-			zIndex: 1,
-			objectFit: 'cover',
-		}} 
-	/>
-);
-
-const UserInfo = ({ userName, userLevel }: { userName: string, userLevel: number }) => (
-	<div style={{
-		display: 'flex',
-		alignItems: 'center',
-	}}>
-		<UserAvatar />
-		<div style={{
-			boxSizing: 'border-box',
-			display: 'flex',
-			flexDirection: 'column',
-			alignItems: 'flex-start',
-			padding: '6px 12px 6px 30px',
-			gap: '4px',
-			background: 'rgba(0, 0, 0, 0.4)',
-			border: '0.5px solid #000000',
-			boxShadow: 'inset 0px 8px 0px rgba(255, 255, 255, 0.1)',
-			borderRadius: '12px',
-		}}>
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				color: colors.white,
-				fontSize: 12,
-				letterSpacing: '-0.03em',
-				// borderBottom: '1.5px solid #A040FF', // Removed purple line
-				paddingBottom: '2px',
-				marginBottom: '2px',
-				width: '100%',
-			} as React.CSSProperties}>
-				{userName}
-			</div>
-			<LevelDisplay level={userLevel} />
-		</div>
-	</div>
-);
-
-const Resources = ({ defence, attack, gold }: { defence: string, attack: string, gold: string }) => (
-	<div style={{ display: 'flex', gap: '12px' }}>
-		<Stat icon={defenceIcon} value={defence} />
-		<Stat icon={attackIcon} value={attack} />
-		<Stat icon={coinIcon} value={gold} />
-	</div>
-);
-
-
-// --- Main Header Component ---
-
-export default function FactionHeader({
-	userName = "WEERSREEW-1",
-	userLevel = 26,
-	defenceAmount = "170",
-	attackAmount = "276",
-	goldAmount = "2100",
-}: FactionHeaderProps): ReactElement {
+export default function FactionHeader(): ReactElement {
 	return (
 		<div style={{
-			width: '100%',
-			maxWidth: 420,
-			padding: '8px 16px',
-			boxSizing: 'border-box',
+			position: 'relative',
 			display: 'flex',
-			justifyContent: 'space-between',
+			flexDirection: 'row',
+			justifyContent: 'center',
 			alignItems: 'center',
+			gap: '12px',
+			padding: '8px 12px 14px 8px',
+			backgroundColor: colors.blue_container,
+			borderRadius: '8px',
+			border: `1px solid ${colors.black}`,
+			boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}`,
 		}}>
-			<UserInfo userName={userName} userLevel={userLevel} />
-			<Resources defence={defenceAmount} attack={attackAmount} gold={goldAmount} />
+			{/* Shine Effect - TitleBar-Shine полукругом */}
+			<div style={{
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				width: '100%',
+				height: '30px',
+				background: 'radial-gradient(ellipse 100% 60% at 50% 0%, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 70%)',
+				pointerEvents: 'none',
+				borderRadius: '8px 8px 0 0',
+			}} />
+
+			{/* Team Emblem - 39x48 */}
+			<div style={{
+				width: '39px',
+				height: '48px',
+				backgroundImage: `url(${gerbIcon})`,
+				backgroundSize: 'cover',
+				backgroundPosition: 'center',
+				flexShrink: 0,
+			}} />
+
+			{/* Team Info */}
+			<div style={{
+				flex: 1,
+				display: 'flex',
+				flexDirection: 'column',
+				justifyContent: 'center',
+			}}>
+				{/* Name Team */}
+				<div style={{
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontWeight: 400,
+					fontSize: '16px',
+					lineHeight: '20px',
+					color: colors.white,
+					textShadow: `0px 1px 0px ${colors.black}`,
+					WebkitTextStroke: `1px ${colors.black}`,
+				}}>
+					name team
+				</div>
+				
+				{/* Owner name */}
+				<div style={{
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontWeight: 400,
+					fontSize: '14px',
+					lineHeight: '18px',
+					color: colors.blue_font_outline,
+					textShadow: `0px 0.5px 0px ${colors.blue_font}`,
+					WebkitTextStroke: `1px ${colors.blue_font}`,
+				}}>
+					Owner name
+				</div>
+			</div>
+
+			{/* Frame 2147225107 - Members section with gap 20px */}
+			<div style={{
+				display: 'flex',
+				flexDirection: 'row',
+				alignItems: 'center',
+				gap: '20px',
+				height: '40px',
+			}}>
+				{/* Frame 2147225103 - Members Badge */}
+				<div style={{
+					position: 'relative',
+					display: 'flex',
+					flexDirection: 'row',
+					justifyContent: 'flex-end',
+					alignItems: 'center',
+					alignSelf: 'stretch',
+					gap: '10px',
+					padding: '8px 8px 8px 16px',
+					background: 'linear-gradient(180deg, #043690 0%, #053DA4 100%)',
+					borderRadius: '6px',
+					boxShadow: 'inset 0px 3px 0px 0px rgba(0, 0, 0, 0.25)',
+				}}>
+					<div style={{
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						fontSize: '14px',
+						lineHeight: '18px',
+						color: '#FFFFFF',
+						textShadow: `0px 1px 0px ${colors.black}`,
+						WebkitTextStroke: `0.7px ${colors.black}`,
+					}}>
+						38/50
+					</div>
+
+					{/* People Icon - absolute positioned x: -16, y: 6 относительно badge */}
+					<div style={{
+						position: 'absolute',
+						left: '-16px',
+						top: '6px',
+						width: '28px',
+						height: '28px',
+						backgroundImage: `url(${peopleIcon})`,
+						backgroundSize: 'cover',
+						backgroundPosition: 'center',
+					}} />
+				</div>
+			</div>
 		</div>
 	);
 }

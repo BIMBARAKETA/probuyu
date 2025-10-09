@@ -11,10 +11,10 @@ import { ButtonText } from '../../../../core/text_styles';
 
 const navItems = [
 	{ key: 'FACTION', label: 'FACTION', icon: factionIcon },
-	{ key: 'MAP', label: 'MAP', icon: mapIcon },
-	{ key: 'SHOP', label: 'SHOP', icon: shopIcon },
-	{ key: 'CHEST', label: 'CHEST', icon: chestIcon },
 	{ key: 'EVENT', label: 'EVENT', icon: eventIcon },
+	{ key: 'MAP', label: 'MAP', icon: mapIcon },
+	{ key: 'CHEST', label: 'CHEST', icon: chestIcon },
+	{ key: 'SHOP', label: 'SHOP', icon: shopIcon },
 ] as const;
 
 export type NavItemKey = typeof navItems[number]['key'];
@@ -22,17 +22,18 @@ export type NavItemKey = typeof navItems[number]['key'];
 interface MainMenuFooterProps {
 	activeItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
+	disableFixedPosition?: boolean;
 }
 
-export default function MainMenuFooter({ activeItem, onNavigate }: MainMenuFooterProps): ReactElement {
+export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
 	return (
 		<div style={{
-			position: 'fixed',
-			bottom: 0,
-			left: '50%',
-			transform: 'translateX(-50%)',
+			position: disableFixedPosition ? 'relative' : 'fixed',
+			bottom: disableFixedPosition ? 'auto' : 0,
+			left: disableFixedPosition ? 'auto' : '50%',
+			transform: disableFixedPosition ? 'none' : 'translateX(-50%)',
 			width: '100%',
-			maxWidth: 420,
+			maxWidth: disableFixedPosition ? 'none' : 420,
 			boxSizing: 'border-box',
 			display: 'flex',
 			flexDirection: 'column',
@@ -60,7 +61,6 @@ export default function MainMenuFooter({ activeItem, onNavigate }: MainMenuFoote
 							justifyContent: 'center', 
 							position: 'relative', 
 							height: '100%',
-							borderTop: isActive ? 'none' : `1px solid ${colors.blue_divider}`,
 						}}>
 							{/* Divider */}
 							{index > 0 && (
@@ -74,73 +74,21 @@ export default function MainMenuFooter({ activeItem, onNavigate }: MainMenuFoote
 								}} />
 							)}
 
-							{isActive ? (
-								<div style={{
-									position: 'absolute', // Use absolute to not affect layout
-									bottom: 0,
-									width: '100%',
-									height: 70, // Full height for cutout
-									display: 'flex',
-									justifyContent: 'center',
-								}}>
-									{/* Cutout Effect Background */}
-									<div style={{
-										position: 'absolute',
-										bottom: 0,
-										width: '90%', // Slightly smaller to not overlap dividers
-										height: '100%',
-										background: colors.blue_panel,
-										clipPath: 'path("M0,70 L0,20 C0,8 8,0 20,0 L70,0 C82,0 90,8 90,20 L90,70 Z")',
-										transform: 'scaleX(1.1)', // Adjust scale to fit
-									}} />
-									
-									{/* Highlight Overlay */}
-									<div style={{
-										position: 'absolute',
-										top: 0,
-										left: 0,
-										right: 0,
-										bottom: 0,
-										background: colors.blue_active_highlight,
-										zIndex: 1,
-										clipPath: 'path("M0,70 L0,20 C0,8 8,0 20,0 L70,0 C82,0 90,8 90,20 L90,70 Z")',
-										transform: 'scale(0.9) scaleX(1.1)',
-									}}/>
-
-									{/* Active Item Content */}
-									<div style={{
-										position: 'relative',
-										display: 'flex',
-										flexDirection: 'column',
-										alignItems: 'center',
-										gap: '4px',
-										color: colors.white,
-										zIndex: 2,
-										marginTop: '-10px',
-									}}>
-										<img src={item.icon} alt={item.label} style={{ width: 48, height: 48 }} />
-										<span style={{ ...ButtonText(), fontSize: 14, letterSpacing: '0.5px' } as React.CSSProperties}>{item.label}</span>
-
-										{/* Arrows */}
-										<div style={{ position: 'absolute', top: '15px', left: 0, cursor: 'pointer', fontSize: 24, color: 'white' }}>{'<'}</div>
-										<div style={{ position: 'absolute', top: '15px', right: 0, cursor: 'pointer', fontSize: 24, color: 'white' }}>{'>'}</div>
-									</div>
-								</div>
-							) : (
-								// Render inactive items
-								<button onClick={() => onNavigate(item.key)} style={{
-									background: 'transparent',
-									border: 'none',
-									cursor: 'pointer',
-									width: '100%',
-									height: '100%',
-									display: 'flex',
-									alignItems: 'center',
-									justifyContent: 'center',
-								}}>
-									<img src={item.icon} alt={item.label} style={{ width: 40, height: 40 }} />
-								</button>
-							)}
+							{/* All items rendered the same way */}
+							<button onClick={() => onNavigate(item.key)} style={{
+								background: 'transparent',
+								border: 'none',
+								cursor: 'pointer',
+								width: '100%',
+								height: '100%',
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								opacity: 1,
+								filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
+							}}>
+								<img src={item.icon} alt={item.label} style={{ width: 42, height: 42 }} />
+							</button>
 						</div>
 					);
 				})}
