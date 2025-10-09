@@ -24,8 +24,8 @@ export default function ChatMessageBubble({
 			flexDirection: 'column',
 			alignItems: alignment,
 			width: '100%',
-			paddingLeft: isCurrentUser ? '0' : '16px',
-			paddingRight: isCurrentUser ? '16px' : '0',
+			paddingLeft: isCurrentUser ? '0' : '28px',
+			paddingRight: isCurrentUser ? '28px' : '0',
 		}}>
 			<div style={{
 				position: 'relative',
