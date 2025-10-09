@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import background from '../../../assets/main_menu/menu_background.png';
 import ChatNavigationBar from './widgets/ChatNavigationBar';
@@ -7,27 +7,7 @@ import ChatMessageBubble from './widgets/ChatMessageBubble';
 import ChatInputPanel from './widgets/ChatInputPanel';
 import FactionHeader from './widgets/FactionHeader';
 import MainMenuFooter, { type NavItemKey } from './widgets/MainMenuFooter';
-
-// Helper function to get mock timestamp
-const getMockTimestamp = (minutesAgo: number): string => {
-	const date = new Date();
-	date.setMinutes(date.getMinutes() - minutesAgo);
-	const day = date.getDate().toString().padStart(2, '0');
-	const month = (date.getMonth() + 1).toString().padStart(2, '0');
-	const hours = date.getHours().toString().padStart(2, '0');
-	const minutes = date.getMinutes().toString().padStart(2, '0');
-	return `${day}.${month} ${hours}:${minutes}`;
-};
-
-// Mock data for testing
-const mockMessages = [
-	{ id: '1', username: 'Username', message: 'When are we going to attack?', timestamp: getMockTimestamp(90), isCurrentUser: false },
-	{ id: '2', username: 'You', message: 'Hello, my team', timestamp: getMockTimestamp(85), isCurrentUser: true },
-	{ id: '3', username: 'Username', message: 'When are we going to attack?', timestamp: getMockTimestamp(60), isCurrentUser: false },
-	{ id: '4', username: 'Username', message: 'Hello, my friends', timestamp: getMockTimestamp(45), isCurrentUser: false },
-	{ id: '5', username: 'You', message: 'Rather, an upgrade is needed.', timestamp: getMockTimestamp(30), isCurrentUser: true },
-	{ id: '6', username: 'Username', message: 'When are we going to attack?', timestamp: getMockTimestamp(15), isCurrentUser: false },
-];
+import { chatApi, type ChatMessage as ApiChatMessage } from '../../../api/chat';
 
 interface FactionChatScreenProps {
 	onBackClick?: () => void;
@@ -43,7 +23,10 @@ interface Message {
 
 export default function FactionChatScreen({ onBackClick }: FactionChatScreenProps = {}): ReactElement {
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
-	const [messages, setMessages] = useState<Message[]>(mockMessages);
+	const [messages, setMessages] = useState<Message[]>([]);
+	const [isLoading, setIsLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
+	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
 	const scrollToBottom = () => {
@@ -62,18 +45,74 @@ export default function FactionChatScreen({ onBackClick }: FactionChatScreenProp
 		return `${day}.${month} ${hours}:${minutes}`;
 	};
 
-	const handleSendMessage = (message: string) => {
-		if (!message.trim()) return;
-		
-		const newMessage: Message = {
-			id: Date.now().toString(),
-			username: 'You',
-			message: message,
-			timestamp: formatTime(),
-			isCurrentUser: true,
+	const convertApiMessage = (apiMsg: ApiChatMessage, currentUserId: string | null): Message => {
+		const createdAt = new Date(apiMsg.created_at);
+		return {
+			id: apiMsg.id,
+			username: apiMsg.user_id === currentUserId ? 'You' : 'Username',
+			message: apiMsg.text,
+			timestamp: formatTime(createdAt),
+			isCurrentUser: apiMsg.user_id === currentUserId,
+		};
+	};
+
+	// Загрузка сообщений при монтировании
+	useEffect(() => {
+		const loadMessages = async () => {
+			try {
+				setIsLoading(true);
+				setError(null);
+				
+			const response = await chatApi.getMessages();
+			
+			// TODO: В будущем получать реальный user_id из токена после декодирования
+			// Пока для тестирования используем фиксированный user_id для токена "test"
+			const testUserId = 'de4e0430-26af-4ad2-b883-6bd01dba815b';
+			setCurrentUserId(testUserId);
+				
+				// Сообщения приходят с новыми сверху, разворачиваем для отображения
+				const convertedMessages = response.messages
+					.reverse()
+					.map(msg => convertApiMessage(msg, testUserId));
+				
+			setMessages(convertedMessages);
+		} catch (err) {
+			console.error('Failed to load messages:', err);
+			setError(err instanceof Error ? err.message : 'Failed to load messages');
+			// При ошибке показываем пустой список
+			setMessages([]);
+		} finally {
+				setIsLoading(false);
+			}
 		};
 
-		setMessages(prev => [...prev, newMessage]);
+		loadMessages();
+	}, []);
+
+	const handleSendMessage = async (message: string) => {
+		if (!message.trim()) return;
+		
+		try {
+			// Отправляем сообщение через API
+			const sentMessage = await chatApi.sendMessage(message);
+			
+			// Добавляем новое сообщение в список
+			const newMessage = convertApiMessage(sentMessage, currentUserId);
+			setMessages(prev => [...prev, newMessage]);
+		} catch (err) {
+			console.error('Failed to send message:', err);
+			setError(err instanceof Error ? err.message : 'Failed to send message');
+			
+			// Fallback: добавляем сообщение локально даже если API не сработал
+			const newMessage: Message = {
+				id: Date.now().toString(),
+				username: 'You',
+				message: message,
+				timestamp: formatTime(),
+				isCurrentUser: true,
+			};
+			setMessages(prev => [...prev, newMessage]);
+		}
 	};
 
 	const handleNavigate = (item: NavItemKey) => {
@@ -127,8 +166,42 @@ export default function FactionChatScreen({ onBackClick }: FactionChatScreenProp
 				flexDirection: 'column',
 				gap: '12px',
 			}}>
+				{/* Loading indicator */}
+				{isLoading && (
+					<div style={{
+						display: 'flex',
+						justifyContent: 'center',
+						alignItems: 'center',
+						padding: '20px',
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontSize: '14px',
+						color: colors.white,
+					}}>
+						Loading messages...
+					</div>
+				)}
+
+				{/* Error message */}
+				{error && !isLoading && (
+					<div style={{
+						display: 'flex',
+						justifyContent: 'center',
+						alignItems: 'center',
+						padding: '20px',
+						margin: '0 16px',
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontSize: '12px',
+						color: colors.red,
+						backgroundColor: 'rgba(229, 32, 24, 0.1)',
+						borderRadius: '8px',
+						border: `1px solid ${colors.red}`,
+					}}>
+						{error}
+					</div>
+				)}
+
 				{/* Only personal messages */}
-				{messages.map((msg) => (
+				{!isLoading && messages.map((msg) => (
 					<ChatMessageBubble key={msg.id} {...msg} />
 				))}
 				<div ref={messagesEndRef} />
