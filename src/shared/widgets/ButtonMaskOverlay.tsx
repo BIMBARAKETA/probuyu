@@ -32,7 +32,7 @@ export default function ButtonMaskOverlay({
       borderRadius: 10,
       zIndex,
       overflow: 'hidden',
-      pointerEvents: 'none',
+      pointerEvents: isVisible ? 'auto' : 'none',
       transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,
       transition: `transform ${transitionMs}ms ease-in-out`,
     }} />

@@ -74,21 +74,50 @@ export const SmallCursiveSubTitle = (props: TextStyleProps = {}) => {
   };
 };
 
-// Стили для мелкого текста (только внешний вид)
-export const SmallText = (props: TextStyleProps = {}) => {
+// Стили для контура (stroke layer) мелкого текста
+export const SmallTextStroke = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
     fontSize: 13,
     lineHeight: '30px',
-    letterSpacing: '-0.5px',
-    color: colors.blue_font_outline,
+    letterSpacing: '0px',
+    color: 'transparent',
+    WebkitTextStroke: `1.5px ${colors.blue_font}`,
+    textStroke: `1.5px ${colors.blue_font}`,
     ...(position && {
       position: 'absolute' as const,
       ...position,
     }),
     ...restProps,
   };
+};
+
+// Стили для заливки (fill layer) мелкого текста
+export const SmallTextFill = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    fontFamily: 'Bowlby One SC, cursive, sans-serif',
+    fontWeight: 400,
+    fontSize: 13,
+    lineHeight: '30px',
+    letterSpacing: '0px',
+    color: colors.blue_font_outline,
+    WebkitTextStroke: '0 transparent',
+    textStroke: '0 transparent',
+    textShadow: 'none',
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для мелкого текста (двухслойная структура для обратной совместимости)
+// Используется в InfoBlock и других местах
+export const SmallText = (props: TextStyleProps = {}) => {
+  return SmallTextStroke(props); // Возвращаем stroke версию для обратной совместимости
 };
 
 // Стили для кнопок (только внешний вид)
