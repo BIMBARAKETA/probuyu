@@ -1,26 +1,30 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import type { ApiTile } from '../../../api/map';
-import type { Role } from '../../map/MapScreen';
-import '../../../core/fonts';
-import { colors } from '../../../core/app_colors';
-import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
-import { ModalContainer } from '../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ScrollPanel, DonorCard, RedButton } from '../../../shared/widgets';
-import coin from '../../../assets/top-bottom-bar-icons/coin.svg';
-import top1don from '../../../assets/profile_photos/top1don.jpg';
-import top2don from '../../../assets/profile_photos/top2don.jpg';
-import top3don from '../../../assets/profile_photos/top3don.jpg';
+import type { ApiTile } from '../../../../api/map';
+import type { Role } from '../../../map/MapScreen';
+import '../../../../core/fonts';
+import { colors } from '../../../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../../core/text_styles';
+import { ModalContainer } from '../../../../shared/widgets/containers';
+import { TeamInfo, InfoBlock } from '../../../../shared/widgets/info';
+import { ScrollPanel, DonorCard, RedButton, MemberCardContainer } from '../../../../shared/widgets';
+import { ProgressBar } from '../../../../shared/widgets/progress';
+import coin from '../../../../assets/top-bottom-bar-icons/coin.svg';
+import top1don from '../../../../assets/profile_photos/top1don.jpg';
+import top2don from '../../../../assets/profile_photos/top2don.jpg';
+import top3don from '../../../../assets/profile_photos/top3don.jpg';
+import penIcon from '../../../../assets/tile-info/pen.svg';
+import trashcanIcon from '../../../../assets/tile-info/trashcan.svg';
 
 interface TileModalFactionProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
+	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task') => void;
+	tasksCount: number;
 }
 
-export default function TileModal_Faction({ onClose }: TileModalFactionProps): ReactElement {
+export default function TileModal_Faction({ onClose, navigate, tasksCount }: TileModalFactionProps): ReactElement {
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
 	const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
@@ -388,31 +392,32 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 						</div>
 				</ScrollPanel>
 				
-				{/* Кнопка View list */}
-				<RedButton
-					palette="blue"
-					top={422}
-					right={32}
-					width={113}
-					height={36}
-					zIndex={100}
-					onClick={() => {}}
-				>
-					View list
-				</RedButton>
+			{/* Кнопка View list */}
+			<RedButton
+				palette="blue"
+				top={422}
+				right={32}
+				width={113}
+				height={36}
+				zIndex={100}
+				onClick={() => navigate('faction_members_list')}
+			>
+				View list
+			</RedButton>
 				
-				{/* Новый контейнер под скролл панелью */}
+				{/* Контейнер tasks с двумя состояниями */}
 				<div style={{
 					position: 'absolute',
 					top: 666,
 					left: 16,
 					width: 326,
-					height: 156,
+					height: tasksCount === 0 ? 156 : 220,
 					background: colors.blue_light_bright_container,
-					border: `1px solid ${colors.black}`,
-					borderRadius: 12,
-					overflow: 'hidden',
-				}}>
+				border: `1px solid ${colors.black}`,
+				borderRadius: 12,
+				overflow: 'hidden',
+				transition: 'height 0.3s ease-in-out 0.5s',
+			}}>
 					{/* Текст "tasks" - контур */}
 					<div style={{
 						...SmallTextStroke(),
@@ -432,7 +437,7 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 						tasks
 					</div>
 					
-					{/* Текст "0" - контур */}
+					{/* Текст с количеством задач - контур */}
 					<div style={{
 						...MediumValueTextStroke(),
 						fontSize: 18,
@@ -440,9 +445,9 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 						top: 22,
 						left: 16,
 					} as React.CSSProperties}>
-						0
+						{tasksCount}
 					</div>
-					{/* Текст "0" - заливка */}
+					{/* Текст с количеством задач - заливка */}
 					<div style={{
 						...MediumValueTextFill(),
 						fontSize: 18,
@@ -450,63 +455,241 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 						top: 22,
 						left: 16,
 					} as React.CSSProperties}>
-						0
+						{tasksCount}
 					</div>
 					
-					{/* Внутренний прямоугольник */}
-					<div style={{
-						position: 'absolute',
-						bottom: 0,
-						left: 0,
-						width: 326,
-						height: 102,
-						background: colors.blue_shadow,
-					}}>
-						{/* Текст "no contributions yet" - контур */}
-						<div style={{
-							...MediumValueTextStroke(),
-							position: 'absolute',
-							top: 10,
-							left: '50%',
-							transform: 'translateX(-50%)',
-							whiteSpace: 'nowrap',
-						} as React.CSSProperties}>
-							no contributions yet
-						</div>
-						{/* Текст "no contributions yet" - заливка */}
-						<div style={{
-							...MediumValueTextFill(),
-							position: 'absolute',
-							top: 10,
-							left: '50%',
-							transform: 'translateX(-50%)',
-							whiteSpace: 'nowrap',
-						} as React.CSSProperties}>
-							no contributions yet
-						</div>
-						
-						{/* Обёртка для кнопки с центрированием */}
+					{/* Кнопка "add task" в состоянии с задачами - на основном контейнере */}
+					{tasksCount > 0 && (
 						<div style={{
 							position: 'absolute',
-							bottom: 12,
-							left: '50%',
-							transform: 'translateX(-50%)',
+							top: 9,
+							right: 16,
 						}}>
 							<RedButton
 								palette="blue"
 								width={115}
-								height={44}
-								onClick={() => {}}
+								height={36}
+								onClick={() => navigate('create_task')}
 							>
 								add task
-						</RedButton>
+							</RedButton>
+						</div>
+					)}
+					
+					{/* Внутренний прямоугольник - показывается всегда */}
+					<div style={{
+						position: 'absolute',
+						bottom: 0,
+						left: 0,
+					width: 326,
+					height: tasksCount === 0 ? 102 : 166,
+					background: colors.blue_shadow,
+					transition: 'height 0.3s ease-in-out 0.5s',
+				}}>
+						{/* Контент для состояния когда нет задач */}
+						{tasksCount === 0 && (
+							<>
+								{/* Текст "no contributions yet" - контур */}
+								<div style={{
+									...MediumValueTextStroke(),
+									position: 'absolute',
+									top: 10,
+									left: '50%',
+									transform: 'translateX(-50%)',
+									whiteSpace: 'nowrap',
+								} as React.CSSProperties}>
+									no contributions yet
+								</div>
+								{/* Текст "no contributions yet" - заливка */}
+								<div style={{
+									...MediumValueTextFill(),
+									position: 'absolute',
+									top: 10,
+									left: '50%',
+									transform: 'translateX(-50%)',
+									whiteSpace: 'nowrap',
+								} as React.CSSProperties}>
+									no contributions yet
+								</div>
+								
+								{/* Обёртка для кнопки с центрированием */}
+								<div style={{
+									position: 'absolute',
+									bottom: 12,
+									left: '50%',
+									transform: 'translateX(-50%)',
+								}}>
+									<RedButton
+										palette="blue"
+										width={115}
+										height={44}
+										onClick={() => navigate('create_task')}
+									>
+										add task
+								</RedButton>
+							</div>
+							</>
+						)}
+						
+						{/* Контент для состояния когда есть задачи */}
+						{tasksCount > 0 && (
+							<MemberCardContainer top={12} width={310} height={131}>
+								{/* Текст "attack faction" - контур */}
+								<div style={{
+									...MediumValueTextStroke(),
+									position: 'absolute',
+									top: 8,
+									left: 12,
+									fontSize: 18,
+								} as React.CSSProperties}>
+									attack faction
+								</div>
+								{/* Текст "attack faction" - заливка */}
+								<div style={{
+									...MediumValueTextFill(),
+									position: 'absolute',
+									top: 8,
+									left: 12,
+									fontSize: 18,
+								} as React.CSSProperties}>
+									attack faction
+								</div>
+								
+								{/* Текст "capture 3 factions" - контур */}
+								<div style={{
+									...SmallTextStroke(),
+									position: 'absolute',
+									top: 24,
+									left: 12,
+									fontSize: 15,
+								} as React.CSSProperties}>
+									capture 3 factions
+								</div>
+								{/* Текст "capture 3 factions" - заливка */}
+								<div style={{
+									...SmallTextFill(),
+									position: 'absolute',
+									top: 24,
+									left: 12,
+									fontSize: 15,
+								} as React.CSSProperties}>
+									capture 3 factions
+								</div>
+								
+								<div style={{
+									position: 'absolute',
+									top: 9,
+									left: 220
+								}}>
+									<RedButton
+										palette="blue"
+										width={36}
+										height={36}
+										onClick={() => navigate('update_task')}
+										iconSrc={penIcon}
+										iconWidth={18}
+										iconHeight={18}
+										iconOffsetTop={2}
+									/>
+								</div>
+								<div style={{
+									position: 'absolute',
+									top: 9,
+									left: 262
+								}}>
+									<RedButton
+										palette="red"
+										width={36}
+										height={36}
+										onClick={() => navigate('delete_task')}
+										iconSrc={trashcanIcon}
+										iconWidth={18}
+										iconHeight={18}
+										iconOffsetTop={2}
+									/>
+								</div>
+								<ProgressBar
+									top={58}
+									left={12}
+									length={286}
+									height={16}
+									progress={50}
+								/>
+								
+								{/* Горизонтальная линия под прогрессбаром */}
+								<div style={{
+									position: 'absolute',
+									top: 86,
+									left: 12,
+									width: 286,
+									height: 1,
+									background: colors.blue_light_bright_container
+								}} />
+								
+								{/* Монетка */}
+								<img
+									src={coin}
+									alt="coin"
+									style={{
+										position: 'absolute',
+										bottom: 14,
+										left: 12,
+										width: 18,
+										height: 18
+									}}
+								/>
+								
+								{/* Текст "20" - контур */}
+								<div style={{
+									...MediumValueTextStroke(),
+									position: 'absolute',
+									bottom: 13,
+									left: 34,
+									fontSize: 14,
+									lineHeight: '18px',
+								} as React.CSSProperties}>
+									20
+								</div>
+								{/* Текст "20" - заливка */}
+								<div style={{
+									...MediumValueTextFill(),
+									position: 'absolute',
+									bottom: 13,
+									left: 34,
+									fontSize: 14,
+									lineHeight: '18px',
+								} as React.CSSProperties}>
+									20
+								</div>
+								
+								{/* Текст "Expires in: 24h" - контур */}
+								<div style={{
+									...SmallTextStroke(),
+									position: 'absolute',
+									bottom: 14,
+									right: 12,
+									lineHeight: '18px',
+								} as React.CSSProperties}>
+									Expires in: 24h
+								</div>
+								{/* Текст "Expires in: 24h" - заливка */}
+								<div style={{
+									...SmallTextFill(),
+									position: 'absolute',
+									bottom: 14,
+									right: 12,
+									lineHeight: '18px',
+								} as React.CSSProperties}>
+									Expires in: 24h
+								</div>
+							</MemberCardContainer>
+						)}
 					</div>
 				</div>
-			</div>
 				
-				{/* Кнопка gold distribution */}
-				<div 
-					style={{ position: 'absolute', top: 838, left: 16 }}
+			{/* Кнопка gold distribution */}
+			<div 
+				style={{ position: 'absolute', top: tasksCount === 0 ? 838 : 902, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
 					onMouseDown={() => setIsGoldButton1Pressed(true)}
 					onMouseUp={() => setIsGoldButton1Pressed(false)}
 					onMouseLeave={() => setIsGoldButton1Pressed(false)}
@@ -609,9 +792,9 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 					</RedButton>
 				</div>
 				
-				{/* Кнопка Tax management */}
-				<div 
-					style={{ position: 'absolute', top: 898, left: 16 }}
+			{/* Кнопка Tax management */}
+			<div 
+				style={{ position: 'absolute', top: tasksCount === 0 ? 898 : 962, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
 					onMouseDown={() => setIsGoldButton2Pressed(true)}
 					onMouseUp={() => setIsGoldButton2Pressed(false)}
 					onMouseLeave={() => setIsGoldButton2Pressed(false)}
@@ -714,9 +897,9 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 					</RedButton>
 				</div>
 				
-				{/* Кнопка Appointment of officers */}
-				<div 
-					style={{ position: 'absolute', top: 958, left: 16 }}
+			{/* Кнопка Appointment of officers */}
+			<div 
+				style={{ position: 'absolute', top: tasksCount === 0 ? 958 : 1022, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
 					onMouseDown={() => setIsGoldButton3Pressed(true)}
 					onMouseUp={() => setIsGoldButton3Pressed(false)}
 					onMouseLeave={() => setIsGoldButton3Pressed(false)}
@@ -819,8 +1002,8 @@ export default function TileModal_Faction({ onClose }: TileModalFactionProps): R
 					</RedButton>
 				</div>
 				
-				{/* Пустой блок для возможности прокрутки на 16 пикселей ниже последней кнопки */}
-				<div style={{ height: 16, position: 'relative', top: 1010 }} />
+			{/* Пустой блок для возможности прокрутки на 16 пикселей ниже последней кнопки */}
+			<div style={{ height: 16, position: 'relative', top: tasksCount === 0 ? 1010 : 1074, transition: 'top 0.3s ease-in-out 0.5s' }} />
 			
 			</div>
 			

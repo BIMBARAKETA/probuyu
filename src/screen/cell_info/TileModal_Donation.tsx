@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { colors } from '../../../core/app_colors';
-import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
-import { ModalContainer } from '../../../shared/widgets/containers';
-import { TimeWithBg } from '../../../shared/widgets/status';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
-import top1don from '../../../assets/profile_photos/top1don.jpg';
-import top2don from '../../../assets/profile_photos/top2don.jpg';
-import top3don from '../../../assets/profile_photos/top3don.jpg';
+import { colors } from '../../core/app_colors';
+import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../core/text_styles';
+import { ModalContainer } from '../../shared/widgets/containers';
+import { TimeWithBg } from '../../shared/widgets/status';
+import coinIcon from '../../assets/top-bottom-bar-icons/coin.svg';
+import top1don from '../../assets/profile_photos/top1don.jpg';
+import top2don from '../../assets/profile_photos/top2don.jpg';
+import top3don from '../../assets/profile_photos/top3don.jpg';
 
 // Стили для скрытия полосы прокрутки при сохранении возможности скролла
 const donorsScrollCss = `

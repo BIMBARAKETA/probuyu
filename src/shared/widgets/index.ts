@@ -7,12 +7,13 @@ export * as progress from './progress';
 // Keep flat exports for backward compatibility (widgets without subfolders)
 export { default as AttackAlert } from './AttackAlert';
 export { default as ButtonMaskOverlay } from './ButtonMaskOverlay';
-export { default as NotifyBanner } from './NotifyBanner';
-export { default as RedButton } from './RedButton';
+export { default as NotifyBanner } from './active_elements/NotifyBanner';
+export { default as RedButton } from './active_elements/RedButton';
 export { default as LightEffect } from './LightEffect';
-export { default as ScrollPanel } from './ScrollPanel';
+export { default as ScrollPanel } from './active_elements/ScrollPanel';
 export { default as DonorCard } from './DonorCard';
-export { default as Selector } from './Selector';
+export { default as Selector } from './active_elements/Selector';
+export { default as MemberCardContainer } from './MemberCardContainer';
 
 // Re-export from subfolders for backward compatibility
 export { ModalContainer, ModalHeader, InnerContainerBlue, AdditionalBluePanel } from './containers';

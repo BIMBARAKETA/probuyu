@@ -79,10 +79,6 @@ export default function LightEffect({
 	const [scale, setScale] = useState(animate ? initialScale : 1);
 	const [opacity, setOpacity] = useState(animate ? 0 : 1);
 	const [phase, setPhase] = useState<'grow' | 'shrink' | 'fade' | 'done'>(animate ? 'grow' : 'done');
-<<<<<<< HEAD
-	const [, setRotationCount] = useState(0);
-=======
->>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
 	
 	useEffect(() => {
 		if (!animate) return;

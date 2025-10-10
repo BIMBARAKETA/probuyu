@@ -18,7 +18,7 @@ function ProgressBarFill({ progress }: { progress: number }): ReactElement {
       position: 'relative',
       width: `${progress}%`,
       height: '100%',
-      background: colors.green,
+      background: colors.green_bright_shadow,
       borderRadius: 10,
       transition: 'width 0.3s ease',
       overflow: 'hidden'
@@ -30,7 +30,7 @@ function ProgressBarFill({ progress }: { progress: number }): ReactElement {
         left: 2, // Отступ слева
         width: 'calc(100% - 4px)', // Уже на 4px (по 2px с каждой стороны)
         height: '50%', // Нижняя половина
-        background: colors.green_bright_shadow,
+        background: colors.green,
         borderRadius: '4px 4px 0 0', // Скругление только сверху, острые края снизу
       }} />
     </div>
@@ -80,7 +80,9 @@ export default function ProgressBar({
       width: length,
       height,
       overflow: 'hidden',
-      zIndex
+      zIndex,
+      border: `1px solid ${colors.black}`,
+      borderRadius: 10
     }}>
       {/* Полная полоска с внутренней тенью */}
       <ProgressBarFull />

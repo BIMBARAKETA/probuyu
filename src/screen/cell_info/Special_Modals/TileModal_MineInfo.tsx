@@ -117,18 +117,19 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 	return (
 		<ModalContainer onClose={onClose} width={358} height={537} animateAppear appearDurationMs={400} title="Mine info">
 			
-			{/* Основной контейнер */}
-			<div style={{
-				position: 'absolute',
-				top: 70,
-				left: 15,
-				width: 326,
-				height: 301,
-				background: colors.blue_container,
-				borderRadius: 11,
-				border: `1px solid ${colors.black}`,
-				zIndex: 40,
-			}}>
+		{/* Основной контейнер */}
+		<div style={{
+			position: 'absolute',
+			top: 70,
+			left: 15,
+			width: 326,
+			height: 301,
+			background: colors.blue_container,
+			borderRadius: 11,
+			border: `1px solid ${colors.black}`,
+			zIndex: 40,
+			overflow: 'hidden',
+		}}>
 				{/* Фон шахты */}
 				<div style={{
 					position: 'absolute',
@@ -180,33 +181,6 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 					transition: 'transform 0.15s ease-in-out, opacity 0.15s ease-in-out',
 					opacity: textScale < 0.7 ? 0 : 1,
 				}}>
-<<<<<<< HEAD
-					{/* Контур (stroke) */}
-					<div style={{
-						...MediumValueTextStroke(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-					} as React.CSSProperties}>
-						{mineConfig[mineLevel].name}
-					</div>
-					{/* Заливка (fill) */}
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-					} as React.CSSProperties}>
-						{mineConfig[mineLevel].name}
-					</div>
-					{/* Невидимая копия для размера */}
-					<div style={{
-						...MediumValueTextFill(),
-						visibility: 'hidden',
-					} as React.CSSProperties}>
-						{mineConfig[mineLevel].name}
-					</div>
-=======
 				{/* Контур (stroke) */}
 				<div style={{
 					...MediumValueTextStroke(),
@@ -232,62 +206,32 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 				} as React.CSSProperties}>
 					{mineConfig[mineLevel].name}
 				</div>
->>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
-				</div>
+			</div>
 
-				{/* Стрелка */}
-				<img 
-					src={arrow}
-					alt="Arrow"
-					style={{
-						position: 'absolute',
-						top: 206,
-						left: 10,
-						width: 21,
-						height: 24,
-						zIndex: 60,
-					}}
+			{/* Стрелка */}
+			<img 
+				src={arrow}
+				alt="Arrow"
+				style={{
+					position: 'absolute',
+					top: 206,
+					left: 10,
+					width: 21,
+					height: 24,
+					zIndex: 60,
+				}}
+			/>
+
+			{/* Прогресс-бар */}
+			<div style={{ position: 'absolute', top: 210, left: 18, width: 298, height: 16 }}>
+				<ProgressBar 
+					progress={progress} 
+					top={0} 
+					left={0} 
+					length={298} 
+					height={16} 
 				/>
-
-				{/* Прогресс-бар */}
-				<div style={{ position: 'absolute', top: 210, left: 18, width: 298, height: 16 }}>
-					<ProgressBar 
-						progress={progress} 
-						top={0} 
-						left={0} 
-						length={298} 
-						height={16} 
-					/>
-					
-<<<<<<< HEAD
-					{/* Текст прогресса */}
-					<div style={{ position: 'absolute', top: 'calc(50% + 1px)', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 70 }}>
-						{/* Контур (stroke) */}
-						<div style={{
-							...ExtremelyLowValueTextStroke(),
-							position: 'absolute',
-							top: 0,
-							left: 0,
-						} as React.CSSProperties}>
-							{current}\{max}
-						</div>
-						{/* Заливка (fill) */}
-						<div style={{
-							...ExtremelyLowValueTextFill(),
-							position: 'absolute',
-							top: 0,
-							left: 0,
-						} as React.CSSProperties}>
-							{current}\{max}
-						</div>
-						{/* Невидимая копия для размера */}
-						<div style={{
-							...ExtremelyLowValueTextFill(),
-							visibility: 'hidden',
-						} as React.CSSProperties}>
-							{current}\{max}
-						</div>
-=======
+				
 				{/* Текст прогресса */}
 				<div style={{ position: 'absolute', top: 'calc(50% + 1px)', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 70 }}>
 					{/* Контур (stroke) */}
@@ -298,7 +242,6 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 						left: 0,
 					} as React.CSSProperties}>
 						{current}\{max}
->>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
 					</div>
 					{/* Заливка (fill) */}
 					<div style={{
@@ -316,20 +259,20 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 					} as React.CSSProperties}>
 						{current}\{max}
 					</div>
-				</div>
-				</div>
 			</div>
-
-			<InfoBlock 
-				top={312} 
-				left={16} 
-				width={162.5} 
-				height={58} 
-				leftLabel="hp" 
-				leftValue="5000" 
-				rightLabel="gold" 
-				rightValue="+25/hr" 
-			/>
+		</div>
+		
+	<InfoBlock 
+		top={242} 
+		left={-1} 
+		width={162.5} 
+		height={58} 
+		leftLabel="hp" 
+		leftValue="5000" 
+		rightLabel="gold" 
+		rightValue="+25/hr" 
+	/>
+		</div>
 
 			{/* Дополнительный контейнер */}
 			<div style={{
@@ -343,77 +286,41 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 				borderRadius: 11,
 				border: `1px solid ${colors.black}`,
 				boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
-				zIndex: 40,
-			}}>
-<<<<<<< HEAD
-				{/* Текст "capture mines: 1/3" - контур */}
-				<div style={{
-					...ButtonText({ position: { top: 12, left: 12 } }),
-					color: 'transparent',
-				} as React.CSSProperties}>
-					capture mines: 1/3
-				</div>
-				{/* Текст "capture mines: 1/3" - заливка */}
-				<div style={{
-					...ButtonText({ position: { top: 12, left: 12 } }),
-					WebkitTextStroke: '0 transparent',
-					textShadow: 'none',
-					zIndex: 1,
-				} as React.CSSProperties}>
-					capture mines: 1/3
-				</div>
+			zIndex: 40,
+		}}>
+		{/* Текст "capture mines: 1/3" - контур */}
+		<div style={{
+			...ButtonText({ position: { top: 12, left: 12 } }),
+			color: 'transparent',
+		} as React.CSSProperties}>
+			capture mines: 1/3
+		</div>
+		{/* Текст "capture mines: 1/3" - заливка */}
+		<div style={{
+			...ButtonText({ position: { top: 12, left: 12 } }),
+			WebkitTextStroke: '0 transparent',
+			textShadow: 'none',
+			zIndex: 1,
+		} as React.CSSProperties}>
+			capture mines: 1/3
+		</div>
 
-				{/* Текст "faction income: +8/hr" - контур */}
-				<div style={{
-					...ButtonText({ position: { top: 38, left: 12 } }),
-					color: 'transparent',
-				} as React.CSSProperties}>
-					faction income: +8/hr
-				</div>
-				{/* Текст "faction income: +8/hr" - заливка */}
-				<div style={{
-					...ButtonText({ position: { top: 38, left: 12 } }),
-					WebkitTextStroke: '0 transparent',
-					textShadow: 'none',
-					zIndex: 1,
-				} as React.CSSProperties}>
-					faction income: +8/hr
-				</div>
-=======
-			{/* Текст "capture mines: 1/3" - контур */}
-			<div style={{
-				...ButtonText({ position: { top: 12, left: 12 } }),
-				color: 'transparent',
-			} as React.CSSProperties}>
-				capture mines: 1/3
-			</div>
-			{/* Текст "capture mines: 1/3" - заливка */}
-			<div style={{
-				...ButtonText({ position: { top: 12, left: 12 } }),
-				WebkitTextStroke: '0 transparent',
-				textShadow: 'none',
-				zIndex: 1,
-			} as React.CSSProperties}>
-				capture mines: 1/3
-			</div>
-
-			{/* Текст "faction income: +8/hr" - контур */}
-			<div style={{
-				...ButtonText({ position: { top: 38, left: 12 } }),
-				color: 'transparent',
-			} as React.CSSProperties}>
-				faction income: +8/hr
-			</div>
-			{/* Текст "faction income: +8/hr" - заливка */}
-			<div style={{
-				...ButtonText({ position: { top: 38, left: 12 } }),
-				WebkitTextStroke: '0 transparent',
-				textShadow: 'none',
-				zIndex: 1,
-			} as React.CSSProperties}>
-				faction income: +8/hr
-			</div>
->>>>>>> 85f6793 (Сделал основное фракционное окно и селектор для дальнейшего использования)
+		{/* Текст "faction income: +8/hr" - контур */}
+		<div style={{
+			...ButtonText({ position: { top: 38, left: 12 } }),
+			color: 'transparent',
+		} as React.CSSProperties}>
+			faction income: +8/hr
+		</div>
+		{/* Текст "faction income: +8/hr" - заливка */}
+		<div style={{
+			...ButtonText({ position: { top: 38, left: 12 } }),
+			WebkitTextStroke: '0 transparent',
+			textShadow: 'none',
+			zIndex: 1,
+		} as React.CSSProperties}>
+			faction income: +8/hr
+		</div>
 			</div>
 
 			<RedButton 

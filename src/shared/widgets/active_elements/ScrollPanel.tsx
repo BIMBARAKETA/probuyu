@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { colors } from '../../core/app_colors';
+import { colors } from '../../../core/app_colors';
 
 // Стили для скрытия полосы прокрутки при сохранении возможности скролла
 const scrollPanelCss = `
@@ -21,6 +21,9 @@ interface ScrollPanelProps {
 	children: ReactNode;
 	headerHeight?: number; // Высота заголовочной панели (если не указана, панель не отображается)
 	headerContent?: ReactNode; // Контент для заголовочной панели
+	direction?: 'vertical' | 'horizontal'; // Направление скроллинга
+	noBorder?: boolean; // Без границ
+	onWheel?: (e: React.WheelEvent<HTMLDivElement>) => void; // Обработчик события колесика мыши
 }
 
 export default function ScrollPanel({
@@ -30,7 +33,10 @@ export default function ScrollPanel({
 	height,
 	children,
 	headerHeight,
-	headerContent
+	headerContent,
+	direction = 'vertical',
+	noBorder = false,
+	onWheel
 }: ScrollPanelProps): ReactElement {
 	return (
 		<>
@@ -54,26 +60,27 @@ export default function ScrollPanel({
 				</div>
 			)}
 			
-			{/* Скроллируемый контейнер */}
-			<div 
-				className="scroll-panel" 
-				style={{
-					position: 'absolute',
-					top: headerHeight ? top + headerHeight : top,
-					left,
-					width,
-					height,
-					background: colors.blue_shadow,
-					border: `1px solid ${colors.black}`,
-					borderRadius: headerHeight ? '0 0 11px 11px' : '11px',
-					borderTop: headerHeight ? 'none' : `1px solid ${colors.black}`,
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					zIndex: 50
-				}}
-			>
-				{children}
-			</div>
+		{/* Скроллируемый контейнер */}
+		<div 
+			className="scroll-panel" 
+			onWheel={onWheel}
+			style={{
+				position: 'absolute',
+				top: headerHeight ? top + headerHeight : top,
+				left,
+				width,
+				height,
+				background: noBorder ? 'transparent' : colors.blue_shadow,
+				border: noBorder ? 'none' : `1px solid ${colors.black}`,
+				borderRadius: headerHeight ? '0 0 11px 11px' : '11px',
+				borderTop: noBorder ? 'none' : (headerHeight ? 'none' : `1px solid ${colors.black}`),
+				overflowY: direction === 'vertical' ? 'auto' : 'hidden',
+				overflowX: direction === 'horizontal' ? 'auto' : 'hidden',
+				zIndex: 50
+			}}
+		>
+			{children}
+		</div>
 		</>
 	);
 }

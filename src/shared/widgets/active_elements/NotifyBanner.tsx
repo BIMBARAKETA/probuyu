@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { ButtonText } from '../../core/text_styles';
-import { colors } from '../../core/app_colors';
+import { ButtonText } from '../../../core/text_styles';
+import { colors } from '../../../core/app_colors';
 import RedButton from './RedButton';
 
 interface NotifyBannerProps {

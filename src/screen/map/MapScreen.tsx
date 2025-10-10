@@ -8,21 +8,27 @@ import { createFraction } from '../../api/fractions';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
-import TileModal_TileInfo from '../cell_info/Info_Modal/TileModal_TileInfo';
-import TileModal_Contribute from '../cell_info/Contribute_Modal/TileModal_Contribute';
-import TileModal_Defended from '../cell_info/Modal_Defended/TileModal_Defended';
-import TileModal_Defending from '../cell_info/Modal_Defending/TileModal_AbleToDefend';
-import TileModal_UnableToDefend from '../cell_info/Lost_Cell_Modal/TileModal_UnableToDefend';
+import TileModal_TileInfo from '../cell_info/Just_Tile/TileModal_TileInfo';
+import TileModal_Contribute from '../cell_info/Just_Tile/TileModal_Contribute';
+import TileModal_Defended from '../cell_info/Just_Tile/TileModal_Defended';
+import TileModal_Defending from '../cell_info/Just_Tile/TileModal_AbleToDefend';
+import TileModal_UnableToDefend from '../cell_info/Just_Tile/TileModal_UnableToDefend';
 import TokenSwitcher from '../../components/TokenSwitcher';
-import TileModal_AbleToCapture from '../cell_info/Capture_Modal/TileModal_AbleToCapture';
-import TileModal_Captured from '../cell_info/Captured_Modal/TileModal_Captured';
-import TileModal_GoldContribution from '../cell_info/GoldContribution_Modal/TileModal_GoldContribution';
-import TileModal_Defence from '../cell_info/Defence_Tile/TileModal_Defence';
-import TileModal_Upgrade from '../cell_info/Upgrade_Modal/TileModal_Upgrade';
-import TileModal_Donation from '../cell_info/Donation_modal/TileModal_Donation';
-import TileModal_MineInfo from '../cell_info/Mine_Info_Modal/TileModal_MineInfo';
-import TileModal_Test from '../cell_info/Test_Modal/TileModal_Test';
-import TileModal_Faction from '../cell_info/Faction_Modal/TileModal_Faction';
+import TileModal_AbleToCapture from '../cell_info/Just_Tile/TileModal_AbleToCapture';
+import TileModal_Captured from '../cell_info/Just_Tile/TileModal_Captured';
+import TileModal_GoldContribution from '../cell_info/Just_Tile/TileModal_GoldContribution';
+import TileModal_Defence from '../cell_info/Just_Tile/TileModal_Defence';
+import TileModal_Upgrade from '../cell_info/Just_Tile/TileModal_Upgrade';
+import TileModal_Donation from '../cell_info/TileModal_Donation';
+import TileModal_MineInfo from '../cell_info/Special_Modals/TileModal_MineInfo';
+import TileModal_Test from '../cell_info/TileModal_Test';
+import TileModal_Faction from '../cell_info/Special_Modals/Faction/TileModal_Faction';
+import TileModal_FactionMembersList from '../cell_info/Special_Modals/Faction/TileModal_FactionMembersList';
+import TileModal_RemovePlayer from '../cell_info/Special_Modals/Faction/TileModal_RemovePlayer';
+import TileModal_PromotePlayer from '../cell_info/Special_Modals/Faction/TileModal_PromotePlayer';
+import TileModal_CreateTask from '../cell_info/Special_Modals/Faction/TileModal_CreateTask';
+import TileModal_DeleteTask from '../cell_info/Special_Modals/Faction/TileModal_DeleteTask';
+import TileModal_UpdateTask from '../cell_info/Special_Modals/Faction/TileModal_UpdateTask';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -40,8 +46,9 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task';
 const [modalType, setModalType] = useState<ModalType>('basic');
+	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 const [mode, setMode] = useState<'attack' | 'defence'>('attack');
@@ -358,17 +365,89 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			/>
 		)}
 
-		{selected.tile && modalType === 'faction' && (
-			<TileModal_Faction 
-				tile={selected.tile}
-				onClose={() => {
-					setSelected({ tile: null });
-					setModalType('basic');
-				}}
-				role={role}
-				navigate={(t) => setModalType(t)}
-			/>
-		)}
+	{selected.tile && (modalType === 'faction' || modalType === 'delete_task' || modalType === 'update_task') && (
+		<TileModal_Faction 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+			tasksCount={tasksCount}
+		/>
+	)}
+
+	{selected.tile && modalType === 'faction_members_list' && (
+		<TileModal_FactionMembersList 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+		/>
+	)}
+	{selected.tile && modalType === 'remove_player' && (
+		<TileModal_RemovePlayer 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+		/>
+	)}
+	{selected.tile && modalType === 'promote_player' && (
+		<TileModal_PromotePlayer 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+		/>
+	)}
+	{selected.tile && modalType === 'create_task' && (
+		<TileModal_CreateTask 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+		/>
+	)}
+	{selected.tile && modalType === 'delete_task' && (
+		<TileModal_DeleteTask 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+			setTasksCount={setTasksCount}
+		/>
+	)}
+	{selected.tile && modalType === 'update_task' && (
+		<TileModal_UpdateTask 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t) => setModalType(t)}
+			initialTitle="attack faction"
+			initialCondition="capture 3 factions"
+			initialReward="20"
+		/>
+	)}
 	</div>
 );
 }

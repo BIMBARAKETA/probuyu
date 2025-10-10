@@ -80,28 +80,28 @@ export default function DonorCard({
 				pointerEvents: 'none'
 			}} />
 
-			{/* Текст name */}
-			<div style={{
-				...DonationThinText(),
-				position: 'absolute',
-				top: 12,
-				left: 100,
-				textTransform: 'none',
-				fontSize: 20
-			} as React.CSSProperties}>
-				{name}
-			</div>
+		{/* Текст name */}
+		<div style={{
+			...DonationThinText(),
+			position: 'absolute',
+			top: 12,
+			left: 100,
+			textTransform: 'none',
+			fontSize: 16
+		} as React.CSSProperties}>
+			{name}
+		</div>
 
-			{/* Текст owner */}
-			<div style={{
-				...SmallCursiveSubTitle({}),
-				position: 'absolute',
-				top: 26,
-				left: 100,
-				fontSize: 18
-			} as React.CSSProperties}>
-				{owner}
-			</div>
+		{/* Текст owner */}
+		<div style={{
+			...SmallCursiveSubTitle({}),
+			position: 'absolute',
+			top: 26,
+			left: 100,
+			fontSize: 14
+		} as React.CSSProperties}>
+			{owner}
+		</div>
 
 			{/* Внутренний прямоугольник с суммой */}
 			<div style={{
