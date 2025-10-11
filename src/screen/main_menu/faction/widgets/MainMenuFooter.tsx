@@ -1,0 +1,95 @@
+import type { ReactElement } from 'react';
+import { colors } from '../../../../core/app_colors';
+import factionIcon from '../../../../assets/main_menu/faction_icon.svg';
+import mapIcon from '../../../../assets/main_menu/map_icon.svg';
+import shopIcon from '../../../../assets/main_menu/shop_icon.svg';
+import chestIcon from '../../../../assets/main_menu/chest_icon.svg';
+import eventIcon from '../../../../assets/main_menu/event_icon.svg';
+
+const navItems = [
+	{ key: 'FACTION', label: 'FACTION', icon: factionIcon },
+	{ key: 'EVENT', label: 'EVENT', icon: eventIcon },
+	{ key: 'MAP', label: 'MAP', icon: mapIcon },
+	{ key: 'CHEST', label: 'CHEST', icon: chestIcon },
+	{ key: 'SHOP', label: 'SHOP', icon: shopIcon },
+] as const;
+
+export type NavItemKey = typeof navItems[number]['key'];
+
+interface MainMenuFooterProps {
+	activeItem: NavItemKey;
+	onNavigate: (item: NavItemKey) => void;
+	disableFixedPosition?: boolean;
+}
+
+export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
+	return (
+		<div style={{
+			position: disableFixedPosition ? 'relative' : 'fixed',
+			bottom: disableFixedPosition ? 'auto' : 0,
+			left: disableFixedPosition ? 'auto' : '50%',
+			transform: disableFixedPosition ? 'none' : 'translateX(-50%)',
+			width: '100%',
+			maxWidth: disableFixedPosition ? 'none' : 420,
+			boxSizing: 'border-box',
+			display: 'flex',
+			flexDirection: 'column',
+			alignItems: 'center',
+			background: colors.blue_panel, // Main background color
+			paddingBottom: '16px', // Space for home area
+		}}>
+			{/* Main Nav Bar */}
+			<div style={{
+				width: '100%',
+				height: 60,
+				display: 'flex',
+				justifyContent: 'space-around',
+				alignItems: 'flex-end',
+				position: 'relative',
+			}}>
+				{navItems.map((item, index) => {
+					const isActive = activeItem === item.key;
+					const itemWidth = 100 / navItems.length;
+
+					return (
+						<div key={item.key} style={{ 
+							width: `${itemWidth}%`, 
+							display: 'flex', 
+							justifyContent: 'center', 
+							position: 'relative', 
+							height: '100%',
+						}}>
+							{/* Divider */}
+							{index > 0 && (
+								<div style={{
+									position: 'absolute',
+									left: 0,
+									top: 0,
+									width: 1,
+									height: '100%',
+									background: colors.blue_divider,
+								}} />
+							)}
+
+							{/* All items rendered the same way */}
+							<button onClick={() => onNavigate(item.key)} style={{
+								background: 'transparent',
+								border: 'none',
+								cursor: 'pointer',
+								width: '100%',
+								height: '100%',
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								opacity: 1,
+								filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
+							}}>
+								<img src={item.icon} alt={item.label} style={{ width: 42, height: 42 }} />
+							</button>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+	);
+}

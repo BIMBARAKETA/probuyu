@@ -67,30 +67,32 @@ function CoinIcon(): ReactElement {
 	);
 }
 
-function SquareButton(): ReactElement {
+function SquareButton({ onClick }: { onClick?: () => void }): ReactElement {
 	return (
 		<img 
 			src={squareIcon} 
 			alt="Square Button" 
+			onClick={onClick}
 			style={{ 
 				position: 'absolute', 
 				top: 7, 
 				left: 'calc(50% - 195px + 16px)', 
 				width: 44, 
 				height: 44, 
-				zIndex: 3 
+				zIndex: 3,
+				cursor: onClick ? 'pointer' : 'default'
 			}} 
 		/>
 	);
 }
 
-export default function TopBar(): ReactElement {
+export default function TopBar({ onSquareButtonClick }: { onSquareButtonClick?: () => void }): ReactElement {
 	return (
 		<div style={{ position: 'relative' }}>
 			<TopBarBackground />
 			<CoinDisplay />
 			<CoinIcon />
-			<SquareButton />
+			<SquareButton onClick={onSquareButtonClick} />
 		</div>
 	);
 }

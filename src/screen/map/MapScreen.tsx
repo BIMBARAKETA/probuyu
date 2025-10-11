@@ -52,6 +52,7 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 const [mode, setMode] = useState<'attack' | 'defence'>('attack');
+	const [showMainMenu, setShowMainMenu] = useState(false);
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
@@ -167,12 +168,16 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			{/* Token Switcher */}
 			<TokenSwitcher />
 			
-			{/* Header (Figma-like Navigation bar) */}
-			<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
-				<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
-					<TopBar />
-				</div>
-			</div>
+			{!showMainMenu && (
+				<>
+					{/* Header (Figma-like Navigation bar) */}
+					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
+						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
+							<TopBar onSquareButtonClick={() => setShowMainMenu(true)} />
+						</div>
+					</div>
+				</>
+			)}
 
 			<HexGridCanvas
 				cols={cols}
@@ -187,7 +192,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				capitalIconByZone={capitalIconByZone}
 			/>
 
-			<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
+			{!showMainMenu && (
+				<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
+			)}
 
 			{clansOpen && (
 				<div style={{ position: 'fixed', inset: 0, background: '#00000055', zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={() => !creating && setClansOpen(false)}>
