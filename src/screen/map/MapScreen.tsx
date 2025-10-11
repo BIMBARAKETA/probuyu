@@ -31,7 +31,6 @@ import TileModal_DeleteTask from '../cell_info/Special_Modals/Faction/TileModal_
 import TileModal_UpdateTask from '../cell_info/Special_Modals/Faction/TileModal_UpdateTask';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
-import MainMenuScreen from '../main_menu/main_menu_screen';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
 import blueCapitalFlag from '../../assets/capitals/blue_capital_flag.svg';
 import greenCapitalFlag from '../../assets/capitals/green_capital_flag.svg';
@@ -53,6 +52,7 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 const [mode, setMode] = useState<'attack' | 'defence'>('attack');
+	const [showMainMenu, setShowMainMenu] = useState(false);
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');

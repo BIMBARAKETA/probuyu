@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import React from 'react';
 import { colors } from '../../../../core/app_colors';
 import gerbIcon from '../../../../assets/main_menu/faction_screen/gerb.png';
 import peopleIcon from '../../../../assets/main_menu/faction_screen/people.png';

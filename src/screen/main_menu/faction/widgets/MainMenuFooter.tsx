@@ -5,9 +5,6 @@ import mapIcon from '../../../../assets/main_menu/map_icon.svg';
 import shopIcon from '../../../../assets/main_menu/shop_icon.svg';
 import chestIcon from '../../../../assets/main_menu/chest_icon.svg';
 import eventIcon from '../../../../assets/main_menu/event_icon.svg';
-// import leftArrowIcon from '../../../../assets/main_menu/faction_screen/arrow_left.svg';
-// import rightArrowIcon from '../../../../assets/main_menu/faction_screen/arrow_right.svg';
-import { ButtonText } from '../../../../core/text_styles';
 
 const navItems = [
 	{ key: 'FACTION', label: 'FACTION', icon: factionIcon },

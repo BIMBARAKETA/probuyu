@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import React from 'react';
+import type { CSSProperties } from 'react';
 import { colors } from '../../../../core/app_colors';
 import { BoldTitle } from '../../../../core/text_styles';
 
@@ -63,16 +63,16 @@ export default function ChatNotification({ type, message, icon }: ChatNotificati
 				</div>
 			)}
 
-			{/* Message */}
-			<div style={{
-				...BoldTitle(),
-				fontSize: 16,
-				lineHeight: '20px',
-				color: colors.white,
-				textShadow: '0px 1px 0px rgba(0, 0, 0, 1)',
-				WebkitTextStroke: '1px #000000',
-				flex: 1,
-			}}>
+		{/* Message */}
+		<div style={{
+			...BoldTitle() as CSSProperties,
+			fontSize: 16,
+			lineHeight: '20px',
+			color: colors.white,
+			textShadow: '0px 1px 0px rgba(0, 0, 0, 1)',
+			WebkitTextStroke: '1px #000000',
+			flex: 1,
+		} as CSSProperties}>
 				{message}
 			</div>
 		</div>

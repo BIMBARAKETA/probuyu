@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react';
-import React, { useState } from 'react';
-import { colors } from '../../../../core/app_colors';
+import { useState } from 'react';
 
 interface ChatInputPanelProps {
 	onSendMessage: (message: string) => void;
