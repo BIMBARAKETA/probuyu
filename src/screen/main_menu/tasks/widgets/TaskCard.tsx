@@ -26,18 +26,29 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 			boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}`,
 			position: 'relative',
 		}}>
-			{/* Shine effect - полукруг сверху */}
-			<div style={{
-				position: 'absolute',
-				top: 0,
-				left: -1,
-				width: '100%',
-				height: '27px',
-				background: 'radial-gradient(ellipse 100% 60% at 50% 0%, rgba(255, 255, 255, 0.26) 34%, rgba(255, 255, 255, 1) 100%)',
-				opacity: 0.4,
-				borderRadius: '8px 8px 0 0',
-				pointerEvents: 'none',
-			}} />
+		{/* Верхний отступ с голубым цветом - менее светлый */}
+		<div style={{
+			position: 'absolute',
+			top: 0,
+			left: 0,
+			width: '100%',
+			height: '8px',
+			background: 'rgba(159, 204, 254, 0.15)',
+			borderRadius: '8px 8px 0 0',
+			pointerEvents: 'none',
+		}} />
+		
+		{/* Shine effect - голубой полукруг сверху менее светлый */}
+		<div style={{
+			position: 'absolute',
+			top: '8px',
+			left: 0,
+			width: '100%',
+			height: '20px',
+			background: 'rgba(159, 204, 254, 0.15)',
+			borderRadius: '0 0 50% 50% / 0 0 100% 100%',
+			pointerEvents: 'none',
+		}} />
 
 			{/* Task title and description */}
 			<div style={{
@@ -74,17 +85,31 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 				</div>
 			</div>
 
-			{/* Progress bar (if task has progress) */}
+		{/* Progress bar - отображается всегда */}
+		<div style={{
+			width: '100%',
+			height: '16px',
+			background: 'rgba(0, 0, 0, 0.4)',
+			border: `1px solid ${colors.black}`,
+			borderRadius: '12px',
+			boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
+			position: 'relative',
+		}}>
+			{/* Progress fill (если есть данные) */}
 			{task.progress && (
 				<div style={{
-					width: '100%',
-					height: '16px',
-					background: 'rgba(0, 0, 0, 0.4)',
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					width: `${(task.progress.current / task.progress.total) * 100}%`,
+					height: '100%',
+					background: colors.green,
 					border: `1px solid ${colors.black}`,
 					borderRadius: '12px',
-					boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
+					boxShadow: 'inset 0px 2px 0px 0px rgba(255, 255, 255, 0.5)',
 				}} />
 			)}
+		</div>
 
 			{/* Separator */}
 			<div style={{
@@ -152,19 +177,20 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 						opacity: isCompleted ? 0.5 : 1,
 					}}
 				>
-					{/* Shine effect */}
-					{!isCompleted && (
-						<div style={{
-							position: 'absolute',
-							top: 0,
-							left: '-118px',
-							width: '330px',
-							height: '20px',
-							background: 'rgba(255, 255, 255, 0.32)',
-							opacity: 0.6,
-							pointerEvents: 'none',
-						}} />
-					)}
+				{/* Shine effect - привязан к размеру кнопки */}
+				{!isCompleted && (
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '20px',
+						background: 'rgba(255, 255, 255, 0.32)',
+						opacity: 0.6,
+						pointerEvents: 'none',
+						borderRadius: '8px 8px 0 0',
+					}} />
+				)}
 
 					{/* Button text */}
 					<span style={{

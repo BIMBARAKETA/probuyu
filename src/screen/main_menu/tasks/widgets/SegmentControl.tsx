@@ -37,9 +37,9 @@ export default function SegmentControl({ activeSegment, onSegmentChange }: Segme
 						alignItems: 'center',
 						gap: '6px',
 						padding: '8px 16px',
-						background: isActive 
-							? 'linear-gradient(180deg, rgba(0, 120, 253, 1) 17%, rgba(1, 74, 203, 1) 100%)' 
-							: colors.blue_panel,
+					background: isActive 
+						? 'linear-gradient(180deg, rgba(0, 120, 253, 1) 17%, rgba(1, 74, 203, 1) 100%)' 
+						: 'transparent',
 						border: isActive ? `1px solid ${colors.black}` : 'none',
 						borderRadius: '8px',
 						boxShadow: isActive 

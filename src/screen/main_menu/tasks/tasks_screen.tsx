@@ -89,24 +89,24 @@ export default function TasksScreen({ onBackClick }: TasksScreenProps = {}): Rea
 			boxShadow: '0px 4px 25px 0px rgba(0, 0, 0, 0.25), inset 0px -4px 6px 0px rgba(255, 255, 255, 0.25), inset 0px 4px 6px 0px rgba(255, 255, 255, 0.25), inset 0px -2px 1px 0px rgba(255, 255, 255, 0.25), inset 0px 2px 1px 0px rgba(255, 255, 255, 0.25)',
 			position: 'relative',
 		}}>
-		{/* Верхний отступ того же цвета что и полукруг */}
+		{/* Верхний отступ того же цвета что и полукруг - увеличен */}
 		<div style={{
 			position: 'absolute',
 			top: 0,
 			left: 0,
 			width: '100%',
-			height: '8px',
+			height: '14px',
 			background: 'rgba(159, 204, 254, 0.3)',
 			pointerEvents: 'none',
 		}} />
 		
-		{/* Shine effect - полукруг на всю ширину, начинается с 8px */}
+		{/* Shine effect - полукруг сдвинут ниже */}
 		<div style={{
 			position: 'absolute',
-			top: '8px',
+			top: '14px',
 			left: 0,
 			width: '100%',
-			height: '22px',
+			height: '12px',
 			background: 'rgba(159, 204, 254, 0.3)',
 			borderRadius: '0 0 50% 50% / 0 0 100% 100%',
 			pointerEvents: 'none',
@@ -124,13 +124,13 @@ export default function TasksScreen({ onBackClick }: TasksScreenProps = {}): Rea
 		}}>
 			{/* Убрали внешний прямоугольник, оставляем только внутренний шеврон */}
 
-		{/* Inner chevron - в полтора раза шире, полностью привязан к размеру контейнера */}
+		{/* Inner chevron - еще больше в высоту, полностью привязан к размеру контейнера */}
 		<div style={{
 			position: 'absolute',
-			top: '4px',
+			top: '1px',
 			left: '1%',
 			width: '98%',
-			height: '40px',
+			height: '46px',
 			background: 'linear-gradient(180deg, rgba(3, 60, 160, 1) 0%, rgba(4, 71, 190, 1) 100%)',
 			clipPath: 'polygon(3% 0%, 97% 0%, 100% 50%, 97% 100%, 3% 100%, 0% 50%)',
 			boxShadow: 'inset -1.09px 3.27px 0px 0px rgba(0, 0, 0, 0.12)',
