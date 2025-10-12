@@ -30,7 +30,11 @@ export const mockTasks: Task[] = [
 			{ type: 'xp', amount: 10 },
 			{ type: 'gold', amount: 5 },
 		],
-		status: 'available',
+		status: 'completed',
+		progress: {
+			current: 1,
+			total: 1,
+		},
 	},
 	{
 		id: '2',
@@ -41,7 +45,11 @@ export const mockTasks: Task[] = [
 			{ type: 'xp', amount: 15 },
 			{ type: 'fp', amount: 3 },
 		],
-		status: 'available',
+		status: 'completed',
+		progress: {
+			current: 1,
+			total: 1,
+		},
 	},
 	{
 		id: '3',

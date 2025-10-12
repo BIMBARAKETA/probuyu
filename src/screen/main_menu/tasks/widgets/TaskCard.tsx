@@ -95,18 +95,22 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 			boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
 			position: 'relative',
 		}}>
-			{/* Progress fill (если есть данные) */}
-			{task.progress && (
+			{/* Progress fill - для завершенных задач всегда 100%, для остальных по данным */}
+			{(task.progress || isCompleted) && (
 				<div style={{
 					position: 'absolute',
 					top: 0,
 					left: 0,
-					width: `${(task.progress.current / task.progress.total) * 100}%`,
+					width: isCompleted 
+						? '100%' 
+						: task.progress 
+							? `${(task.progress.current / task.progress.total) * 100}%` 
+							: '0%',
 					height: '100%',
 					background: colors.green,
 					border: `1px solid ${colors.black}`,
 					borderRadius: '12px',
-					boxShadow: 'inset 0px 2px 0px 0px rgba(255, 255, 255, 0.5)',
+					boxShadow: 'inset 0px 6px 0px 0px rgba(255, 255, 255, 0.5)',
 				}} />
 			)}
 		</div>
@@ -155,42 +159,38 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 					))}
 				</div>
 
-				{/* Start Button */}
-				<button
-					onClick={() => onStartClick(task.id)}
-					disabled={isCompleted}
-					style={{
-						display: 'flex',
-						justifyContent: 'center',
-						alignItems: 'center',
-						gap: '6px',
-						padding: '8px 20px',
-						background: isCompleted 
-							? colors.gray2 
-							: 'linear-gradient(180deg, rgba(0, 120, 253, 1) 17%, rgba(1, 74, 203, 1) 100%)',
-						border: `1px solid ${colors.black}`,
-						borderRadius: '8px',
-						boxShadow: 'inset 0px -5px 0px 0px rgba(255, 255, 255, 0.5), inset 0px -4px 0px 0px rgba(3, 58, 152, 1)',
-						cursor: isCompleted ? 'not-allowed' : 'pointer',
-						position: 'relative',
-						overflow: 'hidden',
-						opacity: isCompleted ? 0.5 : 1,
-					}}
-				>
-				{/* Shine effect - привязан к размеру кнопки */}
-				{!isCompleted && (
-					<div style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						width: '100%',
-						height: '20px',
-						background: 'rgba(255, 255, 255, 0.32)',
-						opacity: 0.6,
-						pointerEvents: 'none',
-						borderRadius: '8px 8px 0 0',
-					}} />
-				)}
+			{/* Start Button */}
+			<button
+				onClick={() => onStartClick(task.id)}
+				disabled={isCompleted}
+				style={{
+					display: 'flex',
+					justifyContent: 'center',
+					alignItems: 'center',
+					gap: '6px',
+					padding: '8px 20px',
+					background: 'linear-gradient(180deg, rgba(0, 120, 253, 1) 17%, rgba(1, 74, 203, 1) 100%)',
+					border: `1px solid ${colors.black}`,
+					borderRadius: '8px',
+					boxShadow: 'inset 0px -5px 0px 0px rgba(255, 255, 255, 0.5), inset 0px -4px 0px 0px rgba(3, 58, 152, 1)',
+					cursor: isCompleted ? 'not-allowed' : 'pointer',
+					position: 'relative',
+					overflow: 'hidden',
+					opacity: isCompleted ? 0.45 : 1,
+				}}
+			>
+			{/* Shine effect - привязан к размеру кнопки, отображается всегда */}
+			<div style={{
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				width: '100%',
+				height: '20px',
+				background: 'rgba(255, 255, 255, 0.32)',
+				opacity: 0.6,
+				pointerEvents: 'none',
+				borderRadius: '8px 8px 0 0',
+			}} />
 
 					{/* Button text */}
 					<span style={{
