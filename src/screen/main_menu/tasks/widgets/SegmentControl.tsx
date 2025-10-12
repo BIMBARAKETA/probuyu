@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../../core/app_colors';
-import type { TaskCategory } from '../../../../mock/tasks';
+import type { TaskCategory } from '../../../../api/tasks';
 
 interface SegmentControlProps {
 	activeSegment: TaskCategory;

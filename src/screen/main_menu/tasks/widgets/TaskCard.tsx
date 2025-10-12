@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../../core/app_colors';
-import type { Task } from '../../../../mock/tasks';
+import type { Task } from '../../../../api/tasks';
 import RewardBadge from './RewardBadge';
 
 interface TaskCardProps {
@@ -10,7 +10,7 @@ interface TaskCardProps {
 
 export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactElement {
 	const isCompleted = task.status === 'completed';
-	const isInProgress = task.status === 'in_progress';
+	const isAvailable = task.status === 'available';
 
 	return (
 		<div style={{
@@ -203,7 +203,7 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 						WebkitTextStroke: `1px ${colors.black}`,
 						zIndex: 1,
 					}}>
-						{isCompleted ? 'Done' : isInProgress ? 'Continue' : 'Start'}
+						{isCompleted ? 'Done' : 'Start'}
 					</span>
 				</button>
 			</div>

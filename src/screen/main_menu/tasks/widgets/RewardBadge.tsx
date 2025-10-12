@@ -1,8 +1,10 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../../core/app_colors';
 import coinIcon from '../../../../assets/main_menu/faction_screen/coin22.png';
+import attackIcon from '../../../../assets/main_menu/faction_screen/attack_icon.png';
+import defenseIcon from '../../../../assets/main_menu/faction_screen/defence_icon.png';
 
-export type RewardType = 'xp' | 'gold' | 'fp' | 'stars';
+export type RewardType = 'xp' | 'gold' | 'fp' | 'stars' | 'attack' | 'defense' | 'talent';
 
 interface RewardBadgeProps {
 	type: RewardType;
@@ -14,13 +16,19 @@ const rewardIcons: Record<RewardType, string> = {
 	gold: coinIcon,
 	fp: '', // TODO: add faction points icon
 	stars: '', // TODO: add stars icon
+	attack: attackIcon,
+	defense: defenseIcon,
+	talent: '', // No icon for talent points
 };
 
 const rewardLabels: Record<RewardType, string> = {
 	xp: 'XP',
 	gold: '',
 	fp: 'FP',
-	stars: '',
+	stars: '★',
+	attack: '',
+	defense: '',
+	talent: 'TP',
 };
 
 export default function RewardBadge({ type, amount }: RewardBadgeProps): ReactElement {

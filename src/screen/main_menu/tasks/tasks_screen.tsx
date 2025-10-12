@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import background from '../../../assets/main_menu/menu_background.png';
 import NavigationBar from '../../../shared/widgets/NavigationBar';
@@ -7,7 +7,7 @@ import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserPr
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SegmentControl from './widgets/SegmentControl';
 import TaskCard from './widgets/TaskCard';
-import { mockTasks, type TaskCategory } from '../../../mock/tasks';
+import { tasksApi, type TaskCategory, type Task } from '../../../api/tasks';
 
 interface TasksScreenProps {
 	onBackClick?: () => void;
@@ -16,10 +16,48 @@ interface TasksScreenProps {
 export default function TasksScreen({ onBackClick }: TasksScreenProps = {}): ReactElement {
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
+	const [tasks, setTasks] = useState<Task[]>([]);
+	const [completedCount, setCompletedCount] = useState(0);
+	const [totalCount, setTotalCount] = useState(0);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
-	const filteredTasks = mockTasks.filter(task => task.category === activeSegment);
-	const completedTasks = filteredTasks.filter(task => task.status === 'completed').length;
-	const totalTasks = filteredTasks.length;
+	// Загрузка задач при монтировании и при смене категории
+	useEffect(() => {
+		loadTasks();
+	}, [activeSegment]);
+
+	const loadTasks = async () => {
+		try {
+			setLoading(true);
+			setError(null);
+			
+			const result = await tasksApi.getTasksWithStatus(activeSegment);
+			
+			setTasks(result.tasks);
+			setCompletedCount(result.completed);
+			setTotalCount(result.total);
+		} catch (err) {
+			console.error('Failed to load tasks:', err);
+			const errorMessage = err instanceof Error ? err.message : 'Failed to load tasks';
+			
+			// Специальная обработка для случая "не в фракции"
+			if (errorMessage.includes('Not in faction')) {
+				setError('You need to join a faction to view tasks');
+			} else if (errorMessage.includes('No auth token')) {
+				setError('Please login to view tasks');
+			} else {
+				setError(errorMessage);
+			}
+			
+			// Очищаем задачи при ошибке
+			setTasks([]);
+			setCompletedCount(0);
+			setTotalCount(0);
+		} finally {
+			setLoading(false);
+		}
+	};
 
 	const handleNavigate = (item: NavItemKey) => {
 		console.log('Navigate to:', item);
@@ -34,7 +72,7 @@ export default function TasksScreen({ onBackClick }: TasksScreenProps = {}): Rea
 
 	const handleRefreshTasks = () => {
 		console.log('Refresh tasks');
-		// TODO: Implement refresh logic
+		loadTasks();
 	};
 
 	const handleCloseClick = () => {
@@ -192,16 +230,61 @@ export default function TasksScreen({ onBackClick }: TasksScreenProps = {}): Rea
 					textShadow: `0px 0.5px 0px ${colors.black}`,
 					WebkitTextStroke: `1px ${colors.black}`,
 				}}>
-					Daily Tasks: {completedTasks}/{totalTasks}
+					Daily Tasks: {completedCount}/{totalCount}
 				</div>
 
-				{/* Task Cards */}
+				{/* Task Cards / Loading / Error States */}
 				<div style={{
 					display: 'flex',
 					flexDirection: 'column',
 					gap: '12px',
 				}}>
-					{filteredTasks.map((task) => (
+					{loading && (
+						<div style={{
+							padding: '40px',
+							textAlign: 'center',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: '16px',
+							color: colors.white,
+							textShadow: `0px 1px 0px ${colors.black}`,
+							WebkitTextStroke: `1px ${colors.black}`,
+						}}>
+							Loading tasks...
+						</div>
+					)}
+
+					{error && !loading && (
+						<div style={{
+							padding: '40px 20px',
+							textAlign: 'center',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: '14px',
+							color: '#ff6b6b',
+							textShadow: `0px 1px 0px ${colors.black}`,
+							WebkitTextStroke: `0.5px ${colors.black}`,
+							background: colors.blue_container,
+							border: `1px solid ${colors.black}`,
+							borderRadius: '8px',
+						}}>
+							{error}
+						</div>
+					)}
+
+					{!loading && !error && tasks.length === 0 && (
+						<div style={{
+							padding: '40px 20px',
+							textAlign: 'center',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: '16px',
+							color: colors.white,
+							textShadow: `0px 1px 0px ${colors.black}`,
+							WebkitTextStroke: `1px ${colors.black}`,
+						}}>
+							No tasks available
+						</div>
+					)}
+
+					{!loading && !error && tasks.map((task) => (
 						<TaskCard 
 							key={task.id}
 							task={task}
