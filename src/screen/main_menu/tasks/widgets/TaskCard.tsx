@@ -10,7 +10,6 @@ interface TaskCardProps {
 
 export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactElement {
 	const isCompleted = task.status === 'completed';
-	const isAvailable = task.status === 'available';
 
 	return (
 		<div style={{
