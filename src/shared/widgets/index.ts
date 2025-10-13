@@ -14,6 +14,8 @@ export { default as ScrollPanel } from './active_elements/ScrollPanel';
 export { default as DonorCard } from './DonorCard';
 export { default as Selector } from './active_elements/Selector';
 export { default as MemberCardContainer } from './MemberCardContainer';
+export { default as NavigationBar } from './NavigationBar';
+export { default as UserProfileHeader, currencyIcons } from './UserProfileHeader';
 
 // Re-export from subfolders for backward compatibility
 export { ModalContainer, ModalHeader, InnerContainerBlue, AdditionalBluePanel } from './containers';
