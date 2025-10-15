@@ -80,11 +80,23 @@ export interface MyFactionResponse {
 	name: string;
 	created_at: string; // Assuming ISO 8601 format
 	gold_balance: number;
-  }
+}
+
+export interface MyFactionApiResponse {
+	faction: MyFactionResponse;
+	tiles: any[];
+	mines: any[];
+}
   
   export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionResponse | null> {
 	const currentToken = getCurrentToken();
 	console.log(`🏰 Fetching user's faction with token: ${currentToken.name} (${currentToken.description})`);
+  
+	// Special mock for neutral user
+	if (currentToken.token === 'neutral_mock') {
+		console.log('🙂 Neutral mock user - not in any faction');
+		return null;
+	}
   
 	// if (USE_MOCKS) {
 	//   // Simulate not being in a faction
@@ -110,7 +122,8 @@ export interface MyFactionResponse {
 	  throw new Error(`Fetch my faction failed: ${res.status} ${res.statusText} ${text}`);
 	}
   
-	const data: MyFactionResponse = await res.json();
-	console.log(`✅ Fetched user's faction: ${data.name} (ID: ${data.id})`);
-	return data;
+	const apiResponse: MyFactionApiResponse = await res.json();
+	const faction = apiResponse.faction;
+	console.log(`✅ Fetched user's faction: ${faction.name} (ID: ${faction.id})`);
+	return faction;
   } 

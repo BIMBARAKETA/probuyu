@@ -5,22 +5,64 @@ export interface MockToken {
   token: string;
   description: string;
   icon: string;
+  factionColor?: 'green' | 'red' | 'neutral'; // Цвет фракции для UI
+  factionName?: string; // Название фракции
 }
 
 export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'streamer',
     name: 'Стример',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQxZDhhNTliLWI4MmItNDEyNC04NWUwLWViZTU5NmY2M2UxNCIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTAyIDE3OjQ2OjUzLjg0MzM3MSJ9.MmYFFUDhUjGkQMZkOVZeP_UJoOMl6YsVpZGAy9eyAMc',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQxZDhhNTliLWI4MmItNDEyNC04NWUwLWViZTU5NmY2M2UxNCIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQzOjEwLjgxNjI2OSJ9.lNNSoUP0JVX5W5Ny4Hq9bZLa5G3L4qmVlQy7-XH5O9M',
     description: 'JWT токен для пользователя "Стример" (telegram_id: 3)',
-    icon: '🎮'
+    icon: '🎮',
+    factionColor: 'green',
+    factionName: 'Test Faction'
+  },
+  {
+    id: 'dmitry',
+    name: 'Дмитрий',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjcyNzU3YzVjLWRhNGQtNGJmNS1iZmJjLWNkNGI4OGZmNTBhZCIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQzOjMxLjQ4OTAyNSJ9.4IlFNHJ3X3fVwA97sf_tK1lHAGAyz4Rsl7-LZmuWkJQ',
+    description: 'JWT токен для пользователя "Дмитрий" (telegram_id: 2)',
+    icon: '👨‍💼',
+    factionColor: 'green',
+    factionName: 'Test Faction'
+  },
+  {
+    id: 'ivan',
+    name: 'Иван',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImUwMmM3ZmY0LTExNmUtNGVhNi1iZGEwLTk1ODVjODQ2MDA0ZSIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQ0OjQwLjI5ODk1MiJ9.WOfvsiQURkfmmLUjs5AK7WXrnmJWZrR5Yf2HFHRWHls',
+    description: 'JWT токен для пользователя "Иван" (telegram_id: 1)',
+    icon: '👨‍🔧',
+    factionColor: 'red',
+    factionName: 'Первая фракция'
+  },
+  {
+    id: 'alexander',
+    name: 'Александр',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImRlNGUwNDMwLTI2YWYtNGFkMi1iODgzLTZiZDAxZGJhODE1YiIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQ1OjAyLjgyMjU0NiJ9.tOUrmvzfPgXG3z2dlJb4x-KA6zHNthGNHC1YrOVntEQ',
+    description: 'JWT токен для пользователя "Александр" (telegram_id: 0, username: op1alex)',
+    icon: '👑',
+    factionColor: 'red',
+    factionName: 'Первая фракция'
   },
   {
     id: 'test',
     name: 'Test User',
     token: 'test',
-    description: 'Тестовый токен для разработки',
-    icon: '🧪'
+    description: 'Тестовый токен (владелец "Первая фракция")',
+    icon: '🧪',
+    factionColor: 'red',
+    factionName: 'Первая фракция'
+  },
+  {
+    id: 'neutral',
+    name: 'Neutral User',
+    token: 'neutral_mock',
+    description: 'Пользователь без фракции (мок)',
+    icon: '⚪',
+    factionColor: 'neutral',
+    factionName: 'Без фракции'
   }
 ];
 

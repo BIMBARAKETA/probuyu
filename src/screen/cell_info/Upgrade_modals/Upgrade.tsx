@@ -4,10 +4,15 @@ import { colors } from '../../../core/app_colors';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import { Button } from '../../../shared/widgets';
+import { RedButton } from '../../../shared/widgets';
+import { initiateTileUpgrade } from '../../../api/game';
+
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction';
 
 interface TileModalUpgradeProps {
 	onClose: () => void;
+	navigate?: (modalType: ModalType) => void;
+	tileId?: string;
 	currentLevel?: number;
 	upgradeTime?: string;
 	incomeBoost?: number;
@@ -185,21 +190,58 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 	);
 }
 
-export default function TileModalUpgrade({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
+export default function TileModalUpgrade({ onClose, navigate, tileId, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
 	const [isButtonDisabled, setIsButtonDisabled] = useState(false);
 	const [progress, setProgress] = useState(initialProgress);
 
-	const handleUpgradeClick = () => {
+	const handleUpgradeClick = async () => {
 		if (isButtonDisabled) return;
 
-		// Увеличиваем прогресс на 10%
-		setProgress(prev => Math.min(prev + 10, 100));
+		if (!tileId) {
+			console.error('❌ No tileId provided for upgrade');
+			return;
+		}
 
-		// Блокируем кнопку: 300ms (опускание маски) + 2000ms (задержка) + 300ms (подъем маски)
+		// Блокируем кнопку
 		setIsButtonDisabled(true);
-		setTimeout(() => {
-			setIsButtonDisabled(false);
-		}, 2600);
+
+		try {
+			console.log('🔧 Upgrade button clicked, initiating upgrade...');
+			
+			// Отправляем запрос на сервер
+			await initiateTileUpgrade(tileId);
+			
+			console.log('✅ Upgrade initiated successfully');
+			
+			// Открываем contribute modal после успешного запроса
+			if (navigate) {
+				console.log('🔧 Opening Contribute modal');
+				navigate('contribute');
+				return;
+			}
+			
+		} catch (error: any) {
+			console.error('❌ Failed to initiate upgrade:', error);
+			
+			// Проверяем, если апгрейд уже идет
+			const errorMessage = error?.message || '';
+			const isUpgradeInProgress = errorMessage.includes('Upgrade already in progress') || 
+										errorMessage.includes('400 Bad Request');
+			
+			if (isUpgradeInProgress && navigate) {
+				console.log('🔄 Upgrade already in progress, opening contribute modal...');
+				navigate('gold_contribution');
+				return;
+			}
+			
+			// В случае других ошибок показываем fallback логику
+			setProgress(prev => Math.min(prev + 10, 100));
+		} finally {
+			// Разблокируем кнопку через 2.6 секунды
+			setTimeout(() => {
+				setIsButtonDisabled(false);
+			}, 2600);
+		}
 	};
 
 	return (
