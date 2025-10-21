@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import { RedButton } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 
 interface TileModalUpgradeProps {
 	onClose: () => void;
@@ -208,7 +208,7 @@ export default function TileModalUpgrade({ onClose, currentLevel = 1, upgradeTim
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			
 			{/* Кнопка Upgrade */}
-			<RedButton 
+			<Button 
 				text="upgrade" 
 				top={398 - 48 - 16} 
 				left={16} 

@@ -3,7 +3,7 @@ import React from 'react';
 import { ButtonText } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 
-interface RedButtonProps {
+interface ButtonProps {
   text?: string;
   children?: React.ReactNode;
   top?: number;
@@ -154,7 +154,7 @@ function ButtonTextComponent({ text, isPressed }: { text: string; isPressed: boo
   );
 }
 
-export default function RedButton({ 
+export default function Button({ 
   text,
   children,
   top,
@@ -171,7 +171,7 @@ export default function RedButton({
   iconOffsetTop = 0,
   ensureAnimationMs = 350,
   zIndex
-}: RedButtonProps): ReactElement {
+}: ButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
 
@@ -191,8 +191,14 @@ export default function RedButton({
 
   const handleMouseUp = () => scheduleRelease();
   const handleMouseLeave = () => scheduleRelease();
+
+  const handleClick = () => {
+    if (onClick) {
+      onClick();
+    }
+  };
   
-  const displayText = children || text || "button";
+  const displayText = children || text || "";
   
   return (
     <ButtonContainer 
@@ -201,7 +207,7 @@ export default function RedButton({
       right={right}
       width={width} 
       height={height} 
-      onClick={onClick}
+      onClick={handleClick}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
@@ -243,6 +249,7 @@ export default function RedButton({
           {displayText}
         </div>
       )}
+      
     </ButtonContainer>
   );
 }

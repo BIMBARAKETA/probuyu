@@ -1,19 +1,22 @@
 import type { ReactElement } from 'react';
 import { useState } from 'react';
-import type { ApiTile } from '../../../../api/map';
-import type { Role } from '../../../map/MapScreen';
-import '../../../../core/fonts';
-import { ModalContainer } from '../../../../shared/widgets/containers';
-import { RedButton, Selector, ButtonMaskOverlay } from '../../../../shared/widgets';
-import { colors } from '../../../../core/app_colors';
-import { MediumValueTextFill } from '../../../../core/text_styles';
-import coinIcon from '../../../../assets/top-bottom-bar-icons/coin.svg';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { Button, Selector, ButtonMaskOverlay } from '../../../shared/widgets';
+import { colors } from '../../../core/app_colors';
+import { MediumValueTextFill } from '../../../core/text_styles';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
-interface TileModalCreateTaskProps {
+interface UpdateTaskProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task') => void;
+	initialTitle?: string;
+	initialCondition?: string;
+	initialReward?: string;
 }
 
 // Функция для создания панели ввода со стилями как у Selector
@@ -169,10 +172,10 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 	);
 }
 
-export default function TileModal_CreateTask({ onClose, navigate }: TileModalCreateTaskProps): ReactElement {
-	const [title, setTitle] = useState('');
-	const [condition, setCondition] = useState('');
-	const [reward, setReward] = useState('');
+export default function UpdateTask({ onClose, navigate, initialTitle = '', initialCondition = '', initialReward = '' }: UpdateTaskProps): ReactElement {
+	const [title, setTitle] = useState(initialTitle ? ' ' + initialTitle : '');
+	const [condition, setCondition] = useState(initialCondition ? ' ' + initialCondition : '');
+	const [reward, setReward] = useState(initialReward ? ' ' + initialReward : '');
 	
 	// Проверка заполненности всех полей (убираем пробел в начале при проверке)
 	const allFieldsFilled = title.trim() !== '' && condition.trim() !== '' && reward.trim() !== '';
@@ -185,9 +188,9 @@ export default function TileModal_CreateTask({ onClose, navigate }: TileModalCre
 		<ModalContainer
 			width={358}
 			height={480}
-			title="create task"
+			title="update task"
 			onClose={onClose}
-			showCloseButton={false}
+			showCloseButton={true}
 			animateAppear={true}
 		>
 			{/* Панели ввода */}
@@ -222,14 +225,14 @@ export default function TileModal_CreateTask({ onClose, navigate }: TileModalCre
 				/>
 			</div>
 			
-			{/* Кнопка "create" */}
+			{/* Кнопка "update" */}
 			<div style={{
 				position: 'absolute',
 				bottom: 16,
 				left: 15
 			}}>
-				<RedButton
-					text="create"
+				<Button
+					text="update"
 					width={326}
 					height={44}
 					palette="green"

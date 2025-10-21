@@ -3,7 +3,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { RedButton } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 
@@ -11,10 +11,11 @@ interface TileModalTileInfoProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
+	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_list') => void;
+	onOpenMenu?: () => void;
 }
 
-export default function TileModal_TileInfo({ onClose, navigate }: TileModalTileInfoProps): ReactElement {
+export default function TileModal_TileInfo({ onClose, navigate, onOpenMenu }: TileModalTileInfoProps): ReactElement {
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={302} animateAppear appearDurationMs={400} title="Tile info">
@@ -301,6 +302,86 @@ export default function TileModal_TileInfo({ onClose, navigate }: TileModalTileI
 				</div>
 			</div>
 
+			{/* Оранжевая кнопка Menu */}
+			{onOpenMenu && (
+				<div
+					onClick={onOpenMenu}
+					style={{
+						position: 'absolute',
+						top: 194, // Под фиолетовой кнопкой faction (158 + 36 = 194)
+						right: -40,
+						width: 36,
+						height: 36,
+						cursor: 'pointer',
+						zIndex: 10,
+					}}
+				>
+					{/* Фон кнопки */}
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						background: 'linear-gradient(180deg, #FF9800 0%, #F57C00 100%)',
+						borderRadius: 8,
+						boxShadow: `inset 0 -2px 0 #E65100, inset 0 -3px 0 #FFB74D`,
+						overflow: 'hidden',
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+					}}>
+						{/* Внутренняя тень полукругом */}
+						<div style={{
+							position: 'absolute',
+							top: '-10%',
+							left: '0px',
+							width: '100%',
+							height: 'calc(70% - 2px)',
+							background: 'radial-gradient(ellipse at center top, #FFB74D80 0%, #FFB74D80 85%, transparent 86%)',
+							pointerEvents: 'none',
+						}} />
+					</div>
+					
+					{/* Текст кнопки - контур */}
+					<div style={{
+						position: 'absolute',
+						top: '50%',
+						left: '50%',
+						transform: 'translate(-50%, -50%)',
+						fontSize: 9,
+						fontWeight: 600,
+						letterSpacing: '-0.2px',
+						color: 'transparent',
+						WebkitTextStroke: `1.5px ${colors.black}`,
+						textTransform: 'uppercase',
+						zIndex: 10,
+						textAlign: 'center',
+						width: '100%',
+					}}>
+						menu
+					</div>
+					
+					{/* Текст кнопки - заливка */}
+					<div style={{
+						position: 'absolute',
+						top: '50%',
+						left: '50%',
+						transform: 'translate(-50%, -50%)',
+						fontSize: 9,
+						fontWeight: 600,
+						letterSpacing: '-0.2px',
+						color: '#ffffff',
+						textTransform: 'uppercase',
+						zIndex: 11,
+						textAlign: 'center',
+						width: '100%',
+					}}>
+						menu
+					</div>
+				</div>
+			)}
+
 			{/* Красная стрелка (All Widgets) удалена */}
 			
 			<TeamInfo teamName="name team" ownerName="owner name">
@@ -308,7 +389,7 @@ export default function TileModal_TileInfo({ onClose, navigate }: TileModalTileI
 					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 				</div>
 			</TeamInfo>
-            <RedButton text="upgrade" top={238} left={14} onClick={() => navigate('upgrade')} palette="green" />
+            <Button text="upgrade" top={238} left={14} onClick={() => navigate('upgrade')} palette="green" />
 		</ModalContainer>
 	);
 }

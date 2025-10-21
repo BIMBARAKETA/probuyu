@@ -1,22 +1,22 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import type { ApiTile } from '../../../../api/map';
-import type { Role } from '../../../map/MapScreen';
-import '../../../../core/fonts';
-import { colors } from '../../../../core/app_colors';
-import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../../core/text_styles';
-import { ModalContainer } from '../../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock } from '../../../../shared/widgets/info';
-import { ScrollPanel, DonorCard, RedButton, MemberCardContainer } from '../../../../shared/widgets';
-import { ProgressBar } from '../../../../shared/widgets/progress';
-import coin from '../../../../assets/top-bottom-bar-icons/coin.svg';
-import top1don from '../../../../assets/profile_photos/top1don.jpg';
-import top2don from '../../../../assets/profile_photos/top2don.jpg';
-import top3don from '../../../../assets/profile_photos/top3don.jpg';
-import penIcon from '../../../../assets/tile-info/pen.svg';
-import trashcanIcon from '../../../../assets/tile-info/trashcan.svg';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts';
+import { colors } from '../../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
+import { ScrollPanel, DonorCard, Button, MemberCardContainer } from '../../../shared/widgets';
+import { ProgressBar } from '../../../shared/widgets/progress';
+import coin from '../../../assets/top-bottom-bar-icons/coin.svg';
+import top1don from '../../../assets/profile_photos/top1don.jpg';
+import top2don from '../../../assets/profile_photos/top2don.jpg';
+import top3don from '../../../assets/profile_photos/top3don.jpg';
+import penIcon from '../../../assets/tile-info/pen.svg';
+import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
 
-interface TileModalFactionProps {
+interface FactionProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
@@ -24,7 +24,7 @@ interface TileModalFactionProps {
 	tasksCount: number;
 }
 
-export default function TileModal_Faction({ onClose, navigate, tasksCount }: TileModalFactionProps): ReactElement {
+export default function Faction({ onClose, navigate, tasksCount }: FactionProps): ReactElement {
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
 	const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
@@ -393,7 +393,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 				</ScrollPanel>
 				
 			{/* Кнопка View list */}
-			<RedButton
+			<Button
 				palette="blue"
 				top={422}
 				right={32}
@@ -403,7 +403,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 				onClick={() => navigate('faction_members_list')}
 			>
 				View list
-			</RedButton>
+			</Button>
 				
 				{/* Контейнер tasks с двумя состояниями */}
 				<div style={{
@@ -465,14 +465,14 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 							top: 9,
 							right: 16,
 						}}>
-							<RedButton
+							<Button
 								palette="blue"
 								width={115}
 								height={36}
 								onClick={() => navigate('create_task')}
 							>
 								add task
-							</RedButton>
+							</Button>
 						</div>
 					)}
 					
@@ -519,14 +519,14 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 									left: '50%',
 									transform: 'translateX(-50%)',
 								}}>
-									<RedButton
+									<Button
 										palette="blue"
 										width={115}
 										height={44}
 										onClick={() => navigate('create_task')}
 									>
 										add task
-								</RedButton>
+								</Button>
 							</div>
 							</>
 						)}
@@ -581,7 +581,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 									top: 9,
 									left: 220
 								}}>
-									<RedButton
+									<Button
 										palette="blue"
 										width={36}
 										height={36}
@@ -597,7 +597,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 									top: 9,
 									left: 262
 								}}>
-									<RedButton
+									<Button
 										palette="red"
 										width={36}
 										height={36}
@@ -696,7 +696,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 					onTouchStart={() => setIsGoldButton1Pressed(true)}
 					onTouchEnd={() => setIsGoldButton1Pressed(false)}
 				>
-					<RedButton
+					<Button
 						palette="blue"
 						width={326}
 						height={52}
@@ -789,7 +789,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 								strokeLinecap="round"
 							/>
 						</svg>
-					</RedButton>
+					</Button>
 				</div>
 				
 			{/* Кнопка Tax management */}
@@ -801,7 +801,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 					onTouchStart={() => setIsGoldButton2Pressed(true)}
 					onTouchEnd={() => setIsGoldButton2Pressed(false)}
 				>
-					<RedButton
+					<Button
 						palette="blue"
 						width={326}
 						height={52}
@@ -894,7 +894,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 								strokeLinecap="round"
 							/>
 						</svg>
-					</RedButton>
+					</Button>
 				</div>
 				
 			{/* Кнопка Appointment of officers */}
@@ -906,7 +906,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 					onTouchStart={() => setIsGoldButton3Pressed(true)}
 					onTouchEnd={() => setIsGoldButton3Pressed(false)}
 				>
-					<RedButton
+					<Button
 						palette="blue"
 						width={326}
 						height={52}
@@ -999,7 +999,7 @@ export default function TileModal_Faction({ onClose, navigate, tasksCount }: Til
 								strokeLinecap="round"
 							/>
 						</svg>
-					</RedButton>
+					</Button>
 				</div>
 				
 			{/* Пустой блок для возможности прокрутки на 16 пикселей ниже последней кнопки */}

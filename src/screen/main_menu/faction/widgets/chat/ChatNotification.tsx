@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { CSSProperties } from 'react';
-import { colors } from '../../../../core/app_colors';
-import { BoldTitle } from '../../../../core/text_styles';
+import { colors } from '../../../../../core/app_colors';
+import { BoldTitle } from '../../../../../core/text_styles';
 
 export type NotificationType = 'attack' | 'upgrade' | 'defense';
 
@@ -78,3 +78,4 @@ export default function ChatNotification({ type, message, icon }: ChatNotificati
 		</div>
 	);
 }
+

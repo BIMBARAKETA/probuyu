@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { colors } from '../../../../core/app_colors';
+import { colors } from '../../../../../core/app_colors';
 
 interface ChatMessageBubbleProps {
 	username: string;
@@ -175,3 +175,4 @@ export default function ChatMessageBubble({
 		</div>
 	);
 }
+

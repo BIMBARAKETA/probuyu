@@ -3,17 +3,17 @@ import type { ApiTile } from '../../../../api/map';
 import type { Role } from '../../../map/MapScreen';
 import '../../../../core/fonts';
 import { ModalContainer } from '../../../../shared/widgets/containers';
-import { RedButton } from '../../../../shared/widgets';
+import { Button } from '../../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../../core/text_styles';
 
-interface TileModalRemovePlayerProps {
+interface RemovePlayerProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task') => void;
 }
 
-export default function TileModal_RemovePlayer({ navigate }: TileModalRemovePlayerProps): ReactElement {
+export default function RemovePlayer({ navigate }: RemovePlayerProps): ReactElement {
 	const handleBackToList = () => {
 		navigate('faction_members_list');
 	};
@@ -118,7 +118,7 @@ export default function TileModal_RemovePlayer({ navigate }: TileModalRemovePlay
 				bottom: 16,
 				left: 16
 			}}>
-				<RedButton
+				<Button
 					text="cancel"
 					width={159}
 					height={44}
@@ -133,7 +133,7 @@ export default function TileModal_RemovePlayer({ navigate }: TileModalRemovePlay
 				bottom: 16,
 				right: 16
 			}}>
-				<RedButton
+				<Button
 					text="remove"
 					width={159}
 					height={44}

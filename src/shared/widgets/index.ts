@@ -8,7 +8,7 @@ export * as progress from './progress';
 export { default as AttackAlert } from './AttackAlert';
 export { default as ButtonMaskOverlay } from './ButtonMaskOverlay';
 export { default as NotifyBanner } from './active_elements/NotifyBanner';
-export { default as RedButton } from './active_elements/RedButton';
+export { default as Button } from './active_elements/Button';
 export { default as LightEffect } from './LightEffect';
 export { default as ScrollPanel } from './active_elements/ScrollPanel';
 export { default as DonorCard } from './DonorCard';
