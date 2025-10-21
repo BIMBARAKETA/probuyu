@@ -3,7 +3,7 @@ import React from 'react';
 import { BoldTitle } from '../../../core/text_styles';
 import { modalPopStyle } from './ModalTransitionWrapper';
 import { colors } from '../../../core/app_colors';
-import RedButton from '../active_elements/RedButton';
+import Button from '../active_elements/Button';
 
 interface ModalContainerProps {
   children: ReactNode;
@@ -92,7 +92,7 @@ export default function ModalContainer({
 
         {/* Кнопка закрытия */}
         {showCloseButton && (
-          <RedButton
+          <Button
             text="X"
             top={14}
             right={14}

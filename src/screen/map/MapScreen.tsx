@@ -8,33 +8,35 @@ import { createFraction } from '../../api/fractions';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
-import TileModal_TileInfo from '../cell_info/Just_Tile/TileModal_TileInfo';
-import TileModal_Contribute from '../cell_info/Just_Tile/TileModal_Contribute';
-import TileModal_Defended from '../cell_info/Just_Tile/TileModal_Defended';
-import TileModal_Defending from '../cell_info/Just_Tile/TileModal_AbleToDefend';
-import TileModal_UnableToDefend from '../cell_info/Just_Tile/TileModal_UnableToDefend';
+import TileModal_TileInfo from '../cell_info/Upgrade_modals/TileInfo';
+import TileModal_Contribute from '../cell_info/Contribute_modals/Contribute';
+import TileModal_Defended from '../cell_info/Defence_modals/Defended';
+import TileModal_Defending from '../cell_info/Defence_modals/AbleToDefend';
+import TileModal_UnableToDefend from '../cell_info/Defence_modals/UnableToDefend';
 import TokenSwitcher from '../../components/TokenSwitcher';
-import TileModal_AbleToCapture from '../cell_info/Just_Tile/TileModal_AbleToCapture';
-import TileModal_Captured from '../cell_info/Just_Tile/TileModal_Captured';
-import TileModal_GoldContribution from '../cell_info/Just_Tile/TileModal_GoldContribution';
-import TileModal_Defence from '../cell_info/Just_Tile/TileModal_Defence';
-import TileModal_Upgrade from '../cell_info/Just_Tile/TileModal_Upgrade';
-import TileModal_Donation from '../cell_info/TileModal_Donation';
-import TileModal_MineInfo from '../cell_info/Special_Modals/TileModal_MineInfo';
+import TileModal_AbleToCapture from '../cell_info/Capture_modals/AbleToCapture';
+import TileModal_Captured from '../cell_info/Capture_modals/Captured';
+import TileModal_GoldContribution from '../cell_info/Contribute_modals/GoldContribution';
+import TileModal_Defence from '../cell_info/Defence_modals/Defence';
+import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
+import TileModal_Donation from '../cell_info/Upgrade_modals/Donation';
+import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
 import TileModal_Test from '../cell_info/TileModal_Test';
-import TileModal_Faction from '../cell_info/Special_Modals/Faction/TileModal_Faction';
-import TileModal_FactionMembersList from '../cell_info/Special_Modals/Faction/TileModal_FactionMembersList';
-import TileModal_RemovePlayer from '../cell_info/Special_Modals/Faction/TileModal_RemovePlayer';
-import TileModal_PromotePlayer from '../cell_info/Special_Modals/Faction/TileModal_PromotePlayer';
-import TileModal_CreateTask from '../cell_info/Special_Modals/Faction/TileModal_CreateTask';
-import TileModal_DeleteTask from '../cell_info/Special_Modals/Faction/TileModal_DeleteTask';
-import TileModal_UpdateTask from '../cell_info/Special_Modals/Faction/TileModal_UpdateTask';
+import Faction from '../main_menu/faction/Faction';
+import FactionMembersList from '../main_menu/faction/FactionMembersList';
+import RemovePlayer from '../main_menu/faction/submodals/RemovePlayer';
+import PromotePlayer from '../main_menu/faction/submodals/PromotePlayer';
+import CreateTask from '../main_menu/faction/submodals/CreateTask';
+import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
+import UpdateTask from '../main_menu/faction/UpdateTask';
+import FactionList from '../main_menu/faction/FactionList';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
 import blueCapitalFlag from '../../assets/capitals/blue_capital_flag.svg';
 import greenCapitalFlag from '../../assets/capitals/green_capital_flag.svg';
 import yellowCapitalFlag from '../../assets/capitals/yellow_capital_flag.svg';
+import MainMenuFooter, { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -46,13 +48,15 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [showMainMenu, setShowMainMenu] = useState(false);
+	const [showFooterMenu, setShowFooterMenu] = useState(false);
+	const [activeMenuItem, setActiveMenuItem] = useState<NavItemKey>('MAP');
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
@@ -217,16 +221,17 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			)}
 
       {selected.tile && modalType === 'basic' && (
-			<TileModal_TileInfo 
-				tile={selected.tile} 
+		<TileModal_TileInfo 
+			tile={selected.tile} 
           onClose={() => {
-					setSelected({ tile: null });
-					setModalType('basic');
-				}} 
-				role={role}
+				setSelected({ tile: null });
+				setModalType('basic');
+			}} 
+			role={role}
           navigate={(t) => setModalType(t)}
-			/>
-		)}
+			onOpenMenu={() => setShowFooterMenu(true)}
+		/>
+	)}
 			
 			{selected.tile && modalType === 'contribute' && (
         <TileModal_Contribute 
@@ -373,31 +378,31 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		)}
 
 	{selected.tile && (modalType === 'faction' || modalType === 'delete_task' || modalType === 'update_task') && (
-		<TileModal_Faction 
+		<Faction 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
 				setModalType('basic');
 			}}
 			role={role}
-			navigate={(t) => setModalType(t)}
+			navigate={(t: ModalType) => setModalType(t)}
 			tasksCount={tasksCount}
 		/>
 	)}
 
 	{selected.tile && modalType === 'faction_members_list' && (
-		<TileModal_FactionMembersList 
+		<FactionMembersList 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
 				setModalType('basic');
-			}}
-			role={role}
-			navigate={(t) => setModalType(t)}
-		/>
+		}}
+		role={role}
+		navigate={(t: ModalType) => setModalType(t)}
+	/>
 	)}
 	{selected.tile && modalType === 'remove_player' && (
-		<TileModal_RemovePlayer 
+		<RemovePlayer 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
@@ -408,7 +413,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	{selected.tile && modalType === 'promote_player' && (
-		<TileModal_PromotePlayer 
+		<PromotePlayer 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
@@ -419,7 +424,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	{selected.tile && modalType === 'create_task' && (
-		<TileModal_CreateTask 
+		<CreateTask 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
@@ -430,7 +435,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	{selected.tile && modalType === 'delete_task' && (
-		<TileModal_DeleteTask 
+		<DeleteTask 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
@@ -442,7 +447,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	{selected.tile && modalType === 'update_task' && (
-		<TileModal_UpdateTask 
+		<UpdateTask 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
@@ -453,6 +458,52 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			initialTitle="attack faction"
 			initialCondition="capture 3 factions"
 			initialReward="20"
+		/>
+	)}
+
+	{/* MainMenuFooter */}
+	{showFooterMenu && (
+		<div style={{
+			position: 'fixed',
+			inset: 0,
+			background: 'rgba(0, 0, 0, 0.5)',
+			zIndex: 50,
+			display: 'flex',
+			alignItems: 'flex-end',
+		}} onClick={() => setShowFooterMenu(false)}>
+			<div onClick={(e) => e.stopPropagation()}>
+				<MainMenuFooter 
+					activeItem={activeMenuItem} 
+					onNavigate={(item) => {
+						setActiveMenuItem(item);
+						console.log(`Navigating to: ${item}`);
+						
+						// Открываем FactionList при клике на FACTION
+						if (item === 'FACTION') {
+							setShowFooterMenu(false);
+							setModalType('faction_list');
+						}
+					}} 
+				/>
+			</div>
+		</div>
+	)}
+
+	{/* FactionList Modal */}
+	{selected.tile && modalType === 'faction_list' && (
+		<FactionList 
+			tile={selected.tile}
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+		}}
+		role={role}
+		navigate={(t: ModalType) => setModalType(t)}
+		activeMenuItem={activeMenuItem}
+		onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				console.log(`Navigating to: ${item}`);
+			}}
 		/>
 	)}
 	</div>

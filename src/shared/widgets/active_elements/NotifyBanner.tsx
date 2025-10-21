@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { ButtonText } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
-import RedButton from './RedButton';
+import Button from './Button';
 
 interface NotifyBannerProps {
   text: string;
@@ -92,7 +92,7 @@ export default function NotifyBanner({
       {/* Кнопка закрытия */}
       {onClose && (
         <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}>
-          <RedButton 
+          <Button 
             text="X" 
             width={32} 
             height={32} 

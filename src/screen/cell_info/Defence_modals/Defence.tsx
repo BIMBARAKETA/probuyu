@@ -5,7 +5,7 @@ import { BoldTitle } from '../../../core/text_styles';
 import { ButtonMaskOverlay } from '../../../shared/widgets';
 import { ModalContainer, InnerContainerBlue, AdditionalBluePanel } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import { RedButton } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 
 interface TileModalDefenceProps {
 	onClose: () => void;
@@ -141,7 +141,7 @@ export default function TileModalDefence({ onClose, currentHp: initialHp = 75, m
 			<InnerContainer currentHp={currentHp} maxHp={maxHp} hpBonus={hpBonus} />
 			
 		{/* Кнопка Defend */}
-		<RedButton 
+		<Button 
 			text="defend" 
 			top={259} 
 			left={16} 

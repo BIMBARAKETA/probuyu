@@ -7,7 +7,7 @@ import { colors } from '../../../core/app_colors';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBar } from '../../../shared/widgets/progress';
-import { RedButton, LightEffect } from '../../../shared/widgets';
+import { Button, LightEffect } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke, ExtremelyLowValueTextFill, ButtonText } from '../../../core/text_styles';
 import defaultMine from '../../../assets/mines/default_mine.svg';
 import epicMine from '../../../assets/mines/epic_mine.svg';
@@ -323,7 +323,7 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 		</div>
 			</div>
 
-			<RedButton 
+			<Button 
 				text="upgrade" 
 				top={473} 
 				left={16} 

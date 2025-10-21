@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { RedButton } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 
 // CSS анимация для вращения монетки
@@ -423,7 +423,7 @@ export default function TileModalGoldContribution({
 				isBorderAnimating={isBorderAnimating}
 			/>
 			<BalanceWithCoin balance={currentBalance} isCoinSpinning={isCoinSpinning} />
-			<RedButton 
+			<Button 
 				text="Contribute gold" 
 				top={isNotEnoughGold ? 334 - 6 + 24 : 334 - 6} 
 				left={14} 

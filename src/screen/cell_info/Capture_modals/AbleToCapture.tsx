@@ -3,7 +3,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { TopStatText, RedButton } from '../../../shared/widgets';
+import { TopStatText, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
@@ -75,7 +75,7 @@ export default function TileModal_AbleToCapture({ onClose, navigate }: TileModal
 				</TeamInfo>
 				<ProgressBarHp currentHp={75} maxHp={100} top={264} left={14} />
                 
-                <RedButton text="capture" top={356} left={14} width={326} height={48} onClick={() => navigate('captured')} />
+                <Button text="capture" top={356} left={14} width={326} height={48} onClick={() => navigate('captured')} />
 			</ModalContainer>
 	);
 }

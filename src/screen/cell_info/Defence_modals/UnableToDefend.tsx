@@ -3,7 +3,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { AttackAlert, RedButton } from '../../../shared/widgets';
+import { AttackAlert, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
@@ -102,7 +102,7 @@ export default function TileModal_UnableToDefend({ onClose, navigate }: TileModa
 			isVisible={isNotifyVisible}
 			onClose={() => setIsNotifyVisible(false)}
 		/>
-			<RedButton text="defend" top={394} left={14} onClick={handleButtonClick} palette="green" />
+			<Button text="defend" top={394} left={14} onClick={handleButtonClick} palette="green" />
 			<ButtonMaskOverlay top={394} left={14} width={326} height={48} isVisible={isMaskActive} />
 		</ModalContainer>
 	);

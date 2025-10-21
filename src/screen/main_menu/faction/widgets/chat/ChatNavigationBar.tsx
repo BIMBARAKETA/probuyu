@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { colors } from '../../../../core/app_colors';
+import { colors } from '../../../../../core/app_colors';
 
 interface ChatNavigationBarProps {
 	onBackClick: () => void;
@@ -69,3 +69,4 @@ export default function ChatNavigationBar({ onBackClick, onMenuClick }: ChatNavi
 		</div>
 	);
 }
+

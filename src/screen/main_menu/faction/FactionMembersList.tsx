@@ -1,20 +1,20 @@
 import type { ReactElement } from 'react';
 import { useRef } from 'react';
-import type { ApiTile } from '../../../../api/map';
-import type { Role } from '../../../map/MapScreen';
-import '../../../../core/fonts';
-import { ModalContainer } from '../../../../shared/widgets/containers';
-import { BoldTitle, DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../../core/text_styles';
-import { colors } from '../../../../core/app_colors';
-import { Selector, ScrollPanel, RedButton, MemberCardContainer } from '../../../../shared/widgets';
-import top1Photo from '../../../../assets/profile_photos/top1don.jpg';
-import top2Photo from '../../../../assets/profile_photos/top2don.jpg';
-import top3Photo from '../../../../assets/profile_photos/top3don.jpg';
-import attackIcon from '../../../../assets/tile-info/attack.svg';
-import defenceIcon from '../../../../assets/tile-info/defend.svg';
-import coinIcon from '../../../../assets/top-bottom-bar-icons/coin.svg';
+import type { ApiTile } from '../../../api/map';
+import type { Role } from '../../map/MapScreen';
+import '../../../core/fonts';
+import { ModalContainer } from '../../../shared/widgets/containers';
+import { BoldTitle, DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { colors } from '../../../core/app_colors';
+import { Selector, ScrollPanel, Button, MemberCardContainer } from '../../../shared/widgets';
+import top1Photo from '../../../assets/profile_photos/top1don.jpg';
+import top2Photo from '../../../assets/profile_photos/top2don.jpg';
+import top3Photo from '../../../assets/profile_photos/top3don.jpg';
+import attackIcon from '../../../assets/tile-info/attack.svg';
+import defenceIcon from '../../../assets/tile-info/defend.svg';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
-interface TileModalFactionMembersListProps {
+interface FactionMembersListProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
@@ -408,7 +408,7 @@ function MemberCard({
 			bottom: 16,
 			left: 12
 		}}>
-			<RedButton
+			<Button
 				text="exclude"
 				width={147}
 				height={36}
@@ -423,7 +423,7 @@ function MemberCard({
 			bottom: 16,
 			right: 12
 		}}>
-			<RedButton
+			<Button
 				text="increase"
 				width={147}
 				height={36}
@@ -435,7 +435,7 @@ function MemberCard({
 	);
 }
 
-export default function TileModal_FactionMembersList({ navigate }: TileModalFactionMembersListProps): ReactElement {
+export default function FactionMembersList({ navigate }: FactionMembersListProps): ReactElement {
 	const handleClose = () => {
 		navigate('faction');
 	};

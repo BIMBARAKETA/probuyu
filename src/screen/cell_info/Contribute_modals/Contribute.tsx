@@ -1,31 +1,28 @@
 import type { ReactElement } from 'react';
-import { useState } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { AttackAlert, NotifyBanner, RedButton } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ProgressBarHp } from '../../../shared/widgets/progress';
-import { AttackTime } from '../../../shared/widgets/status';
+import { GoalProgress } from '../../../shared/widgets/progress';
 
-interface TileModalAbleToDefendProps {
+interface TileModalContributeProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalAbleToDefendProps): ReactElement {
-	const [showNotification, setShowNotification] = useState(true);
+export default function TileModal_Contribute({ onClose, navigate }: TileModalContributeProps): ReactElement {
 	
 	return (
-		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
+		<ModalContainer onClose={onClose} width={358} height={372} animateAppear appearDurationMs={400} title="Contribute to Tile">
 			
-			{/* Стрелочка для перехода к Contribute */}
+			{/* Стрелочка для перехода к Basic */}
         <div 
-          onClick={() => navigate('contribute')}
+          onClick={() => navigate('basic')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -46,9 +43,9 @@ export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalA
 					←
         </div>
 			
-			{/* Стрелочка для перехода к UnableToDefend */}
+			{/* Стрелочка для перехода к Defending */}
         <div 
-          onClick={() => navigate('unable_to_defend')}
+          onClick={() => navigate('defending')}
 					style={{
 						position: 'absolute',
 						top: 14,
@@ -69,24 +66,19 @@ export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalA
 					→
         </div>
 			
-			
-			<AttackAlert top={98} left={14} />
-			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
+			<TeamInfo teamName="name team" ownerName="owner name">
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
 					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
 				</div>
 			</TeamInfo>
-			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
-			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
-      <RedButton text="defend" top={394} left={14} onClick={() => navigate('defence_tile')} palette="green" />
-		{showNotification && (
-			<NotifyBanner 
-				text="defence successful" 
-				palette="green" 
-				isVisible={showNotification}
-				onClose={() => setShowNotification(false)}
+			<GoalProgress current={100} max={1000} top={234} left={14} />
+      <Button 
+				text="Contribute gold" 
+				top={308} 
+				left={14} 
+        onClick={() => navigate('gold_contribution')}
+				palette="green"
 			/>
-		)}
 		</ModalContainer>
 	);
 }
