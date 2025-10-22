@@ -9,6 +9,7 @@ interface ButtonMaskOverlayProps {
   isVisible: boolean;
   zIndex?: number;
   transitionMs?: number;
+  onClick?: () => void;
 }
 
 export default function ButtonMaskOverlay({
@@ -19,23 +20,26 @@ export default function ButtonMaskOverlay({
   isVisible,
   zIndex = 5,
   transitionMs = 300,
+  onClick,
 }: ButtonMaskOverlayProps): ReactElement {
   return (
-    <div style={{
-      position: 'absolute',
-      top,
-      left,
-      width,
-      height,
-      background: colors.blue_dark_container,
-      opacity: 0.2,
-      borderRadius: 10,
-      zIndex,
-      overflow: 'hidden',
-      pointerEvents: isVisible ? 'auto' : 'none',
-      transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,
-      transition: `transform ${transitionMs}ms ease-in-out`,
-    }} />
+    <div 
+      onClick={onClick}
+      style={{
+        position: 'absolute',
+        top,
+        left,
+        width,
+        height,
+        background: colors.blue_dark_container,
+        opacity: 0.2,
+        zIndex,
+        pointerEvents: isVisible ? 'auto' : 'none',
+        transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,
+        transition: `transform ${transitionMs}ms ease-in-out`,
+        cursor: onClick ? 'pointer' : 'default',
+      }} 
+    />
   );
 }
 

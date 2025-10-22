@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 import FactionScreen from './faction/faction_screen';
+import ChestModal from './chest/ChestModal';
 import MainMenuFooter, { type NavItemKey } from './faction/widgets/MainMenuFooter';
 
 interface MainMenuScreenProps {
@@ -15,22 +16,26 @@ export default function MainMenuScreen({ onClose }: MainMenuScreenProps): ReactE
 			onClose(); // Close main menu when navigating to map
 		} else {
 			setActiveScreen(screen);
-			// Here you can add logic to render different screen components
-			// based on the activeScreen state. For now, it only changes the footer.
 			console.log(`Navigating to ${screen}`);
 		}
 	};
 
 	return (
 		<>
-			{/* 
-				This component will eventually handle routing between different main menu screens.
-				For now, it just displays the FactionScreen.
-			*/}
-			<FactionScreen />
+			{/* Рендерим разные экраны в зависимости от активной вкладки */}
+			{activeScreen === 'FACTION' && <FactionScreen />}
+			{activeScreen === 'CHEST' && (
+				<ChestModal 
+					onClose={() => setActiveScreen('FACTION')}
+					activeMenuItem={activeScreen}
+					onNavigate={handleNavigation}
+				/>
+			)}
 			
-			{/* The footer is shared across all main menu screens */}
-			<MainMenuFooter activeItem={activeScreen} onNavigate={handleNavigation} />
+			{/* Футер показывается только если не открыта модалка сундука */}
+			{activeScreen !== 'CHEST' && (
+				<MainMenuFooter activeItem={activeScreen} onNavigate={handleNavigation} />
+			)}
 		</>
 	);
 }

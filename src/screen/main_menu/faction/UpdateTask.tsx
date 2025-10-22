@@ -229,7 +229,9 @@ export default function UpdateTask({ onClose, navigate, initialTitle = '', initi
 			<div style={{
 				position: 'absolute',
 				bottom: 16,
-				left: 15
+				left: 15,
+				borderRadius: 10,
+				overflow: 'hidden'
 			}}>
 				<Button
 					text="update"

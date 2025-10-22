@@ -226,7 +226,9 @@ export default function CreateTask({ onClose, navigate }: CreateTaskProps): Reac
 			<div style={{
 				position: 'absolute',
 				bottom: 16,
-				left: 15
+				left: 15,
+				borderRadius: 10,
+				overflow: 'hidden'
 			}}>
 				<Button
 					text="create"
