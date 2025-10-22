@@ -638,7 +638,7 @@ export default function FactionMembersList({ navigate }: FactionMembersListProps
 				width: '100%',
 				height: '100%',
 				pointerEvents: 'none', // Не блокируем клики на фон
-				zIndex: 101, // Выше модального окна
+				zIndex: 1100, // Выше модального окна и контента
 			}}
 		>
 			{/* Выпадающие окна будут рендериться сюда через Portal */}

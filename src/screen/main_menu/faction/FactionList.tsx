@@ -920,7 +920,7 @@ export default function FactionList({
 				width: '100%',
 				height: '100%',
 				pointerEvents: 'none', // Не блокируем клики на фон
-				zIndex: 101, // Выше основного контейнера
+				zIndex: 1100, // Выше всего контента экрана списка
 			}}
 		>
 			{/* Выпадающие окна будут рендериться сюда через Portal */}

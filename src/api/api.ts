@@ -563,7 +563,7 @@ export class Api<
      * @tags Fractions
      * @name CreateFractionApiFractionsCreatePost
      * @summary Create Fraction
-     * @request POST:/api/fractions/create
+     * @request POST:/api/factions/create
      * @secure
      */
     createFractionApiFractionsCreatePost: (
@@ -571,7 +571,7 @@ export class Api<
       params: RequestParams = {},
     ) =>
       this.request<any, HTTPValidationError>({
-        path: `/api/fractions/create`,
+        path: `/api/factions/create`,
         method: "POST",
         body: data,
         secure: true,
@@ -586,7 +586,7 @@ export class Api<
      * @tags Fractions
      * @name JoinFractionApiFractionsJoinPost
      * @summary Join Fraction
-     * @request POST:/api/fractions/join
+     * @request POST:/api/factions/join
      * @secure
      */
     joinFractionApiFractionsJoinPost: (
@@ -594,7 +594,7 @@ export class Api<
       params: RequestParams = {},
     ) =>
       this.request<any, HTTPValidationError>({
-        path: `/api/fractions/join`,
+        path: `/api/factions/join`,
         method: "POST",
         body: data,
         secure: true,
@@ -609,12 +609,12 @@ export class Api<
      * @tags Fractions
      * @name LeaveFractionApiFractionsLeavePost
      * @summary Leave Fraction
-     * @request POST:/api/fractions/leave
+     * @request POST:/api/factions/leave
      * @secure
      */
     leaveFractionApiFractionsLeavePost: (params: RequestParams = {}) =>
       this.request<any, any>({
-        path: `/api/fractions/leave`,
+        path: `/api/factions/leave`,
         method: "POST",
         secure: true,
         format: "json",

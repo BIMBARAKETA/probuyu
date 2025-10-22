@@ -112,6 +112,20 @@ export default function Selector({
 		};
 	};
 
+	// Вычисляем позицию выпадающего окна относительно viewport (для портала в document.body)
+	const calculateViewportDropdownPosition = (): { top: number; left: number } => {
+		if (!selectorRef.current) return { top: 0, left: 0 };
+		const dropdownWidth = 199;
+		const minMargin = 16;
+		const rect = selectorRef.current.getBoundingClientRect();
+		let leftPx = rect.left;
+		const topPx = rect.bottom + 8;
+		const maxLeft = Math.max(minMargin, (typeof window !== 'undefined' ? window.innerWidth : 0) - dropdownWidth - minMargin);
+		if (leftPx < minMargin) leftPx = minMargin;
+		if (leftPx > maxLeft) leftPx = maxLeft;
+		return { top: topPx, left: leftPx };
+	};
+
 	// Обработчик клика вне выпадающего окна
 	useEffect(() => {
 		if (!isOpen) return;
@@ -250,19 +264,19 @@ export default function Selector({
 		
 		{/* Выпадающее окно */}
 		{isOpen && (() => {
+			// Определяем цель портала
+			const portalTarget = typeof document !== 'undefined' ? document.body : dropdownContainer;
+			const useViewportPosition = portalTarget === (typeof document !== 'undefined' ? document.body : null);
 			// Вычисляем позицию выпадающего окна
-			const dropdownPosition = dropdownContainer 
-				? calculateDropdownPosition()
-				: { 
-					top: typeof top === 'number' ? top + height + 8 : `calc(${top} + ${height}px + 8px)`,
-					left 
-				};
+			const dropdownPosition = useViewportPosition
+				? calculateViewportDropdownPosition()
+				: calculateDropdownPosition();
 			
 			const dropdown = (
 				<div 
 					ref={dropdownRef}
 					style={{
-						position: 'absolute',
+						position: (portalTarget && typeof document !== 'undefined' && portalTarget === document.body) ? 'fixed' : 'absolute',
 						top: dropdownPosition.top,
 						left: dropdownPosition.left,
 						width: 199,
@@ -270,7 +284,7 @@ export default function Selector({
 						background: colors.blue_outline,
 						border: `1px solid ${colors.black}`,
 						borderRadius: 12,
-						zIndex: 100,
+						zIndex: 10000,
 						overflow: 'hidden',
 						pointerEvents: 'auto',
 					}}
@@ -369,8 +383,8 @@ export default function Selector({
 			</div>
 			);
 			
-			// Если указан dropdownContainer, используем Portal
-			return dropdownContainer ? createPortal(dropdown, dropdownContainer) : dropdown;
+			// Рендерим через Portal. По умолчанию — в document.body, чтобы исключить локальные stacking context
+			return portalTarget ? createPortal(dropdown, portalTarget) : dropdown;
 		})()}
 		</>
 	);

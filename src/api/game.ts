@@ -1,7 +1,7 @@
 import { API_URL } from '../config';
 import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
-const USE_MOCKS = true;
+const USE_MOCKS = false;
 
 export async function setTileCapital(tileId: string, fractionId: string, signal?: AbortSignal): Promise<void> {
     const currentToken = getCurrentToken();
