@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { useRef } from 'react';
+import { useRef, useEffect, useState } from 'react';
+import { fetchMyFactionMembers, type FactionMember } from '../../../api/fractions';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
@@ -442,6 +443,31 @@ export default function FactionMembersList({ navigate }: FactionMembersListProps
 
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
+	const [members, setMembers] = useState<FactionMember[]>([]);
+	const [, setTotal] = useState<number>(0);
+	const [isLoading, setIsLoading] = useState<boolean>(false);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		let abort = false;
+		const load = async () => {
+			try {
+				setIsLoading(true);
+				setError(null);
+				const resp = await fetchMyFactionMembers(100, 0);
+				if (abort) return;
+				setMembers(resp.members);
+				setTotal(resp.total);
+			} catch (e) {
+				if (abort) return;
+				setError(e instanceof Error ? e.message : 'Failed to load members');
+			} finally {
+				if (!abort) setIsLoading(false);
+			}
+		};
+		load();
+		return () => { abort = true; };
+	}, []);
 
 	// Обработчик горизонтального скролла колесиком мыши
 	const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -571,59 +597,36 @@ export default function FactionMembersList({ navigate }: FactionMembersListProps
 		direction="vertical"
 		noBorder={true}
 	>
-		{/* Невидимый элемент для определения высоты скроллируемого контента */}
-		<div style={{ 
-			position: 'relative',
-			width: '100%', 
-			height: 612, // 408 (top последней карточки) + 194 (высота карточки) + 10 (отступ снизу)
-			pointerEvents: 'none',
-		}} />
-		
-		{/* Карточки членов фракции */}
-		<MemberCard
-			top={0}
-			badgeType="gold"
-			avatar={top1Photo}
-			name="Player One"
-			role="Leader"
-			level={150}
-			status="Attacked enemy – 5 min ago"
-			attack={1000}
-			defence={800}
-			contribution={5000}
-			rank={1}
-			navigate={navigate}
-		/>
-		
-		<MemberCard
-			top={204}
-			badgeType="silver"
-			avatar={top2Photo}
-			name="Player Two"
-			role="Officer"
-			level={120}
-			status="Attacked enemy – 5 min ago"
-			attack={850}
-			defence={700}
-			contribution={3500}
-			rank={2}
-			navigate={navigate}
-		/>
-		
-		<MemberCard
-			top={408}
-			badgeType="bronze"
-			avatar={top3Photo}
-			name="Player Three"
-			role="Member"
-			level={90}
-			status="Attacked enemy – 5 min ago"
-			attack={600}
-			defence={550}
-			contribution={2000}
-			rank={3}
-			navigate={navigate}
-		/>
+		{/* Loading / Error */}
+		{isLoading && (
+			<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>Loading...</div>
+		)}
+		{error && !isLoading && (
+			<div style={{ padding: 16, color: colors.red, fontFamily: 'Bowlby One SC' }}>{error}</div>
+		)}
+
+		{/* Members list */}
+		<div style={{ position: 'relative', width: '100%', minHeight: 10 }}>
+			{members.map((m, idx) => (
+				<MemberCard
+					key={m.user_id}
+					top={idx * 204}
+					badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
+					avatar={idx === 0 ? top1Photo : idx === 1 ? top2Photo : idx === 2 ? top3Photo : top3Photo}
+					name={m.user_id.slice(0, 8)}
+					role={(m.role || 'MEMBER').toLowerCase()}
+					level={1}
+					status={`Joined ${new Date(m.joined_at as any).toLocaleString()}`}
+					attack={1000 - idx * 50}
+					defence={800 - idx * 40}
+					contribution={5000 - idx * 100}
+					rank={idx + 1}
+					navigate={navigate}
+				/>
+			))}
+			{/* Spacer for scroll end */}
+			<div style={{ height: 10 + members.length * 4 }} />
+		</div>
 	</ScrollPanel>
 	
 		</ModalContainer>
