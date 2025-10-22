@@ -28,7 +28,7 @@ export default function ButtonMaskOverlay({
       width,
       height,
       background: colors.blue_dark_container,
-      opacity: 0.2,
+      opacity: isVisible ? 0.2 : 0,
       borderRadius: 10,
       zIndex,
       overflow: 'hidden',

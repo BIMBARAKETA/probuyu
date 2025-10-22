@@ -21,6 +21,10 @@ import TileModal_Defence from '../cell_info/Defence_modals/Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
 import TileModal_Donation from '../cell_info/Upgrade_modals/Donation';
 import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
+import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTileInfo';
+import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
+import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
+import SignPact from '../cell_info/Diplomacy_modals/SignPact';
 import TileModal_Test from '../cell_info/TileModal_Test';
 import Faction from '../main_menu/faction/Faction';
 import FactionMembersList from '../main_menu/faction/FactionMembersList';
@@ -48,7 +52,7 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
 	const [mines, setMines] = useState<ApiMine[]>([]);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
@@ -57,6 +61,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [showMainMenu, setShowMainMenu] = useState(false);
 	const [showFooterMenu, setShowFooterMenu] = useState(false);
 	const [activeMenuItem, setActiveMenuItem] = useState<NavItemKey>('MAP');
+
+	// Armistice override for preview after confirm modals (not persisted)
+	const [armisticeOverride, setArmisticeOverride] = useState<{ status: 'pact' | 'war'; timer: string } | null>(null);
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
@@ -115,7 +122,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const handleTileClick = (x: number, y: number) => {
 		// First, try to find API tile
 		const tile = tiles.find(t => t.x === x && t.y === y);
-		if (tile) {
+  if (tile) {
 			console.log(`🎯 API Tile clicked:`);
 			console.log(`  ID: ${tile.id}`);
 			console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
@@ -364,6 +371,60 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				navigate={(t) => setModalType(t)}
 			/>
 		)}
+
+		{selected.tile && modalType === 'foreign_tile_info' && (
+			<TileModal_ForeignTileInfo 
+				tile={selected.tile}
+				onClose={() => {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}}
+				role={role}
+				navigate={(t: ModalType) => setModalType(t)}
+			/>
+		)}
+
+			{selected.tile && modalType === 'armistice' && (
+				<TileModal_Armistice 
+					tile={selected.tile}
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+						setArmisticeOverride(null); // сбрасываем превью-состояние после показа
+					}}
+					role={role}
+					navigate={(t: ModalType) => setModalType(t)}
+					diplomacyStatus={armisticeOverride?.status ?? 'neutrality'}
+					diplomacyTimer={armisticeOverride?.timer ?? '1 action per hour'}
+					onResetDiplomacy={() => setArmisticeOverride(null)}
+				/>
+			)}
+
+			{selected.tile && modalType === 'declare_war' && (
+				<DeclareWar 
+					tile={selected.tile}
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}}
+					role={role}
+					navigate={(t: ModalType) => setModalType(t)}
+					onSetDiplomacy={(status, timer) => { setArmisticeOverride({ status: status as 'pact' | 'war', timer }); }}
+				/>
+			)}
+
+			{selected.tile && modalType === 'sign_pact' && (
+				<SignPact 
+					tile={selected.tile}
+					onClose={() => {
+						setSelected({ tile: null });
+						setModalType('basic');
+					}}
+					role={role}
+					navigate={(t: ModalType) => setModalType(t)}
+					onSetDiplomacy={(status, timer) => { setArmisticeOverride({ status: status as 'pact' | 'war', timer }); }}
+				/>
+			)}
 
 		{selected.tile && modalType === 'test' && (
 			<TileModal_Test 
