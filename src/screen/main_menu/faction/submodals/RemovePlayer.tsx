@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { ApiTile } from '../../../../api/map';
+import { deleteMyFactionMember } from '../../../../api/fractions';
 import type { Role } from '../../../map/MapScreen';
 import '../../../../core/fonts';
 import { ModalContainer } from '../../../../shared/widgets/containers';
@@ -11,11 +12,23 @@ interface RemovePlayerProps {
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task') => void;
+  userId?: string;
 }
 
-export default function RemovePlayer({ navigate }: RemovePlayerProps): ReactElement {
+export default function RemovePlayer({ navigate, userId }: RemovePlayerProps): ReactElement {
 	const handleBackToList = () => {
 		navigate('faction_members_list');
+	};
+
+	const handleRemove = async () => {
+		try {
+			if (!userId) return handleBackToList();
+			await deleteMyFactionMember({ user_id: userId });
+		} catch (e) {
+			console.error('Failed to remove member:', e);
+		} finally {
+			handleBackToList();
+		}
 	};
 
 	return (
@@ -138,7 +151,7 @@ export default function RemovePlayer({ navigate }: RemovePlayerProps): ReactElem
 					width={159}
 					height={44}
 					palette="red"
-					onClick={handleBackToList}
+					onClick={handleRemove}
 				/>
 			</div>
 		</ModalContainer>

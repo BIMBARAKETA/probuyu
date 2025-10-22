@@ -14,6 +14,7 @@ interface SelectorProps {
 	label?: string;
 	dropdownContainer?: HTMLElement | null; // Родительский контейнер для выпадающего окна
 	options?: string[]; // Опции для выпадающего списка
+    onChange?: (value: string) => void; // Колбэк при выборе опции
 }
 
 export default function Selector({ 
@@ -24,12 +25,13 @@ export default function Selector({
 	text,
 	label,
 	dropdownContainer,
-	options = [
+    options = [
 		'All levels',
 		'Low (1-50)',
 		'Medium (51-150)',
 		'High (151+)'
-	]
+    ],
+    onChange,
 }: SelectorProps): ReactElement {
 	const trianglePadding = 12; // Отступ от правого края селектора
 	const [isOpen, setIsOpen] = useState(false);
@@ -48,6 +50,7 @@ export default function Selector({
 	const handleOptionClick = (option: string) => {
 		setSelectedText(option);
 		setIsOpen(false);
+        onChange?.(option);
 	};
 	
 	// Динамически вычисляем размер шрифта в зависимости от длины текста

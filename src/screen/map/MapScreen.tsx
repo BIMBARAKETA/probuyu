@@ -451,37 +451,43 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 
-	{selected.tile && modalType === 'faction_members_list' && (
-		<FactionMembersList 
-			tile={selected.tile}
-			onClose={() => {
-				setSelected({ tile: null });
-				setModalType('basic');
-		}}
-		role={role}
-		navigate={(t: ModalType) => setModalType(t)}
-	/>
-	)}
+    {selected.tile && modalType === 'faction_members_list' && (
+        <FactionMembersList 
+            tile={selected.tile}
+            onClose={() => {
+                setSelected({ tile: null });
+                setModalType('basic');
+        }}
+        role={role}
+        navigate={(t: ModalType) => setModalType(t)}
+        onSelectMember={(userId: string) => {
+            // сохраняем выбранного участника в localStorage для передачи в модалки
+            localStorage.setItem('selected_member_id', userId);
+        }}
+    />
+    )}
 	{selected.tile && modalType === 'remove_player' && (
-		<RemovePlayer 
+        <RemovePlayer 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
 				setModalType('basic');
 			}}
 			role={role}
-			navigate={(t) => setModalType(t)}
+            navigate={(t) => setModalType(t)}
+            userId={localStorage.getItem('selected_member_id') || undefined}
 		/>
 	)}
 	{selected.tile && modalType === 'promote_player' && (
-		<PromotePlayer 
+        <PromotePlayer 
 			tile={selected.tile}
 			onClose={() => {
 				setSelected({ tile: null });
 				setModalType('basic');
 			}}
 			role={role}
-			navigate={(t) => setModalType(t)}
+            navigate={(t) => setModalType(t)}
+            userId={localStorage.getItem('selected_member_id') || undefined}
 		/>
 	)}
 	{selected.tile && modalType === 'create_task' && (
