@@ -79,6 +79,7 @@ export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortS
 export interface FactionResponse {
 	id: string;
 	owner_id: string | null;
+    owner_name?: string | null;
 	name: string;
 	capital_tile_id: string | null;
 	gold_balance: number;
@@ -89,12 +90,20 @@ export interface MyFactionResponse {
 	faction: FactionResponse;
 	tiles: ApiTile[];
 	mines: ApiMine[];
+    attack?: number;
+    defense?: number;
 }
 
 export interface FactionMember {
 	user_id: string;
-	role?: 'OWNER' | 'OFFICER' | 'MEMBER';
-	joined_at: number;
+    role?: 'OWNER' | 'OFFICER' | 'MEMBER';
+    joined_at: string | number;
+    first_name?: string | null;
+    attack?: number | null;
+    defense?: number | null;
+    gold_balance?: number | null;
+    photo_url?: string | null;
+    faction_points?: number | null;
 }
 
 export interface FactionMembersResponse {

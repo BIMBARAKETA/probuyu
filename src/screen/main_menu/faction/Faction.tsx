@@ -62,7 +62,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 	}, []);
 
 	const teamName = data?.faction.name || 'Team Name';
-	const ownerName = data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : 'Owner Name';
+	const ownerName = data?.faction.owner_name || (data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : 'Owner Name');
 	const capitalTile = data?.tiles.find(t => t.id === data?.faction.capital_tile_id) || null;
 	const territory = (capitalTile?.zone || 'SOUTH').toLowerCase();
 	const levelValue = String(capitalTile?.level ?? 1);
@@ -70,7 +70,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 	const cellsCountText = `number of cells: ${data?.tiles.length ?? 0}`;
 	const minesCountText = `number of mines: ${(data?.mines.length ?? 0)}/3`;
 	const treasuryText = `treasury: ${data?.faction.gold_balance ?? 0}`;
-	const participantsText = `${membersTotal || 0}/40`;
+	const participantsText = `${membersTotal || 0}/100`;
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={600} animateAppear appearDurationMs={400} title="Faction">
@@ -105,7 +105,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 					height={304}
 				>
 					{/* InfoBlock на TeamInfo */}
-						<InfoBlock
+					<InfoBlock
 						top={94}
 						left={-1}
 						width={162.5}
@@ -346,9 +346,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 							width={162.5}
 							height={58}
 							leftLabel="attack"
-							leftValue="1000"
+							leftValue={String(data?.attack ?? 0)}
 							rightLabel="defence"
-							rightValue="1200"
+							rightValue={String(data?.defense ?? 0)}
 						/>
 					</div>
 				</div>
@@ -408,13 +408,13 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 					flexDirection: 'column',
 					gap: 8
 				}}>
-					{members.slice(0, 3).map((m, idx) => (
+                    {members.slice(0, 3).map((m, idx) => (
 						<DonorCard
 							key={m.user_id}
 							rank={idx + 1}
-							name={m.user_id.slice(0, 8)}
+                            name={m.first_name || m.user_id.slice(0, 8)}
 							owner={(m.role || 'MEMBER').toLowerCase()}
-							amount={0}
+                            amount={m.gold_balance ?? 0}
 							photo={idx === 0 ? top1don : idx === 1 ? top2don : top3don}
 							badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
 						/>

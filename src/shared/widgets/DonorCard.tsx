@@ -134,7 +134,7 @@ export default function DonorCard({
 					transform: 'translateY(-50%)'
 				}} />
 				{/* Текст суммы */}
-				<div style={{
+                <div style={{
 					...DonationThinText(),
 					fontSize: 13,
 					textTransform: 'none'
