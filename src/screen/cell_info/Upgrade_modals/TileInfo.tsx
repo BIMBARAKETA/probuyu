@@ -16,7 +16,7 @@ interface TileModalTileInfoProps {
 	onOpenMenu?: () => void;
 }
 
-export default function TileModal_TileInfo({ tile, factions, onClose, navigate }: TileModalTileInfoProps): ReactElement {
+export default function TileModal_TileInfo({ tile, factions, onClose, navigate, onOpenMenu }: TileModalTileInfoProps): ReactElement {
 	// Найти фракцию по tile.faction_id
 	const faction = factions.find(f => f.id === tile.faction_id);
 	// Обрезаем длинные названия фракций (максимум 12 символов)

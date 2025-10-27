@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import { RedButton } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 
 type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction';
 

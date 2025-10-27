@@ -5,7 +5,7 @@ import { getTileMaxHp } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { AttackAlert, NotifyBanner, Button } from '../../../shared/widgets';
+import { AttackAlert, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
@@ -29,8 +29,6 @@ export default function TileModal_AbleToDefend({ tile, factions, onClose, naviga
 	const ownerName = faction?.owner_name ?? 'Unknown';
 	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
 	const level = tile.level?.toString() ?? '1';
-	const maxHp = getTileMaxHp(tile.level);
-	
 	// Таймер до конца битвы
 	const [timeRemaining, setTimeRemaining] = useState({ hours: 0, minutes: 0, seconds: 0 });
 	
@@ -107,18 +105,10 @@ export default function TileModal_AbleToDefend({ tile, factions, onClose, naviga
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
 					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue={territory} rightLabel="level" rightValue={level} />
 				</div>
-			</TeamInfo>
-			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
-			<ProgressBarHp currentHp={75} maxHp={100} top={300} left={14} />
+		</TeamInfo>
+		<AttackTime hours={timeRemaining.hours} minutes={timeRemaining.minutes} seconds={timeRemaining.seconds} top={62} left={14} />
+		<ProgressBarHp currentHp={tile.hp} maxHp={getTileMaxHp(tile.level)} top={300} left={14} />
       <Button text="defend" top={394} left={14} onClick={() => navigate('defence_tile')} palette="green" />
-		{showNotification && (
-			<NotifyBanner 
-				text="defence successful" 
-				palette="green" 
-				isVisible={showNotification}
-				onClose={() => setShowNotification(false)}
-			/>
-		)}
 		</ModalContainer>
 	);
 }

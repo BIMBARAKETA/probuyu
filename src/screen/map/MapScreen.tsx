@@ -25,13 +25,6 @@ import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
 import TileModal_Donation from '../cell_info/Upgrade_modals/Donation';
 import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
 import { tokenManager } from '../../mock/tokens';
-import TileModal_AbleToCapture from '../cell_info/Just_Tile/TileModal_AbleToCapture';
-import TileModal_Captured from '../cell_info/Just_Tile/TileModal_Captured';
-import TileModal_GoldContribution from '../cell_info/Just_Tile/TileModal_GoldContribution';
-import TileModal_Defence from '../cell_info/Just_Tile/TileModal_Defence';
-import TileModal_Upgrade from '../cell_info/Just_Tile/TileModal_Upgrade';
-import TileModal_Donation from '../cell_info/TileModal_Donation';
-import TileModal_MineInfo from '../cell_info/Special_Modals/TileModal_MineInfo';
 import TileModal_Test from '../cell_info/TileModal_Test';
 import Faction from '../main_menu/faction/Faction';
 import FactionMembersList from '../main_menu/faction/FactionMembersList';
@@ -1027,15 +1020,6 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			)}
 
       {selected.tile && modalType === 'basic' && (
-<<<<<<< HEAD
-		<TileModal_TileInfo 
-			tile={selected.tile} 
-          onClose={() => {
-				setSelected({ tile: null });
-				setModalType('basic');
-			}} 
-			role={role}
-=======
 			<TileModal_TileInfo 
 				tile={selected.tile} 
 				factions={factions}
@@ -1044,7 +1028,6 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					setModalType('basic');
 				}} 
 				role={role}
->>>>>>> eb7eb54 (карта конект ручек + вебсокет до исправления багов бэкенла)
           navigate={(t) => setModalType(t)}
 			onOpenMenu={() => setShowFooterMenu(true)}
 		/>
@@ -1310,7 +1293,6 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			initialCondition="capture 3 factions"
 			initialReward="20"
 		/>
-<<<<<<< HEAD
 	)}
 
 	{/* MainMenuFooter */}
@@ -1346,7 +1328,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<FactionList 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 		}}
 		role={role}
@@ -1359,9 +1341,5 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	</div>
-=======
-		)}
-		</div>
->>>>>>> eb7eb54 (карта конект ручек + вебсокет до исправления багов бэкенла)
 );
 }
