@@ -4,10 +4,14 @@ import { colors } from '../../../core/app_colors';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import { Button } from '../../../shared/widgets';
+import { RedButton } from '../../../shared/widgets';
+
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction';
 
 interface TileModalUpgradeProps {
 	onClose: () => void;
+	navigate?: (modalType: ModalType) => void;
+	tileId?: string;
 	currentLevel?: number;
 	upgradeTime?: string;
 	incomeBoost?: number;
@@ -185,21 +189,16 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 	);
 }
 
-export default function TileModalUpgrade({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
-	const [isButtonDisabled, setIsButtonDisabled] = useState(false);
-	const [progress, setProgress] = useState(initialProgress);
+export default function TileModalUpgrade({ onClose, navigate, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
+	const [progress] = useState(initialProgress);
 
 	const handleUpgradeClick = () => {
-		if (isButtonDisabled) return;
-
-		// Увеличиваем прогресс на 10%
-		setProgress(prev => Math.min(prev + 10, 100));
-
-		// Блокируем кнопку: 300ms (опускание маски) + 2000ms (задержка) + 300ms (подъем маски)
-		setIsButtonDisabled(true);
-		setTimeout(() => {
-			setIsButtonDisabled(false);
-		}, 2600);
+		// Апгрейд уже активен (событие UPGRADE существует)
+		// Просто открываем donation modal для внесения золота
+		console.log('🔧 Opening Donation modal (upgrade already in progress)');
+		if (navigate) {
+			navigate('donation');
+		}
 	};
 
 	return (
@@ -216,22 +215,6 @@ export default function TileModalUpgrade({ onClose, currentLevel = 1, upgradeTim
 				palette="green"
 			/>
 			
-			{/* Маска на кнопке */}
-			<div style={{
-				position: 'absolute',
-				top: 398 - 48 - 16,
-				left: 16,
-				width: 326,
-				height: 48,
-				background: colors.blue_dark_container,
-				opacity: 0.2,
-				borderRadius: 10,
-				transform: isButtonDisabled ? 'translateY(0px)' : 'translateY(-48px)',
-				zIndex: 35,
-				overflow: 'hidden',
-				pointerEvents: 'none',
-				transition: 'transform 0.3s ease-in-out',
-			}} />
 		</ModalContainer>
 	);
 }

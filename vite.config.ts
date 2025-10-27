@@ -11,9 +11,10 @@ export default defineConfig({
     allowedHosts: ['.tuna.am'],
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'https://api.1xpixelbattle.ru',
         changeOrigin: true,
-        secure: false,
+        secure: true,
+        rewrite: (path) => path,
       },
     },
   },

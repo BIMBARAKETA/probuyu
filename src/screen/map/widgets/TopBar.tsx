@@ -23,7 +23,21 @@ function TopBarBackground(): ReactElement {
 	);
 }
 
-function CoinDisplay({ amount = 2100 }: { amount?: number }): ReactElement {
+function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
+	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
+	const formatAmount = (num: number): string => {
+		if (num >= 10000) {
+			// Если 10000 или больше, показываем в формате "12k"
+			const thousands = Math.floor(num / 1000);
+			return `${thousands}k`;
+		} else {
+			// Если меньше 10000, показываем как есть без пробелов
+			return num.toString();
+		}
+	};
+	
+	const formattedAmount = formatAmount(amount);
+	
 	return (
 		<div style={{ position: 'absolute', left: 'calc(50% + 195px - 79px - 16px)', top: '16px', zIndex: 2 }}>
 			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
@@ -43,7 +57,7 @@ function CoinDisplay({ amount = 2100 }: { amount?: number }): ReactElement {
 					justifyContent: 'flex-start',
 					pointerEvents: 'none'
 				} as React.CSSProperties}>
-					{amount}
+					{formattedAmount}
 				</div>
 			</div>
 		</div>
@@ -86,11 +100,11 @@ function SquareButton({ onClick }: { onClick?: () => void }): ReactElement {
 	);
 }
 
-export default function TopBar({ onSquareButtonClick }: { onSquareButtonClick?: () => void }): ReactElement {
+export default function TopBar({ goldBalance = 0, onSquareButtonClick }: { goldBalance?: number; onSquareButtonClick?: () => void }): ReactElement {
 	return (
 		<div style={{ position: 'relative' }}>
 			<TopBarBackground />
-			<CoinDisplay />
+			<CoinDisplay amount={goldBalance} />
 			<CoinIcon />
 			<SquareButton onClick={onSquareButtonClick} />
 		</div>

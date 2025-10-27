@@ -1,12 +1,13 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
-import type { ApiMine, ApiTile, MineType } from '../../api/map';
+import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../../api/map';
 import { drawHex } from './components/HexDraw';
 import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
 import { drawGrass } from './components/GrassDraw';
 import { drawMine } from './components/MinesDraw';
-import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
 import { drawCapital } from './components/CapitalDraw';
+import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './components/EventsDraw';
+import { drawFactionIcon, getFactionIcon } from './components/FactionIconDraw';
 import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
 import { CompiledPaths } from './optimization/CompiledPaths';
 import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
@@ -19,11 +20,17 @@ interface HexGridCanvasProps {
 	tileHeight?: number;
 	apiTiles?: ApiTile[];
 	mines?: ApiMine[];
+	events?: ApiEvent[];
 	capitals?: { x: number; y: number }[];
 	onTileClick?: (x: number, y: number) => void;
 	mineIconByType?: Record<MineType, string>;
 	capitalIconByZone?: Record<'NORTH' | 'EAST' | 'SOUTH' | 'WEST', string>;
 	className?: string;
+	clientFactionId?: string | null;
+	getBattleInteractionType?: (tile: ApiTile, event: ApiEvent | null) => BattleInteractionType;
+	getBattleEventForTile?: (tileId: string) => ApiEvent | null;
+	getBattleTimeRemaining?: (event: ApiEvent) => number;
+	factions?: FactionListItem[];
 }
 
 const MIN_SCALE = 0.1;
@@ -46,10 +53,32 @@ export default function HexGridCanvas({
 	apiTiles = [],
 	onTileClick,
 	mines = [],
+	events = [],
 	mineIconByType,
 	capitalIconByZone,
-	className
+	className,
+	clientFactionId,
+	getBattleInteractionType,
+	getBattleEventForTile,
+	getBattleTimeRemaining,
+	factions = [],
 }: HexGridCanvasProps): ReactElement {
+	
+	// Debug factions data
+	/*
+	useEffect(() => {
+		if (factions.length > 0) {
+			// console.log('🏰 Factions loaded in HexGridCanvas:', factions.length);
+			factions.forEach(faction => {
+				if (faction.capital_tile_id) {
+					// console.log(`  - ${faction.name}: capital_tile_id = ${faction.capital_tile_id}`);
+				} else {
+					// console.log(`  - ${faction.name}: no capital`);
+				}
+			});
+		}
+	}, [factions]);
+	*/
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const panState = useRef<{
 		isPanning: boolean;
@@ -73,7 +102,7 @@ export default function HexGridCanvas({
 	const canvasWidth = width * pixelRatio;
 	const canvasHeight = height * pixelRatio;
 
-	// Calculate initial view to center the map
+	// Calculate initial view to center the map and fit to screen
 	const initialView = (() => {
 		const hexWidth = tileWidth;
 		const hexHeight = tileHeight;
@@ -92,18 +121,91 @@ export default function HexGridCanvas({
 		const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
 		const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
 		
-		// Center the map on screen with some zoom out
-		const scale = Math.min(width / mapWidth, height / mapHeight) * 0.8;
-		const mapCenterX = mapWidth / 2;
-		const mapCenterY = mapHeight / 2;
+		// Calculate scale to fit map to screen (use more of the screen)
+		const scaleX = width / mapWidth;
+		const scaleY = height / mapHeight;
+		const scale = Math.min(scaleX, scaleY) * 0.95; // Use 95% of available space
 		
-		const centerX = mapCenterX * scale - width / 2;
-		const centerY = mapCenterY * scale - height / 2;
+		// Center the map on screen
+		const scaledMapWidth = mapWidth * scale;
+		const scaledMapHeight = mapHeight * scale;
 		
+		const centerX = (scaledMapWidth - width) / 2;
+		const centerY = (scaledMapHeight - height) / 2;
+		
+		/*
+		console.log(`🗺️ Initial map view:`, {
+			mapDimensions: `${mapWidth.toFixed(0)}x${mapHeight.toFixed(0)}`,
+			screenDimensions: `${width}x${height}`,
+			scale: scale.toFixed(3),
+			position: `(${centerX.toFixed(0)}, ${centerY.toFixed(0)})`
+		});
+		*/
 		return { x: centerX, y: centerY, scale };
 	})();
 
 	const [view, setView] = useState(initialView);
+	const [forceUpdate, setForceUpdate] = useState(0); // Для принудительного обновления таймеров
+
+	// Function to reset view to center
+	const resetToCenter = useCallback(() => {
+		// console.log('🎯 Resetting map to center');
+		setView(initialView);
+	}, [initialView]);
+
+	// Keyboard handler for reset to center (Space key)
+	useEffect(() => {
+		const handleKeyPress = (event: KeyboardEvent) => {
+			if (event.code === 'Space' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+				event.preventDefault();
+				resetToCenter();
+			}
+		};
+
+		window.addEventListener('keydown', handleKeyPress);
+		return () => window.removeEventListener('keydown', handleKeyPress);
+	}, [resetToCenter]);
+
+	// Handle window resize - recenter map
+	useEffect(() => {
+		const handleResize = () => {
+			// console.log('📐 Window resized, recentering map');
+			// Recalculate initial view with new dimensions
+			const newWidth = window.innerWidth || 1200;
+			const newHeight = window.innerHeight || 800;
+			
+			// Recalculate center position with new screen dimensions
+			const hexWidth = tileWidth;
+			const hexHeight = tileHeight;
+			const ROW_SHIFT_X = -hexWidth * 1.35;
+			const ROW_SHIFT_Y = -hexHeight / 1.5;
+			const ORIGIN_X = (rows - 1) * Math.abs(ROW_SHIFT_X);
+			const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
+			
+			const DIAG_DX = 49.96;
+			const DIAG_DY = 8.69;
+			const LINE_DX = 45.61;
+			const LINE_DY = 50.5;
+			
+			const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
+			const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
+			
+			const scaleX = newWidth / mapWidth;
+			const scaleY = newHeight / mapHeight;
+			const newScale = Math.min(scaleX, scaleY) * 0.95;
+			
+			const scaledMapWidth = mapWidth * newScale;
+			const scaledMapHeight = mapHeight * newScale;
+			
+			const newCenterX = (scaledMapWidth - newWidth) / 2;
+			const newCenterY = (scaledMapHeight - newHeight) / 2;
+			
+			setView({ x: newCenterX, y: newCenterY, scale: newScale });
+		};
+
+		window.addEventListener('resize', handleResize);
+		return () => window.removeEventListener('resize', handleResize);
+	}, [cols, rows, tileWidth, tileHeight]);
 
 	// Random seed for grass generation (generated once per page load)
 	const grassSeed = useRef<number>(Math.random() * 10000);
@@ -141,12 +243,12 @@ export default function HexGridCanvas({
 			// Ctrl+P - показать статистику производительности
 			if (e.ctrlKey && e.key === 'p') {
 				e.preventDefault();
-				console.group('🔍 Performance Profile (Manual)');
-				console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+				// console.group('🔍 Performance Profile (Manual)');
+				// console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
 				memoryMonitor.logMemoryInfo();
 				profiler.logStats();
-				console.log('💾 Memory Pool Stats:', memoryPools.getStats());
-				console.groupEnd();
+				// console.log('💾 Memory Pool Stats:', memoryPools.getStats());
+				// console.groupEnd();
 			}
 			
 			// Ctrl+O - переключить overlay производительности
@@ -159,7 +261,7 @@ export default function HexGridCanvas({
 			if (e.ctrlKey && e.key === 'r') {
 				e.preventDefault();
 				profiler.clearStats();
-				console.log('🔄 Performance stats cleared');
+				// console.log('🔄 Performance stats cleared');
 			}
 		};
 		
@@ -362,7 +464,9 @@ export default function HexGridCanvas({
 			const mineAtPosition = minesByPositionMap.get(`${apiTile.x},${apiTile.y}`);
 			const zone = mineAtPosition?.zone || apiTile.zone || 'NORTH';
 			const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
-			const isCapital = false; // Capitals are now handled separately
+			
+			// Determine if this tile is a capital
+			const isCapital = factions.some(faction => faction.capital_tile_id === apiTile.id);
 			
 			// PERFORMANCE: Use memory pool to avoid object creation
 			const pooledTile = memoryPools.visibleTilePool.get();
@@ -460,7 +564,7 @@ export default function HexGridCanvas({
 		
 		// Log batching stats occasionally
 		if (Math.random() < 0.01) { // 1% chance
-			console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
+			// console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
 		}
 
 		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
@@ -472,37 +576,43 @@ export default function HexGridCanvas({
 		});
 		profiler.end('layer0_hexes');
 
-		// LAYER 1: Hex borders/outlines
-		profiler.start('layer1_outlines');
-		// Show outlines at all detail levels
-		{
-			visibleTiles.forEach(tile => {
-				if (tile.apiTile && tile.apiTile.hp < 1000) {
-					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
-					const showTimerOnGreen = (tile.apiCol * 11 + tile.row * 19) % 10 < 2;
-					
-					let outlineColor: string;
-					if (isRedHPBar) {
-						outlineColor = '#FF0E0E';
-					} else if (showTimerOnGreen) {
-						outlineColor = '#B3FD09';
-					} else {
-						outlineColor = '#FF0E0E';
-					}
-					
-					drawHexBorder(ctx, tile.x, tile.y, tileWidth, tileHeight, outlineColor);
-				}
-			});
-		}
-		profiler.end('layer1_outlines');
+	// LAYER 1: Hex borders/outlines
+	// DISABLED: This was mock code that drew borders for all damaged tiles
+	// Now borders are only drawn for actual battle events (see LAYER 4)
+	profiler.start('layer1_outlines');
+	profiler.end('layer1_outlines');
 
 		// LAYER 2: Capitals
 		profiler.start('layer2_capitals');
+		// console.log('🏰 Drawing capitals layer, checking tiles:', visibleTiles.filter(t => t.isCapital).length);
 		visibleTiles.forEach(tile => {
-			if (tile.isCapital && capitalIconByZone) {
-				const capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
-				if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
-					drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
+			if (tile.isCapital) {
+				// Найти фракцию, которой принадлежит эта столица
+				const faction = factions.find(f => f.capital_tile_id === tile.apiTile?.id);
+				
+				if (faction && capitalIconByZone) {
+					// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, faction: ${faction.name}`);
+					
+					// Используем иконку на основе фракции, с fallback на зону
+					let capitalIconUrl: string | undefined;
+					
+					if (faction.name === 'Test Faction') {
+						// Для Test Faction используем зеленую иконку
+						capitalIconUrl = capitalIconByZone['EAST'];
+					} else if (faction.name === 'Admin Test Faction') {
+						// Для Admin Test Faction используем голубую иконку
+						capitalIconUrl = capitalIconByZone['NORTH'];
+					} else {
+						// Fallback: используем иконку по зоне для неизвестных фракций
+						capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
+					}
+					
+					if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
+						// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, iconUrl: ${capitalIconUrl}`);
+						drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
+					} else {
+						// console.warn(`❌ Capital icon not loaded for faction ${faction.name}, iconUrl: ${capitalIconUrl}`);
+					}
 				}
 			}
 		});
@@ -558,25 +668,118 @@ export default function HexGridCanvas({
 		});
 		profiler.end('layer3_mines');
 
-		// LAYER 4: HP bars and timers
+		// LAYER 4: Battle events and Upgrade events (HP bars, borders, timers)
 		profiler.start('layer4_hpbars');
-		// PERFORMANCE: Skip HP bars at LOW DETAIL (show outlines instead)
+		// PERFORMANCE: Skip at LOW DETAIL
 		if (!isLowDetail) {
+			// Draw battle events for tiles
 			visibleTiles.forEach(tile => {
-				if (tile.apiTile && tile.apiTile.hp < 1000) {
-					const hpPercent = tile.apiTile.hp / 1000;
-					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
-					const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09';
-					drawHPBar(ctx, tile.x, tile.y, tileHeight, hpPercent, hpColor);
+				if (tile.apiTile) {
+					// Пытаемся отрисовать событие BATTLE
+					const battleDrawn = drawBattleEvent({
+						ctx,
+						tile,
+						tileWidth,
+						tileHeight,
+						clientFactionId,
+						getBattleEventForTile,
+						getBattleInteractionType,
+						getBattleTimeRemaining,
+						isMediumDetail,
+						isLowDetail,
+					});
 					
-					// PERFORMANCE: Draw text only at HIGH DETAIL (scale >= 0.8)
-					if (!isMediumDetail && !isLowDetail) {
-						drawHPText(ctx, tile.x, tile.y, tileHeight, tile.apiTile.hp, isRedHPBar, tile.apiCol, tile.row);
+					// Если BATTLE не отрисовано, пытаемся отрисовать событие UPGRADE
+					if (!battleDrawn) {
+						drawUpgradeEvent({
+							ctx,
+							tile,
+							tileWidth,
+							tileHeight,
+							clientFactionId,
+							getBattleEventForTile,
+							getBattleInteractionType,
+							getBattleTimeRemaining,
+							isMediumDetail,
+							isLowDetail,
+						});
+					}
+				}
+			});
+			
+			// Draw battle events for mines
+			visibleMines.forEach(pooledMine => {
+				if (pooledMine.mine) {
+					// For mines, we need to check for events using pseudo-tile ID: "mine-{mine_id}"
+					const pseudoTileId = `mine-${pooledMine.mine.id}`;
+					const battleEvent = getBattleEventForTile?.(pseudoTileId);
+					
+					if (battleEvent) {
+						// Convert mine to tile-like structure for drawing
+						const mineTileAdapter = {
+							x: pooledMine.x,
+							y: pooledMine.y,
+							apiTile: {
+								id: pseudoTileId,
+								x: pooledMine.mine.x,
+								y: pooledMine.mine.y,
+								zone: pooledMine.mine.zone,
+								level: 1, // Mines don't have level
+								hp: pooledMine.mine.hp,
+								defense: pooledMine.mine.defense,
+								faction_id: pooledMine.mine.faction_id,
+								texture: false
+							}
+						};
+						
+						drawBattleEvent({
+							ctx,
+							tile: mineTileAdapter as any,
+							tileWidth,
+							tileHeight,
+							clientFactionId,
+							getBattleEventForTile,
+							getBattleInteractionType,
+							getBattleTimeRemaining,
+							isMediumDetail,
+							isLowDetail,
+						});
 					}
 				}
 			});
 		}
 		profiler.end('layer4_hpbars');
+
+		// LAYER 5: Faction icons
+		profiler.start('layer5_faction_icons');
+		// PERFORMANCE: Skip faction icons at LOW DETAIL
+		if (!isLowDetail) {
+			visibleTiles.forEach(tile => {
+				if (tile.apiTile && tile.apiTile.faction_id) {
+					// Найти фракцию по ID
+					const faction = factions.find(f => f.id === tile.apiTile!.faction_id);
+					if (faction) {
+						// Определить, является ли эта ячейка столицей фракции
+						const isCapital = faction.capital_tile_id === tile.apiTile.id;
+						
+						// Получить иконку фракции
+						const factionIcon = getFactionIcon(faction.id, faction.name);
+						
+						// Отрисовать иконку фракции
+						drawFactionIcon(
+							ctx,
+							tile.x,
+							tile.y,
+							tileWidth,
+							tileHeight,
+							factionIcon,
+							isCapital
+						);
+					}
+				}
+			});
+		}
+		profiler.end('layer5_faction_icons');
 
 		// PERFORMANCE: Return pooled objects to memory pool
 		profiler.start('cleanup_pools');
@@ -593,18 +796,20 @@ export default function HexGridCanvas({
 		ctx.restore();
 		
 		// PERFORMANCE: End total render measurement and log stats periodically
-		const totalTime = profiler.end('total_render');
+		//const totalTime = profiler.end('total_render');
 		
 		// Log performance stats every 60 frames (~1 second at 60fps)
+		/*
 		if (Math.random() < 0.016) { // ~1/60 chance
-			console.group('🔍 Performance Profile');
-			console.log(`🎯 Total Render: ${totalTime.toFixed(2)}ms`);
-			console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+			// console.group('🔍 Performance Profile');
+			// console.log(`🎯 Total Render: ${totalTime.toFixed(2)}ms`);
+			// console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
 			memoryMonitor.logMemoryInfo();
 			profiler.logStats();
-			console.groupEnd();
+			// console.groupEnd();
 		}
-	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor]);
+		*/
+	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor, events]);
 
 	// Preload mine images
 	useEffect(() => {
@@ -646,6 +851,36 @@ export default function HexGridCanvas({
 	useEffect(() => {
 		render(view);
 	}, [view, render]);
+
+	// Auto-update timers for battle events
+	useEffect(() => {
+		// Проверяем, есть ли активные события сражений
+		const hasActiveEvents = events && events.length > 0;
+		
+		if (!hasActiveEvents) {
+			return; // Нет событий - нет нужды в обновлении
+		}
+
+		// console.log(`⏰ Starting timer updates for ${events.length} active events`);
+		
+		// Обновляем каждую секунду
+		const interval = setInterval(() => {
+			// Принудительно обновляем состояние для перерисовки
+			setForceUpdate(prev => prev + 1);
+		}, 1000);
+
+		return () => {
+			// console.log('⏹️ Stopping timer updates');
+			clearInterval(interval);
+		};
+	}, [events]); // Перезапускаем, когда изменяются события
+
+	// Принудительная перерисовка при обновлении таймеров
+	useEffect(() => {
+		if (forceUpdate > 0) {
+			render(view);
+		}
+	}, [forceUpdate, render, view]);
 
 	// Pan handlers
 	const onPointerDown = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -902,11 +1137,11 @@ export default function HexGridCanvas({
 			// Find which hex was clicked
 			const clickedHex = findHexAtPosition(worldX, worldY);
 			if (clickedHex) {
-				console.log(`🖱️ Canvas click detected at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)})`);
-				console.log(`🔍 Found hex at grid position (${clickedHex.apiCol}, ${clickedHex.row})`);
+				// console.log(`🖱️ Canvas click detected at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)})`);
+				// console.log(`🔍 Found hex at grid position (${clickedHex.apiCol}, ${clickedHex.row})`);
 				onTileClick(clickedHex.apiCol, clickedHex.row);
 			} else {
-				console.log(`🖱️ Canvas click at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) - no hex found`);
+				// console.log(`🖱️ Canvas click at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) - no hex found`);
 			}
 		}
 		

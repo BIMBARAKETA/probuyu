@@ -4,6 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
 import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
+import { contributeTileUpgrade } from '../../../api/game';
 
 // CSS анимация для вращения монетки
 const coinSpinKeyframes = `
@@ -24,6 +25,7 @@ interface TileModalGoldContributionProps {
 	balance: number;
 	currentGoal?: number;
 	maxGoal?: number;
+	tileId?: string;
 	onClose: () => void;
 }
 
@@ -323,6 +325,7 @@ export default function TileModalGoldContribution({
 	balance,
 	currentGoal = 100,
 	maxGoal = 1000,
+	tileId,
 	onClose
 }: TileModalGoldContributionProps): ReactElement {
 	const [inputValue, setInputValue] = React.useState('');
@@ -345,7 +348,7 @@ export default function TileModalGoldContribution({
 		}, 300); // Длительность анимации 300ms
 	};
 
-	const handleContributeClick = () => {
+	const handleContributeClick = async () => {
 		const currentInputValue = parseInt(inputValue) || 0;
 		if (currentInputValue > 0) {
 			// Проверяем, достаточно ли золота
@@ -365,7 +368,77 @@ export default function TileModalGoldContribution({
 				return;
 			}
 			
-			// Запускаем вращение монетки
+			// Если есть tileId, отправляем запрос на сервер
+			if (tileId) {
+				try {
+					console.log(`💰 Contributing ${currentInputValue} gold to tile ${tileId}`);
+					
+					await contributeTileUpgrade(tileId, currentInputValue);
+					
+					console.log('✅ Gold contribution successful');
+					
+					// После успешного запроса запускаем анимацию
+					setIsCoinSpinning(true);
+					
+					// Анимация уменьшения inputValue, currentBalance и увеличения goalValue
+					let currentInput = currentInputValue;
+					let currentGoal = goalValue;
+					let currentBal = currentBalance;
+					let step = 0;
+					
+					const animateStep = () => {
+						if (currentInput > 0) {
+							currentInput--;
+							currentGoal++;
+							currentBal--;
+							setInputValue(currentInput.toString());
+							setGoalValue(currentGoal);
+							setCurrentBalance(currentBal);
+							
+							// Проверяем, кратно ли 50
+							if (currentGoal % 50 === 0) {
+								triggerGoalAnimation();
+							}
+							
+							step++;
+							// Скорость по группам
+							let delay;
+							if (step <= 50) {
+								delay = 40;
+							} else if (step <= 100) {
+								delay = 30;
+							} else if (step <= 150) {
+								delay = 20;
+							} else {
+								delay = 20;
+							}
+							
+							setTimeout(animateStep, delay);
+						} else {
+							setIsCoinSpinning(false);
+						}
+					};
+					
+					animateStep();
+					
+				} catch (error) {
+					console.error('❌ Failed to contribute gold:', error);
+					// В случае ошибки показываем ошибку пользователю
+					setIsNotEnoughGold(true);
+					setTimeout(() => {
+						setIsTextAnimating(true);
+						setIsBorderAnimating(true);
+					}, 300);
+					setTimeout(() => {
+						setIsTextAnimating(false);
+						setIsBorderAnimating(false);
+						setIsNotEnoughGold(false);
+					}, 300 + 300 + 1000);
+				}
+				return;
+			}
+			
+			// Fallback: старая анимация без API запроса
 			setIsCoinSpinning(true);
 			
 			// Анимация уменьшения inputValue, currentBalance и увеличения goalValue с ускорением

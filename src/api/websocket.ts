@@ -1,0 +1,478 @@
+import { getCurrentToken } from '../mock/tokens';
+
+// WebSocket message types
+export type WSMessageType = 
+  | 'TILE_CAPTURE_INITIATED'
+  | 'TILE_ATTACKED'
+  | 'TILE_DEFENDED'
+  | 'TILE_CAPTURED'
+  | 'TILE_LOST'
+  | 'MINE_CAPTURE_INITIATED'
+  | 'MINE_ATTACKED'
+  | 'MINE_DEFENDED'
+  | 'MINE_CAPTURED'
+  | 'MINE_LOST'
+  | 'TILE_UPGRADE_INITIATED'
+  | 'TILE_UPGRADE_CONTRIBUTED'
+  | 'TILE_UPGRADE_COMPLETED';
+
+// WebSocket message interfaces
+export interface TileCaptureInitiatedData {
+  tile_id: string;
+  attacking_faction_id: string;
+  defending_faction_id: string | null;
+  x: number;
+  y: number;
+}
+
+export interface MineCaptureInitiatedData {
+  mine_id: string;
+  attacking_faction_id: string;
+  defending_faction_id: string | null;
+  x: number;
+  y: number;
+}
+
+export interface MineAttackedData {
+  mine_id: string;
+  attacking_faction_id: string;
+  defending_faction_id: string;
+  damage: number;
+  current_hp: number;
+  x: number;
+  y: number;
+}
+
+export interface MineDefendedData {
+  mine_id: string;
+  attacking_faction_id: string;
+  defending_faction_id: string;
+  heal_amount: number;
+  current_hp: number;
+  x: number;
+  y: number;
+}
+
+export interface MineCapturedData {
+  mine_id: string;
+  x: number;
+  y: number;
+}
+
+export interface MineLostData {
+  mine_id: string;
+  x: number;
+  y: number;
+  new_owner_faction_id: string;
+}
+
+export interface TileUpgradeInitiatedData {
+  tile_id: string;
+  target_level: number;
+  x: number;
+  y: number;
+}
+
+export interface TileUpgradeContributedData {
+  tile_id: string;
+  contributed_amount: number;
+  total_contributed: number;
+  required_amount: number;
+  x: number;
+  y: number;
+}
+
+export interface TileUpgradeCompletedData {
+  tile_id: string;
+  new_level: number;
+  x: number;
+  y: number;
+}
+
+export interface TileAttackedData {
+  tile_id: string;
+  attacking_faction_id: string;
+  defending_faction_id: string;
+  damage: number;
+  current_hp: number;
+  x: number;
+  y: number;
+}
+
+export interface TileDefendedData {
+  tile_id: string;
+  attacking_faction_id: string;
+  defending_faction_id: string;
+  heal_amount: number;
+  current_hp: number;
+  x: number;
+  y: number;
+}
+
+export interface TileCapturedData {
+  tile_id: string;
+  x: number;
+  y: number;
+}
+
+export interface TileLostData {
+  tile_id: string;
+  x: number;
+  y: number;
+  new_owner_faction_id: string;
+}
+
+export interface WSMessage<T = any> {
+  type: WSMessageType;
+  user_id: string | null;
+  faction_id: string;
+  data: T;
+}
+
+// Event handlers
+export interface WSEventHandlers {
+  onTileCaptureInitiated?: (data: TileCaptureInitiatedData, message: WSMessage<TileCaptureInitiatedData>) => void;
+  onTileAttacked?: (data: TileAttackedData, message: WSMessage<TileAttackedData>) => void;
+  onTileDefended?: (data: TileDefendedData, message: WSMessage<TileDefendedData>) => void;
+  onTileCaptured?: (data: TileCapturedData, message: WSMessage<TileCapturedData>) => void;
+  onTileLost?: (data: TileLostData, message: WSMessage<TileLostData>) => void;
+  onMineCaptureInitiated?: (data: MineCaptureInitiatedData, message: WSMessage<MineCaptureInitiatedData>) => void;
+  onMineAttacked?: (data: MineAttackedData, message: WSMessage<MineAttackedData>) => void;
+  onMineDefended?: (data: MineDefendedData, message: WSMessage<MineDefendedData>) => void;
+  onMineCaptured?: (data: MineCapturedData, message: WSMessage<MineCapturedData>) => void;
+  onMineLost?: (data: MineLostData, message: WSMessage<MineLostData>) => void;
+  onTileUpgradeInitiated?: (data: TileUpgradeInitiatedData, message: WSMessage<TileUpgradeInitiatedData>) => void;
+  onTileUpgradeContributed?: (data: TileUpgradeContributedData, message: WSMessage<TileUpgradeContributedData>) => void;
+  onTileUpgradeCompleted?: (data: TileUpgradeCompletedData, message: WSMessage<TileUpgradeCompletedData>) => void;
+  onConnected?: () => void;
+  onDisconnected?: () => void;
+  onError?: (error: Event) => void;
+}
+
+export class GameWebSocket {
+  private ws: WebSocket | null = null;
+  private handlers: WSEventHandlers = {};
+  private reconnectAttempts = 0;
+  private maxReconnectAttempts = 5;
+  private reconnectDelay = 3000; // 3 seconds
+  private reconnectTimer: number | null = null;
+  private isIntentionallyClosed = false;
+  private wsUrl: string;
+
+  constructor(wsUrl: string = 'wss://api.1xpixelbattle.ru/api/game/ws') {
+    this.wsUrl = wsUrl;
+  }
+
+  /**
+   * Connect to WebSocket server
+   */
+  connect(): void {
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+      console.log('⚠️ [WebSocket] Already connected or connecting');
+      return;
+    }
+
+    this.isIntentionallyClosed = false;
+
+    // Get auth token from token manager
+    const currentToken = getCurrentToken();
+    const token = currentToken.token;
+    
+    if (!token || token === 'test') {
+      console.warn('⚠️ [WebSocket] No valid token available, skipping connection');
+      return;
+    }
+
+    const url = `${this.wsUrl}?token=${encodeURIComponent(token)}`;
+    console.log('🔌 [WebSocket] Connecting...');
+    console.log(`  - URL: ${this.wsUrl}`);
+    console.log(`  - User: ${currentToken.name} (${currentToken.description})`);
+
+    try {
+      this.ws = new WebSocket(url);
+
+      this.ws.onopen = () => {
+        console.log('🟢 [WebSocket] Connection opened successfully');
+        console.log(`📡 [WebSocket] Connected to: ${this.wsUrl}`);
+        console.log(`🔑 [WebSocket] Using token: ${currentToken.name}`);
+        this.reconnectAttempts = 0;
+        this.handlers.onConnected?.();
+      };
+
+      this.ws.onmessage = (event) => {
+        console.log('📨 [WebSocket] Raw message received:', event.data);
+        try {
+          const message: WSMessage = JSON.parse(event.data);
+          console.log(`📬 [WebSocket] Parsed message:`, message);
+          console.log(`  - Type: ${message.type}`);
+          console.log(`  - Faction ID: ${message.faction_id}`);
+          console.log(`  - Data:`, message.data);
+          this.handleMessage(message);
+        } catch (error) {
+          console.error('❌ [WebSocket] Failed to parse message:', error);
+          console.error('📄 [WebSocket] Raw data:', event.data);
+        }
+      };
+
+      this.ws.onerror = (error) => {
+        console.error('❌ [WebSocket] Connection error:', error);
+        this.handlers.onError?.(error);
+      };
+
+      this.ws.onclose = () => {
+        console.log('🔴 [WebSocket] Connection closed');
+        console.log(`  - Reconnect attempts: ${this.reconnectAttempts}/${this.maxReconnectAttempts}`);
+        console.log(`  - Intentionally closed: ${this.isIntentionallyClosed}`);
+        this.ws = null;
+        this.handlers.onDisconnected?.();
+
+        // Attempt to reconnect unless intentionally closed
+        if (!this.isIntentionallyClosed && this.reconnectAttempts < this.maxReconnectAttempts) {
+          console.log(`🔄 [WebSocket] Scheduling reconnection...`);
+          this.scheduleReconnect();
+        } else if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+          console.error(`⛔ [WebSocket] Max reconnection attempts (${this.maxReconnectAttempts}) reached`);
+        }
+      };
+    } catch (error) {
+    }
+  }
+
+  /**
+   * Schedule reconnection attempt
+   */
+  private scheduleReconnect(): void {
+    if (this.reconnectTimer) {
+      console.log('⏳ [WebSocket] Reconnection already scheduled');
+      return;
+    }
+
+    this.reconnectAttempts++;
+    const delay = this.reconnectDelay * this.reconnectAttempts;
+    console.log(`⏱️ [WebSocket] Scheduling reconnection attempt ${this.reconnectAttempts} in ${delay}ms`);
+
+    this.reconnectTimer = window.setTimeout(() => {
+      console.log(`🔄 [WebSocket] Attempting reconnection (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+      this.reconnectTimer = null;
+      this.connect();
+    }, delay);
+  }
+
+  /**
+   * Disconnect from WebSocket server
+   */
+  disconnect(): void {
+    this.isIntentionallyClosed = true;
+    
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
+    if (this.ws) {
+      this.ws.close(1000, 'Client disconnect');
+      this.ws = null;
+    }
+  }
+
+  /**
+   * Register event handlers
+   */
+  setHandlers(handlers: WSEventHandlers): void {
+    this.handlers = { ...this.handlers, ...handlers };
+  }
+
+  /**
+   * Handle incoming WebSocket message
+   */
+  private handleMessage(message: WSMessage): void {
+    console.log(`🎯 [WebSocket] Handling message type: ${message.type}`);
+    
+    switch (message.type) {
+      case 'TILE_CAPTURE_INITIATED':
+        console.log('⚔️ [WebSocket] TILE_CAPTURE_INITIATED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
+        console.log(`  - Defender: ${message.data.defending_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileCaptureInitiated`);
+        this.handlers.onTileCaptureInitiated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_ATTACKED':
+        console.log('💥 [WebSocket] TILE_ATTACKED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Damage: ${message.data.damage}`);
+        console.log(`  - Current HP: ${message.data.current_hp}`);
+        console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
+        console.log(`  - Defender: ${message.data.defending_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileAttacked`);
+        this.handlers.onTileAttacked?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_DEFENDED':
+        console.log('🛡️ [WebSocket] TILE_DEFENDED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Heal amount: ${message.data.heal_amount}`);
+        console.log(`  - Current HP: ${message.data.current_hp}`);
+        console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
+        console.log(`  - Defender: ${message.data.defending_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileDefended`);
+        this.handlers.onTileDefended?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_CAPTURED':
+        console.log('🏆 [WebSocket] TILE_CAPTURED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Winner Faction: ${message.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileCaptured`);
+        this.handlers.onTileCaptured?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_LOST':
+        console.log('💔 [WebSocket] TILE_LOST');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - New owner: ${message.data.new_owner_faction_id}`);
+        console.log(`  - Loser Faction: ${message.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileLost`);
+        this.handlers.onTileLost?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_CAPTURE_INITIATED':
+        console.log('⛏️⚔️ [WebSocket] MINE_CAPTURE_INITIATED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
+        console.log(`  - Defender: ${message.data.defending_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineCaptureInitiated`);
+        this.handlers.onMineCaptureInitiated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_ATTACKED':
+        console.log('⛏️💥 [WebSocket] MINE_ATTACKED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Damage: ${message.data.damage}`);
+        console.log(`  - Current HP: ${message.data.current_hp}`);
+        console.log(`  - 🎬 Action: Calling handler onMineAttacked`);
+        this.handlers.onMineAttacked?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_DEFENDED':
+        console.log('⛏️🛡️ [WebSocket] MINE_DEFENDED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Heal amount: ${message.data.heal_amount}`);
+        console.log(`  - Current HP: ${message.data.current_hp}`);
+        console.log(`  - 🎬 Action: Calling handler onMineDefended`);
+        this.handlers.onMineDefended?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_CAPTURED':
+        console.log('⛏️🏆 [WebSocket] MINE_CAPTURED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Winner Faction: ${message.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineCaptured`);
+        this.handlers.onMineCaptured?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_LOST':
+        console.log('⛏️💔 [WebSocket] MINE_LOST');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - New owner: ${message.data.new_owner_faction_id}`);
+        console.log(`  - Loser Faction: ${message.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineLost`);
+        this.handlers.onMineLost?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_UPGRADE_INITIATED':
+        console.log('🔧⚡ [WebSocket] TILE_UPGRADE_INITIATED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Target Level: ${message.data.target_level}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeInitiated`);
+        this.handlers.onTileUpgradeInitiated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_UPGRADE_CONTRIBUTED':
+        console.log('🔧💰 [WebSocket] TILE_UPGRADE_CONTRIBUTED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Contributed: ${message.data.contributed_amount}`);
+        console.log(`  - Total: ${message.data.total_contributed}/${message.data.required_amount}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeContributed`);
+        this.handlers.onTileUpgradeContributed?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_UPGRADE_COMPLETED':
+        console.log('🔧✅ [WebSocket] TILE_UPGRADE_COMPLETED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - New Level: ${message.data.new_level}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeCompleted`);
+        this.handlers.onTileUpgradeCompleted?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      default:
+        console.warn(`⚠️ [WebSocket] Unknown message type: ${message.type}`);
+        console.warn('  - Full message:', message);
+    }
+  }
+
+  /**
+   * Check if WebSocket is connected
+   */
+  isConnected(): boolean {
+    return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
+  }
+
+  /**
+   * Get WebSocket ready state
+   */
+  getReadyState(): number | null {
+    return this.ws?.readyState ?? null;
+  }
+}
+
+// Singleton instance
+let wsInstance: GameWebSocket | null = null;
+
+/**
+ * Get or create WebSocket singleton instance
+ */
+export function getWebSocket(): GameWebSocket {
+  if (!wsInstance) {
+    wsInstance = new GameWebSocket();
+  }
+  return wsInstance;
+}
+
+/**
+ * Destroy WebSocket singleton instance
+ */
+export function destroyWebSocket(): void {
+  if (wsInstance) {
+    wsInstance.disconnect();
+    wsInstance = null;
+  }
+}
+

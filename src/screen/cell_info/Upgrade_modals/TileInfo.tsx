@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { ApiTile } from '../../../api/map';
+import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
@@ -9,13 +9,22 @@ import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 
 interface TileModalTileInfoProps {
 	tile: ApiTile;
+	factions: FactionListItem[];
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_list') => void;
 	onOpenMenu?: () => void;
 }
 
-export default function TileModal_TileInfo({ onClose, navigate, onOpenMenu }: TileModalTileInfoProps): ReactElement {
+export default function TileModal_TileInfo({ tile, factions, onClose, navigate }: TileModalTileInfoProps): ReactElement {
+	// Найти фракцию по tile.faction_id
+	const faction = factions.find(f => f.id === tile.faction_id);
+	// Обрезаем длинные названия фракций (максимум 12 символов)
+	const fullTeamName = faction?.name ?? 'Unknown';
+	const teamName = fullTeamName.length > 12 ? fullTeamName.substring(0, 12) : fullTeamName;
+	const ownerName = faction?.owner_name ?? 'Unknown';
+	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const level = tile.level?.toString() ?? '1';
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={302} animateAppear appearDurationMs={400} title="Tile info">
@@ -384,9 +393,9 @@ export default function TileModal_TileInfo({ onClose, navigate, onOpenMenu }: Ti
 
 			{/* Красная стрелка (All Widgets) удалена */}
 			
-			<TeamInfo teamName="name team" ownerName="owner name">
+			<TeamInfo teamName={teamName} ownerName={ownerName}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue={territory} rightLabel="level" rightValue={level} />
 				</div>
 			</TeamInfo>
             <Button text="upgrade" top={238} left={14} onClick={() => navigate('upgrade')} palette="green" />

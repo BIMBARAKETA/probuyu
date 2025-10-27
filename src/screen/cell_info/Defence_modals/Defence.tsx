@@ -1,17 +1,21 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
+import type { ApiTile, FactionListItem } from '../../../api/map';
+import { getTileMaxHp } from '../../../api/map';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { ButtonMaskOverlay } from '../../../shared/widgets';
+import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer, InnerContainerBlue, AdditionalBluePanel } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
 
 interface TileModalDefenceProps {
+	tile: ApiTile;
+	factions: FactionListItem[];
 	onClose: () => void;
-	currentHp?: number;
-	maxHp?: number;
-	hpBonus?: number;
+	onDefend: (tile: ApiTile) => Promise<void>;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 // Текст HP
@@ -111,28 +115,27 @@ function AdditionalRectangle({ hpBonus }: { hpBonus: number }): ReactElement {
   );
 }
 
-export default function TileModalDefence({ onClose, currentHp: initialHp = 75, maxHp = 100, hpBonus = 20 }: TileModalDefenceProps): ReactElement {
-	const [currentHp, setCurrentHp] = useState(initialHp);
+export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, notification, onCloseNotification }: TileModalDefenceProps): ReactElement {
+	const maxHp = getTileMaxHp(tile.level);
+	const currentHp = tile.hp;
+	const hpBonus = 5; // TODO: Получить реальное значение бонуса HP от защиты
+	
 	const [isButtonDisabled, setIsButtonDisabled] = useState(false);
 
-	const handleDefendClick = () => {
-		if (isButtonDisabled) return;
-
-		// Добавляем HP бонус
-		setCurrentHp(prev => {
-			const newHp = prev + hpBonus;
-			// Если достигли максимума, обнуляем HP
-			if (newHp >= maxHp) {
-				return 0;
-			}
-			return newHp;
-		});
-
-		// Блокируем кнопку на 2 секунды
+	const handleDefendClick = async () => {
+		// Блокируем кнопку, показываем маску (запускаем анимацию)
 		setIsButtonDisabled(true);
-		setTimeout(() => {
-			setIsButtonDisabled(false);
-		}, 2000);
+		
+		try {
+			await onDefend(tile);
+		} catch (error) {
+			console.error('Defense failed:', error);
+		} finally {
+			// Через 0.4 секунды разблокируем кнопку
+			setTimeout(() => {
+				setIsButtonDisabled(false);
+			}, 400);
+		}
 	};
 
 	return (
@@ -151,6 +154,15 @@ export default function TileModalDefence({ onClose, currentHp: initialHp = 75, m
     
     {/* Маска на кнопке: показываем только во время блокировки (анимации) */}
     <ButtonMaskOverlay top={259} left={16} width={326} height={48} isVisible={isButtonDisabled} zIndex={35} />
+		
+		{notification && (
+			<NotifyBanner 
+				text={notification.text}
+				palette={notification.palette}
+				isVisible={true}
+				onClose={onCloseNotification}
+			/>
+		)}
 		</ModalContainer>
 	);
 }
