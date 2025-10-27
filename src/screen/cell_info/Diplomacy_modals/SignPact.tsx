@@ -4,6 +4,7 @@ import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { Button } from '../../../shared/widgets';
+import { proposeTruce } from '../../../api/diplomacy';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 
 interface SignPactProps {
@@ -42,9 +43,17 @@ interface SignPactProps {
 
 export default function SignPact({ navigate, onSetDiplomacy }: SignPactProps): ReactElement {
   const handleBack = () => navigate('armistice');
-  const handleConfirm = () => {
-    onSetDiplomacy('pact', '00:49:10 minutes left');
-    navigate('armistice');
+  const handleConfirm = async () => {
+    try {
+      const targetCoalitionId = localStorage.getItem('target_coalition_id');
+      if (!targetCoalitionId) throw new Error('No target coalition selected');
+      await proposeTruce({ target_coalition_id: targetCoalitionId });
+      onSetDiplomacy('pact', '00:49:10 minutes left');
+    } catch (e) {
+      console.error('Failed to sign pact:', e);
+    } finally {
+      navigate('armistice');
+    }
   };
 
   const line = (text: string, idx: number) => (

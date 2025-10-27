@@ -4,6 +4,7 @@ import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { Button } from '../../../shared/widgets';
+import { declareWar as apiDeclareWar } from '../../../api/diplomacy';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 
 interface DeclareWarProps {
@@ -41,9 +42,17 @@ interface DeclareWarProps {
 
 export default function DeclareWar({ navigate, onSetDiplomacy }: DeclareWarProps): ReactElement {
   const handleBack = () => navigate('armistice');
-  const handleConfirm = () => {
-    onSetDiplomacy('war', '00:49:10 minutes left');
-    navigate('armistice');
+  const handleConfirm = async () => {
+    try {
+      const targetCoalitionId = localStorage.getItem('target_coalition_id');
+      if (!targetCoalitionId) throw new Error('No target coalition selected');
+      await apiDeclareWar({ target_coalition_id: targetCoalitionId });
+      onSetDiplomacy('war', '00:49:10 minutes left');
+    } catch (e) {
+      console.error('Failed to declare war:', e);
+    } finally {
+      navigate('armistice');
+    }
   };
 
   const line = (text: string, idx: number) => (
