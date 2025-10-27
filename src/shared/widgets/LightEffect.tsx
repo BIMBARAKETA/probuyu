@@ -57,6 +57,8 @@ interface LightEffectProps {
 	phase2Duration?: number;
 	/** Длительность фазы 3 в миллисекундах (исчезновение, по умолчанию 3000) */
 	phase3Duration?: number;
+	/** Триггер для завершения фазы 2 и начала фазы 3 (исчезновения) */
+	triggerFade?: boolean;
 }
 
 export default function LightEffect({ 
@@ -67,6 +69,7 @@ export default function LightEffect({
 	phase1Duration = 1000,
 	phase2Duration = 2000,
 	phase3Duration = 3000,
+	triggerFade = false,
 }: LightEffectProps): ReactElement {
 	const radius = size / 2;
 	const triangleCount = 8;
@@ -78,53 +81,53 @@ export default function LightEffect({
 	
 	const [scale, setScale] = useState(animate ? initialScale : 1);
 	const [opacity, setOpacity] = useState(animate ? 0 : 1);
-	const [phase, setPhase] = useState<'grow' | 'shrink' | 'fade' | 'done'>(animate ? 'grow' : 'done');
+	const [phase, setPhase] = useState<'grow' | 'loop' | 'fade' | 'done'>(animate ? 'grow' : 'done');
 	
+	// Начальная анимация (фаза 1 и переход в фазу 2)
 	useEffect(() => {
 		if (!animate) return;
 		
-		// Начинаем с увеличения от 1% до 125% и одновременно увеличиваем прозрачность от 0% до 100%
-		// Используем небольшую задержку для корректного старта transition
-		
-		// Фаза 1: Увеличение до 125% и увеличение прозрачности до 100% (0 - phase1Duration)
+		// Фаза 1: Увеличение до 125% и увеличение прозрачности до 100%
 		const timer1 = setTimeout(() => {
 			setScale(maxScale);
 			setOpacity(1);
-		}, 10); // Небольшая задержка для инициализации transition
+		}, 10);
 		
-		// Фаза 2: Возврат к 100% и частичное замедление (прозрачность остается 100%)
+		// Фаза 2: Возврат к 100% и переход в зацикленное состояние
 		const timer2 = setTimeout(() => {
-		setScale(1);
-		setPhase('shrink');
-	}, phase1Duration + 10);
-		
-		// Фаза 3: Полное исчезновение - уменьшение до 1%, замедление до 0, уменьшение прозрачности до 0%
-		const timer3 = setTimeout(() => {
-			setScale(0.01);
-			setOpacity(0);
-			setPhase('fade');
-		}, phase1Duration + phase2Duration + 10);
-		
-		// Завершение анимации
-		const timer4 = setTimeout(() => {
-			setPhase('done');
-		}, phase1Duration + phase2Duration + phase3Duration + 10);
+			setScale(1);
+			setPhase('loop');
+		}, phase1Duration + 10);
 		
 		return () => {
 			clearTimeout(timer1);
 			clearTimeout(timer2);
-			clearTimeout(timer3);
-			clearTimeout(timer4);
 		};
-	}, [animate, phase1Duration, phase2Duration, phase3Duration, maxScale]);
+	}, [animate, phase1Duration, maxScale]);
+	
+	// Отслеживание триггера для начала фазы 3 (исчезновения)
+	useEffect(() => {
+		if (!triggerFade || phase !== 'loop') return;
+		
+		// Фаза 3: Полное исчезновение
+		setScale(0.01);
+		setOpacity(0);
+		setPhase('fade');
+		
+		// Завершение анимации
+		const timer = setTimeout(() => {
+			setPhase('done');
+		}, phase3Duration + 10);
+		
+		return () => {
+			clearTimeout(timer);
+		};
+	}, [triggerFade, phase, phase3Duration]);
 	
 	// Определяем стиль анимации в зависимости от фазы
 	const getRotationAnimation = () => {
-		if (phase === 'grow') {
+		if (phase === 'grow' || phase === 'loop') {
 			return 'lightEffectRotate 2s linear infinite';
-		} else if (phase === 'shrink') {
-			// Замедление в фазе 3 (не до нуля)
-			return 'lightEffectRotateSlowDown 3s ease-out forwards';
 		} else if (phase === 'fade') {
 			// Вращение в обратную сторону с ускорением (начинается с 0 скорости)
 			return 'lightEffectRotateFadeOut 3s ease-in forwards';
@@ -136,7 +139,7 @@ export default function LightEffect({
 	const getScaleTransition = () => {
 		if (phase === 'grow') {
 			return `transform ${phase1Duration / 1000}s ease-in-out, opacity ${phase1Duration / 1000}s ease-in-out`;
-		} else if (phase === 'shrink') {
+		} else if (phase === 'loop') {
 			return `transform ${phase2Duration / 1000}s ease-in-out, opacity ${phase2Duration / 1000}s ease-in-out`;
 		} else if (phase === 'fade') {
 			return `transform ${phase3Duration / 1000}s ease-in-out, opacity ${phase3Duration / 1000}s ease-in-out`;

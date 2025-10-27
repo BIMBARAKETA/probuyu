@@ -28,7 +28,8 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 	const [textScale, setTextScale] = useState(1);
 	const [imageScale, setImageScale] = useState(1);
 	const [isAnimating, setIsAnimating] = useState(false);
-	const [triggerLightEffect, setTriggerLightEffect] = useState(false);
+	const [showLightEffect, setShowLightEffect] = useState(false);
+	const [triggerFade, setTriggerFade] = useState(false);
 	const max = 3;
 	const progress = (current / max) * 100;
 
@@ -70,7 +71,7 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 		
 		// Запускаем анимацию LightEffect только для epic когда начинает появляться новая шахта
 		if (nextLevel === 'epic') {
-			setTriggerLightEffect(true);
+			setShowLightEffect(true);
 		}
 		
 		await new Promise(resolve => setTimeout(resolve, 75));
@@ -87,11 +88,11 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 		
 		setIsAnimating(false);
 		
-		// Сбрасываем триггер LightEffect после завершения анимации (только для epic)
+		// Запускаем исчезновение LightEffect через 5 секунд (только для epic)
 		if (nextLevel === 'epic') {
 			setTimeout(() => {
-				setTriggerLightEffect(false);
-			}, 5300); // Полная длительность анимации LightEffect (300ms + 2000ms + 3000ms)
+				setTriggerFade(true);
+			}, 5000); // 5 секунд отображения во второй фазе
 		}
 	};
 
@@ -141,16 +142,17 @@ export default function TileModal_MineInfo({ onClose }: TileModalMineInfoProps):
 					background: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
 					borderRadius: 10,
 				}}>
-					{/* LightEffect */}
-					{triggerLightEffect && (
-						<LightEffect 
-							size={225}
-							top={-32.5}
-							left={44.5}
-							animate={true}
-							phase1Duration={300}
-						/>
-					)}
+				{/* LightEffect */}
+				{showLightEffect && (
+					<LightEffect 
+						size={225}
+						top={-32.5}
+						left={44.5}
+						animate={true}
+						phase1Duration={300}
+						triggerFade={triggerFade}
+					/>
+				)}
 					
 					{/* Картинка шахты */}
 					<img 

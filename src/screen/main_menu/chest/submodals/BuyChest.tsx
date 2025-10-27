@@ -15,7 +15,7 @@ export default function BuyChest({ onClose, onConfirm }: BuyChestProps): ReactEl
 
 	const handleConfirm = () => {
 		onConfirm();
-		onClose();
+		// Не закрываем модалку здесь - родительский компонент управляет переходом
 	};
 
 	return (

@@ -310,6 +310,82 @@ export default function TileModal_TileInfo({ tile, factions, onClose, navigate }
 				</div>
 		</div>
 
+		{/* Кнопка "Boosts" */}
+		<div 
+			onClick={() => navigate('boosts')}
+			style={{
+				position: 'absolute',
+				top: 194, // Под кнопкой Faction (158 + 36 = 194)
+				right: -40,
+				width: 36,
+				height: 36,
+				cursor: 'pointer',
+				zIndex: 100,
+			}}>
+			{/* Фон кнопки */}
+			<div style={{
+				position: 'absolute',
+				width: '100%',
+				height: '100%',
+				border: `2px solid ${colors.black}`,
+				background: 'linear-gradient(180deg, #FF9800 0%, #F57C00 100%)',
+				borderRadius: 8,
+				boxShadow: `inset 0 -2px 0 #E65100, inset 0 -3px 0 #FFB300`,
+				overflow: 'hidden',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+			}}>
+				{/* Внутренняя тень полукругом */}
+				<div style={{
+					position: 'absolute',
+					top: '-10%',
+					left: '0px',
+					width: '100%',
+					height: 'calc(70% - 2px)',
+					background: 'radial-gradient(ellipse at center top, #FFB30080 0%, #FFB30080 85%, transparent 86%)',
+					pointerEvents: 'none',
+				}} />
+			</div>
+			
+			{/* Текст кнопки - контур */}
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				fontSize: 9,
+				fontWeight: 600,
+				letterSpacing: '-0.2px',
+				color: 'transparent',
+				WebkitTextStroke: `1.5px ${colors.black}`,
+				textTransform: 'uppercase',
+				zIndex: 10,
+				textAlign: 'center',
+				width: '100%',
+			}}>
+				boos
+			</div>
+			
+			{/* Текст кнопки - заливка */}
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				fontSize: 9,
+				fontWeight: 600,
+				letterSpacing: '-0.2px',
+				color: '#ffffff',
+				textTransform: 'uppercase',
+				zIndex: 11,
+				textAlign: 'center',
+				width: '100%',
+			}}>
+				boos
+			</div>
+		</div>
+
 		{/* Красная стрелка (All Widgets) удалена */}
 			
 			<TeamInfo teamName={teamName} ownerName={ownerName}>

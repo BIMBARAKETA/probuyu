@@ -13,9 +13,11 @@ interface ChestModalProps {
 	onClose: () => void;
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
+	onShowChestOpening: () => void;
 }
 
 export default function ChestModal({ 
+	onShowChestOpening
 }: ChestModalProps): ReactElement {
 	
 	// Состояние для переключения между GENERAL и FACTION
@@ -67,6 +69,10 @@ export default function ChestModal({
 	const handleBuyConfirm = () => {
 		// Логика покупки сундука
 		console.log('Chest purchased!');
+		// Закрываем модалку подтверждения
+		setShowBuyChestModal(false);
+		// Открываем модалку открытия сундука через колбэк
+		onShowChestOpening();
 	};
 	
 	return (
@@ -200,7 +206,7 @@ export default function ChestModal({
 				fontSize: 20,
 				textTransform: 'none'
 			} as React.CSSProperties}>
-				250
+				250000
 			</div>
 		</div>
 		
