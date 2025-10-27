@@ -34,6 +34,9 @@ import CreateTask from '../main_menu/faction/submodals/CreateTask';
 import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
 import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
+import ChestModal from '../main_menu/chest/ChestModal';
+import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
+import BoostsModal from '../main_menu/boosts/BoostsModal';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -56,7 +59,7 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'boosts';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
@@ -64,8 +67,8 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [total, setTotal] = useState<number | undefined>(undefined);
 const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [showMainMenu, setShowMainMenu] = useState(false);
-	const [showFooterMenu, setShowFooterMenu] = useState(false);
 	const [activeMenuItem, setActiveMenuItem] = useState<NavItemKey>('MAP');
+	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
@@ -995,9 +998,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				getBattleTimeRemaining={getBattleTimeRemaining}
 			/>
 
-			{!showMainMenu && (
-				<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
-			)}
+	{!showMainMenu && (
+		<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
+	)}
 
 			{clansOpen && (
 				<div style={{ position: 'fixed', inset: 0, background: '#00000055', zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={() => !creating && setClansOpen(false)}>
@@ -1029,7 +1032,6 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				}} 
 				role={role}
           navigate={(t) => setModalType(t)}
-			onOpenMenu={() => setShowFooterMenu(true)}
 		/>
 	)}
 			
@@ -1295,26 +1297,60 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 
-	{/* MainMenuFooter */}
-	{showFooterMenu && (
+	{/* Блокирующий слой для карты */}
+	{showMainMenu && (
 		<div style={{
 			position: 'fixed',
 			inset: 0,
-			background: 'rgba(0, 0, 0, 0.5)',
-			zIndex: 50,
+			background: modalType === 'faction_list' ? 'transparent' : 'rgba(0, 0, 0, 0.5)',
+			zIndex: 30, // Ниже модалок (60), но выше карты
+			pointerEvents: 'auto', // Блокирует клики по карте
+		}} />
+	)}
+
+	{/* MainMenuFooter */}
+	{showMainMenu && (
+		<div style={{
+			position: 'fixed',
+			inset: 0,
+			zIndex: modalType === 'faction_list' ? 70 : 50,
 			display: 'flex',
 			alignItems: 'flex-end',
-		}} onClick={() => setShowFooterMenu(false)}>
-			<div onClick={(e) => e.stopPropagation()}>
+			justifyContent: 'center',
+			pointerEvents: 'none', // Фон не блокирует клики
+		}}>
+			<div style={{
+				width: 390,
+				pointerEvents: 'auto', // Только футер кликабелен
+			}}>
 				<MainMenuFooter 
-					activeItem={activeMenuItem} 
+					activeItem={activeMenuItem}
+					disableFixedPosition={true}
 					onNavigate={(item) => {
 						setActiveMenuItem(item);
 						console.log(`Navigating to: ${item}`);
 						
+						// Закрываем предыдущую модалку если переходим на другую кнопку
+						if (modalType === 'faction_list' && item !== 'FACTION') {
+							setSelected({ tile: null });
+							setModalType('basic');
+						}
+						
+					// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+					if (item === 'MAP') {
+						setShowMainMenu(false);
+					}
+						
 						// Открываем FactionList при клике на FACTION
 						if (item === 'FACTION') {
-							setShowFooterMenu(false);
+							// Если уже открыт, просто оставляем как есть
+							if (modalType === 'faction_list') {
+								return;
+							}
+							// Создаем псевдо-тайл если не выбран тайл
+							if (!selected.tile) {
+								setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+							}
 							setModalType('faction_list');
 						}
 					}} 
@@ -1330,11 +1366,62 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			onClose={() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
+				// НЕ трогаем showMainMenu - меню управляется только через MAP
 		}}
 		role={role}
 		navigate={(t: ModalType) => setModalType(t)}
 		activeMenuItem={activeMenuItem}
 		onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				console.log(`Navigating to: ${item}`);
+			}}
+		/>
+	)}
+	
+	{/* ChestModal */}
+	{showMainMenu && activeMenuItem === 'CHEST' && (
+		<ChestModal 
+			onClose={() => {
+				// При закрытии через крестик - закрываем всё меню
+				setShowMainMenu(false);
+				setActiveMenuItem('MAP');
+			}}
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				console.log(`Navigating to: ${item}`);
+				
+				// Открываем FactionList при клике на FACTION
+				if (item === 'FACTION') {
+					// Создаем псевдо-тайл если не выбран тайл
+					if (!selected.tile) {
+						setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+					}
+					setModalType('faction_list');
+				}
+				
+				// Закрытие меню только через кнопку MAP в футере
+			}}
+			onShowChestOpening={() => setShowChestOpeningModal(true)}
+		/>
+	)}
+	
+	{/* ChestOpening Modal */}
+	{showChestOpeningModal && (
+		<ChestOpening
+			onClose={() => setShowChestOpeningModal(false)}
+		/>
+	)}
+	
+	{/* BoostsModal */}
+	{selected.tile && modalType === 'boosts' && (
+		<BoostsModal 
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
 				setActiveMenuItem(item);
 				console.log(`Navigating to: ${item}`);
 			}}

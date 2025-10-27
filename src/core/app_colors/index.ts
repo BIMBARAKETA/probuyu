@@ -67,6 +67,14 @@ export const colors = {
   gray6: '#222222',    // Темно-серый (текст)
   grayblue: '#14396f', // Серо-синий
   
+  // Фиолетовые цвета
+  purple_grad_bright: '#9A82A2',
+  purple_grad_dark: '#7F4D8E',
+  
+  // Серо-бежевые цвета
+  grey_grad_bright: '#4D648E',
+  beige_grad_dark: '#A2A282',
+  
   // Прозрачные цвета
   blackTransparent: '#00000055',  // Полупрозрачный черный
   blackShadow: 'rgba(0,0,0,0.25)', // Тень
