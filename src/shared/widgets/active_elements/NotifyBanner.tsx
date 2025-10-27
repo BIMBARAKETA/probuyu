@@ -39,15 +39,36 @@ export default function NotifyBanner({
   onClose,
 }: NotifyBannerProps): ReactElement {
   const [phase, setPhase] = React.useState<'hidden' | 'drop' | 'normal'>('hidden');
+  const [contentHeight, setContentHeight] = React.useState(58);
+  const textRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (isVisible) {
       setPhase('drop');
       setTimeout(() => setPhase('normal'), durations.dropMs ?? 500);
+      
+      // Автоматически закрываем через 3 секунды
+      if (onClose) {
+        const timer = setTimeout(() => {
+          onClose();
+        }, 3000);
+        return () => clearTimeout(timer);
+      }
     } else {
       setPhase('hidden');
     }
-  }, [isVisible, durations.dropMs]);
+  }, [isVisible, durations.dropMs, onClose]);
+
+  // Измеряем высоту текста и устанавливаем высоту контейнера
+  React.useEffect(() => {
+    if (textRef.current && isVisible) {
+      const textHeight = textRef.current.offsetHeight;
+      const PADDING_TOP = 12;
+      const PADDING_BOTTOM = 12;
+      const calculatedHeight = Math.max(58, textHeight + PADDING_TOP + PADDING_BOTTOM);
+      setContentHeight(calculatedHeight);
+    }
+  }, [text, isVisible]);
 
   // Гарантируем зазор 42px от верха родителя до НИЗА баннера: top = -(высота баннера + 42)
   const BANNER_HEIGHT = 58;
@@ -74,7 +95,7 @@ export default function NotifyBanner({
       left: '50%',
       transform: 'translateX(-50%)',
       width: 358,
-      height: 58,
+      height: contentHeight,
       zIndex,
       ...styleByPhase(),
     }}>
@@ -83,7 +104,7 @@ export default function NotifyBanner({
         top: 0,
         left: 0,
         width: 358,
-        height: 58,
+        height: contentHeight,
         background: paletteVals.background,
         borderRadius: 20,
         border: `1px solid ${colors.black}`,
@@ -91,8 +112,26 @@ export default function NotifyBanner({
       }} />
       {/* Кнопка закрытия */}
       {onClose && (
+<<<<<<< HEAD
         <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}>
           <Button 
+=======
+        <div 
+          style={{ 
+            position: 'absolute', 
+            top: 12, 
+            right: 12, 
+            zIndex: 100,
+            cursor: 'pointer',
+            pointerEvents: 'auto'
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+        >
+          <RedButton 
+>>>>>>> eb7eb54 (карта конект ручек + вебсокет до исправления багов бэкенла)
             text="X" 
             width={32} 
             height={32} 
@@ -126,29 +165,39 @@ export default function NotifyBanner({
             <div style={{
               ...ButtonText(),
               position: 'absolute',
-              top: '50%',
+              top: 12,
               left: 12,
-              transform: `translateY(calc(-50% + ${offsets.stroke}px))`,
+              right: 56,
+              transform: `translateY(${offsets.stroke}px)`,
               transition: `transform ${strokeMs}ms ease-in-out`,
               zIndex: 10,
               color: 'transparent',
+              wordWrap: 'break-word',
+              whiteSpace: 'normal',
+              lineHeight: '1.4',
             } as React.CSSProperties}>
               {text}
             </div>
             {/* Fill слой */}
-            <div style={{
-              ...ButtonText(),
-              position: 'absolute',
-              top: '50%',
-              left: 12,
-              transform: `translateY(calc(-50% + ${offsets.fill}px))`,
-              transition: `transform ${fillMs}ms ease-in-out`,
-              zIndex: 11,
-              WebkitTextStroke: '0 transparent',
-              textStroke: '0 transparent',
-              textShadow: 'none',
-              color: paletteVals.textColor,
-            } as React.CSSProperties}>
+            <div 
+              ref={textRef}
+              style={{
+                ...ButtonText(),
+                position: 'absolute',
+                top: 12,
+                left: 12,
+                right: 56,
+                transform: `translateY(${offsets.fill}px)`,
+                transition: `transform ${fillMs}ms ease-in-out`,
+                zIndex: 11,
+                WebkitTextStroke: '0 transparent',
+                textStroke: '0 transparent',
+                textShadow: 'none',
+                color: paletteVals.textColor,
+                wordWrap: 'break-word',
+                whiteSpace: 'normal',
+                lineHeight: '1.4',
+              } as React.CSSProperties}>
               {text}
             </div>
           </>

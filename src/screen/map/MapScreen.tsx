@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import HexGridCanvas from './HexGridCanvas';
-import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem } from '../../api/map';
-import { fetchUserProfile, getTileUpgradeStatus, type UserProfile } from '../../api/game';
+import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
+import { fetchUserProfile, type UserProfile } from '../../api/game';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
 import { createFraction, getMyFaction } from '../../api/fractions';
-import { attackTile } from '../../api/game';
+import { attackTile, attackMine, defendTile, defendMine } from '../../api/game';
+import { getWebSocket } from '../../api/websocket';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
@@ -50,7 +51,7 @@ import MainMenuFooter, { type NavItemKey } from '../main_menu/faction/widgets/Ma
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
-interface SelectedTileState { tile: ApiTile | null; }
+interface SelectedTileState { tile: ApiTile | null; mineId?: string; }
 
 export default function MapScreen() {
 const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -61,10 +62,10 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [factions, setFactions] = useState<FactionListItem[]>([]);
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-	const [upgradeStatus, setUpgradeStatus] = useState<any>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
 type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list';
 const [modalType, setModalType] = useState<ModalType>('basic');
+	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
@@ -85,22 +86,22 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	useEffect(() => {
 		if (window.Telegram?.WebApp) {
 			const tg = window.Telegram.WebApp;
-			console.log('📱 Initializing Telegram WebApp...');
-			console.log('🔍 WebApp version:', tg.version);
-			console.log('📱 Platform:', tg.platform);
-			console.log('🎨 Color scheme:', tg.colorScheme);
+			// console.log('📱 Initializing Telegram WebApp...');
+			// console.log('🔍 WebApp version:', tg.version);
+			// console.log('📱 Platform:', tg.platform);
+			// console.log('🎨 Color scheme:', tg.colorScheme);
 			
 			try {
 				tg.ready();
 				tg.expand();
 				tg.setBackgroundColor('#0E254D');
 				tg.setHeaderColor('#0E254D');
-				console.log('✅ Telegram WebApp initialized successfully');
+				// console.log('✅ Telegram WebApp initialized successfully');
 			} catch (error) {
 				console.error('❌ Failed to initialize Telegram WebApp:', error);
 			}
 		} else {
-			console.log('ℹ️ Not running in Telegram WebApp environment');
+			// console.log('ℹ️ Not running in Telegram WebApp environment');
 		}
 
 		const abort = new AbortController();
@@ -111,11 +112,11 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				if (faction) {
 					localStorage.setItem('fraction_id', faction.id);
 					setClientFactionId(faction.id);
-					console.log(`✅ User's faction ID (${faction.id}) saved to localStorage.`);
+					// console.log(`✅ User's faction ID (${faction.id}) saved to localStorage.`);
 				} else {
 					localStorage.removeItem('fraction_id');
 					setClientFactionId(null);
-					console.log(`🗑️ No faction for user, removed fraction_id from localStorage.`);
+					// console.log(`🗑️ No faction for user, removed fraction_id from localStorage.`);
 				}
 			})
 			.catch(err => {
@@ -130,6 +131,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	useEffect(() => {
 		const abort = new AbortController();
+		const startTime = performance.now();
+		// console.log('⏱️ [PERF] Map loading started');
+		
 		setStatus('loading');
 		setLoaded(0);
 		setTotal(undefined);
@@ -138,10 +142,122 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			.then(({ mapData, eventsData, factionsData }) => {
 				if (abort.signal.aborted) return;
 				
-				setTiles(mapData.tiles);
-				setMines(mapData.mines || []);
-				setEvents(eventsData.events || []);
-				setFactions(factionsData.factions || []);
+				const fetchTime = performance.now();
+				// console.log(`⏱️ [PERF] Data fetched in ${((fetchTime - startTime) / 1000).toFixed(2)}s`);
+				
+			// Восстанавливаем tileDamage из событий и обновляем HP тайлов
+			const processingStart = performance.now();
+			const newTileDamage: Record<string, number> = {};
+			const battleEvents = new Map<string, ApiEvent>();
+			
+			eventsData.events?.forEach(event => {
+				if (event.type === 'BATTLE') {
+					// Для событий типа BATTLE:
+					// - goal = максимальное HP тайла
+					// - progress = нанесенный урон
+					const damage = event.progress;
+					if (damage > 0) {
+						newTileDamage[event.tile_id] = damage;
+						
+						// Конвертируем end_time из секунд в миллисекунды для корректной работы таймеров
+						const eventWithMs = {
+							...event,
+							end_time: event.end_time * 1000
+						};
+						battleEvents.set(event.tile_id, eventWithMs);
+					}
+				}
+			});
+			
+			// Обновляем HP тайлов на основе событий
+			const updatedTiles = mapData.tiles.map(tile => {
+				const event = battleEvents.get(tile.id);
+				if (event) {
+					// Текущее HP = goal (максимальное HP) - progress (нанесенный урон)
+					const currentHp = Math.max(0, event.goal - event.progress);
+					return { ...tile, hp: currentHp };
+				}
+				return tile;
+			});
+			
+			// Обновляем HP шахт на основе событий (используем префикс "mine-")
+			const updatedMines = (mapData.mines || []).map(mine => {
+				const pseudoTileId = `mine-${mine.id}`;
+				const event = battleEvents.get(pseudoTileId);
+				if (event) {
+					const currentHp = Math.max(0, event.goal - event.progress);
+					return { ...mine, hp: currentHp };
+				}
+				return mine;
+			});
+			
+			// Конвертируем end_time всех событий из секунд в миллисекунды
+			const now = Date.now();
+			const eventsWithMs = (eventsData.events || []).map(event => {
+				const eventWithMs = {
+					...event,
+					end_time: event.end_time * 1000
+				};
+				
+				const remainingMs = eventWithMs.end_time - now;
+				const remainingSeconds = Math.floor(remainingMs / 1000);
+				
+				// Логируем конвертацию времени
+				console.log('📅 Event time conversion:', {
+					type: event.type,
+					tileId: event.tile_id,
+					'FROM SERVER': {
+						endTimeSeconds: event.end_time,
+						endTimeDateUTC: new Date(event.end_time * 1000).toUTCString(),
+						endTimeDateLocal: new Date(event.end_time * 1000).toLocaleString(),
+					},
+					'CURRENT TIME': {
+						nowMs: now,
+						nowDateUTC: new Date(now).toUTCString(),
+						nowDateLocal: new Date(now).toLocaleString(),
+					},
+					'CALCULATED': {
+						remainingMs,
+						remainingSeconds,
+						remainingMinutes: Math.floor(remainingSeconds / 60),
+						remainingHours: Math.floor(remainingSeconds / 3600),
+					},
+					'SHOULD DISPLAY': `${Math.floor(remainingSeconds / 3600)}:${Math.floor((remainingSeconds % 3600) / 60).toString().padStart(2, '0')}:${(remainingSeconds % 60).toString().padStart(2, '0')}`
+				});
+				
+				return eventWithMs;
+			});
+			
+			const processingTime = performance.now();
+			// console.log(`⏱️ [PERF] Data processed in ${((processingTime - processingStart) / 1000).toFixed(2)}s`);
+			
+			setTiles(updatedTiles);
+			setMines(updatedMines);
+			setEvents(eventsWithMs);
+			setFactions(factionsData.factions || []);
+			setTileDamage(newTileDamage);
+			
+			const stateUpdateTime = performance.now();
+			console.log(`⏱️ [PERF] State updated in ${((stateUpdateTime - processingTime) / 1000).toFixed(2)}s`);
+			
+			console.log('💥 Restored tile damage from events:', newTileDamage);
+			console.log('❤️ Updated tile HP from events:', 
+				Array.from(battleEvents.entries()).map(([id, event]) => 
+					`${id}: ${event.goal - event.progress}/${event.goal}`
+				)
+			);
+			
+			console.log('📊 LOADED GAME DATA:');
+			console.log(`  🗺️ Tiles: ${mapData.tiles.length}`);
+			console.log(`  ⛏️ Mines: ${mapData.mines?.length || 0}`);
+			console.log(`  ⚔️ Events: ${eventsData.events?.length || 0}`);
+			if (eventsData.events && eventsData.events.length > 0) {
+				console.log('  📋 Events details:', eventsData.events);
+				console.log('  ⚠️ WARNING: Events detected on map! Showing borders and HP bars for these tiles.');
+			} else {
+				console.log('  ✅ No events on map - tiles should show clean with only faction icons');
+			}
+			console.log(`  🏰 Factions: ${factionsData.factions?.length || 0}`);
 				
 				// TEMPORARY: Add test tiles for testing upgrade modal logic
 				if (mapData.tiles.length === 0) {
@@ -191,7 +307,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 							texture: false
 						}
 					];
-					console.log('🧪 Adding test tiles for upgrade modal testing');
+					// console.log('🧪 Adding test tiles for upgrade modal testing');
 					setTiles(testTiles);
 					
 					// Also add a test faction with capital for testing
@@ -199,7 +315,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 						...factionsData.factions,
 						{
 							id: 'de4e0430-26af-4ad2-b883-6bd01dba815b',
-							name: 'Admin Test Faction',
+							name: 'Admin Test',
+							owner_name: 'Test Owner',
 							capital_tile_id: 'test-capital-enemy', // Make test tile a capital
 							owner_id: 'de4e0430-26af-4ad2-b883-6bd01dba815b',
 							gold_balance: 0,
@@ -209,7 +326,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					setFactions(testFactions);
 				}
 				
-				console.log('🏰 Factions loaded in MapScreen:', factionsData.factions.length);
+				// console.log('🏰 Factions loaded in MapScreen:', factionsData.factions.length);
 				factionsData.factions.forEach(faction => {
 					if (faction.capital_tile_id) {
 						const capitalTile = mapData.tiles.find(t => t.id === faction.capital_tile_id);
@@ -218,6 +335,14 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 						console.log(`  - ${faction.name}: no capital`);
 					}
 				});
+				
+				const readyTime = performance.now();
+				console.log(`⏱️ [PERF] Total loading time: ${((readyTime - startTime) / 1000).toFixed(2)}s`);
+				console.log(`⏱️ [PERF] Breakdown:`);
+				console.log(`  - Network fetch: ${((fetchTime - startTime) / 1000).toFixed(2)}s`);
+				console.log(`  - Data processing: ${((processingTime - processingStart) / 1000).toFixed(2)}s`);
+				console.log(`  - State update: ${((stateUpdateTime - processingTime) / 1000).toFixed(2)}s`);
+				console.log(`  - Render prep: ${((readyTime - stateUpdateTime) / 1000).toFixed(2)}s`);
 				
 				setStatus('ready');
 			})
@@ -234,6 +359,226 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		return () => abort.abort();
 	}, []);
 
+	// WebSocket connection and event handlers
+	useEffect(() => {
+		console.log('🌐 Setting up WebSocket connection...');
+		const ws = getWebSocket();
+		
+		// Set up handlers
+		ws.setHandlers({
+			onConnected: () => {
+				console.log('✅ WebSocket connected in MapScreen');
+			},
+			onDisconnected: () => {
+				console.log('❌ WebSocket disconnected in MapScreen');
+			},
+			onMineCaptureInitiated: (data) => {
+				console.log('🎮 [MapScreen] Handling MINE_CAPTURE_INITIATED', data);
+				
+				// Create pseudo-tile ID for mine events
+				const pseudoTileId = `mine-${data.mine_id}`;
+				console.log(`  - Creating battle event for ${pseudoTileId}`);
+				
+				// Use functional update to access current mines state
+				setMines(currentMines => {
+					const mine = currentMines.find(m => m.id === data.mine_id);
+					let maxHp: number;
+					
+					if (mine) {
+						// At battle start, current HP = max HP
+						maxHp = mine.hp;
+						console.log(`  - Found mine in state, HP: ${maxHp}`);
+					} else {
+						// Mine not in state - use default HP (2000 for DEFAULT type)
+						maxHp = 2000;
+						console.warn(`  - ⚠️ Mine ${data.mine_id} not found in state, using default maxHp: ${maxHp}`);
+					}
+					
+					// Create battle event
+					const newEvent: ApiEvent = {
+						tile_id: pseudoTileId, // Use pseudo-tile ID for compatibility
+						x: data.x,
+						y: data.y,
+						type: 'BATTLE',
+						initiator_faction_id: data.attacking_faction_id,
+						end_time: Date.now() + (30 * 1000), // 30 seconds from now
+						goal: maxHp,
+						progress: 0 // No damage yet
+					};
+					
+					console.log(`  - Adding event: ${newEvent.type} at (${newEvent.x}, ${newEvent.y}), goal: ${maxHp}`);
+					setEvents(prevEvents => [...prevEvents, newEvent]);
+					
+					return currentMines; // Don't modify mines array
+				});
+			},
+			onMineAttacked: (data) => {
+				console.log('🎮 [MapScreen] Handling MINE_ATTACKED', data);
+				console.log(`  - Updating mine ${data.mine_id} HP to ${data.current_hp}`);
+				
+				// Update mine HP
+				setMines(prevMines =>
+					prevMines.map(m =>
+						m.id === data.mine_id
+							? { ...m, hp: data.current_hp }
+							: m
+					)
+				);
+				
+				// Update event progress (damage dealt)
+				const pseudoTileId = `mine-${data.mine_id}`;
+				setEvents(prevEvents =>
+					prevEvents.map(e => {
+						if (e.tile_id === pseudoTileId) {
+							const damageDealt = e.goal - data.current_hp;
+							console.log(`  - Updating event progress: ${damageDealt}/${e.goal}`);
+							
+							// Update tileDamage for rendering
+							setTileDamage(prev => ({ ...prev, [pseudoTileId]: damageDealt }));
+							
+							return { ...e, progress: damageDealt };
+						}
+						return e;
+					})
+				);
+			},
+			onMineDefended: (data) => {
+				console.log('🎮 [MapScreen] Handling MINE_DEFENDED', data);
+				console.log(`  - Updating mine ${data.mine_id} HP to ${data.current_hp} (healed ${data.heal_amount})`);
+				// Update mine HP
+				setMines(prevMines =>
+					prevMines.map(m =>
+						m.id === data.mine_id
+							? { ...m, hp: data.current_hp }
+							: m
+					)
+				);
+			},
+			onMineCaptured: (data) => {
+				console.log('🎮 [MapScreen] Handling MINE_CAPTURED', data);
+				// Remove battle event for this mine
+				const pseudoTileId = `mine-${data.mine_id}`;
+				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
+			},
+			onMineLost: (data) => {
+				console.log('🎮 [MapScreen] Handling MINE_LOST', data);
+				console.log(`  - Mine ${data.mine_id} new owner: ${data.new_owner_faction_id}`);
+				// Update mine owner
+				setMines(prevMines =>
+					prevMines.map(m =>
+						m.id === data.mine_id
+							? { ...m, faction_id: data.new_owner_faction_id }
+							: m
+					)
+				);
+				// Remove battle event
+				const pseudoTileId = `mine-${data.mine_id}`;
+				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
+			},
+			// Tile handlers (for regular tiles)
+			onTileCaptureInitiated: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_CAPTURE_INITIATED', data);
+				
+				// Use functional update to access current tiles state
+				setTiles(currentTiles => {
+					const tile = currentTiles.find(t => t.id === data.tile_id);
+					
+					let maxHp: number;
+					if (tile) {
+						maxHp = getTileMaxHp(tile.level);
+						console.log(`  - ✅ Found tile in state, level: ${tile.level}, maxHp: ${maxHp}`);
+					} else {
+						// Tile not in state - shouldn't happen if server sends all tiles
+						maxHp = 1000;
+						console.error(`  - ❌ UNEXPECTED: Tile ${data.tile_id} not found in state with ${currentTiles.length} tiles loaded`);
+						console.error(`  - This should not happen if server sends all tiles! Check data sync.`);
+					}
+					
+					// Create battle event
+					const newEvent: ApiEvent = {
+						tile_id: data.tile_id,
+						x: data.x,
+						y: data.y,
+						type: 'BATTLE',
+						initiator_faction_id: data.attacking_faction_id,
+						end_time: Date.now() + (30 * 1000), // 30 seconds from now
+						goal: maxHp,
+						progress: 0 // No damage yet
+					};
+					
+					console.log(`  - Adding event: ${newEvent.type} at (${newEvent.x}, ${newEvent.y}), goal: ${newEvent.goal}`);
+					setEvents(prevEvents => [...prevEvents, newEvent]);
+					
+					return currentTiles; // Don't modify tiles array
+				});
+			},
+			onTileAttacked: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_ATTACKED', data);
+				console.log(`  - Updating tile ${data.tile_id} HP to ${data.current_hp}`);
+				
+				// Update tile HP
+				setTiles(prevTiles =>
+					prevTiles.map(t =>
+						t.id === data.tile_id
+							? { ...t, hp: data.current_hp }
+							: t
+					)
+				);
+				
+				// Update event progress (damage dealt) based on event's goal (not tile's level)
+				setEvents(prevEvents =>
+					prevEvents.map(e => {
+						if (e.tile_id === data.tile_id) {
+							const damageDealt = e.goal - data.current_hp;
+							console.log(`  - Updating event progress: ${damageDealt}/${e.goal}`);
+							
+							// Update tileDamage for rendering
+							setTileDamage(prev => ({ ...prev, [data.tile_id]: damageDealt }));
+							
+							return { ...e, progress: damageDealt };
+						}
+						return e;
+					})
+				);
+			},
+			onTileDefended: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_DEFENDED', data);
+				console.log(`  - Updating tile ${data.tile_id} HP to ${data.current_hp} (healed ${data.heal_amount})`);
+				setTiles(prevTiles =>
+					prevTiles.map(t =>
+						t.id === data.tile_id
+							? { ...t, hp: data.current_hp }
+							: t
+					)
+				);
+			},
+			onTileCaptured: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_CAPTURED', data);
+				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
+			},
+			onTileLost: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_LOST', data);
+				console.log(`  - Tile ${data.tile_id} new owner: ${data.new_owner_faction_id}`);
+				setTiles(prevTiles =>
+					prevTiles.map(t =>
+						t.id === data.tile_id
+							? { ...t, faction_id: data.new_owner_faction_id }
+							: t
+					)
+				);
+				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
+			}
+		});
+		
+		// Connect
+		ws.connect();
+		
+		return () => {
+			console.log('🔌 Cleaning up WebSocket connection');
+			// Don't disconnect on unmount, keep connection alive for app lifetime
+		};
+	}, []);
+
 	// Listen for token changes and reload profile
 	useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange((newToken) => {
@@ -244,7 +589,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			fetchUserProfile(abort.signal)
 				.then(profile => {
 					setUserProfile(profile);
-					console.log(`✅ Profile updated for new token: ${profile.first_name} (${profile.gold_balance} золота)`);
+					// console.log(`✅ Profile updated for new token: ${profile.first_name} (${profile.gold_balance} золота)`);
 				})
 				.catch(error => {
 					if (abort.signal.aborted) return;
@@ -257,11 +602,11 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					if (fraction) {
 						localStorage.setItem('fraction_id', fraction.id);
 						setClientFactionId(fraction.id);
-						console.log(`✅ Updated fraction ID (${fraction.id}) for new token.`);
+						// console.log(`✅ Updated fraction ID (${fraction.id}) for new token.`);
 					} else {
 						localStorage.removeItem('fraction_id');
 						setClientFactionId(null);
-						console.log(`🗑️ No fraction for new token, cleared fraction ID.`);
+						// console.log(`🗑️ No fraction for new token, cleared fraction ID.`);
 					}
 				})
 				.catch(err => {
@@ -299,104 +644,159 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const getBattleTimeRemaining = useCallback((event: ApiEvent) => {
 		const now = Date.now();
 		const endTime = event.end_time;
-		return Math.max(0, Math.floor((endTime - now) / 1000));
+		const remainingSeconds = Math.max(0, Math.floor((endTime - now) / 1000));
+		
+		// Временное логирование для отладки таймера
+		if (Math.random() < 0.01) { // Логируем 1% случаев
+			console.log('⏰ Timer debug:', {
+				eventType: event.type,
+				tileId: event.tile_id,
+				now: new Date(now).toLocaleString(),
+				endTime: new Date(endTime).toLocaleString(),
+				endTimeRaw: endTime,
+				remainingSeconds,
+				remainingMinutes: Math.floor(remainingSeconds / 60)
+			});
+		}
+		
+		return remainingSeconds;
 	}, []);
 
 	// Load user profile
 	const loadUserProfile = useCallback(async (signal?: AbortSignal) => {
 		try {
-			console.log('👤 Loading user profile...');
+			// console.log('👤 Loading user profile...');
 			const profile = await fetchUserProfile(signal);
 			setUserProfile(profile);
-			console.log(`✅ User profile loaded: ${profile.first_name} (${profile.gold_balance} золота)`);
+			// console.log(`✅ User profile loaded: ${profile.first_name} (${profile.gold_balance} золота)`);
 		} catch (error) {
 			if (signal?.aborted) return;
-			console.error('❌ Failed to load user profile:', error);
+			// console.error('❌ Failed to load user profile:', error);
 		}
 	}, []);
 
 
 	const handleTileClick = async (x: number, y: number) => {
-		console.log(`🎯 Tile click at (${x}, ${y})`);
-		console.log(`🎯 Current clientFactionId: ${clientFactionId}`);
-		console.log(`🎯 Available factions:`, factions);
+		// console.log(`🎯 Tile click at (${x}, ${y})`);
+		// console.log(`🎯 Current clientFactionId: ${clientFactionId}`);
+		// console.log(`🎯 Available factions:`, factions);
 		
 		// First, try to find API tile
 		const tile = tiles.find(t => t.x === x && t.y === y);
 		if (tile) {
-			console.log(`🎯 API Tile found:`);
-			console.log(`  ID: ${tile.id}`);
-			console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
-			console.log(`  Faction ID: ${tile.faction_id}`);
-			console.log(`  Client Faction ID: ${clientFactionId}`);
+			// console.log(`🎯 API Tile found:`);
+			// console.log(`  ID: ${tile.id}`);
+			// console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
+			// console.log(`  Faction ID: ${tile.faction_id}`);
+			// console.log(`  Client Faction ID: ${clientFactionId}`);
+
+			// Проверяем, есть ли активное событие BATTLE (атаки) на этот тайл
+			const battleEvent = getBattleEventForTile(tile.id);
+			if (battleEvent && battleEvent.type === 'BATTLE') {
+				// Если мы атакуем
+				if (battleEvent.initiator_faction_id === clientFactionId) {
+					console.log('  -> Active battle event found where we are attacking, opening CAPTURED modal.');
+					setSelected({ tile, mineId: undefined });
+					setModalType('captured');
+					return;
+				}
+				// Если нас атакуют (мы защищаемся)
+				if (tile.faction_id === clientFactionId) {
+					console.log('  -> Active battle event found where we are defending, opening DEFENDING modal.');
+					setSelected({ tile, mineId: undefined });
+					setModalType('defending');
+					return;
+				}
+			}
 
 			// Проверяем, является ли этот тайл столицей (любой фракции)
 			const isCapital = factions.some(faction => faction.capital_tile_id === tile.id);
 			console.log(`  -> Checking if capital: ${isCapital}`);
 
 			if (tile.faction_id === null) {
-				console.log('  -> No faction, opening CAPTURE modal.');
+				// console.log('  -> No faction, opening CAPTURE modal.');
 				setModalType('capture');
 			} else if (isCapital) {
-				console.log('  -> CAPITAL tile (own or enemy), opening FACTION modal.');
+				// console.log('  -> CAPITAL tile (own or enemy), opening FACTION modal.');
 				setModalType('faction');
 			} else if (tile.faction_id === clientFactionId) {
-				console.log('  -> Own faction tile (not capital), checking upgrade status...');
+				// console.log('  -> Own faction tile (not capital), checking for active UPGRADE event...');
 				
-				try {
-					// Проверяем, идет ли уже сбор денег на апгрейд
-					const upgradeStatus = await getTileUpgradeStatus(tile.id);
-					setUpgradeStatus(upgradeStatus);
-					
-					if (upgradeStatus.is_upgrading) {
-						console.log('  -> Upgrade in progress, opening CONTRIBUTE modal.');
-						setModalType('gold_contribution');
-					} else {
-						console.log('  -> No upgrade in progress, opening UPGRADE modal.');
-						setModalType('upgrade');
-					}
-				} catch (error) {
-					console.error('❌ Failed to check upgrade status:', error);
-					setUpgradeStatus(null);
-					// В случае ошибки открываем upgrade modal по умолчанию
-					console.log('  -> Error checking status, opening UPGRADE modal as fallback.');
-					setModalType('upgrade');
+				// Проверяем, есть ли активное событие UPGRADE для этого тайла
+				const upgradeEvent = events.find(e => e.tile_id === tile.id && e.type === 'UPGRADE');
+				
+				if (upgradeEvent) {
+					// console.log('  -> Active UPGRADE event found, opening TILE UPDATE modal.');
+					setModalType('upgrade'); // Второе модальное окно (TILE UPDATE)
+				} else {
+					// console.log('  -> No active UPGRADE event, opening CONTRIBUTE TO TILE modal.');
+					setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
 				}
 			} else {
-				console.log('  -> Enemy faction tile (not capital), opening CAPTURE modal.');
+				// console.log('  -> Enemy faction tile (not capital), opening CAPTURE modal.');
 				setModalType('capture');
 			}
 
-			setSelected({ tile });
+			setSelected({ tile, mineId: undefined });
 			return;
 		}
 		
-		// If no API tile found, check if there's a mine at this position
-		const mine = mines.find(m => m.x === x && m.y === y);
-		if (mine) {
-			console.log(`🎯 Mine-only position clicked:`);
-			console.log(`  Mine ID: ${mine.id}`);
-			console.log(`  Coordinates: (${mine.x}, ${mine.y})`);
-			console.log(`  Zone: ${mine.zone}`);
-			console.log(`  Mine Type: ${mine.type}`);
-			console.log(`  Mine HP: ${mine.hp}`);
-			
-			// Create a pseudo-tile for mine-only positions
-			const pseudoTile: ApiTile = {
-				id: `mine-${mine.id}`,
-				x: mine.x,
-				y: mine.y,
-				zone: mine.zone,
-				level: 1,
-				hp: mine.hp,
-				defense: mine.defense,
-				faction_id: mine.faction_id,
-				texture: false,
-			};
-			setModalType('mine_info');
-			setSelected({ tile: pseudoTile });
-			return;
+	// If no API tile found, check if there's a mine at this position
+	const mine = mines.find(m => m.x === x && m.y === y);
+	if (mine) {
+		// console.log(`🎯 Mine-only position clicked:`);
+		// console.log(`  Mine ID: ${mine.id}`);
+		// console.log(`  Coordinates: (${mine.x}, ${mine.y})`);
+		// console.log(`  Zone: ${mine.zone}`);
+		// console.log(`  Mine Type: ${mine.type}`);
+		// console.log(`  Mine HP: ${mine.hp}`);
+		// console.log(`  Mine Faction ID: ${mine.faction_id}`);
+		// console.log(`  Client Faction ID: ${clientFactionId}`);
+		
+		// Create a pseudo-tile for mine-only positions
+		const pseudoTile: ApiTile = {
+			id: `mine-${mine.id}`,
+			x: mine.x,
+			y: mine.y,
+			zone: mine.zone,
+			level: 1,
+			hp: mine.hp,
+			defense: mine.defense,
+			faction_id: mine.faction_id,
+			texture: false,
+		};
+		
+		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
+		const battleEvent = getBattleEventForTile(pseudoTile.id);
+		if (battleEvent && battleEvent.type === 'BATTLE') {
+			// Если мы атакуем шахту
+			if (battleEvent.initiator_faction_id === clientFactionId) {
+				// console.log('  -> Active battle event found where we are attacking mine, opening CAPTURED modal.');
+				setSelected({ tile: pseudoTile, mineId: mine.id });
+				setModalType('captured');
+				return;
+			}
+			// Если нашу шахту атакуют (мы защищаемся)
+			if (mine.faction_id === clientFactionId) {
+				console.log('  -> Active battle event found where our mine is under attack, opening DEFENDING modal.');
+				setSelected({ tile: pseudoTile, mineId: mine.id });
+				setModalType('defending');
+				return;
+			}
 		}
+		
+		// Check if mine belongs to client's faction
+		if (mine.faction_id === clientFactionId) {
+			// console.log('  -> Own faction mine, opening MINE_INFO modal.');
+			setModalType('mine_info');
+			setSelected({ tile: pseudoTile, mineId: undefined });
+		} else {
+			// console.log('  -> Enemy faction mine (or neutral), opening CAPTURE modal.');
+			setModalType('capture');
+			setSelected({ tile: pseudoTile, mineId: mine.id });
+		}
+		return;
+	}
 		
 		console.log(`❌ No tile or mine found at coordinates (${x}, ${y})`);
 	};
@@ -405,7 +805,18 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	const handleCapture = async (tile: ApiTile) => {
 		try {
-			const response = await attackTile(tile.id);
+			// console.log(`🎯 Handling capture for tile: ${tile.id}`);
+			// console.log(`🔍 selected.mineId: ${selected.mineId}`);
+			
+			// Determine if we're attacking a mine or a tile
+			const isMine = selected.mineId !== undefined;
+			const targetId = isMine ? selected.mineId! : tile.id;
+			
+			// console.log(`⚔️ Attacking ${isMine ? 'MINE' : 'TILE'}: ${targetId}`);
+			
+			// Use appropriate attack function
+			const response = isMine ? await attackMine(targetId) : await attackTile(targetId);
+			
 			const initiatorFractionId = localStorage.getItem('fraction_id');
 			if (!initiatorFractionId) {
 				console.error('No fraction_id found in localStorage');
@@ -415,6 +826,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			// Сохраняем total_damage для отображения в UI
 			setTileDamage(prev => ({ ...prev, [tile.id]: response.total_damage }));
 			
+			// Вычисляем максимальное HP
+			const maxHp = getTileMaxHp(tile.level);
+			
 			const newEvent: ApiEvent = {
 				tile_id: tile.id,
 				x: tile.x,
@@ -422,13 +836,117 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				type: 'BATTLE',
 				initiator_faction_id: initiatorFractionId,
 				end_time: response.battle_end_time * 1000, // Convert to milliseconds if needed
-				goal: 0,
-				progress: 0,
+				goal: maxHp, // Максимальное HP тайла
+				progress: response.total_damage, // Нанесенный урон
 			};
 			setEvents(prevEvents => [...prevEvents, newEvent]);
+			// console.log(`✅ ${isMine ? 'Mine' : 'Tile'} attack successful`);
+			
+			// Обновляем HP тайла в state tiles и selected
+			const newHp = Math.max(0, tile.hp - response.total_damage);
+			setTiles(prevTiles => 
+				prevTiles.map(t => 
+					t.id === tile.id 
+						? { ...t, hp: newHp }
+						: t
+				)
+			);
+			
+			// Обновляем selected tile с новым HP
+			setSelected(prev => ({
+				...prev,
+				tile: prev.tile ? { ...prev.tile, hp: newHp } : null
+			}));
+			
+			// Обновляем HP шахты если это шахта
+			if (isMine) {
+				setMines(prevMines =>
+					prevMines.map(m =>
+						m.id === targetId
+							? { ...m, hp: newHp }
+							: m
+					)
+				);
+			}
+			
+			// Показываем уведомление об успешной атаке
+			setNotification({
+				text: response.message || `${isMine ? 'Mine' : 'Tile'} attack successful`,
+				palette: 'green'
+			});
+			
+			// Переключаем модальное окно сразу - уведомление покажется в captured modal
 			setModalType('captured');
-		} catch (error) {
-			console.error('Failed to capture tile:', error);
+		} catch (error: any) {
+			console.error(`Failed to capture ${selected.mineId ? 'mine' : 'tile'}:`, error);
+			
+			// Показываем уведомление об ошибке
+			// Остаёмся в том же модальном окне
+			setNotification({
+				text: error?.message || 'Attack failed',
+				palette: 'red'
+			});
+		}
+	};
+
+	const handleDefend = async (tile: ApiTile) => {
+		try {
+			console.log(`🛡️ Handling defend for tile: ${tile.id}`);
+			console.log(`🔍 selected.mineId: ${selected.mineId}`);
+			
+			// Determine if we're defending a mine or a tile
+			const isMine = selected.mineId !== undefined;
+			const targetId = isMine ? selected.mineId! : tile.id;
+			
+			console.log(`🛡️ Defending ${isMine ? 'MINE' : 'TILE'}: ${targetId}`);
+			
+			// Use appropriate defend function
+			const response = isMine ? await defendMine(targetId) : await defendTile(targetId);
+			
+			console.log(`✅ ${isMine ? 'Mine' : 'Tile'} defend successful:`, response);
+			
+			// Обновляем HP тайла/шахты в state (добавляем heal_amount)
+			const newHp = tile.hp + response.heal_amount;
+			
+			if (isMine) {
+				setMines(prevMines =>
+					prevMines.map(m =>
+						m.id === targetId
+							? { ...m, hp: newHp }
+							: m
+					)
+				);
+			} else {
+				setTiles(prevTiles => 
+					prevTiles.map(t => 
+						t.id === tile.id 
+							? { ...t, hp: newHp }
+							: t
+					)
+				);
+			}
+			
+			// Обновляем selected tile с новым HP
+			setSelected(prev => ({
+				...prev,
+				tile: prev.tile ? { ...prev.tile, hp: newHp } : null
+			}));
+			
+			// Показываем уведомление об успешной защите
+			setNotification({
+				text: response.message || `Defense successful! Healed for ${response.heal_amount} HP`,
+				palette: 'green'
+			});
+			
+			// НЕ закрываем модальное окно - пользователь увидит уведомление и закроет сам
+		} catch (error: any) {
+			console.error(`Failed to defend ${selected.mineId ? 'mine' : 'tile'}:`, error);
+			
+			// Показываем уведомление об ошибке
+			setNotification({
+				text: error?.message || 'Defense failed',
+				palette: 'red'
+			});
 		}
 	};
 
@@ -509,6 +1027,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			)}
 
       {selected.tile && modalType === 'basic' && (
+<<<<<<< HEAD
 		<TileModal_TileInfo 
 			tile={selected.tile} 
           onClose={() => {
@@ -516,6 +1035,16 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				setModalType('basic');
 			}} 
 			role={role}
+=======
+			<TileModal_TileInfo 
+				tile={selected.tile} 
+				factions={factions}
+          onClose={() => {
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
+				}} 
+				role={role}
+>>>>>>> eb7eb54 (карта конект ручек + вебсокет до исправления багов бэкенла)
           navigate={(t) => setModalType(t)}
 			onOpenMenu={() => setShowFooterMenu(true)}
 		/>
@@ -524,8 +1053,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			{selected.tile && modalType === 'contribute' && (
         <TileModal_Contribute 
 					tile={selected.tile} 
+					factions={factions}
 					onClose={() => {
-						setSelected({ tile: null });
+						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
 					}} 
 					role={role}
@@ -533,23 +1063,28 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				/>
 			)}
 			
-			{selected.tile && modalType === 'defending' && (
-        <TileModal_Defending 
-					tile={selected.tile} 
-					onClose={() => {
-						setSelected({ tile: null });
-						setModalType('basic');
-					}} 
-					role={role}
-          navigate={(t) => setModalType(t)}
-				/>
-			)}
+			{selected.tile && modalType === 'defending' && (() => {
+				const battleEvent = getBattleEventForTile(selected.tile.id);
+				return (
+					<TileModal_Defending 
+						tile={selected.tile}
+						factions={factions}
+						onClose={() => {
+							setSelected({ tile: null, mineId: undefined });
+							setModalType('basic');
+						}} 
+						role={role}
+						navigate={(t) => setModalType(t)}
+						battleEndTime={battleEvent?.end_time}
+					/>
+				);
+			})()}
 			
 			{selected.tile && modalType === 'unable_to_defend' && (
         <TileModal_UnableToDefend 
 					tile={selected.tile} 
 					onClose={() => {
-						setSelected({ tile: null });
+						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
 					}} 
 					role={role}
@@ -557,25 +1092,29 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				/>
 			)}
 			
-			{selected.tile && modalType === 'capture' && (
-        <TileModal_AbleToCapture 
-					tile={selected.tile} 
-					onClose={() => {
-						setSelected({ tile: null });
-						setModalType('basic');
-					}} 
-					role={role}
-          navigate={(t) => setModalType(t)}
-					onCapture={handleCapture}
-					totalDamage={tileDamage[selected.tile.id] || 0}
-				/>
-			)}
+		{selected.tile && modalType === 'capture' && (
+			<TileModal_AbleToCapture 
+				tile={selected.tile}
+				factions={factions}
+				onClose={() => {
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
+					setNotification(null);
+				}}
+				role={role}
+				navigate={(t) => setModalType(t)}
+				onCapture={handleCapture}
+				totalDamage={tileDamage[selected.tile.id] || 0}
+				notification={notification}
+				onCloseNotification={() => setNotification(null)}
+			/>
+		)}
 			
 			{selected.tile && modalType === 'defended' && (
         <TileModal_Defended 
 					tile={selected.tile} 
 					onClose={() => {
-						setSelected({ tile: null });
+						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
 					}} 
 					role={role}
@@ -583,46 +1122,64 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				/>
 			)}
 			
-			{selected.tile && modalType === 'captured' && (
-				<TileModal_Captured 
-					tile={selected.tile} 
-					onClose={() => {
-						setSelected({ tile: null });
-						setModalType('basic');
-					}} 
-					role={role}
-				/>
-			)}
+			{selected.tile && modalType === 'captured' && (() => {
+				const battleEvent = getBattleEventForTile(selected.tile.id);
+				return (
+					<TileModal_Captured 
+						tile={selected.tile} 
+						onClose={() => {
+							setSelected({ tile: null, mineId: undefined });
+							setModalType('basic');
+							setNotification(null);
+						}} 
+						role={role}
+						notification={notification}
+						onCloseNotification={() => setNotification(null)}
+						totalDamage={tileDamage[selected.tile.id] || 0}
+						onCapture={handleCapture}
+						battleEndTime={battleEvent?.end_time}
+					/>
+				);
+			})()}
 			
 			
 			
-			{selected.tile && modalType === 'gold_contribution' && (
+		{selected.tile && modalType === 'gold_contribution' && (() => {
+			// Находим событие UPGRADE для этого тайла
+			const upgradeEvent = events.find(e => e.tile_id === selected.tile!.id && e.type === 'UPGRADE');
+			return (
 				<TileModal_GoldContribution 
 					balance={userProfile?.gold_balance || 0}
-					currentGoal={upgradeStatus?.current_goal || 100}
-					maxGoal={upgradeStatus?.max_goal || 1000}
+					currentGoal={upgradeEvent?.progress || 0}
+					maxGoal={upgradeEvent?.goal || 1000}
 					tileId={selected.tile.id}
 					onClose={() => {
-						setSelected({ tile: null });
+						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
-						setUpgradeStatus(null);
 					}}
 				/>
-			)}
+			);
+		})()}
 			
 		{selected.tile && modalType === 'defence_tile' && (
 			<TileModal_Defence 
+				tile={selected.tile}
+				factions={factions}
 				onClose={() => {
-					setSelected({ tile: null });
+					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
+					setNotification(null);
 				}}
+				onDefend={handleDefend}
+				notification={notification}
+				onCloseNotification={() => setNotification(null)}
 			/>
 		)}
 		
 		{selected.tile && modalType === 'upgrade' && (
 			<TileModal_Upgrade 
 				onClose={() => {
-					setSelected({ tile: null });
+					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 				}}
 				navigate={(t) => setModalType(t)}
@@ -633,7 +1190,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		{selected.tile && modalType === 'donation' && (
 			<TileModal_Donation 
 				onClose={() => {
-					setSelected({ tile: null });
+					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 				}}
 				currentLevel={1}
@@ -651,7 +1208,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			<TileModal_MineInfo 
 				tile={selected.tile}
 				onClose={() => {
-					setSelected({ tile: null });
+					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 				}}
 				role={role}
@@ -663,7 +1220,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			<TileModal_Test 
 				tile={selected.tile}
 				onClose={() => {
-					setSelected({ tile: null });
+					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 				}}
 				role={role}
@@ -675,7 +1232,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<Faction 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
 			role={role}
@@ -688,7 +1245,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<FactionMembersList 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 		}}
 		role={role}
@@ -699,7 +1256,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<RemovePlayer 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
 			role={role}
@@ -710,7 +1267,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<PromotePlayer 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
 			role={role}
@@ -721,7 +1278,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<CreateTask 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
 			role={role}
@@ -732,7 +1289,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<DeleteTask 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
 			role={role}
@@ -744,7 +1301,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		<UpdateTask 
 			tile={selected.tile}
 			onClose={() => {
-				setSelected({ tile: null });
+				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
 			role={role}
@@ -753,6 +1310,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			initialCondition="capture 3 factions"
 			initialReward="20"
 		/>
+<<<<<<< HEAD
 	)}
 
 	{/* MainMenuFooter */}
@@ -801,5 +1359,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	</div>
+=======
+		)}
+		</div>
+>>>>>>> eb7eb54 (карта конект ручек + вебсокет до исправления багов бэкенла)
 );
 }

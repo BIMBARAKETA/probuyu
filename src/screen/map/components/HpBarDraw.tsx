@@ -98,7 +98,7 @@ export function drawHPBar(ctx: CanvasRenderingContext2D, x: number, y: number, h
 }
 
 // Draw HP text above HP bar using HPBarText style
-export function drawHPText(ctx: CanvasRenderingContext2D, x: number, y: number, height: number, hpCurrent: number, isRedHPBar: boolean = false, apiCol: number = 0, row: number = 0) {
+export function drawHPText(ctx: CanvasRenderingContext2D, x: number, y: number, height: number, hpCurrent: number) {
 	const hpBarY = y - height / 2 - 6 - 5; // HP bar position
 	const textY = hpBarY + 32; // 1 pixel above HP bar
 	const textX = x; // Центрируем текст по гексу
@@ -111,21 +111,8 @@ export function drawHPText(ctx: CanvasRenderingContext2D, x: number, y: number, 
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'bottom';
 	
-	// Generate text based on HP bar type
-	let displayText: string;
-	
-	// Some green HP bars also show timers (20% chance based on different seed)
-	const showTimerOnGreen = (apiCol * 11 + row * 19) % 10 < 2; // 20% chance for green bars
-	
-	if (isRedHPBar || (!isRedHPBar && showTimerOnGreen)) {
-		// Generate random timer (deterministic based on API position)
-		const seed = (apiCol * 17 + row * 23) % 3600; // 0-3599 seconds (0:00-59:59)
-		const minutes = Math.floor(seed / 60);
-		const seconds = seed % 60;
-		displayText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-	} else {
-		displayText = `${hpCurrent} HP`;
-	}
+	// Always show HP text (no mock timers)
+	const displayText = `${hpCurrent} HP`;
 	
 	// Draw text shadow (multiple shadows for better outline effect)
 	ctx.fillStyle = colors.black;

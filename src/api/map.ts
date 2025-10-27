@@ -10,6 +10,11 @@ export interface ApiTile {
 	texture: boolean;
 }
 
+// Вычисляет максимальное HP тайла на основе его уровня
+export function getTileMaxHp(level: number): number {
+	return 1000 * Math.max(1, level);
+}
+
 export type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
 
 export interface ApiMine {
@@ -30,9 +35,9 @@ export interface ApiEvent {
 	y: number;
 	type: "BATTLE" | "UPGRADE";
 	initiator_faction_id: string;
-	end_time: number; // Unix timestamp in seconds
-	goal: number;
-	progress: number;
+	end_time: number; // Unix timestamp (сервер отдает в секундах, мы конвертируем в миллисекунды при загрузке)
+	goal: number; // Для BATTLE: максимальное HP тайла, для UPGRADE: необходимое количество золота
+	progress: number; // Для BATTLE: нанесенный урон, для UPGRADE: собранное золото
 }
 
 export interface MapResponse {
@@ -47,10 +52,14 @@ export interface EventsResponse {
 export interface FactionListItem {
 	id: string;
 	owner_id: string;
+	owner_name: string; // Имя владельца фракции
 	capital_tile_id: string | null;
 	name: string;
 	created_at: string;
 	gold_balance: number;
+	tiles?: Array<{ id: string; x: number; y: number; }>; // Список тайлов фракции
+	mines?: Array<{ id: string; x: number; y: number; }>; // Список шахт фракции
+	capital?: { id: string; x: number; y: number; } | null; // Координаты столицы
 }
 
 export interface FactionsListResponse {
@@ -94,7 +103,7 @@ import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
 const MAP_URL = `${API_URL}/api/game/map`;
 const EVENTS_URL = `${API_URL}/api/game/map/events`;
-const FACTIONS_LIST_URL = `${API_URL}/api/factions/list`;
+const FACTIONS_LIST_URL = `${API_URL}/api/factions/list/detailed`;
 
 function authHeaders() {
 	const currentToken = getCurrentToken();
@@ -467,24 +476,44 @@ export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 	allFactionTiles: Map<string, FactionTileInfo[]>; // Map: factionId -> tiles
 }> {
 	console.log('🚀 Starting combined data fetch...');
+	const fetchStart = performance.now();
 	
 	try {
-		// Make all 3 requests in parallel
+		// Make all 3 requests in parallel with individual timing
+		const mapStart = performance.now();
+		const mapPromise = fetchMap(signal).then(data => {
+			console.log(`⏱️ [API] Map data fetched in ${((performance.now() - mapStart) / 1000).toFixed(2)}s`);
+			return data;
+		});
+		
+		const eventsStart = performance.now();
+		const eventsPromise = fetchMapEvents(signal).then(data => {
+			console.log(`⏱️ [API] Events data fetched in ${((performance.now() - eventsStart) / 1000).toFixed(2)}s`);
+			return data;
+		});
+		
+		const factionsStart = performance.now();
+		const factionsPromise = fetchFactionsList(signal).then(data => {
+			console.log(`⏱️ [API] Factions data fetched in ${((performance.now() - factionsStart) / 1000).toFixed(2)}s`);
+			return data;
+		});
+		
 		const [mapData, eventsData, factionsData] = await Promise.all([
-			fetchMap(signal),
-			fetchMapEvents(signal),
-			fetchFactionsList(signal),
+			mapPromise,
+			eventsPromise,
+			factionsPromise,
 		]);
+		
+		console.log(`⏱️ [API] All requests completed in ${((performance.now() - fetchStart) / 1000).toFixed(2)}s`);
 		
 		// Create a map of faction tiles from regular map data
 		const allFactionTiles = createFactionTilesMap(mapData.tiles, factionsData.factions);
 		
-		// Save all data to localStorage
-		saveMapDataToStorage(mapData);
-		saveEventsDataToStorage(eventsData);
-		saveFactionsDataToStorage(factionsData);
+		// REMOVED: Synchronous localStorage saving that blocks UI for several seconds
+		// localStorage cache is not used anywhere, so it only slows down the app
+		// If needed in the future, implement asynchronous caching with Web Workers
 		
-		console.log('✅ All game data fetched and saved successfully');
+		console.log('✅ All game data fetched successfully');
 		console.log(`📊 Found ${factionsData.factions.length} factions with tiles:`, 
 			Array.from(allFactionTiles.entries()).map(([factionId, tiles]) => 
 				`${factionId}: ${tiles.length} tiles`

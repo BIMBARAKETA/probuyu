@@ -5,7 +5,6 @@ import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { RedButton } from '../../../shared/widgets';
-import { initiateTileUpgrade } from '../../../api/game';
 
 type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction';
 
@@ -190,57 +189,15 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 	);
 }
 
-export default function TileModalUpgrade({ onClose, navigate, tileId, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
-	const [isButtonDisabled, setIsButtonDisabled] = useState(false);
-	const [progress, setProgress] = useState(initialProgress);
+export default function TileModalUpgrade({ onClose, navigate, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
+	const [progress] = useState(initialProgress);
 
-	const handleUpgradeClick = async () => {
-		if (isButtonDisabled) return;
-
-		if (!tileId) {
-			console.error('❌ No tileId provided for upgrade');
-			return;
-		}
-
-		// Блокируем кнопку
-		setIsButtonDisabled(true);
-
-		try {
-			console.log('🔧 Upgrade button clicked, initiating upgrade...');
-			
-			// Отправляем запрос на сервер
-			await initiateTileUpgrade(tileId);
-			
-			console.log('✅ Upgrade initiated successfully');
-			
-			// Открываем contribute modal после успешного запроса
-			if (navigate) {
-				console.log('🔧 Opening Contribute modal');
-				navigate('contribute');
-				return;
-			}
-			
-		} catch (error: any) {
-			console.error('❌ Failed to initiate upgrade:', error);
-			
-			// Проверяем, если апгрейд уже идет
-			const errorMessage = error?.message || '';
-			const isUpgradeInProgress = errorMessage.includes('Upgrade already in progress') || 
-										errorMessage.includes('400 Bad Request');
-			
-			if (isUpgradeInProgress && navigate) {
-				console.log('🔄 Upgrade already in progress, opening contribute modal...');
-				navigate('gold_contribution');
-				return;
-			}
-			
-			// В случае других ошибок показываем fallback логику
-			setProgress(prev => Math.min(prev + 10, 100));
-		} finally {
-			// Разблокируем кнопку через 2.6 секунды
-			setTimeout(() => {
-				setIsButtonDisabled(false);
-			}, 2600);
+	const handleUpgradeClick = () => {
+		// Апгрейд уже активен (событие UPGRADE существует)
+		// Просто открываем donation modal для внесения золота
+		console.log('🔧 Opening Donation modal (upgrade already in progress)');
+		if (navigate) {
+			navigate('donation');
 		}
 	};
 
@@ -258,22 +215,6 @@ export default function TileModalUpgrade({ onClose, navigate, tileId, currentLev
 				palette="green"
 			/>
 			
-			{/* Маска на кнопке */}
-			<div style={{
-				position: 'absolute',
-				top: 398 - 48 - 16,
-				left: 16,
-				width: 326,
-				height: 48,
-				background: colors.blue_dark_container,
-				opacity: 0.2,
-				borderRadius: 10,
-				transform: isButtonDisabled ? 'translateY(0px)' : 'translateY(-48px)',
-				zIndex: 35,
-				overflow: 'hidden',
-				pointerEvents: 'none',
-				transition: 'transform 0.3s ease-in-out',
-			}} />
 		</ModalContainer>
 	);
 }

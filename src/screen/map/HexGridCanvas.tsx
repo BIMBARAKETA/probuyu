@@ -5,9 +5,8 @@ import { drawHex } from './components/HexDraw';
 import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
 import { drawGrass } from './components/GrassDraw';
 import { drawMine } from './components/MinesDraw';
-import { drawHPBar, drawHPText, drawHexBorder } from './components/HpBarDraw';
 import { drawCapital } from './components/CapitalDraw';
-import { drawBattleEvent, shouldDrawRegularHPBar, type BattleInteractionType } from './components/EventsDraw';
+import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './components/EventsDraw';
 import { drawFactionIcon, getFactionIcon } from './components/FactionIconDraw';
 import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
 import { CompiledPaths } from './optimization/CompiledPaths';
@@ -66,18 +65,20 @@ export default function HexGridCanvas({
 }: HexGridCanvasProps): ReactElement {
 	
 	// Debug factions data
+	/*
 	useEffect(() => {
 		if (factions.length > 0) {
-			console.log('🏰 Factions loaded in HexGridCanvas:', factions.length);
+			// console.log('🏰 Factions loaded in HexGridCanvas:', factions.length);
 			factions.forEach(faction => {
 				if (faction.capital_tile_id) {
-					console.log(`  - ${faction.name}: capital_tile_id = ${faction.capital_tile_id}`);
+					// console.log(`  - ${faction.name}: capital_tile_id = ${faction.capital_tile_id}`);
 				} else {
-					console.log(`  - ${faction.name}: no capital`);
+					// console.log(`  - ${faction.name}: no capital`);
 				}
 			});
 		}
 	}, [factions]);
+	*/
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const panState = useRef<{
 		isPanning: boolean;
@@ -132,13 +133,14 @@ export default function HexGridCanvas({
 		const centerX = (scaledMapWidth - width) / 2;
 		const centerY = (scaledMapHeight - height) / 2;
 		
+		/*
 		console.log(`🗺️ Initial map view:`, {
 			mapDimensions: `${mapWidth.toFixed(0)}x${mapHeight.toFixed(0)}`,
 			screenDimensions: `${width}x${height}`,
 			scale: scale.toFixed(3),
 			position: `(${centerX.toFixed(0)}, ${centerY.toFixed(0)})`
 		});
-		
+		*/
 		return { x: centerX, y: centerY, scale };
 	})();
 
@@ -147,7 +149,7 @@ export default function HexGridCanvas({
 
 	// Function to reset view to center
 	const resetToCenter = useCallback(() => {
-		console.log('🎯 Resetting map to center');
+		// console.log('🎯 Resetting map to center');
 		setView(initialView);
 	}, [initialView]);
 
@@ -167,7 +169,7 @@ export default function HexGridCanvas({
 	// Handle window resize - recenter map
 	useEffect(() => {
 		const handleResize = () => {
-			console.log('📐 Window resized, recentering map');
+			// console.log('📐 Window resized, recentering map');
 			// Recalculate initial view with new dimensions
 			const newWidth = window.innerWidth || 1200;
 			const newHeight = window.innerHeight || 800;
@@ -241,12 +243,12 @@ export default function HexGridCanvas({
 			// Ctrl+P - показать статистику производительности
 			if (e.ctrlKey && e.key === 'p') {
 				e.preventDefault();
-				console.group('🔍 Performance Profile (Manual)');
-				console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+				// console.group('🔍 Performance Profile (Manual)');
+				// console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
 				memoryMonitor.logMemoryInfo();
 				profiler.logStats();
-				console.log('💾 Memory Pool Stats:', memoryPools.getStats());
-				console.groupEnd();
+				// console.log('💾 Memory Pool Stats:', memoryPools.getStats());
+				// console.groupEnd();
 			}
 			
 			// Ctrl+O - переключить overlay производительности
@@ -259,7 +261,7 @@ export default function HexGridCanvas({
 			if (e.ctrlKey && e.key === 'r') {
 				e.preventDefault();
 				profiler.clearStats();
-				console.log('🔄 Performance stats cleared');
+				// console.log('🔄 Performance stats cleared');
 			}
 		};
 		
@@ -562,7 +564,7 @@ export default function HexGridCanvas({
 		
 		// Log batching stats occasionally
 		if (Math.random() < 0.01) { // 1% chance
-			console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
+			// console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
 		}
 
 		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
@@ -574,40 +576,22 @@ export default function HexGridCanvas({
 		});
 		profiler.end('layer0_hexes');
 
-		// LAYER 1: Hex borders/outlines
-		profiler.start('layer1_outlines');
-		// Show outlines at all detail levels
-		{
-			visibleTiles.forEach(tile => {
-				if (tile.apiTile && tile.apiTile.hp < 1000) {
-					const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
-					const showTimerOnGreen = (tile.apiCol * 11 + tile.row * 19) % 10 < 2;
-					
-					let outlineColor: string;
-					if (isRedHPBar) {
-						outlineColor = '#FF0E0E';
-					} else if (showTimerOnGreen) {
-						outlineColor = '#B3FD09';
-					} else {
-						outlineColor = '#FF0E0E';
-					}
-					
-					drawHexBorder(ctx, tile.x, tile.y, tileWidth, tileHeight, outlineColor);
-				}
-			});
-		}
-		profiler.end('layer1_outlines');
+	// LAYER 1: Hex borders/outlines
+	// DISABLED: This was mock code that drew borders for all damaged tiles
+	// Now borders are only drawn for actual battle events (see LAYER 4)
+	profiler.start('layer1_outlines');
+	profiler.end('layer1_outlines');
 
 		// LAYER 2: Capitals
 		profiler.start('layer2_capitals');
-		console.log('🏰 Drawing capitals layer, checking tiles:', visibleTiles.filter(t => t.isCapital).length);
+		// console.log('🏰 Drawing capitals layer, checking tiles:', visibleTiles.filter(t => t.isCapital).length);
 		visibleTiles.forEach(tile => {
 			if (tile.isCapital) {
 				// Найти фракцию, которой принадлежит эта столица
 				const faction = factions.find(f => f.capital_tile_id === tile.apiTile?.id);
 				
 				if (faction && capitalIconByZone) {
-					console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, faction: ${faction.name}`);
+					// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, faction: ${faction.name}`);
 					
 					// Используем иконку на основе фракции, с fallback на зону
 					let capitalIconUrl: string | undefined;
@@ -624,10 +608,10 @@ export default function HexGridCanvas({
 					}
 					
 					if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
-						console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, iconUrl: ${capitalIconUrl}`);
+						// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, iconUrl: ${capitalIconUrl}`);
 						drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
 					} else {
-						console.warn(`❌ Capital icon not loaded for faction ${faction.name}, iconUrl: ${capitalIconUrl}`);
+						// console.warn(`❌ Capital icon not loaded for faction ${faction.name}, iconUrl: ${capitalIconUrl}`);
 					}
 				}
 			}
@@ -684,14 +668,15 @@ export default function HexGridCanvas({
 		});
 		profiler.end('layer3_mines');
 
-		// LAYER 4: HP bars and timers
+		// LAYER 4: Battle events and Upgrade events (HP bars, borders, timers)
 		profiler.start('layer4_hpbars');
-		// PERFORMANCE: Skip HP bars at LOW DETAIL (show outlines instead)
+		// PERFORMANCE: Skip at LOW DETAIL
 		if (!isLowDetail) {
+			// Draw battle events for tiles
 			visibleTiles.forEach(tile => {
 				if (tile.apiTile) {
-					// Пытаемся отрисовать событие сражения
-					const eventDrawn = drawBattleEvent({
+					// Пытаемся отрисовать событие BATTLE
+					const battleDrawn = drawBattleEvent({
 						ctx,
 						tile,
 						tileWidth,
@@ -703,18 +688,62 @@ export default function HexGridCanvas({
 						isMediumDetail,
 						isLowDetail,
 					});
-
-					// Если событие не было отрисовано, показываем обычный HP бар
-					if (!eventDrawn && shouldDrawRegularHPBar(tile, getBattleEventForTile)) {
-						const hpPercent = tile.apiTile.hp / 1000;
-						const isRedHPBar = (tile.apiCol * 13 + tile.row * 17) % 10 < 3;
-						const hpColor = isRedHPBar ? '#FC2F27' : '#B3FD09';
-						drawHPBar(ctx, tile.x, tile.y, tileHeight, hpPercent, hpColor);
+					
+					// Если BATTLE не отрисовано, пытаемся отрисовать событие UPGRADE
+					if (!battleDrawn) {
+						drawUpgradeEvent({
+							ctx,
+							tile,
+							tileWidth,
+							tileHeight,
+							clientFactionId,
+							getBattleEventForTile,
+							getBattleInteractionType,
+							getBattleTimeRemaining,
+							isMediumDetail,
+							isLowDetail,
+						});
+					}
+				}
+			});
+			
+			// Draw battle events for mines
+			visibleMines.forEach(pooledMine => {
+				if (pooledMine.mine) {
+					// For mines, we need to check for events using pseudo-tile ID: "mine-{mine_id}"
+					const pseudoTileId = `mine-${pooledMine.mine.id}`;
+					const battleEvent = getBattleEventForTile?.(pseudoTileId);
+					
+					if (battleEvent) {
+						// Convert mine to tile-like structure for drawing
+						const mineTileAdapter = {
+							x: pooledMine.x,
+							y: pooledMine.y,
+							apiTile: {
+								id: pseudoTileId,
+								x: pooledMine.mine.x,
+								y: pooledMine.mine.y,
+								zone: pooledMine.mine.zone,
+								level: 1, // Mines don't have level
+								hp: pooledMine.mine.hp,
+								defense: pooledMine.mine.defense,
+								faction_id: pooledMine.mine.faction_id,
+								texture: false
+							}
+						};
 						
-						// PERFORMANCE: Draw text only at HIGH DETAIL (scale >= 0.8)
-						if (!isMediumDetail && !isLowDetail) {
-							drawHPText(ctx, tile.x, tile.y, tileHeight, tile.apiTile.hp, isRedHPBar, tile.apiCol, tile.row);
-						}
+						drawBattleEvent({
+							ctx,
+							tile: mineTileAdapter as any,
+							tileWidth,
+							tileHeight,
+							clientFactionId,
+							getBattleEventForTile,
+							getBattleInteractionType,
+							getBattleTimeRemaining,
+							isMediumDetail,
+							isLowDetail,
+						});
 					}
 				}
 			});
@@ -767,17 +796,19 @@ export default function HexGridCanvas({
 		ctx.restore();
 		
 		// PERFORMANCE: End total render measurement and log stats periodically
-		const totalTime = profiler.end('total_render');
+		//const totalTime = profiler.end('total_render');
 		
 		// Log performance stats every 60 frames (~1 second at 60fps)
+		/*
 		if (Math.random() < 0.016) { // ~1/60 chance
-			console.group('🔍 Performance Profile');
-			console.log(`🎯 Total Render: ${totalTime.toFixed(2)}ms`);
-			console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
+			// console.group('🔍 Performance Profile');
+			// console.log(`🎯 Total Render: ${totalTime.toFixed(2)}ms`);
+			// console.log(`📊 FPS: ${fpsMonitor.getCurrentFPS().toFixed(1)} (avg: ${fpsMonitor.getAverageFPS().toFixed(1)}, min: ${fpsMonitor.getMinFPS().toFixed(1)})`);
 			memoryMonitor.logMemoryInfo();
 			profiler.logStats();
-			console.groupEnd();
+			// console.groupEnd();
 		}
+		*/
 	}, [apiTiles, cols, rows, tileWidth, tileHeight, view, width, height, canvasWidth, canvasHeight, pixelRatio, mines, mineIconByType, capitalIconByZone, getRowBoundaries, getHexPosition, memoryPools, profiler, fpsMonitor, memoryMonitor, events]);
 
 	// Preload mine images
@@ -830,7 +861,7 @@ export default function HexGridCanvas({
 			return; // Нет событий - нет нужды в обновлении
 		}
 
-		console.log(`⏰ Starting timer updates for ${events.length} active events`);
+		// console.log(`⏰ Starting timer updates for ${events.length} active events`);
 		
 		// Обновляем каждую секунду
 		const interval = setInterval(() => {
@@ -839,7 +870,7 @@ export default function HexGridCanvas({
 		}, 1000);
 
 		return () => {
-			console.log('⏹️ Stopping timer updates');
+			// console.log('⏹️ Stopping timer updates');
 			clearInterval(interval);
 		};
 	}, [events]); // Перезапускаем, когда изменяются события
@@ -1106,11 +1137,11 @@ export default function HexGridCanvas({
 			// Find which hex was clicked
 			const clickedHex = findHexAtPosition(worldX, worldY);
 			if (clickedHex) {
-				console.log(`🖱️ Canvas click detected at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)})`);
-				console.log(`🔍 Found hex at grid position (${clickedHex.apiCol}, ${clickedHex.row})`);
+				// console.log(`🖱️ Canvas click detected at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)})`);
+				// console.log(`🔍 Found hex at grid position (${clickedHex.apiCol}, ${clickedHex.row})`);
 				onTileClick(clickedHex.apiCol, clickedHex.row);
 			} else {
-				console.log(`🖱️ Canvas click at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) - no hex found`);
+				// console.log(`🖱️ Canvas click at world coordinates (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) - no hex found`);
 			}
 		}
 		

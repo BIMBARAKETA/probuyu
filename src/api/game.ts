@@ -8,6 +8,13 @@ export interface AttackResponse {
     message: string;
     total_damage: number;
     battle_end_time: number;
+    detail?: string; // Поле для ошибок
+}
+
+export interface DefenseResponse {
+    success: boolean;
+    message: string;
+    heal_amount: number;
 }
 
 export interface UpgradeResponse {
@@ -76,7 +83,7 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
     //     await new Promise(r => setTimeout(r, 120));
     //     return { success: true, message: "Mock attack", total_damage: 25, battle_end_time: Date.now() + 3600000 };
     // }
-    const url = `${API_URL}/api/combat/${encodeURIComponent(tileId)}/attack`;
+    const url = `${API_URL}/api/combat/tile/${encodeURIComponent(tileId)}/attack`;
     
     console.log(`🌐 Making attack request to: ${url}`);
     console.log(`🔑 Authorization header: ${getAuthHeader()}`);
@@ -116,13 +123,149 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
     console.groupEnd();
     
     return response;
+}
+
+export async function attackMine(mineId: string, signal?: AbortSignal): Promise<AttackResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`⚔️ Attacking mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}/attack`;
+    
+    console.log(`🌐 Making mine attack request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Mine attack request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            mineId: mineId
+        });
+        throw new Error(`Mine attack failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const response: AttackResponse = await res.json();
+    
+    console.group('📊 MINE ATTACK API RESPONSE');
+    console.log(`🎯 Target mine: ${mineId}`);
+    console.log(`✅ Success: ${response.success}`);
+    console.log(`📝 Message: ${response.message}`);
+    console.log(`⚔️ Total damage: ${response.total_damage}`);
+    console.log(`⏰ Battle end time: ${response.battle_end_time} (${new Date(response.battle_end_time * 1000).toLocaleString()})`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
+}
+
+export async function defendTile(tileId: string, signal?: AbortSignal): Promise<DefenseResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`🛡️ Defending tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/combat/tile/${encodeURIComponent(tileId)}/defend`;
+    
+    console.log(`🌐 Making defend request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Defend request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            tileId: tileId
+        });
+        throw new Error(`Defend failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const response: DefenseResponse = await res.json();
+    
+    console.group('📊 DEFEND API RESPONSE');
+    console.log(`🎯 Target tile: ${tileId}`);
+    console.log(`✅ Success: ${response.success}`);
+    console.log(`📝 Message: ${response.message}`);
+    console.log(`💚 Heal amount: ${response.heal_amount}`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
+}
+
+export async function defendMine(mineId: string, signal?: AbortSignal): Promise<DefenseResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`🛡️ Defending mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}/defend`;
+    
+    console.log(`🌐 Making mine defend request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Mine defend request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            mineId: mineId
+        });
+        throw new Error(`Mine defend failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const response: DefenseResponse = await res.json();
+    
+    console.group('📊 MINE DEFEND API RESPONSE');
+    console.log(`🎯 Target mine: ${mineId}`);
+    console.log(`✅ Success: ${response.success}`);
+    console.log(`📝 Message: ${response.message}`);
+    console.log(`💚 Heal amount: ${response.heal_amount}`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
 } 
 
 export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal): Promise<UpgradeResponse> {
     const currentToken = getCurrentToken();
     console.log(`🔧 Initiating tile upgrade for ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
-    const url = `${API_URL}/api/game/upgrade/${encodeURIComponent(tileId)}/initiate`;
+    const url = `${API_URL}/api/game/upgrade/tile/${encodeURIComponent(tileId)}/initiate`;
     
     console.log(`🌐 Making upgrade request to: ${url}`);
     console.log(`🔑 Authorization header: ${getAuthHeader()}`);

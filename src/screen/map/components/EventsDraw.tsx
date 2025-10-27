@@ -47,14 +47,16 @@ export function drawBattleEvent(props: EventRenderProps): boolean {
 		return false;
 	}
 
-	// Ищем событие для этого тайла
+	// Ищем событие BATTLE для этого тайла
 	const battleEvent = getBattleEventForTile(tile.apiTile.id);
-	if (!battleEvent) {
+	if (!battleEvent || battleEvent.type !== 'BATTLE') {
 		return false;
 	}
 
-	// Удалено избыточное логирование, которое вызывало цикл
-	// console.log(`🎯 Drawing battle event for tile ${tile.apiTile.id} at (${tile.apiTile.x}, ${tile.apiTile.y})`);
+	// ВРЕМЕННОЕ ЛОГИРОВАНИЕ для отладки
+	if (Math.random() < 0.01) { // Логируем 1% случаев чтобы не забивать консоль
+		console.log(`🎯 Drawing battle event for tile ${tile.apiTile.id} at (${tile.apiTile.x}, ${tile.apiTile.y}):`, battleEvent);
+	}
 
 	// Определяем тип взаимодействия
 	let battleType: BattleInteractionType = null;
@@ -62,8 +64,11 @@ export function drawBattleEvent(props: EventRenderProps): boolean {
 		battleType = getBattleInteractionType(tile.apiTile, battleEvent);
 	}
 
+	// Вычисляем прогресс атаки (сколько урона нанесено)
+	// progress = нанесенный урон, goal = максимальное HP
+	const damagePercent = battleEvent.progress / battleEvent.goal; // 0.0 - 1.0
+	
 	// Определяем цвета в зависимости от типа события
-	const hpPercent = tile.apiTile.hp / 1000;
 	let hpColor = '#FC2F27'; // Красный по умолчанию для сражений
 	const borderColor = '#FC2F27'; // Красная граница для всех сражений
 	
@@ -84,8 +89,8 @@ export function drawBattleEvent(props: EventRenderProps): boolean {
 	// 🔴 ОТРИСОВКА 1: Красная граница вокруг тайла
 	drawHexBorder(ctx, tile.x, tile.y, tileWidth, tileHeight, borderColor);
 	
-	// 🔴 ОТРИСОВКА 2: HP бар с цветом в зависимости от типа события
-	drawHPBar(ctx, tile.x, tile.y, tileHeight, hpPercent, hpColor);
+	// 🔴 ОТРИСОВКА 2: HP бар заполняется пропорционально нанесенному урону
+	drawHPBar(ctx, tile.x, tile.y, tileHeight, damagePercent, hpColor);
 	
 	// ⏰ ОТРИСОВКА 3: Таймер обратного отсчета (только на высоком уровне детализации)
 	if (!isMediumDetail && !isLowDetail && getBattleTimeRemaining) {
@@ -149,21 +154,110 @@ function drawBattleTimer(
 }
 
 /**
- * Определяет, нужно ли показывать обычный HP бар для тайла
- * Возвращает true если нужно показать обычный HP бар (нет событий и HP < 1000)
+ * Отрисовывает события апгрейда для тайла
+ * Возвращает true если событие было отрисовано, false если событий нет
  */
-export function shouldDrawRegularHPBar(
-	tile: { apiTile: ApiTile },
-	getBattleEventForTile?: (tileId: string) => ApiEvent | null
-): boolean {
-	// Если есть событие - обычный HP бар не нужен
-	if (getBattleEventForTile) {
-		const battleEvent = getBattleEventForTile(tile.apiTile.id);
-		if (battleEvent) {
-			return false;
-		}
+export function drawUpgradeEvent(props: EventRenderProps): boolean {
+	const {
+		ctx,
+		tile,
+		tileWidth,
+		tileHeight,
+		clientFactionId,
+		getBattleEventForTile,
+		getBattleTimeRemaining,
+		isMediumDetail,
+		isLowDetail,
+	} = props;
+
+	// Проверяем наличие функций для работы с событиями
+	if (!getBattleEventForTile) {
+		return false;
+	}
+
+	// Ищем событие UPGRADE для этого тайла
+	const upgradeEvent = getBattleEventForTile(tile.apiTile.id);
+	if (!upgradeEvent || upgradeEvent.type !== 'UPGRADE') {
+		return false;
+	}
+
+	// Рисуем ТОЛЬКО если апгрейд происходит у нашей фракции
+	if (!clientFactionId || upgradeEvent.initiator_faction_id !== clientFactionId) {
+		return false;
+	}
+
+	// Вычисляем прогресс апгрейда (сколько золота собрано)
+	// progress = собранное золото, goal = необходимое количество
+	const upgradePercent = upgradeEvent.progress / upgradeEvent.goal; // 0.0 - 1.0
+	
+	// Зелёные цвета для апгрейда
+	const borderColor = '#B3FD09'; // Зелёная граница
+	const progressColor = '#B3FD09'; // Зелёный прогресс-бар
+	
+	// 🟢 ОТРИСОВКА 1: Зелёная граница вокруг тайла
+	drawHexBorder(ctx, tile.x, tile.y, tileWidth, tileHeight, borderColor);
+	
+	// 🟢 ОТРИСОВКА 2: Зелёный прогресс-бар (заполняется пропорционально собранному золоту)
+	drawHPBar(ctx, tile.x, tile.y, tileHeight, upgradePercent, progressColor);
+	
+	// ⏰ ОТРИСОВКА 3: Таймер обратного отсчета (только на высоком уровне детализации)
+	if (!isMediumDetail && !isLowDetail && getBattleTimeRemaining) {
+		drawUpgradeTimer(ctx, tile, upgradeEvent, tileHeight, getBattleTimeRemaining);
+	}
+
+	return true; // Событие было отрисовано
+}
+
+/**
+ * Отрисовывает таймер обратного отсчета для события апгрейда
+ */
+function drawUpgradeTimer(
+	ctx: CanvasRenderingContext2D,
+	tile: { x: number; y: number },
+	upgradeEvent: ApiEvent,
+	tileHeight: number,
+	getBattleTimeRemaining: (event: ApiEvent) => number
+): void {
+	const remainingTime = getBattleTimeRemaining(upgradeEvent);
+	
+	// Форматируем время
+	const hours = Math.floor(remainingTime / 3600);
+	const minutes = Math.floor((remainingTime % 3600) / 60);
+	const seconds = remainingTime % 60;
+	
+	let timeText = '';
+	if (hours > 0) {
+		timeText = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+	} else {
+		timeText = `${minutes}:${seconds.toString().padStart(2, '0')}`;
 	}
 	
-	// Обычный HP бар показываем только для поврежденных тайлов
-	return tile.apiTile.hp < 1000;
+	ctx.save();
+	const hpBarTextStyle = HPBarText();
+	ctx.font = `${hpBarTextStyle.fontSize}px ${hpBarTextStyle.fontFamily}`;
+	ctx.textAlign = 'center';
+	ctx.textBaseline = 'middle';
+	
+	// Позиция текста - чуть выше центра тайла
+	const textX = tile.x;
+	const textY = tile.y - tileHeight * 0.2;
+	
+	// Отрисовка теней
+	ctx.fillStyle = colors.black;
+	const shadowOffsets = [
+		[-1, -1], [1, -1], [-1, 1], [1, 1],
+		[0, -1], [0, 1], [-1, 0], [1, 0]
+	];
+	shadowOffsets.forEach(([dx, dy]) => {
+		ctx.fillText(timeText, textX + dx, textY + dy);
+	});
+	
+	// Отрисовка основного текста (белый)
+	ctx.fillStyle = colors.white;
+	ctx.fillText(timeText, textX, textY);
+	
+	ctx.restore();
 }
+
+// Функция shouldDrawRegularHPBar удалена - моковые HP бары отключены
+// HP бары показываются ТОЛЬКО для реальных событий битвы через drawBattleEvent
