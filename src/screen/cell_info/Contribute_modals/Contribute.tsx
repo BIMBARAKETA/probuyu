@@ -113,7 +113,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue={territory} rightLabel="level" rightValue={level} />
 				</div>
 			</TeamInfo>
-			<GoalProgress current={100} max={1000} top={234} left={14} />
+			<GoalProgress current={0} max={upgradeCost} top={234} left={14} />
       <Button 
 				text="Contribute gold" 
 				top={308} 

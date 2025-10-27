@@ -4,7 +4,7 @@ import { getTileMaxHp } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { TopStatText, RedButton, NotifyBanner } from '../../../shared/widgets';
+import { TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
@@ -89,7 +89,7 @@ export default function TileModal_AbleToCapture({ onClose, navigate, tile, facti
 				</TeamInfo>
 				<ProgressBarHp currentHp={tile.hp} maxHp={getTileMaxHp(tile.level)} totalDamage={totalDamage} top={264} left={14} />
                 
-                <RedButton text="capture" top={356} left={14} width={326} height={48} onClick={() => onCapture(tile)} />
+                <Button text="capture" top={356} left={14} width={326} height={48} onClick={() => onCapture(tile)} />
 
 		{notification && (
 			<NotifyBanner 

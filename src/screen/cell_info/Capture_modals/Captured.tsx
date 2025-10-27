@@ -6,8 +6,7 @@ import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { ButtonMaskOverlay, TopStatText, RedButton, NotifyBanner } from '../../../shared/widgets';
-import { ButtonMaskOverlay, TopStatText, Button } from '../../../shared/widgets';
+import { ButtonMaskOverlay, TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBar } from '../../../shared/widgets/progress';
@@ -165,7 +164,7 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
             <ProgressBarElement currentHp={currentHp} maxHp={maxHp} />
 			<HpInfoBlockElement currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} />
 
-			<RedButton text="capture" top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
+			<Button text="capture" top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
 		<ButtonMaskOverlay top={311} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
 		{notification && (
@@ -177,8 +176,5 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 			/>
 		)}
 	</ModalContainer>
-			<Button text="capture" top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
-			<ButtonMaskOverlay top={311} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
-		</ModalContainer>
 	);
 }

@@ -112,10 +112,6 @@ export default function NotifyBanner({
       }} />
       {/* Кнопка закрытия */}
       {onClose && (
-<<<<<<< HEAD
-        <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}>
-          <Button 
-=======
         <div 
           style={{ 
             position: 'absolute', 
@@ -130,8 +126,7 @@ export default function NotifyBanner({
             onClose();
           }}
         >
-          <RedButton 
->>>>>>> eb7eb54 (карта конект ручек + вебсокет до исправления багов бэкенла)
+          <Button 
             text="X" 
             width={32} 
             height={32} 
