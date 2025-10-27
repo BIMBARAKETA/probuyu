@@ -1,5 +1,6 @@
 import { API_URL } from '../config';
 import { getAuthHeader, getCurrentToken } from '../mock/tokens';
+import type { ApiTile, ApiMine } from './map';
 
 export interface CreateFractionResponse {
 	fraction_id: string;
@@ -127,3 +128,173 @@ export interface MyFactionApiResponse {
 	console.log(`✅ Fetched user's faction: ${faction.name} (ID: ${faction.id})`);
 	return faction;
   } 
+
+  // -------------------- New: Faction details & members --------------------
+
+export interface FactionResponse {
+	id: string;
+	owner_id: string | null;
+    owner_name?: string | null;
+	name: string;
+	capital_tile_id: string | null;
+	gold_balance: number;
+	created_at: number | string;
+}
+
+export interface FactionSummary {
+	faction: FactionResponse;
+	tiles: ApiTile[];
+	mines: ApiMine[];
+    attack?: number;
+    defense?: number;
+}
+
+export interface FactionMember {
+	user_id: string;
+    role?: 'OWNER' | 'OFFICER' | 'MEMBER';
+    joined_at: string | number;
+    first_name?: string | null;
+    attack?: number | null;
+    defense?: number | null;
+    gold_balance?: number | null;
+    photo_url?: string | null;
+    faction_points?: number | null;
+}
+
+export interface FactionMembersResponse {
+	members: FactionMember[];
+	total: number;
+}
+
+export async function fetchMyFaction(signal?: AbortSignal): Promise<FactionSummary> {
+	const currentToken = getCurrentToken();
+	console.log(`🛡️ Fetching my faction with token: ${currentToken.name} (${currentToken.description})`);
+
+	if (USE_MOCKS) {
+		await new Promise(r => setTimeout(r, 120));
+		return {
+			faction: {
+				id: 'mock-faction-1',
+				owner_id: 'owner-1',
+				name: 'Mock Faction',
+				capital_tile_id: null,
+				gold_balance: 12345,
+				created_at: Math.floor(Date.now() / 1000),
+			},
+			tiles: [],
+			mines: [],
+		};
+	}
+
+	const res = await fetch(`${API_URL}/api/factions/my`, {
+		headers: {
+			Accept: 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch my faction failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
+}
+
+export async function fetchMyFactionMembers(limit = 100, offset = 0, signal?: AbortSignal): Promise<FactionMembersResponse> {
+	const currentToken = getCurrentToken();
+	console.log(`👥 Fetching my faction members (limit=${limit}, offset=${offset}) with token: ${currentToken.name} (${currentToken.description})`);
+
+	if (USE_MOCKS) {
+		await new Promise(r => setTimeout(r, 120));
+		const size = Math.max(0, Math.min(10, limit));
+		const members: FactionMember[] = Array.from({ length: size }).map((_, i) => ({
+			user_id: `user-${offset + i + 1}`,
+			role: (i % 10 === 0 ? 'OWNER' : i % 5 === 0 ? 'OFFICER' : 'MEMBER'),
+			joined_at: Math.floor(Date.now() / 1000) - i * 86400,
+		}));
+		return { members, total: 42 };
+	}
+
+	const url = new URL(`${API_URL}/api/factions/my/members`);
+	url.searchParams.set('limit', String(limit));
+	url.searchParams.set('offset', String(offset));
+	const res = await fetch(url.toString(), {
+		headers: {
+			Accept: 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch faction members failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
+}
+
+// -------------------- New: Members management --------------------
+
+export interface DeleteMemberRequest {
+    user_id: string;
+}
+
+export async function deleteMyFactionMember(body: DeleteMemberRequest, signal?: AbortSignal): Promise<void> {
+    const currentToken = getCurrentToken();
+    console.log(`🗑️ Deleting member ${body.user_id} with token: ${currentToken.name} (${currentToken.description})`);
+
+    if (USE_MOCKS) {
+        await new Promise(r => setTimeout(r, 120));
+        return;
+    }
+
+    const res = await fetch(`${API_URL}/api/factions/my/members`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Delete member failed: ${res.status} ${res.statusText} ${text}`);
+    }
+}
+
+export interface ChangeRoleRequest {
+    user_id: string;
+    role: 'MEMBER' | 'OFFICER' | 'OWNER';
+}
+
+export interface ChangeRoleResponse {
+    user_id: string;
+    role: 'MEMBER' | 'OFFICER' | 'OWNER';
+    joined_at: string;
+}
+
+// NB: по требованию — всегда повышаем только до MEMBER, игнорируя входной role
+export async function promoteToMember(userId: string, signal?: AbortSignal): Promise<ChangeRoleResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`⬆️ Promoting ${userId} to OFFICER with token: ${currentToken.name} (${currentToken.description})`);
+
+    if (USE_MOCKS) {
+        await new Promise(r => setTimeout(r, 120));
+        return { user_id: userId, role: 'OFFICER', joined_at: new Date().toISOString() };
+    }
+
+    const res = await fetch(`${API_URL}/api/factions/change-role`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify({ user_id: userId, role: 'OFFICER' }),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Change role failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
