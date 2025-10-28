@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
-import { useRef } from 'react';
+import { useRef, useEffect, useState } from 'react';
+import { fetchMyFactionMembers, type FactionMember } from '../../../api/fractions';
+import { tokenManager } from '../../../mock/tokens';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
@@ -19,6 +21,7 @@ interface FactionMembersListProps {
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player') => void;
+	onSelectMember: (userId: string) => void;
 }
 
 // Компонент карточки члена фракции
@@ -34,7 +37,11 @@ interface MemberCardProps {
 	defence: number;
 	contribution: number;
 	rank: number;
+	userId: string;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player') => void;
+	onSelectMember: (userId: string) => void;
+	showActions?: boolean;
+	containerHeight?: number;
 }
 
 function MemberCard({
@@ -48,7 +55,11 @@ function MemberCard({
 	defence,
 	contribution,
 	rank,
-	navigate
+	userId,
+	navigate,
+	onSelectMember,
+	showActions,
+	containerHeight
 }: MemberCardProps): ReactElement {
 	// Определяем цвета бейджа в зависимости от badgeType (как в DonorCard)
 	const getBadgeColors = () => {
@@ -79,7 +90,7 @@ function MemberCard({
 	const badgeColors = getBadgeColors();
 
 	return (
-		<MemberCardContainer top={top} width={326} height={194}>
+		<MemberCardContainer top={top} width={326} height={containerHeight ?? 194}>
 		{/* Бейдж с рангом */}
 		<div style={{
 			position: 'absolute',
@@ -403,6 +414,7 @@ function MemberCard({
 		</div>
 		
 		{/* Кнопка "exclude" */}
+		{showActions && (
 		<div style={{
 			position: 'absolute',
 			bottom: 16,
@@ -413,11 +425,13 @@ function MemberCard({
 				width={147}
 				height={36}
 				palette="red"
-				onClick={() => navigate('remove_player')}
+				onClick={() => { onSelectMember(userId); navigate('remove_player'); }}
 			/>
 		</div>
+		)}
 		
 		{/* Кнопка "increase" */}
+		{showActions && (
 		<div style={{
 			position: 'absolute',
 			bottom: 16,
@@ -428,20 +442,73 @@ function MemberCard({
 				width={147}
 				height={36}
 				palette="blue"
-				onClick={() => navigate('promote_player')}
+				onClick={() => { onSelectMember(userId); navigate('promote_player'); }}
 			/>
 		</div>
+		)}
 		</MemberCardContainer>
 	);
 }
 
-export default function FactionMembersList({ navigate }: FactionMembersListProps): ReactElement {
+export default function FactionMembersList({ navigate, onSelectMember }: FactionMembersListProps): ReactElement {
 	const handleClose = () => {
 		navigate('faction');
 	};
 
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
+	const [members, setMembers] = useState<FactionMember[]>([]);
+	const [roleFilter, setRoleFilter] = useState<'ALL' | 'OWNER' | 'OFFICER' | 'MEMBER'>('ALL');
+	const [attackFilter, setAttackFilter] = useState<'ALL' | 'LOW' | 'MID' | 'HIGH'>('ALL');
+	const [defenceFilter, setDefenceFilter] = useState<'ALL' | 'LOW' | 'MID' | 'HIGH'>('ALL');
+	const [, setTotal] = useState<number>(0);
+	const [isLoading, setIsLoading] = useState<boolean>(false);
+	const [error, setError] = useState<string | null>(null);
+	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+	useEffect(() => {
+		let abort = false;
+		const load = async () => {
+			try {
+				setIsLoading(true);
+				setError(null);
+				const resp = await fetchMyFactionMembers(100, 0);
+				if (abort) return;
+				setMembers(resp.members);
+				setTotal(resp.total);
+
+				// resolve current user id from jwt or mock token
+				let myId: string | null = null;
+				try {
+					const jwt = localStorage.getItem('jwt');
+					if (jwt && jwt.split('.').length === 3) {
+						const payload = JSON.parse(atob(jwt.split('.')[1]));
+						if (payload?.id && typeof payload.id === 'string') myId = payload.id;
+					}
+				} catch {}
+				if (!myId) {
+					try {
+						const tk = tokenManager.getCurrentToken();
+						const parts = tk.token.split('.');
+						if (parts.length === 3) {
+							const payload = JSON.parse(atob(parts[1]));
+							if (payload?.id && typeof payload.id === 'string') myId = payload.id;
+						}
+					} catch {}
+				}
+				setCurrentUserId(myId);
+			} catch (e) {
+				if (abort) return;
+				setError(e instanceof Error ? e.message : 'Failed to load members');
+			} finally {
+				if (!abort) setIsLoading(false);
+			}
+		};
+		load();
+		return () => { abort = true; };
+	}, []);
+
+	// API действия выполняются в модалках; тут только навигация/выбор участника
 
 	// Обработчик горизонтального скролла колесиком мыши
 	const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -527,37 +594,53 @@ export default function FactionMembersList({ navigate }: FactionMembersListProps
 		}}>
 			<div style={{ position: 'absolute', top: 20, left: 14, zIndex: 10 }}>
 				<Selector 
-					text="all levels"
+					text={attackFilter === 'ALL' ? 'All levels' : attackFilter === 'LOW' ? 'Low (1-50)' : attackFilter === 'MID' ? 'Mid (51-150)' : 'High (151+)'}
 					label="attack"
 					top={0}
 					left={0}
 					width={150}
 					height={44}
 					dropdownContainer={dropdownContainerRef.current}
+					options={[ 'All levels', 'Low (1-50)', 'Mid (51-150)', 'High (151+)' ]}
+					onChange={(val) => {
+						if (val.startsWith('Low')) setAttackFilter('LOW');
+						else if (val.startsWith('Mid')) setAttackFilter('MID');
+						else if (val.startsWith('High')) setAttackFilter('HIGH');
+						else setAttackFilter('ALL');
+					}}
 				/>
 			</div>
 			
 			<div style={{ position: 'absolute', top: 20, left: 177, zIndex: 10 }}>
 				<Selector 
-					text="all levels"
+					text={defenceFilter === 'ALL' ? 'All levels' : defenceFilter === 'LOW' ? 'Low (1-50)' : defenceFilter === 'MID' ? 'Mid (51-150)' : 'High (151+)'}
 					label="defence"
 					top={0}
 					left={0}
 					width={150}
 					height={44}
 					dropdownContainer={dropdownContainerRef.current}
+					options={[ 'All levels', 'Low (1-50)', 'Mid (51-150)', 'High (151+)' ]}
+					onChange={(val) => {
+						if (val.startsWith('Low')) setDefenceFilter('LOW');
+						else if (val.startsWith('Mid')) setDefenceFilter('MID');
+						else if (val.startsWith('High')) setDefenceFilter('HIGH');
+						else setDefenceFilter('ALL');
+					}}
 				/>
 			</div>
 			
 			<div style={{ position: 'absolute', top: 20, left: 340, zIndex: 10 }}>
 				<Selector 
-					text="all levels"
+					text={roleFilter === 'ALL' ? 'All' : roleFilter}
 					label="role"
 					top={0}
 					left={0}
 					width={150}
 					height={44}
 					dropdownContainer={dropdownContainerRef.current}
+					options={[ 'All', 'OWNER', 'OFFICER', 'MEMBER' ]}
+					onChange={(val) => setRoleFilter(val === 'All' ? 'ALL' : (val as 'OWNER' | 'OFFICER' | 'MEMBER'))}
 				/>
 			</div>
 		</div>
@@ -571,59 +654,69 @@ export default function FactionMembersList({ navigate }: FactionMembersListProps
 		direction="vertical"
 		noBorder={true}
 	>
-		{/* Невидимый элемент для определения высоты скроллируемого контента */}
-		<div style={{ 
-			position: 'relative',
-			width: '100%', 
-			height: 612, // 408 (top последней карточки) + 194 (высота карточки) + 10 (отступ снизу)
-			pointerEvents: 'none',
-		}} />
-		
-		{/* Карточки членов фракции */}
-		<MemberCard
-			top={0}
-			badgeType="gold"
-			avatar={top1Photo}
-			name="Player One"
-			role="Leader"
-			level={150}
-			status="Attacked enemy – 5 min ago"
-			attack={1000}
-			defence={800}
-			contribution={5000}
-			rank={1}
-			navigate={navigate}
-		/>
-		
-		<MemberCard
-			top={204}
-			badgeType="silver"
-			avatar={top2Photo}
-			name="Player Two"
-			role="Officer"
-			level={120}
-			status="Attacked enemy – 5 min ago"
-			attack={850}
-			defence={700}
-			contribution={3500}
-			rank={2}
-			navigate={navigate}
-		/>
-		
-		<MemberCard
-			top={408}
-			badgeType="bronze"
-			avatar={top3Photo}
-			name="Player Three"
-			role="Member"
-			level={90}
-			status="Attacked enemy – 5 min ago"
-			attack={600}
-			defence={550}
-			contribution={2000}
-			rank={3}
-			navigate={navigate}
-		/>
+		{/* Loading / Error */}
+		{isLoading && (
+			<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>Loading...</div>
+		)}
+		{error && !isLoading && (
+			<div style={{ padding: 16, color: colors.red, fontFamily: 'Bowlby One SC' }}>{error}</div>
+		)}
+
+		{/* Members list with precomputed positions to avoid overlap */}
+		{(() => {
+			// 1) Сначала отфильтруем участников по роли и A/D
+			const filtered = members
+				.filter(m => roleFilter === 'ALL' ? true : (m.role || 'MEMBER') === roleFilter)
+				.filter(m => {
+					const seed = Array.from(m.user_id).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+					const mockAttack = 50 + (seed % 160);
+					const mockDefence = 50 + ((seed >> 2) % 160);
+					const attackVal = (typeof m.attack === 'number' && !isNaN(m.attack)) ? m.attack : mockAttack;
+					const defenceVal = (typeof m.defense === 'number' && !isNaN(m.defense)) ? m.defense : mockDefence;
+					const inAttack = attackFilter === 'ALL' || (attackFilter === 'LOW' && attackVal <= 50) || (attackFilter === 'MID' && attackVal > 50 && attackVal <= 150) || (attackFilter === 'HIGH' && attackVal > 150);
+					const inDef = defenceFilter === 'ALL' || (defenceFilter === 'LOW' && defenceVal <= 50) || (defenceFilter === 'MID' && defenceVal > 50 && defenceVal <= 150) || (defenceFilter === 'HIGH' && defenceVal > 150);
+					return inAttack && inDef;
+				});
+			// 2) Посчитаем позиции и итоговую высоту контейнера одним проходом
+			const myId = currentUserId;
+			const myRole = (myId ? (members.find(x => x.user_id === myId)?.role || 'MEMBER') : 'MEMBER');
+			const canManage = myRole === 'OWNER' || myRole === 'OFFICER';
+			let top = 0;
+			const gap = 10;
+			const items = filtered.map((m) => {
+				const isSelf = myId ? (m.user_id === myId) : false;
+				const showActions = canManage && !isSelf;
+				const height = showActions ? 194 : 150;
+				const item = { m, top, height, showActions };
+				top += height + gap;
+				return item;
+			});
+			return (
+				<div style={{ position: 'relative', width: '100%', height: Math.max(10, top) }}>
+					{items.map((it, idx) => (
+						<MemberCard
+							key={it.m.user_id}
+							top={it.top}
+							badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
+							avatar={idx === 0 ? top1Photo : idx === 1 ? top2Photo : idx === 2 ? top3Photo : top3Photo}
+							name={it.m.first_name || it.m.user_id.slice(0, 8)}
+							role={(it.m.role || 'MEMBER').toLowerCase()}
+							level={1}
+							status={`Joined ${new Date(it.m.joined_at as any).toLocaleString()}`}
+							attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
+							defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
+							contribution={it.m.gold_balance ?? 0}
+							rank={idx + 1}
+							userId={it.m.user_id}
+							navigate={navigate}
+							onSelectMember={onSelectMember}
+							showActions={it.showActions}
+							containerHeight={it.height}
+						/>
+					))}
+				</div>
+			);
+		})()}
 	</ScrollPanel>
 	
 		</ModalContainer>
@@ -638,7 +731,7 @@ export default function FactionMembersList({ navigate }: FactionMembersListProps
 				width: '100%',
 				height: '100%',
 				pointerEvents: 'none', // Не блокируем клики на фон
-				zIndex: 101, // Выше модального окна
+				zIndex: 1100, // Выше модального окна и контента
 			}}
 		>
 			{/* Выпадающие окна будут рендериться сюда через Portal */}

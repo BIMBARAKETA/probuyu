@@ -1,7 +1,7 @@
 import { API_URL } from '../config';
 import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
-const USE_MOCKS = true;
+const USE_MOCKS = false;
 
 export interface AttackResponse {
     success: boolean;

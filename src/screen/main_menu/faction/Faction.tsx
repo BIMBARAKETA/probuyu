@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
+import { useEffect, useState } from 'react';
+import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary, type FactionMember } from '../../../api/fractions';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
@@ -28,6 +30,47 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
 	const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
+	const [data, setData] = useState<FactionSummary | null>(null);
+	const [membersTotal, setMembersTotal] = useState<number>(0);
+	const [members, setMembers] = useState<FactionMember[]>([]);
+	const [, setLoading] = useState<boolean>(false);
+	const [, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		let abort = false;
+		const load = async () => {
+			try {
+				setLoading(true);
+				setError(null);
+				const [faction, membersResp] = await Promise.all([
+					fetchMyFaction(),
+					fetchMyFactionMembers(10, 0),
+				]);
+				if (abort) return;
+				setData(faction);
+				setMembersTotal(membersResp.total);
+				setMembers(membersResp.members);
+			} catch (e) {
+				if (abort) return;
+				setError(e instanceof Error ? e.message : 'Failed to load faction');
+			} finally {
+				if (!abort) setLoading(false);
+			}
+		};
+		load();
+		return () => { abort = true; };
+	}, []);
+
+	const teamName = data?.faction.name || 'Team Name';
+	const ownerName = data?.faction.owner_name || (data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : 'Owner Name');
+	const capitalTile = data?.tiles.find((t: ApiTile) => t.id === data?.faction.capital_tile_id) || null;
+	const territory = (capitalTile?.zone || 'SOUTH').toLowerCase();
+	const levelValue = String(capitalTile?.level ?? 1);
+	const mainCellText = capitalTile ? `main cell: ${capitalTile.x},${capitalTile.y}` : 'main cell: ???';
+	const cellsCountText = `number of cells: ${data?.tiles.length ?? 0}`;
+	const minesCountText = `number of mines: ${(data?.mines.length ?? 0)}/3`;
+	const treasuryText = `treasury: ${data?.faction.gold_balance ?? 0}`;
+	const participantsText = `${membersTotal || 0}/100`;
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={600} animateAppear appearDurationMs={400} title="Faction">
@@ -55,8 +98,8 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 				
 				{/* Контент */}
 				<TeamInfo 
-					teamName="Team Name" 
-					ownerName="Owner Name"
+					teamName={teamName} 
+					ownerName={ownerName}
 					top={16}
 					width={326}
 					height={304}
@@ -68,9 +111,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 						width={162.5}
 						height={58}
 						leftLabel="territory"
-						leftValue="south"
+							leftValue={territory}
 						rightLabel="level"
-						rightValue="1"
+							rightValue={levelValue}
 						borderRadius={0}
 					/>
 					
@@ -120,7 +163,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 							boxShadow: 'inset 0 4px 0 rgba(0, 0, 0, 0.25)',
 							borderRadius: 12,
 						}}>
-							{/* Текст "main cell: ???" - контур */}
+							{/* Текст main cell - контур */}
 							<div style={{
 								position: 'absolute',
 								top: 16,
@@ -133,9 +176,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								WebkitTextStroke: `2px ${colors.black}`,
 								textStroke: `2px ${colors.black}`,
 							} as React.CSSProperties}>
-								main cell: ???
+								{mainCellText}
 							</div>
-							{/* Текст "main cell: ???" - заливка */}
+							{/* Текст main cell - заливка */}
 							<div style={{
 								position: 'absolute',
 								top: 16,
@@ -150,10 +193,10 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								textShadow: 'none',
 								zIndex: 1,
 							} as React.CSSProperties}>
-								main cell: ???
+								{mainCellText}
 							</div>
 
-							{/* Текст "number of cells: 40" - контур */}
+							{/* Текст number of cells - контур */}
 							<div style={{
 								position: 'absolute',
 								top: 42,
@@ -166,9 +209,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								WebkitTextStroke: `2px ${colors.black}`,
 								textStroke: `2px ${colors.black}`,
 							} as React.CSSProperties}>
-								number of cells: 40
+								{cellsCountText}
 							</div>
-							{/* Текст "number of cells: 40" - заливка */}
+							{/* Текст number of cells - заливка */}
 							<div style={{
 								position: 'absolute',
 								top: 42,
@@ -183,10 +226,10 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								textShadow: 'none',
 								zIndex: 1,
 							} as React.CSSProperties}>
-								number of cells: 40
+								{cellsCountText}
 							</div>
 
-							{/* Текст "number of mines: 1/3" - контур */}
+							{/* Текст number of mines - контур */}
 							<div style={{
 								position: 'absolute',
 								top: 68,
@@ -199,9 +242,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								WebkitTextStroke: `2px ${colors.black}`,
 								textStroke: `2px ${colors.black}`,
 							} as React.CSSProperties}>
-								number of mines: 1/3
+								{minesCountText}
 							</div>
-							{/* Текст "number of mines: 1/3" - заливка */}
+							{/* Текст number of mines - заливка */}
 							<div style={{
 								position: 'absolute',
 								top: 68,
@@ -216,7 +259,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								textShadow: 'none',
 								zIndex: 1,
 							} as React.CSSProperties}>
-								number of mines: 1/3
+								{minesCountText}
 							</div>
 
 							{/* Контейнер для текста "treasury" и монетки */}
@@ -232,7 +275,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								<div style={{
 									position: 'relative',
 								}}>
-									{/* Текст "treasury: 220210" - контур */}
+									{/* Текст treasury - контур */}
 									<div style={{
 										position: 'relative',
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
@@ -243,9 +286,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 										WebkitTextStroke: `2px ${colors.black}`,
 										textStroke: `2px ${colors.black}`,
 									} as React.CSSProperties}>
-										treasury: 220210
+										{treasuryText}
 									</div>
-									{/* Текст "treasury: 220210" - заливка */}
+									{/* Текст treasury - заливка */}
 									<div style={{
 										position: 'absolute',
 										top: 0,
@@ -260,7 +303,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 										textShadow: 'none',
 										zIndex: 1,
 									} as React.CSSProperties}>
-										treasury: 220210
+										{treasuryText}
 									</div>
 								</div>
 								{/* Монетка */}
@@ -303,9 +346,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 							width={162.5}
 							height={58}
 							leftLabel="attack"
-							leftValue="1000"
+							leftValue={String(data?.attack ?? 0)}
 							rightLabel="defence"
-							rightValue="1200"
+							rightValue={String(data?.defense ?? 0)}
 						/>
 					</div>
 				</div>
@@ -319,7 +362,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 					headerHeight={60}
 					headerContent={
 						<>
-							{/* Текст "participants" - контур */}
+									{/* Текст participants - контур */}
 							<div style={{
 								...SmallTextStroke(),
 								position: 'absolute',
@@ -328,7 +371,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 							} as React.CSSProperties}>
 								participants
 							</div>
-							{/* Текст "participants" - заливка */}
+									{/* Текст participants - заливка */}
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
@@ -338,58 +381,54 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 								participants
 							</div>
 							
-							{/* Текст "38/40" - контур */}
+									{/* Текст participants count - контур */}
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
 								top: 24,
 								left: 16,
 							} as React.CSSProperties}>
-								38/40
+										{participantsText}
 							</div>
-							{/* Текст "38/40" - заливка */}
+									{/* Текст participants count - заливка */}
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 24,
 								left: 16,
 							} as React.CSSProperties}>
-								38/40
+										{participantsText}
 							</div>
 						</>
 					}
 				>
-						<div style={{ 
+				<div style={{ 
+					padding: 8,
+					display: 'flex',
+					flexDirection: 'column',
+					gap: 8
+				}}>
+                    {members.slice(0, 3).map((m, idx) => (
+						<DonorCard
+							key={m.user_id}
+							rank={idx + 1}
+                            name={m.first_name || m.user_id.slice(0, 8)}
+							owner={(m.role || 'MEMBER').toLowerCase()}
+                            amount={m.gold_balance ?? 0}
+							photo={idx === 0 ? top1don : idx === 1 ? top2don : top3don}
+							badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
+						/>
+					))}
+					{members.length === 0 && (
+						<div style={{
 							padding: 8,
-							display: 'flex',
-							flexDirection: 'column',
-							gap: 8
+							color: colors.white,
+							fontFamily: 'Bowlby One SC, cursive, sans-serif'
 						}}>
-							<DonorCard
-								rank={1}
-								name="Player Name"
-								owner="Owner Name"
-								amount={100}
-								photo={top1don}
-								badgeType="gold"
-							/>
-							<DonorCard
-								rank={2}
-								name="Player Name"
-								owner="Owner Name"
-								amount={75}
-								photo={top2don}
-								badgeType="silver"
-							/>
-							<DonorCard
-								rank={3}
-								name="Player Name"
-								owner="Owner Name"
-								amount={50}
-								photo={top3don}
-								badgeType="bronze"
-							/>
+							No members yet
 						</div>
+					)}
+				</div>
 				</ScrollPanel>
 				
 			{/* Кнопка View list */}

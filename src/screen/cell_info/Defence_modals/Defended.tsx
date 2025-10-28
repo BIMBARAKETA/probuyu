@@ -15,7 +15,7 @@ interface TileModalAbleToDefendProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-  navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
+  navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'foreign_tile_info') => void;
 }
 
 export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalAbleToDefendProps): ReactElement {
@@ -40,7 +40,7 @@ export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalA
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
 			
-      {/* Стрелочка для перехода к Capture */}
+		{/* Стрелочка для перехода к Capture */}
         <div 
           onClick={() => navigate('capture')}
 					style={{
@@ -61,6 +61,29 @@ export default function TileModal_AbleToDefend({ onClose, navigate }: TileModalA
 					}}
 				>
 					←
+				</div>
+
+			{/* Стрелочка вправо к дипломатической информации о чужой клетке */}
+			<div 
+				onClick={() => navigate('foreign_tile_info')}
+					style={{
+						position: 'absolute',
+						top: 14,
+						right: -40, // Справа, выходит за край
+						width: 36,
+						height: 36,
+						cursor: 'pointer',
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						fontSize: 20,
+						color: colors.white,
+						background: colors.blue_container,
+						borderRadius: 8,
+						border: `1px solid ${colors.black}`
+					}}
+				>
+					→
 				</div>
 			
 			<AttackAlert top={98} left={14} />
