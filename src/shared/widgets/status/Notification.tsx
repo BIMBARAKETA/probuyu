@@ -13,14 +13,13 @@ interface NotificationProps {
 }
 
 // Фоновый контейнер для Notification
-function NotificationContainer({ top, left, width, height, children }: { top: number; left: number; width: number; height: number; children: React.ReactNode }): ReactElement {
+function NotificationContainer({ top, left, width, children }: { top: number; left: number; width: number; children: React.ReactNode }): ReactElement {
   return (
     <div style={{
       position: 'absolute',
       top,
       left,
       width,
-      height,
     }}>
       {children}
     </div>
@@ -28,7 +27,7 @@ function NotificationContainer({ top, left, width, height, children }: { top: nu
 }
 
 // Акцентный прямоугольник
-function NotificationAccent({ width, height, palette, children }: { width: number; height: number; palette: 'red' | 'green' | 'blue'; children?: React.ReactNode }): ReactElement {
+function NotificationAccent({ width, palette, children }: { width: number; palette: 'red' | 'green' | 'blue'; children?: React.ReactNode }): ReactElement {
   const getColors = () => {
     switch (palette) {
       case 'red':
@@ -56,16 +55,15 @@ function NotificationAccent({ width, height, palette, children }: { width: numbe
 
   return (
     <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
+      position: 'relative',
       width,
-      height,
+      minHeight: 58,
       background: paletteColors.background,
       borderRadius: '12px 12px 8px 8px',
       border: `1px solid ${colors.black}`,
       boxShadow: `inset 0 -6px 0 ${paletteColors.shadow1}, inset 0 6px 0 ${paletteColors.shadow2}`,
       zIndex: 1,
+      padding: '16px 0',
     }}>
       {children}
     </div>
@@ -75,38 +73,39 @@ function NotificationAccent({ width, height, palette, children }: { width: numbe
 // Текст уведомления - двухслойный
 function NotificationText({ text }: { text: string }): ReactElement {
   return (
-    <>
+    <div style={{ position: 'relative' }}>
       {/* Контур (stroke) */}
       <div style={{
         ...MediumValueTextStroke(),
         position: 'absolute',
-        top: '50%',
+        top: 0,
         left: 16,
         right: 16,
         textAlign: 'center',
-        transform: 'translateY(-50%)',
         fontSize: 14,
         lineHeight: '20px',
-        zIndex: -1,
+        zIndex: 1,
+        wordWrap: 'break-word',
+        whiteSpace: 'normal',
       } as React.CSSProperties}>
         {text}
       </div>
       {/* Заливка (fill) */}
       <div style={{
         ...MediumValueTextFill(),
-        position: 'absolute',
-        top: '50%',
-        left: 16,
-        right: 16,
+        position: 'relative',
+        paddingLeft: 16,
+        paddingRight: 16,
         textAlign: 'center',
-        transform: 'translateY(-50%)',
         fontSize: 14,
         lineHeight: '20px',
-        zIndex: 0,
+        zIndex: 2,
+        wordWrap: 'break-word',
+        whiteSpace: 'normal',
       } as React.CSSProperties}>
         {text}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -114,13 +113,12 @@ export default function Notification({
   top = 100, 
   left = 16,
   width = 358,
-  height = 84,
   text,
   palette = 'red'
 }: NotificationProps): ReactElement {
   return (
-    <NotificationContainer top={top} left={left} width={width} height={height}>
-      <NotificationAccent width={width} height={height} palette={palette}>
+    <NotificationContainer top={top} left={left} width={width}>
+      <NotificationAccent width={width} palette={palette}>
         <NotificationText text={text} />
       </NotificationAccent>
     </NotificationContainer>

@@ -9,7 +9,7 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
-		<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderRadius: '10px 10px 0 0' }}>
+		<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
 			<TabSwitcher
 				width={209}
 				height={44}
@@ -51,9 +51,6 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 						/>
 					</div>
 				</div>
-			</div>
-			<div style={{ height: 34, display: 'grid', placeItems: 'center' }}>
-				<div style={{ width: 140, height: 5, borderRadius: 2.5, background: colors.white }} />
 			</div>
 		</div>
 	);

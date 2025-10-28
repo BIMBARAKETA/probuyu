@@ -37,6 +37,28 @@ export interface UserProfile {
     username?: string;
 }
 
+export interface AdminUser {
+	user_id: string;
+	telegram_id: string;
+	first_name: string | null;
+	photo_url: string | null;
+	attack: number;
+	defense: number;
+	faction_id: string | null;
+	faction_name: string | null;
+	role: 'OWNER' | 'OFFICER' | 'MEMBER' | null;
+	faction_points: number;
+	gold_balance: number;
+	level: number;
+	is_streamer: boolean;
+	rank: string;
+}
+
+export interface AdminUsersResponse {
+	users: AdminUser[];
+	total: number;
+}
+
 export interface TileUpgradeStatus {
     is_upgrading: boolean;
     current_goal?: number;
@@ -217,49 +239,89 @@ export async function defendTile(tileId: string, signal?: AbortSignal): Promise<
 }
 
 export async function defendMine(mineId: string, signal?: AbortSignal): Promise<DefenseResponse> {
-    const currentToken = getCurrentToken();
-    console.log(`🛡️ Defending mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+	const currentToken = getCurrentToken();
+	console.log(`🛡️ Defending mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
-    const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}/defend`;
-    
-    console.log(`🌐 Making mine defend request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
-    
-    const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: getAuthHeader(),
-        },
-        signal,
-    });
-    
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
-    
-    if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        console.error(`❌ Mine defend request failed:`, {
-            status: res.status,
-            statusText: res.statusText,
-            response: text,
-            url: url,
-            mineId: mineId
-        });
-        throw new Error(`Mine defend failed: ${res.status} ${res.statusText} ${text}`);
-    }
-    
-    const response: DefenseResponse = await res.json();
-    
-    console.group('📊 MINE DEFEND API RESPONSE');
-    console.log(`🎯 Target mine: ${mineId}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`💚 Heal amount: ${response.heal_amount}`);
-    console.log(`📦 Full response:`, response);
-    console.groupEnd();
-    
-    return response;
-} 
+	const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}/defend`;
+	
+	console.log(`🌐 Making mine defend request to: ${url}`);
+	console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+	
+	const res = await fetch(url, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	
+	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		console.error(`❌ Mine defend request failed:`, {
+			status: res.status,
+			statusText: res.statusText,
+			response: text,
+			url: url,
+			mineId: mineId
+		});
+		throw new Error(`Mine defend failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	
+	const response: DefenseResponse = await res.json();
+	
+	console.group('📊 MINE DEFEND API RESPONSE');
+	console.log(`🎯 Target mine: ${mineId}`);
+	console.log(`✅ Success: ${response.success}`);
+	console.log(`📝 Message: ${response.message}`);
+	console.log(`💚 Heal amount: ${response.heal_amount}`);
+	console.log(`📦 Full response:`, response);
+	console.groupEnd();
+	
+	return response;
+}
+
+export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersResponse> {
+	const currentToken = getCurrentToken();
+	console.log(`👥 Fetching all users with token: ${currentToken.name} (${currentToken.description})`);
+
+	const url = `${API_URL}/api/admin/users/all`;
+	console.log(`🌐 Making request to: ${url}`);
+	
+	const res = await fetch(url, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	
+	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		console.error(`❌ Fetch all users request failed:`, {
+			status: res.status,
+			statusText: res.statusText,
+			response: text,
+			url: url
+		});
+		throw new Error(`Fetch all users failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	
+	const response: AdminUsersResponse = await res.json();
+	
+	console.group('📊 ADMIN USERS API RESPONSE');
+	console.log(`👥 Total users: ${response.total}`);
+	console.log(`📝 Users count: ${response.users.length}`);
+	console.log(`📦 Full response:`, response);
+	console.groupEnd();
+	
+	return response;
+}
 
 export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal): Promise<UpgradeResponse> {
     const currentToken = getCurrentToken();
@@ -309,7 +371,7 @@ export async function contributeTileUpgrade(tileId: string, gold: number, signal
     const currentToken = getCurrentToken();
     console.log(`💰 Contributing ${gold} gold to tile upgrade for ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
-    const url = `${API_URL}/api/game/upgrade/${encodeURIComponent(tileId)}/contribute`;
+    const url = `${API_URL}/api/game/upgrade/tile/${encodeURIComponent(tileId)}/contribute`;
     
     console.log(`🌐 Making contribute request to: ${url}`);
     console.log(`🔑 Authorization header: ${getAuthHeader()}`);
@@ -401,7 +463,7 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
     const currentToken = getCurrentToken();
     console.log(`🔍 Checking upgrade status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
-    const url = `${API_URL}/api/game/upgrade/${encodeURIComponent(tileId)}/status`;
+    const url = `${API_URL}/api/game/upgrade/tile/${encodeURIComponent(tileId)}`;
     
     console.log(`🌐 Making upgrade status request to: ${url}`);
     console.log(`🔑 Authorization header: ${getAuthHeader()}`);

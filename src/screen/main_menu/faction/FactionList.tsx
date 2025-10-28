@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react';
 import { useState, useRef, useEffect } from 'react';
-import type { ApiTile } from '../../../api/map';
+import type { ApiTile, FactionListItem } from '../../../api/map';
+import { fetchFactionsList } from '../../../api/map';
+import { joinFaction } from '../../../api/fractions';
+import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import type { Role } from '../../map/MapScreen';
 import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
@@ -10,8 +13,6 @@ import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, 
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { Notification } from '../../../shared/widgets/status';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
-import top2Photo from '../../../assets/profile_photos/top2don.jpg';
-import top3Photo from '../../../assets/profile_photos/top3don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/main_menu/faction_screen/tiles.svg';
 import defaultMineIcon from '../../../assets/mines/default_mine.svg';
@@ -244,7 +245,7 @@ function FactionCard({
 						...MediumValueTextStroke(),
 						fontSize: 16
 					} as React.CSSProperties}>
-						24
+						{attack + defence}
 					</div>
 					<div style={{
 						...MediumValueTextFill(),
@@ -253,7 +254,7 @@ function FactionCard({
 						left: 0,
 						fontSize: 16
 					} as React.CSSProperties}>
-						24
+						{attack + defence}
 					</div>
 				</div>
 			</div>
@@ -383,8 +384,8 @@ function FactionListMemberCard({
 				};
 			case 'common':
 				return {
-					gradient: colors.green,
-					solid: colors.green
+					gradient: colors.blue_grad_medium, // Синий вместо зеленого
+					solid: colors.blue_grad_medium
 				};
 		}
 	};
@@ -427,7 +428,9 @@ function FactionListMemberCard({
 					fontWeight: 400,
 					letterSpacing: '-1px',
 					textAlign: 'center',
-					color: colors.white
+					color: colors.white,
+					WebkitTextStroke: `1px ${colors.black}`, // Черная обводка 1px
+					textStroke: `1px ${colors.black}`
 				} as React.CSSProperties}>
 					{rank}
 				</div>
@@ -749,6 +752,21 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
 	
+	// Состояние для реальных данных фракций
+	const [factions, setFactions] = useState<FactionListItem[]>([]);
+	const [isLoadingFactions, setIsLoadingFactions] = useState(true);
+	const [factionsError, setFactionsError] = useState<string | null>(null);
+	
+	// Состояние для реальных данных пользователей
+	const [users, setUsers] = useState<AdminUser[]>([]);
+	const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+	const [usersError, setUsersError] = useState<string | null>(null);
+	
+	// Состояния для фильтров пользователей
+	const [attackFilter, setAttackFilter] = useState<string>('ALL LEVELS');
+	const [defenseFilter, setDefenseFilter] = useState<string>('ALL LEVELS');
+	const [roleFilter, setRoleFilter] = useState<string>('ALL');
+	
 	// Состояние для отображения модалки Join Faction
 	const [showJoinFaction, setShowJoinFaction] = useState(false);
 	const [selectedFactionName, setSelectedFactionName] = useState('');
@@ -758,6 +776,10 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	// Состояние для отслеживания вступивших фракций
 	const [joinedFactions, setJoinedFactions] = useState<Set<string>>(new Set());
+	
+	// Состояние для уведомления о результате Join
+	const [joinNotification, setJoinNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
+	const [joinNotificationPhase, setJoinNotificationPhase] = useState<'hidden' | 'drop' | 'normal'>('hidden');
 	
 	// Состояния фракций: notinfraction, infraction, timeout
 	type FactionState = 'notinfraction' | 'infraction' | 'timeout';
@@ -772,6 +794,128 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
+	
+	// Загрузка фракций при монтировании компонента
+	useEffect(() => {
+		const loadFactions = async () => {
+			try {
+				setIsLoadingFactions(true);
+				setFactionsError(null);
+				console.log('📊 Loading factions list...');
+				
+				const factionsData = await fetchFactionsList();
+				console.log('✅ Factions loaded:', factionsData);
+				
+				// Сортируем фракции по количеству тайлов (от большего к меньшему)
+				const sortedFactions = [...factionsData.factions].sort((a, b) => {
+					const aTiles = a.tiles?.length || 0;
+					const bTiles = b.tiles?.length || 0;
+					return bTiles - aTiles;
+				});
+				
+				setFactions(sortedFactions);
+			} catch (error) {
+				console.error('❌ Failed to load factions:', error);
+				setFactionsError('Failed to load factions');
+			} finally {
+				setIsLoadingFactions(false);
+			}
+		};
+		
+		loadFactions();
+	}, []);
+	
+	// Загрузка пользователей при переключении на вкладку PLAYERS
+	useEffect(() => {
+		if (activeTab === 'players' && users.length === 0) {
+			const loadUsers = async () => {
+				try {
+					setIsLoadingUsers(true);
+					setUsersError(null);
+					console.log('👥 Loading users list...');
+					
+					const usersData = await fetchAllUsers();
+					console.log('✅ Users loaded:', usersData);
+					
+					// Сортируем пользователей по атаке (от большего к меньшему)
+					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
+					
+					setUsers(sortedUsers);
+				} catch (error) {
+					console.error('❌ Failed to load users:', error);
+					setUsersError('Failed to load users');
+				} finally {
+					setIsLoadingUsers(false);
+				}
+			};
+			
+			loadUsers();
+		}
+	}, [activeTab, users.length]);
+	
+	// Варианты для фильтров
+	const attackOptions = ['ALL LEVELS', 'LOW (1-50)', 'MEDIUM (51-500)', 'HIGH (501-1000)', 'ULTRA (1001+)'];
+	const defenseOptions = ['ALL LEVELS', 'LOW (1-50)', 'MEDIUM (51-500)', 'HIGH (501-1000)', 'ULTRA (1001+)'];
+	const roleOptions = ['ALL', 'ROOKIE', 'VETERAN', 'ELITE', 'MASTER', 'LEGEND', 'STREAMER'];
+	
+	// Функция фильтрации пользователей
+	const getFilteredUsers = (): AdminUser[] => {
+		let filtered = [...users];
+		
+		// Фильтр по атаке
+		if (attackFilter !== 'ALL LEVELS') {
+			filtered = filtered.filter(user => {
+				const attack = user.attack;
+				switch (attackFilter) {
+					case 'LOW (1-50)':
+						return attack >= 1 && attack <= 50;
+					case 'MEDIUM (51-500)':
+						return attack >= 51 && attack <= 500;
+					case 'HIGH (501-1000)':
+						return attack >= 501 && attack <= 1000;
+					case 'ULTRA (1001+)':
+						return attack >= 1001;
+					default:
+						return true;
+				}
+			});
+		}
+		
+		// Фильтр по защите
+		if (defenseFilter !== 'ALL LEVELS') {
+			filtered = filtered.filter(user => {
+				const defense = user.defense;
+				switch (defenseFilter) {
+					case 'LOW (1-50)':
+						return defense >= 1 && defense <= 50;
+					case 'MEDIUM (51-500)':
+						return defense >= 51 && defense <= 500;
+					case 'HIGH (501-1000)':
+						return defense >= 501 && defense <= 1000;
+					case 'ULTRA (1001+)':
+						return defense >= 1001;
+					default:
+						return true;
+				}
+			});
+		}
+		
+		// Фильтр по роли
+		if (roleFilter !== 'ALL') {
+			filtered = filtered.filter(user => {
+				if (roleFilter === 'STREAMER') {
+					return user.is_streamer === true;
+				} else {
+					return user.rank === roleFilter;
+				}
+			});
+		}
+		
+		return filtered;
+	};
+	
+	// Получаем отфильтрованных пользователей
+	const filteredUsers = getFilteredUsers();
 	
 	// Очистка таймера при размонтировании
 	useEffect(() => {
@@ -791,11 +935,56 @@ export default function FactionList({}: FactionListProps): ReactElement {
 			setNotificationPhase('hidden');
 		}
 	}, [showNotification]);
+	
+	// Управление фазами анимации уведомления Join
+	useEffect(() => {
+		if (joinNotification) {
+			setJoinNotificationPhase('drop');
+			setTimeout(() => setJoinNotificationPhase('normal'), 500);
+			
+			// Автоматически скрываем уведомление через 3 секунды
+			const timer = setTimeout(() => {
+				setJoinNotification(null);
+			}, 3000);
+			
+			return () => clearTimeout(timer);
+		} else {
+			setJoinNotificationPhase('hidden');
+		}
+	}, [joinNotification]);
 
 	// Обработчик клика на кнопку Join
-	const handleJoinClick = (factionName: string) => {
-		setSelectedFactionName(factionName);
-		setShowJoinFaction(true);
+	const handleJoinClick = async (factionName: string, factionId: string) => {
+		try {
+			console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
+			
+			// Отправляем запрос к API
+			const response = await joinFaction(factionId);
+			
+			console.log('📊 Join response:', response);
+			
+			if (response.success) {
+				// Успешное вступление
+				setJoinedFactions(prev => new Set(prev).add(factionName));
+				setFactionState('infraction');
+				setJoinNotification({
+					text: response.message || 'Successfully joined faction!',
+					palette: 'green'
+				});
+			} else {
+				// Ошибка вступления
+				setJoinNotification({
+					text: response.message || 'Failed to join faction',
+					palette: 'red'
+				});
+			}
+		} catch (error: any) {
+			console.error('❌ Error joining faction:', error);
+			setJoinNotification({
+				text: error?.message || 'Failed to join faction',
+				palette: 'red'
+			});
+		}
 	};
 	
 	// Обработчик клика на кнопку Leave
@@ -804,7 +993,7 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		setShowLeaveFaction(true);
 	};
 	
-	// Обработчик подтверждения вступления
+	// Обработчик подтверждения вступления (старый, для модалки)
 	const handleConfirmJoin = () => {
 		setJoinedFactions(prev => new Set(prev).add(selectedFactionName));
 		setShowJoinFaction(false);
@@ -909,96 +1098,50 @@ export default function FactionList({}: FactionListProps): ReactElement {
 						width: 'max-content',
 						height: '100%'
 					}}>
-						{/* Красная кнопка в синей конфигурации с треугольником */}
-						<div style={{ position: 'absolute', top: 20, left: 0, zIndex: 10 }}>
-							<Button
-								width={44}
-								height={44}
-								palette="blue"
-								onClick={() => {}}
-							/>
-							{/* Треугольник вниз - черный контур */}
-							<svg
-								width="18"
-								height="11"
-								viewBox="0 0 18 11"
-								style={{
-									position: 'absolute',
-									top: '50%',
-									left: '50%',
-									transform: 'translate(-50%, -50%)',
-									zIndex: 11,
-								}}
-							>
-								<polygon
-									points="2,2 16,2 9,9.5"
-									fill={colors.black}
-									stroke={colors.black}
-									strokeWidth="3"
-									strokeLinejoin="round"
-									strokeLinecap="round"
-								/>
-							</svg>
-							
-							{/* Треугольник вниз - белая заливка */}
-							<svg
-								width="14"
-								height="7.5"
-								viewBox="0 0 14 7.5"
-								style={{
-									position: 'absolute',
-									top: '50%',
-									left: '50%',
-									transform: 'translate(-50%, -50%)',
-									zIndex: 12,
-								}}
-							>
-								<polygon
-									points="1,1 13,1 7,6.5"
-									fill="#ffffff"
-									stroke="#ffffff"
-									strokeWidth="1"
-									strokeLinejoin="round"
-									strokeLinecap="round"
-								/>
-							</svg>
-						</div>
+						<Selector 
+							text={attackFilter}
+							label="ATTACK"
+							top={20}
+							left={0}
+							width={163}
+							height={44}
+							options={attackOptions}
+							onChange={(value: string) => {
+								console.log('🎯 Attack filter changed:', value);
+								setAttackFilter(value);
+							}}
+							dropdownContainer={dropdownContainerRef.current}
+						/>
 						
-						<div style={{ position: 'absolute', top: 20, left: 56, zIndex: 10 }}>
-							<Selector 
-								text="all levels"
-								label="attack"
-								top={0}
-								left={0}
-								width={150}
-								height={44}
-								dropdownContainer={dropdownContainerRef.current}
-							/>
-						</div>
+						<Selector 
+							text={defenseFilter}
+							label="DEFENCE"
+							top={20}
+							left={177}
+							width={163}
+							height={44}
+							options={defenseOptions}
+							onChange={(value: string) => {
+								console.log('🛡️ Defense filter changed:', value);
+								setDefenseFilter(value);
+							}}
+							dropdownContainer={dropdownContainerRef.current}
+						/>
 						
-						<div style={{ position: 'absolute', top: 20, left: 219, zIndex: 10 }}>
-							<Selector 
-								text="all levels"
-								label="defence"
-								top={0}
-								left={0}
-								width={150}
-								height={44}
-								dropdownContainer={dropdownContainerRef.current}
-							/>
-						</div>
-						
-						<div style={{ position: 'absolute', top: 20, left: 382, zIndex: 10 }}>
-							<Selector 
-								text="all levels"
-								label="role"
-								top={0}
-								left={0}
-								width={150}
-								height={44}
-								dropdownContainer={dropdownContainerRef.current}
-							/>
-						</div>
+						<Selector 
+							text={roleFilter}
+							label="ROLE"
+							top={20}
+							left={354}
+							width={163}
+							height={44}
+							options={roleOptions}
+							onChange={(value: string) => {
+								console.log('👤 Role filter changed:', value);
+								setRoleFilter(value);
+							}}
+							dropdownContainer={dropdownContainerRef.current}
+						/>
 					</div>
 				</ScrollPanel>
 			)}
@@ -1014,67 +1157,63 @@ export default function FactionList({}: FactionListProps): ReactElement {
 				noBorder={true}
 				noBorderRadius={true}
 			>
-				{/* Невидимый элемент для определения высоты скроллируемого контента */}
-				<div style={{ 
-					position: 'relative',
-					width: '100%', 
-					height: 826, // 576 (top последней карточки) + 182 (высота карточки) + 10 (отступ снизу) + 58 (дополнительная прокрутка)
-					pointerEvents: 'none',
-				}} />
-				
-				{/* Карточки фракций */}
-				<FactionCard
-					top={0}
-					name="Faction One"
-					role="south faction"
-					attack={1000}
-					defence={800}
-					topOffset={0}
-					onJoinClick={handleJoinClick}
-					onLeaveClick={handleLeaveClick}
-					isJoined={joinedFactions.has("Faction One")}
-					factionState={factionState}
-					onBlockedClick={handleBlockedClick}
-				/>
-				
-				<FactionCard
-					top={192}
-					name="Faction Two"
-					role="east faction"
-					attack={850}
-					defence={700}
-					onJoinClick={handleJoinClick}
-					onLeaveClick={handleLeaveClick}
-					isJoined={joinedFactions.has("Faction Two")}
-					factionState={factionState}
-					onBlockedClick={handleBlockedClick}
-				/>
-				
-				<FactionCard
-					top={384}
-					name="Faction Three"
-					role="west faction"
-					attack={600}
-					defence={550}
-					onJoinClick={handleJoinClick}
-					onLeaveClick={handleLeaveClick}
-					isJoined={joinedFactions.has("Faction Three")}
-					factionState={factionState}
-					onBlockedClick={handleBlockedClick}
-				/>
-				
-				<FactionCard
-					top={576}
-					name="Faction Four"
-					role="north faction"
-					attack={500}
-					defence={450}
-					onJoinClick={handleJoinClick}
-					onLeaveClick={handleLeaveClick}
-					isJoined={joinedFactions.has("Faction Four")}
-					factionState={factionState}
-					onBlockedClick={handleBlockedClick}
-				/>
+				{isLoadingFactions ? (
+					// Индикатор загрузки
+					<div style={{
+						position: 'absolute',
+						top: 200,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						color: colors.white,
+						fontSize: 16,
+						fontFamily: 'Bowlby One SC',
+					}}>
+						Loading...
+					</div>
+				) : factionsError ? (
+					// Сообщение об ошибке
+					<div style={{
+						position: 'absolute',
+						top: 200,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						color: colors.red,
+						fontSize: 16,
+						fontFamily: 'Bowlby One SC',
+						textAlign: 'center',
+						padding: '0 20px',
+					}}>
+						{factionsError}
+					</div>
+				) : (
+					<>
+						{/* Невидимый элемент для определения высоты скроллируемого контента */}
+						<div style={{ 
+							position: 'relative',
+							width: '100%', 
+							height: Math.max(826, factions.length * 192 + 58), // Динамическая высота в зависимости от количества фракций
+							pointerEvents: 'none',
+						}} />
+						
+						{/* Карточки фракций из API */}
+						{factions.map((faction, index) => (
+							<FactionCard
+								key={faction.id}
+								top={index * 192}
+								name={faction.name}
+								role={`Leader: ${faction.owner_name}`}
+								attack={faction.tiles?.length || 0}
+								defence={faction.mines?.length || 0}
+								topOffset={0}
+								onJoinClick={(name) => handleJoinClick(name, faction.id)}
+								onLeaveClick={handleLeaveClick}
+								isJoined={joinedFactions.has(faction.name)}
+								factionState={factionState}
+								onBlockedClick={handleBlockedClick}
+							/>
+						))}
+					</>
+				)}
 			</ScrollPanel>
 			)}
 
@@ -1089,60 +1228,95 @@ export default function FactionList({}: FactionListProps): ReactElement {
 				noBorder={true}
 				noBorderRadius={true}
 			>
-				{/* Невидимый элемент для определения высоты скроллируемого контента */}
-				<div style={{ 
-					position: 'relative',
-					width: '100%', 
-					height: 490, // 288 (top последней карточки) + 134 (высота карточки) + 10 (отступ снизу) + 58 (дополнительная прокрутка)
-					pointerEvents: 'none',
-				}} />
-				
-				{/* Карточки членов фракции */}
-				<FactionListMemberCard
-					top={0}
-					badgeType="gold"
-					avatar={top1Photo}
-					name="Player One"
-					role="Leader"
-					level={99}
-					status="Online"
-					attack={1000}
-					defence={800}
-					contribution={5000}
-					rank={1}
-					onNavigate={() => {}}
-					topOffset={0}
-				/>
-				
-				<FactionListMemberCard
-					top={144}
-					badgeType="silver"
-					avatar={top2Photo}
-					name="Player Two"
-					role="Officer"
-					level={75}
-					status="Offline"
-					attack={850}
-					defence={700}
-					contribution={4200}
-					rank={2}
-					onNavigate={() => {}}
-				/>
-				
-				<FactionListMemberCard
-					top={288}
-					badgeType="bronze"
-					avatar={top3Photo}
-					name="Player Three"
-					role="Member"
-					level={42}
-					status="Offline"
-					attack={600}
-					defence={550}
-					contribution={3100}
-					rank={3}
-					onNavigate={() => {}}
-				/>
+				{isLoadingUsers ? (
+					// Индикатор загрузки
+					<div style={{
+						position: 'absolute',
+						top: 200,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						color: colors.white,
+						fontSize: 16,
+						fontFamily: 'Bowlby One SC',
+					}}>
+						Loading...
+					</div>
+				) : usersError ? (
+					// Сообщение об ошибке
+					<div style={{
+						position: 'absolute',
+						top: 200,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						color: colors.red,
+						fontSize: 16,
+						fontFamily: 'Bowlby One SC',
+						textAlign: 'center',
+						padding: '0 20px',
+					}}>
+						{usersError}
+					</div>
+				) : (
+					<>
+						{/* Невидимый элемент для определения высоты скроллируемого контента */}
+						<div style={{ 
+							position: 'relative',
+							width: '100%', 
+							height: Math.max(490, filteredUsers.length * 144 + 58), // Динамическая высота в зависимости от количества пользователей
+							pointerEvents: 'none',
+						}} />
+						
+						{/* Проверяем, есть ли отфильтрованные пользователи */}
+						{filteredUsers.length === 0 ? (
+							<div style={{
+								position: 'absolute',
+								top: 200,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								color: colors.white,
+								fontSize: 16,
+								fontFamily: 'Bowlby One SC',
+								textAlign: 'center',
+								padding: '0 20px',
+							}}>
+								No players found
+							</div>
+						) : (
+						/* Карточки пользователей из API */
+						filteredUsers.map((user, index) => {
+							// Определяем тип бейджа на основе ранга
+							const getBadgeType = (rank: number): 'gold' | 'silver' | 'bronze' | 'common' => {
+								if (rank === 1) return 'gold';
+								if (rank === 2) return 'silver';
+								if (rank === 3) return 'bronze';
+								return 'common'; // Для 4+ будет синий (common)
+							};
+							
+							// Определяем роль для отображения
+							const displayRole = user.is_streamer ? 'Streamer' : user.rank;
+							
+							return (
+								<FactionListMemberCard
+									key={user.user_id}
+									top={index * 144}
+									badgeType={getBadgeType(index + 1)}
+									avatar={user.photo_url || top1Photo}
+									name={user.first_name || 'Unknown'}
+									role={displayRole}
+									level={user.level}
+									status="Online"
+									attack={user.attack}
+									defence={user.defense}
+									contribution={user.faction_points}
+									rank={index + 1}
+									onNavigate={() => {}}
+									topOffset={0}
+								/>
+							);
+						})
+						)}
+					</>
+				)}
 			</ScrollPanel>
 			)}
 
@@ -1241,7 +1415,39 @@ export default function FactionList({}: FactionListProps): ReactElement {
 						text="You will only be able to change your faction after 24 hours."
 						palette="red"
 						width={358}
-						height={84}
+					/>
+				</div>
+			);
+		})()}
+		
+		{/* Уведомление о результате Join */}
+		{joinNotification && (() => {
+			const styleByPhase = () => {
+				const offsetPx = 35;
+				
+				switch (joinNotificationPhase) {
+					case 'hidden':
+						return { top: '-150px', transition: 'top 200ms ease-in, opacity 200ms ease-in', opacity: 0 };
+					case 'drop':
+						return { top: `${offsetPx}px`, transition: 'top 500ms ease-in', opacity: 1 };
+					case 'normal':
+					default:
+						return { top: '0px', transition: 'top 300ms ease-out', opacity: 1 };
+				}
+			};
+			
+			return (
+				<div style={{
+					position: 'absolute',
+					left: '50%',
+					transform: 'translateX(-195px)',
+					zIndex: 2001, // Выше cooldown уведомления
+					...styleByPhase(),
+				}}>
+					<Notification
+						text={joinNotification.text}
+						palette={joinNotification.palette}
+						width={358}
 					/>
 				</div>
 			);

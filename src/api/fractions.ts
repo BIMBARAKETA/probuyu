@@ -298,3 +298,65 @@ export async function promoteToMember(userId: string, signal?: AbortSignal): Pro
     }
     return res.json();
 }
+
+// -------------------- New: Join faction --------------------
+
+export interface JoinFactionResponse {
+	success: boolean;
+	message: string;
+}
+
+export async function joinFaction(factionId: string, signal?: AbortSignal): Promise<JoinFactionResponse> {
+	const currentToken = getCurrentToken();
+	console.log(`🤝 Joining faction ${factionId} with token: ${currentToken.name} (${currentToken.description})`);
+	
+	const url = `${API_URL}/api/factions/${encodeURIComponent(factionId)}/join`;
+	console.log(`🌐 Making join request to: ${url}`);
+	
+	const res = await fetch(url, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	
+	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		console.error(`❌ Join faction request failed:`, {
+			status: res.status,
+			statusText: res.statusText,
+			response: text,
+			url: url,
+			factionId: factionId
+		});
+		
+		// Пытаемся распарсить JSON из ошибки
+		try {
+			const errorData = JSON.parse(text);
+			return {
+				success: false,
+				message: errorData.message || errorData.detail || `Join failed: ${res.status} ${res.statusText}`
+			};
+		} catch {
+			return {
+				success: false,
+				message: text || `Join failed: ${res.status} ${res.statusText}`
+			};
+		}
+	}
+	
+	const response: JoinFactionResponse = await res.json();
+	
+	console.group('📊 JOIN FACTION API RESPONSE');
+	console.log(`🎯 Target faction: ${factionId}`);
+	console.log(`✅ Success: ${response.success}`);
+	console.log(`📝 Message: ${response.message}`);
+	console.log(`📦 Full response:`, response);
+	console.groupEnd();
+	
+	return response;
+}

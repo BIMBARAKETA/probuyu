@@ -968,7 +968,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
 
 	return (
-		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#dddfe7' }}>
+		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: colors.blue_panel }}>
 			{/* Token Switcher */}
 			<TokenSwitcher />
 			
@@ -976,7 +976,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				<>
 					{/* Header (Figma-like Navigation bar) */}
 					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
-						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
+						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
 							<TopBar 
 								goldBalance={userProfile?.gold_balance || 0} 
 								onSquareButtonClick={() => setShowMainMenu(true)} 
