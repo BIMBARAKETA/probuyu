@@ -429,7 +429,7 @@ export default function HexGridCanvas({
 
 		// Clear canvas
 		ctx.clearRect(0, 0, width, height);
-		ctx.fillStyle = '#dddfe7';
+		ctx.fillStyle = '#0e254d'; // colors.blue_panel
 		ctx.fillRect(0, 0, width, height);
 
 		// Apply view transform

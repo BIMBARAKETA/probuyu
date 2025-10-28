@@ -4,6 +4,26 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
+// Telegram WebApp initialization
+if (window.Telegram?.WebApp) {
+  const tg = window.Telegram.WebApp;
+  
+  // Expand app to full screen
+  tg.expand();
+  
+  // Disable vertical swipes (if available in newer version)
+  if ('disableVerticalSwipes' in tg && typeof (tg as any).disableVerticalSwipes === 'function') {
+    (tg as any).disableVerticalSwipes();
+  }
+  
+  // Enable closing confirmation (optional)
+  tg.enableClosingConfirmation();
+  
+  console.log('🚀 Telegram WebApp initialized');
+  console.log('Platform:', tg.platform);
+  console.log('Version:', tg.version);
+}
+
 // Mobile viewport height fix for iOS Safari and Android Chrome
 function setViewportHeight() {
   const vh = window.innerHeight * 0.01;

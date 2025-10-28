@@ -10,6 +10,13 @@ html, body {
   height: 100%;
   overflow: hidden;
   
+  /* Telegram WebApp: убираем зазоры */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  
   /* Prevent text selection on mobile */
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -34,6 +41,8 @@ html, body {
   position: fixed;
   top: 0;
   left: 0;
+  right: 0;
+  bottom: 0;
   
   /* Prevent scrolling on mobile */
   overscroll-behavior: none;
@@ -58,14 +67,37 @@ html, body {
   html {
     /* Fix iOS Safari viewport issues */
     height: -webkit-fill-available;
+    /* Убираем home indicator */
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
   }
   
   body {
     height: -webkit-fill-available;
+    /* Убираем home indicator */
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
   }
   
   #root {
     height: -webkit-fill-available;
+  }
+}
+
+/* Telegram WebApp: убираем safe area и home indicator */
+@supports (padding: max(0px)) {
+  html {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  
+  body {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 }
 

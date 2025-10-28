@@ -11,12 +11,11 @@ function TopBarBackground(): ReactElement {
 		<div style={{ 
 			position: 'absolute', 
 			top: 0, 
-			left: '50%', 
-			transform: 'translateX(-50%)', 
-			width: 390, 
+			left: 0,
+			right: 0,
+			width: '100%', 
 			height: 68, 
 			background: colors.blue_panel, 
-			borderRadius: '0 0 10px 10px',
 			boxShadow: `inset 0 -6px 0 ${colors.blue_panel_shadow}, inset 0 -7px 0 ${colors.blue_panel_shadow_bright}`,
 			zIndex: 1
 		}} />
@@ -39,7 +38,7 @@ function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
 	const formattedAmount = formatAmount(amount);
 	
 	return (
-		<div style={{ position: 'absolute', left: 'calc(50% + 195px - 79px - 16px)', top: '16px', zIndex: 2 }}>
+		<div style={{ position: 'absolute', right: '16px', top: '16px', zIndex: 2 }}>
 			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
 				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
 				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
@@ -72,7 +71,7 @@ function CoinIcon(): ReactElement {
 			style={{ 
 				position: 'absolute', 
 				top: 15, 
-				left: 'calc(50% + 195px - 79px - 16px - 12px)', 
+				right: 'calc(16px + 79px - 12px)', 
 				width: 32, 
 				height: 32, 
 				zIndex: 3 
@@ -90,7 +89,7 @@ function SquareButton({ onClick }: { onClick?: () => void }): ReactElement {
 			style={{ 
 				position: 'absolute', 
 				top: 7, 
-				left: 'calc(50% - 195px + 16px)', 
+				left: '16px', 
 				width: 44, 
 				height: 44, 
 				zIndex: 3,
@@ -102,7 +101,7 @@ function SquareButton({ onClick }: { onClick?: () => void }): ReactElement {
 
 export default function TopBar({ goldBalance = 0, onSquareButtonClick }: { goldBalance?: number; onSquareButtonClick?: () => void }): ReactElement {
 	return (
-		<div style={{ position: 'relative' }}>
+		<div style={{ position: 'relative', width: '100%' }}>
 			<TopBarBackground />
 			<CoinDisplay amount={goldBalance} />
 			<CoinIcon />
