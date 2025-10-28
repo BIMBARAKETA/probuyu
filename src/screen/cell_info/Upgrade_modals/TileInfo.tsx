@@ -12,7 +12,7 @@ interface TileModalTileInfoProps {
 	factions: FactionListItem[];
 	onClose: () => void;
 	role: Role;
-	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_list' | 'boosts') => void;
+  	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_list' | 'boosts' | 'talent') => void;
 }
 
 export default function TileModal_TileInfo({ tile, factions, onClose, navigate }: TileModalTileInfoProps): ReactElement {
@@ -383,6 +383,82 @@ export default function TileModal_TileInfo({ tile, factions, onClose, navigate }
 				width: '100%',
 			}}>
 				boos
+			</div>
+		</div>
+
+		{/* Кнопка "Talent" */}
+		<div 
+			onClick={() => navigate('talent')}
+			style={{
+				position: 'absolute',
+				top: 230, // Под Boosts (194 + 36 = 230)
+				right: -40,
+				width: 36,
+				height: 36,
+				cursor: 'pointer',
+				zIndex: 100,
+			}}>
+			{/* Фон кнопки */}
+			<div style={{
+				position: 'absolute',
+				width: '100%',
+				height: '100%',
+				border: `2px solid ${colors.black}`,
+				background: 'linear-gradient(180deg, #96C6FB 0%, #6CAFF9 100%)',
+				borderRadius: 8,
+				boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}, inset 0 -3px 0 ${colors.blue_elem_shadow_bright}`,
+				overflow: 'hidden',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+			}}>
+				{/* Внутренняя тень полукругом */}
+				<div style={{
+					position: 'absolute',
+					top: '-10%',
+					left: '0px',
+					width: '100%',
+					height: 'calc(70% - 2px)',
+					background: 'radial-gradient(ellipse at center top, #96C6FB80 0%, #96C6FB80 85%, transparent 86%)',
+					pointerEvents: 'none',
+				}} />
+			</div>
+			
+			{/* Текст кнопки - контур */}
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				fontSize: 9,
+				fontWeight: 600,
+				letterSpacing: '-0.2px',
+				color: 'transparent',
+				WebkitTextStroke: `1.5px ${colors.black}`,
+				textTransform: 'uppercase',
+				zIndex: 10,
+				textAlign: 'center',
+				width: '100%',
+			}}>
+				tal
+			</div>
+			
+			{/* Текст кнопки - заливка */}
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				fontSize: 9,
+				fontWeight: 600,
+				letterSpacing: '-0.2px',
+				color: '#ffffff',
+				textTransform: 'uppercase',
+				zIndex: 11,
+				textAlign: 'center',
+				width: '100%',
+			}}>
+				tal
 			</div>
 		</div>
 

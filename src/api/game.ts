@@ -35,6 +35,14 @@ export interface UserProfile {
     is_streamer: boolean;
     telegram_id?: number;
     username?: string;
+    // Optional fields returned by backend profile API
+    talent_points?: number;
+    faction_points?: number;
+    experience?: number;
+    attack?: number;
+    defense?: number;
+    level?: number;
+    rank?: string;
 }
 
 export interface TileUpgradeStatus {
@@ -391,6 +399,9 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     console.log(`👤 User: ${profile.first_name} (${profile.id})`);
     console.log(`💰 Gold balance: ${profile.gold_balance}`);
     console.log(`👑 Is streamer: ${profile.is_streamer}`);
+    if (profile.talent_points !== undefined) {
+        console.log(`🧠 Talent points: ${profile.talent_points}`);
+    }
     console.log(`📦 Full profile:`, profile);
     console.groupEnd();
     
