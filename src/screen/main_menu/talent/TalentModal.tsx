@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { fetchUserProfile } from '../../../api/game';
+import { fetchUserProfile, fetchLevelProgression, type LevelProgressionItem } from '../../../api/game';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import MemberCardContainer from '../../../shared/widgets/MemberCardContainer';
@@ -77,6 +77,7 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
   const [initialAttack, setInitialAttack] = React.useState(50);
   const [initialDefence, setInitialDefence] = React.useState(50);
   const [initialTotalPoints, setInitialTotalPoints] = React.useState<number>(80);
+  const [levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
 
   const reset = () => {
     setAttack(initialAttack);
@@ -106,6 +107,9 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
         }
       })
       .catch(() => {})
+    fetchLevelProgression(abort.signal)
+      .then(items => setLevelItems(items))
+      .catch(() => setLevelItems([]));
     return () => abort.abort();
   }, []);
 
@@ -134,7 +138,6 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
     setTotalPoints(prev => prev + 1);
   };
 
-  const rows = Array.from({ length: 8 }, () => ({ lvl: '12 LVL', xp: '2,400 XP', pts: '90 POINTS' }));
 
   return (
     <div style={{
@@ -214,7 +217,8 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
         <TalentRow label="DEFENCE" top={114} value={defence} onAdd={handleAddDefence} onSub={handleSubDefence} addDisabled={!canAddDefence} subDisabled={!canSubDefence} />
       </MemberCardContainer>
 
-      {/* Вторая карточка - список прогресса уровней */}
+      {/* Вторая карточка - список прогресса уровней */
+      }
       <MemberCardContainer top={280} width={358} height={320}>
         {/* Фон заголовка */}
         <div style={{
@@ -243,15 +247,15 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
           <style>{`
             div::-webkit-scrollbar { display: none; }
           `}</style>
-          {rows.map((row, idx) => (
-            <div key={idx} style={{ position: 'relative', height: 36, borderBottom: `1px solid ${colors.blue_divider}` }}>
+          {levelItems.map((row, idx) => (
+            <div key={`${row.level}-${idx}`} style={{ position: 'relative', height: 36, borderBottom: `1px solid ${colors.blue_divider}` }}>
               <div style={{
                 ...DonationThinText(),
                 position: 'absolute',
                 top: 8,
                 left: 6,
                 fontSize: 14,
-              } as React.CSSProperties}>{row.lvl}</div>
+              } as React.CSSProperties}>{`${row.level} LVL`}</div>
               <div style={{
                 ...DonationThinText(),
                 position: 'absolute',
@@ -259,14 +263,14 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
                 left: '50%',
                 transform: 'translateX(-50%)',
                 fontSize: 14,
-              } as React.CSSProperties}>{row.xp}</div>
+              } as React.CSSProperties}>{`${row.xp} XP`}</div>
               <div style={{
                 ...DonationThinText(),
                 position: 'absolute',
                 top: 8,
                 right: 6,
                 fontSize: 14,
-              } as React.CSSProperties}>{row.pts}</div>
+              } as React.CSSProperties}>{`${row.talent_points} POINTS`}</div>
             </div>
           ))}
         </div>

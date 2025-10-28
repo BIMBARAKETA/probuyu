@@ -45,6 +45,16 @@ export interface UserProfile {
     rank?: string;
 }
 
+export interface LevelProgressionItem {
+    level: number;
+    xp: number;
+    talent_points: number;
+}
+
+export interface LevelProgressionResponse {
+    items: LevelProgressionItem[];
+}
+
 export interface TileUpgradeStatus {
     is_upgrading: boolean;
     current_goal?: number;
@@ -406,6 +416,24 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     console.groupEnd();
     
     return profile;
+}
+
+export async function fetchLevelProgression(signal?: AbortSignal): Promise<LevelProgressionItem[]> {
+    const url = `${API_URL}/api/user/level-progression`;
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Level progression fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    const data: LevelProgressionResponse = await res.json();
+    return data.items || [];
 }
 
 export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal): Promise<TileUpgradeStatus> {
