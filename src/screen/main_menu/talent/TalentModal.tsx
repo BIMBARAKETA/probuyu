@@ -1,14 +1,18 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { fetchUserProfile, fetchLevelProgression, type LevelProgressionItem } from '../../../api/game';
+import { fetchUserProfile, fetchLevelProgression, type LevelProgressionItem, type UserProfile } from '../../../api/game';
+import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import MemberCardContainer from '../../../shared/widgets/MemberCardContainer';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueText, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 
 interface TalentModalProps {
   onClose?: () => void;
+  activeMenuItem: NavItemKey;
+  onNavigate: (item: NavItemKey) => void;
 }
 
 // removed old PercentText helper (no longer used)
@@ -70,7 +74,7 @@ function TalentRow({
   );
 }
 
-export default function TalentModal({}: TalentModalProps): ReactElement {
+export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
   const [totalPoints, setTotalPoints] = React.useState<number>(80);
   const [attack, setAttack] = React.useState(50);
   const [defence, setDefence] = React.useState(50);
@@ -78,6 +82,7 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
   const [initialDefence, setInitialDefence] = React.useState(50);
   const [initialTotalPoints, setInitialTotalPoints] = React.useState<number>(80);
   const [levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
+  const [profile, setProfile] = React.useState<UserProfile | null>(null);
 
   const reset = () => {
     setAttack(initialAttack);
@@ -91,6 +96,7 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
     const abort = new AbortController();
     fetchUserProfile(abort.signal)
       .then((profile) => {
+        setProfile(profile);
         if (typeof profile.talent_points === 'number') {
           setTotalPoints(profile.talent_points);
           setInitialTotalPoints(profile.talent_points);
@@ -153,10 +159,26 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
       zIndex: 40,
       overflow: 'hidden',
     }}>
-      <SubmenuHeader title="TALENT" />
+      {/* User profile header above TALENT */}
+      <div style={{ position: 'absolute', top: 8, left: 0, width: '100%' }}>
+        <UserProfileHeader 
+          username={profile?.first_name || 'Player'}
+          level={profile?.level ?? 0}
+          avatarUrl={undefined}
+          currencies={[
+            { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
+            { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
+            { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
+          ]}
+        />
+      </div>
+
+      <div style={{ position: 'absolute', top: 90, left: 0, width: '100%' }}>
+        <SubmenuHeader title="TALENT" />
+      </div>
 
       {/* Верхняя карточка с Total points и слайдерами */}
-      <MemberCardContainer top={88} width={358} height={180}>
+      <MemberCardContainer top={160} width={358} height={170}>
         {/* Шапка блока */}
         <div style={{
           position: 'absolute',
@@ -217,9 +239,8 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
         <TalentRow label="DEFENCE" top={114} value={defence} onAdd={handleAddDefence} onSub={handleSubDefence} addDisabled={!canAddDefence} subDisabled={!canSubDefence} />
       </MemberCardContainer>
 
-      {/* Вторая карточка - список прогресса уровней */
-      }
-      <MemberCardContainer top={280} width={358} height={320}>
+      {/* Вторая карточка - список прогресса уровней */}
+      <MemberCardContainer top={340} width={358} height={220}>
         {/* Фон заголовка */}
         <div style={{
           position: 'absolute',
@@ -275,6 +296,8 @@ export default function TalentModal({}: TalentModalProps): ReactElement {
           ))}
         </div>
       </MemberCardContainer>
+      {/* Bottom fixed menu */}
+      <MainMenuFooter activeItem={activeMenuItem} onNavigate={onNavigate} />
     </div>
   );
 }

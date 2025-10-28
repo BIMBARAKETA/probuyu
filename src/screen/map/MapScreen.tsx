@@ -1500,6 +1500,38 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				setSelected({ tile: null });
 				setModalType('basic');
 			}}
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
+				console.log(`Navigating from Talent to: ${item}`);
+				// Close Talent modal view
+				setModalType('basic');
+
+				if (item === 'MAP') {
+					// Stay on map, ensure main menu overlay is hidden
+					setShowMainMenu(false);
+					setActiveMenuItem('MAP');
+					return;
+				}
+
+				if (item === 'CHEST') {
+					setActiveMenuItem('CHEST');
+					setShowMainMenu(true);
+					return;
+				}
+
+				if (item === 'FACTION') {
+					// Ensure we have a tile context, unconditionally set pseudo tile
+					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+					setModalType('faction_list');
+					setActiveMenuItem('FACTION');
+					setShowMainMenu(true);
+					return;
+				}
+
+				// Default: set active item, try to open main menu overlay if applicable
+				setActiveMenuItem(item);
+				setShowMainMenu(true);
+			}}
 		/>
 	)}
 	</div>
