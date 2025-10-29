@@ -171,12 +171,27 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 				<div style={{
 					padding: '8px 16px 16px',
 				}}>
-					<FactionHeader 
-						teamName={factionData?.faction.name}
-						ownerName={factionData?.faction.owner_name || undefined}
-						membersCount={membersTotal}
-						maxMembers={100}
-					/>
+					{factionData && factionData.faction.name && factionData.faction.owner_name ? (
+						<FactionHeader 
+							teamName={factionData.faction.name}
+							ownerName={factionData.faction.owner_name}
+							membersCount={membersTotal}
+							maxMembers={100}
+						/>
+					) : (
+						<div style={{
+							padding: '20px',
+							textAlign: 'center',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: '14px',
+							color: colors.white,
+							backgroundColor: colors.blue_container,
+							borderRadius: '8px',
+							border: `1px solid ${colors.black}`,
+						}}>
+							{isLoading ? 'Loading faction data...' : 'Faction data unavailable'}
+						</div>
+					)}
 				</div>
 			</div>
 
@@ -209,18 +224,21 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 				{error && !isLoading && (
 					<div style={{
 						display: 'flex',
+						flexDirection: 'column',
 						justifyContent: 'center',
 						alignItems: 'center',
 						padding: '20px',
 						margin: '0 16px',
 						fontFamily: 'Bowlby One SC, cursive, sans-serif',
 						fontSize: '12px',
-						color: colors.red,
+						color: '#ff6b6b',
 						backgroundColor: 'rgba(229, 32, 24, 0.1)',
 						borderRadius: '8px',
-						border: `1px solid ${colors.red}`,
+						border: `1px solid #ff6b6b`,
+						gap: '8px',
 					}}>
-						{error}
+						<div style={{ fontSize: '14px', fontWeight: 'bold' }}>Chat is currently unavailable</div>
+						<div>{error}</div>
 					</div>
 				)}
 

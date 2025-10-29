@@ -215,10 +215,11 @@ export async function fetchMyFactionMembers(limit = 100, offset = 0, signal?: Ab
 		return { members, total: 42 };
 	}
 
-	const url = new URL(`${API_URL}/api/factions/my/members`);
-	url.searchParams.set('limit', String(limit));
-	url.searchParams.set('offset', String(offset));
-	const res = await fetch(url.toString(), {
+	// Формируем URL с query параметрами
+	const baseUrl = `${API_URL}/api/factions/my/members`;
+	const urlWithParams = `${baseUrl}?limit=${limit}&offset=${offset}`;
+	
+	const res = await fetch(urlWithParams, {
 		headers: {
 			Accept: 'application/json',
 			Authorization: getAuthHeader(),

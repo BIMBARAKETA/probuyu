@@ -4,18 +4,18 @@ import gerbIcon from '../../../../assets/main_menu/faction_screen/gerb.png';
 import peopleIcon from '../../../../assets/main_menu/faction_screen/people.png';
 
 interface FactionHeaderProps {
-	teamName?: string;
-	ownerName?: string;
-	membersCount?: number;
-	maxMembers?: number;
+	teamName: string;
+	ownerName: string;
+	membersCount: number;
+	maxMembers: number;
 }
 
 export default function FactionHeader({ 
-	teamName = 'name team', 
-	ownerName = 'Owner name',
-	membersCount = 38,
-	maxMembers = 100
-}: FactionHeaderProps = {}): ReactElement {
+	teamName, 
+	ownerName,
+	membersCount,
+	maxMembers
+}: FactionHeaderProps): ReactElement {
 	return (
 		<div style={{
 			position: 'relative',
