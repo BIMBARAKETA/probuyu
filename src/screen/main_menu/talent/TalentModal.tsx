@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { fetchUserProfile, fetchLevelProgression, type LevelProgressionItem, type UserProfile } from '../../../api/game';
+import { fetchUserProfile, fetchLevelProgression, distributeTalentPoints, type LevelProgressionItem, type UserProfile } from '../../../api/game';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import MemberCardContainer from '../../../shared/widgets/MemberCardContainer';
+import { ModalContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueText, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
@@ -74,6 +75,81 @@ function TalentRow({
   );
 }
 
+function SubmitDistributionButton({
+  top,
+  getBody,
+  disabled,
+  onSuccess,
+  onOpenConfirm,
+}: {
+  top: number;
+  getBody: () => { attack: number; defense: number };
+  disabled?: boolean;
+  onSuccess?: (resp: { talent_points: number; attack: number; defense: number }) => void;
+  onOpenConfirm?: () => void;
+}): ReactElement {
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const handleClick = async () => {
+    if (disabled || isSubmitting) return;
+    if (onOpenConfirm) {
+      onOpenConfirm();
+      return;
+    }
+    setIsSubmitting(true);
+    const abort = new AbortController();
+    try {
+      const body = getBody();
+      const resp = await distributeTalentPoints(body, abort.signal);
+      onSuccess?.(resp);
+    } catch (e) {
+      console.error('Failed to distribute talent points', e);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  return (
+    <div style={{ position: 'absolute', top, left: '50%', transform: 'translateX(-50%)' }}>
+      <div style={{ opacity: disabled || isSubmitting ? 0.6 : 1, pointerEvents: disabled || isSubmitting ? 'none' : 'auto' }}>
+        <Button width={156} height={32} palette="blue" onClick={handleClick}>
+          APPLY
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmDistributeModal({
+  onClose,
+  onConfirm,
+  getBody,
+}: {
+  onClose: () => void;
+  onConfirm: (body: { attack: number; defense: number }) => void;
+  getBody: () => { attack: number; defense: number };
+}): ReactElement {
+  const lines = [
+    'This action cannot be undone.',
+  ];
+  return (
+    <ModalContainer width={358} height={154} title="distribute points" onClose={onClose} showCloseButton={false} animateAppear>
+      <div style={{ position: 'absolute', top: 60, left: 16 }}>
+        {lines.map((t, i) => (
+          <div key={i} style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+            <div style={{ ...MediumValueTextStroke(), fontSize: 14, position: 'absolute', top: 0, left: 0, whiteSpace: 'nowrap' } as React.CSSProperties}>{t}</div>
+            <div style={{ ...MediumValueTextFill(), fontSize: 14, position: 'absolute', top: 0, left: 0, whiteSpace: 'nowrap' } as React.CSSProperties}>{t}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ position: 'absolute', bottom: 16, left: 16 }}>
+        <Button text="cancel" width={159} height={44} palette="blue" onClick={onClose} />
+      </div>
+      <div style={{ position: 'absolute', bottom: 16, right: 16 }}>
+        <Button text="apply" width={159} height={44} palette="green" onClick={() => onConfirm(getBody())} />
+      </div>
+    </ModalContainer>
+  );
+}
+
 export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
   const [totalPoints, setTotalPoints] = React.useState<number>(80);
   const [attack, setAttack] = React.useState(50);
@@ -83,6 +159,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   const [initialTotalPoints, setInitialTotalPoints] = React.useState<number>(80);
   const [levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
+  const [showConfirm, setShowConfirm] = React.useState(false);
 
   const reset = () => {
     setAttack(initialAttack);
@@ -152,7 +229,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
       left: '50%',
       transform: 'translateX(-50%)',
       width: 390,
-      height: 644,
+      height: 672,
       background: colors.blue_dark_container,
       display: 'flex',
       flexDirection: 'column',
@@ -177,8 +254,8 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         <SubmenuHeader title="TALENT" />
       </div>
 
-      {/* Верхняя карточка с Total points и слайдерами */}
-      <MemberCardContainer top={160} width={358} height={170}>
+      {/* Верхняя карточка с Total points и контролами распределения */}
+      <MemberCardContainer top={160} width={358} height={200}>
         {/* Шапка блока */}
         <div style={{
           position: 'absolute',
@@ -237,10 +314,18 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         {/* Ряды с "+" */}
         <TalentRow label="ATTACK" top={66} value={attack} onAdd={handleAddAttack} onSub={handleSubAttack} addDisabled={!canAddAttack} subDisabled={!canSubAttack} />
         <TalentRow label="DEFENCE" top={114} value={defence} onAdd={handleAddDefence} onSub={handleSubDefence} addDisabled={!canAddDefence} subDisabled={!canSubDefence} />
+
+        {/* Кнопка отправки распределения */}
+        <SubmitDistributionButton 
+          top={156}
+          getBody={() => ({ attack: Math.max(0, attack - initialAttack), defense: Math.max(0, defence - initialDefence) })}
+          disabled={Math.max(0, attack - initialAttack) + Math.max(0, defence - initialDefence) <= 0}
+          onOpenConfirm={() => setShowConfirm(true)}
+        />
       </MemberCardContainer>
 
       {/* Вторая карточка - список прогресса уровней */}
-      <MemberCardContainer top={340} width={358} height={220}>
+      <MemberCardContainer top={372} width={358} height={220}>
         {/* Фон заголовка */}
         <div style={{
           position: 'absolute',
@@ -296,6 +381,28 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
           ))}
         </div>
       </MemberCardContainer>
+
+      {showConfirm && (
+        <ConfirmDistributeModal 
+          onClose={() => setShowConfirm(false)}
+          getBody={() => ({ attack: Math.max(0, attack - initialAttack), defense: Math.max(0, defence - initialDefence) })}
+          onConfirm={async (body) => {
+            try {
+              const resp = await distributeTalentPoints(body);
+              setTotalPoints(resp.talent_points);
+              setInitialTotalPoints(resp.talent_points);
+              setAttack(resp.attack);
+              setDefence(resp.defense);
+              setInitialAttack(resp.attack);
+              setInitialDefence(resp.defense);
+            } catch (e) {
+              console.error('Failed to distribute talent points', e);
+            } finally {
+              setShowConfirm(false);
+            }
+          }}
+        />
+      )}
       {/* Bottom fixed menu */}
       <MainMenuFooter activeItem={activeMenuItem} onNavigate={onNavigate} />
     </div>

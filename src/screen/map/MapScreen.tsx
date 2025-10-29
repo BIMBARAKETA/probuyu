@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import HexGridCanvas from './HexGridCanvas';
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
-import { fetchUserProfile, type UserProfile } from '../../api/game';
+import { fetchUserProfile, type UserProfile, fetchMyCoalition, type MyCoalitionResponse } from '../../api/game';
+import { tokenManager } from '../../mock/tokens';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
@@ -24,7 +25,6 @@ import TileModal_Defence from '../cell_info/Defence_modals/Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
 import TileModal_Donation from '../cell_info/Upgrade_modals/Donation';
 import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
-import { tokenManager } from '../../mock/tokens';
 import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTileInfo';
 import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
@@ -80,6 +80,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
+	const [coalitionOwnerFactionId, setCoalitionOwnerFactionId] = useState<string | null>(null);
+	const [myFactionOwnerUserId, setMyFactionOwnerUserId] = useState<string | null>(null);
+	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 	const [clansOpen, setClansOpen] = useState<boolean>(false);
 	const [fractionName, setFractionName] = useState<string>('');
 	const [creating, setCreating] = useState<boolean>(false);
@@ -109,6 +112,18 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		}
 
 		const abort = new AbortController();
+
+		// Extract current user id from JWT (localStorage or tokenManager)
+		try {
+			const jwt = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
+			const parts = jwt.split('.');
+			if (parts.length >= 2) {
+				const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+				if (payload && typeof payload.id === 'string') {
+					setCurrentUserId(payload.id);
+				}
+			}
+		} catch {}
 		
 		// Sync faction status
 		getMyFaction(abort.signal)
@@ -116,10 +131,14 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				if (faction) {
 					localStorage.setItem('fraction_id', faction.id);
 					setClientFactionId(faction.id);
-					// console.log(`✅ User's faction ID (${faction.id}) saved to localStorage.`);
+					// Save my faction owner user id if provided
+					if ((faction as any).owner_id) {
+						setMyFactionOwnerUserId((faction as any).owner_id as string);
+					}
 				} else {
 					localStorage.removeItem('fraction_id');
 					setClientFactionId(null);
+					setMyFactionOwnerUserId(null);
 					// console.log(`🗑️ No faction for user, removed fraction_id from localStorage.`);
 				}
 			})
@@ -130,6 +149,18 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 		return () => abort.abort();
 	}, []);
+
+// Load my coalition and keep owner faction id
+	useEffect(() => {
+		const abort = new AbortController();
+		fetchMyCoalition(abort.signal)
+			.then((coalition: MyCoalitionResponse | null) => {
+            if (!coalition) { setCoalitionOwnerFactionId(null); return; }
+            setCoalitionOwnerFactionId(coalition.owner_faction_id);
+			})
+        .catch(() => setCoalitionOwnerFactionId(null));
+		return () => abort.abort();
+	}, [clientFactionId]);
 
 // Listener removed: red arrow to open all-widgets demo deleted
 
@@ -737,8 +768,17 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
 				}
 			} else {
-				// console.log('  -> Enemy faction tile (not capital), opening CAPTURE modal.');
-				setModalType('capture');
+				// Enemy/foreign tile
+				const canShowForeignInfo = Boolean(
+					coalitionOwnerFactionId && clientFactionId && currentUserId && myFactionOwnerUserId &&
+					coalitionOwnerFactionId === clientFactionId && currentUserId === myFactionOwnerUserId
+				);
+				console.log("coalitionOwnerFactionId :", coalitionOwnerFactionId);
+				console.log("clientFactionId :", clientFactionId);
+				console.log("userProfile?.id :", userProfile?.id);
+				console.log("myFactionOwnerUserId :", myFactionOwnerUserId);
+				console.log("canShowForeignInfo :", canShowForeignInfo);
+				setModalType(canShowForeignInfo ? 'foreign_tile_info' : 'capture');
 			}
 
 			setSelected({ tile, mineId: undefined });

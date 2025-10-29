@@ -55,6 +55,25 @@ export interface LevelProgressionResponse {
     items: LevelProgressionItem[];
 }
 
+export interface TalentPointsDistributeRequest {
+    attack: number;
+    defense: number;
+}
+
+export interface TalentPointsDistributeResponse {
+    talent_points: number;
+    attack: number;
+    defense: number;
+}
+
+export interface MyCoalitionResponse {
+    id: string;
+    owner_faction_id: string;
+    name: string;
+    created_at: string;
+    factions: string[];
+}
+
 export interface TileUpgradeStatus {
     is_upgrading: boolean;
     current_goal?: number;
@@ -434,6 +453,47 @@ export async function fetchLevelProgression(signal?: AbortSignal): Promise<Level
     }
     const data: LevelProgressionResponse = await res.json();
     return data.items || [];
+}
+
+export async function distributeTalentPoints(body: TalentPointsDistributeRequest, signal?: AbortSignal): Promise<TalentPointsDistributeResponse> {
+    const url = `${API_URL}/api/user/talent-points/distribute`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Distribute failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
+
+export async function fetchMyCoalition(signal?: AbortSignal): Promise<MyCoalitionResponse | null> {
+    const url = `${API_URL}/api/coalitions/my`;
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.warn('fetchMyCoalition failed:', res.status, res.statusText, text);
+        return null;
+    }
+    const data: MyCoalitionResponse = await res.json();
+    console.group('📊 MY COALITION API RESPONSE');
+    console.log(`👥 My coalition:`, data);
+    console.groupEnd();
+    return data;
 }
 
 export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal): Promise<TileUpgradeStatus> {
