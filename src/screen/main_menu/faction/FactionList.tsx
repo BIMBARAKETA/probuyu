@@ -4,6 +4,7 @@ import type { ApiTile, FactionListItem } from '../../../api/map';
 import { fetchFactionsList } from '../../../api/map';
 import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse } from '../../../api/fractions';
 import { fetchAllUsers, type AdminUser } from '../../../api/game';
+import background from '../../../assets/main_menu/menu_background.png';
 import type { Role } from '../../map/MapScreen';
 import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
@@ -1110,7 +1111,9 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		left: 0,
 		right: 0,
 		bottom: 0,
-		background: colors.blue_dark_container,
+		backgroundColor: colors.blue_dark_container,
+		background: `url(${background}) repeat`,
+		backgroundSize: 'contain',
 		zIndex: 59,
 	}} />
 	
@@ -1121,7 +1124,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		left: 0,
 		right: 0,
 		zIndex: 61,
-		background: colors.blue_dark_container,
 	}}>
 		<UserProfileHeader 
 			username={userProfile?.first_name || 'Player'}
