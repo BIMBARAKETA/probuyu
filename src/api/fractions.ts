@@ -352,13 +352,20 @@ export async function leaveFaction(signal?: AbortSignal): Promise<LeaveFactionRe
         }
     }
     
-    const response: LeaveFactionResponse = await res.json();
+    // Успешный ответ сервера - пустой объект {}
+    const data = await res.json();
     
     console.group('📊 LEAVE FACTION API RESPONSE');
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`📦 Full response:`, response);
+    console.log(`📦 Server response:`, data);
     console.groupEnd();
+    
+    // Преобразуем пустой ответ в ожидаемый формат
+    const response: LeaveFactionResponse = {
+        success: true,
+        message: 'Successfully left faction'
+    };
+    
+    console.log(`✅ Transformed response:`, response);
     
     return response;
 }
