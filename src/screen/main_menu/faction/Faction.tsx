@@ -60,8 +60,9 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 		load();
 		return () => { abort = true; };
 	}, []);
+	const shortTeamName = data?.faction.name?.length && data?.faction.name.length > 12 ? data?.faction.name.substring(0, 12) : data?.faction.name;
 
-	const teamName = data?.faction.name || 'Team Name';
+	const teamName = shortTeamName || 'Team Name';
 	const ownerName = data?.faction.owner_name || (data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : 'Owner Name');
 	const capitalTile = data?.tiles.find((t: ApiTile) => t.id === data?.faction.capital_tile_id) || null;
 	const territory = (capitalTile?.zone || 'SOUTH').toLowerCase();
