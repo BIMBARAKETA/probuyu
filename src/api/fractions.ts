@@ -89,7 +89,7 @@ export interface MyFactionApiResponse {
 	mines: any[];
 }
   
-  export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionResponse | null> {
+export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionResponse | null> {
 	const currentToken = getCurrentToken();
 	console.log(`🏰 Fetching user's faction with token: ${currentToken.name} (${currentToken.description})`);
   
@@ -113,7 +113,7 @@ export interface MyFactionApiResponse {
 	  signal,
 	});
   
-	if (res.status === 404) {
+	if (res.status === 404 || res.status === 400) {
 	  console.log('🙂 User is not in a faction');
 	  return null;
 	}
@@ -406,14 +406,21 @@ export async function joinFaction(factionId: string, signal?: AbortSignal): Prom
 		}
 	}
 	
-	const response: JoinFactionResponse = await res.json();
+	const data = await res.json();
 	
 	console.group('📊 JOIN FACTION API RESPONSE');
 	console.log(`🎯 Target faction: ${factionId}`);
-	console.log(`✅ Success: ${response.success}`);
-	console.log(`📝 Message: ${response.message}`);
-	console.log(`📦 Full response:`, response);
+	console.log(`📦 Server response:`, data);
 	console.groupEnd();
+	
+	// Сервер возвращает объект фракции, а не { success, message }
+	// Преобразуем в ожидаемый формат
+	const response: JoinFactionResponse = {
+		success: true,
+		message: `Successfully joined faction "${data.name}"`
+	};
+	
+	console.log(`✅ Transformed response:`, response);
 	
 	return response;
 }
