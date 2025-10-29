@@ -32,7 +32,7 @@ export default function ButtonMaskOverlay({
         width,
         height,
         background: colors.blue_dark_container,
-        opacity: 0.2,
+        opacity: isVisible ? 0.2 : 0,
         zIndex,
         pointerEvents: isVisible ? 'auto' : 'none',
         transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,

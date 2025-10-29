@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import HexGridCanvas from './HexGridCanvas';
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
 import { fetchUserProfile, type UserProfile, fetchMyCoalition, type MyCoalitionResponse } from '../../api/game';
+import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
@@ -88,6 +89,42 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
 	const menuRef = useRef<HTMLDivElement | null>(null);
+
+	// Map backend diplomacy status string to UI status used by Armistice modal
+	const mapDiplomacyStatusToUi = useCallback((status: string): 'neutrality' | 'pact' | 'war' => {
+		const s = status.toUpperCase();
+		if (s.includes('WAR')) return 'war';
+		if (s.includes('TRUCE') || s.includes('PACT')) return 'pact';
+		return 'neutrality';
+	}, []);
+
+	// When opening Armistice, resolve current diplomacy status against the selected tile's coalition
+	useEffect(() => {
+		if (modalType !== 'armistice' || !selected.tile) return;
+		// Don't override preview state coming from modals
+		if (armisticeOverride) return;
+		const abort = new AbortController();
+		(async () => {
+			try {
+				const factionId = selected.tile?.faction_id;
+				if (!factionId) { return; }
+				const coalition = await fetchCoalitionByFactionId(factionId, abort.signal);
+				if (!coalition?.id) { return; }
+				const resp: DiplomacyStatusesResponse = await fetchDiplomacyStatuses(abort.signal);
+				const relation = resp.statuses?.find((x) => x.coalition_id === coalition.id);
+				if (relation) {
+					const uiStatus = mapDiplomacyStatusToUi(relation.status);
+					if (uiStatus !== 'neutrality') {
+						setArmisticeOverride({ status: uiStatus as 'pact' | 'war', timer: '1 action per hour' });
+					}
+				}
+			} catch (e) {
+				console.error('Failed to resolve diplomacy status:', e);
+			}
+		})();
+		return () => abort.abort();
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [modalType, selected.tile, armisticeOverride]);
 
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
@@ -1258,6 +1295,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				}}
 				role={role}
 				navigate={(t: ModalType) => setModalType(t)}
+				teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
+				ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}
 			/>
 		)}
 
@@ -1274,6 +1313,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					diplomacyStatus={armisticeOverride?.status ?? 'neutrality'}
 					diplomacyTimer={armisticeOverride?.timer ?? '1 action per hour'}
 					onResetDiplomacy={() => setArmisticeOverride(null)}
+					teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
+					ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}
 				/>
 			)}
 

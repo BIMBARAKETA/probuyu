@@ -5,6 +5,7 @@ import '../../../core/fonts';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { Button } from '../../../shared/widgets';
 import { declareWar as apiDeclareWar } from '../../../api/diplomacy';
+import { fetchCoalitionByFactionId } from '../../../api/coalitions';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 
 interface DeclareWarProps {
@@ -40,13 +41,15 @@ interface DeclareWarProps {
   onSetDiplomacy: (status: 'neutrality' | 'pact' | 'war', timer: string) => void;
 }
 
-export default function DeclareWar({ navigate, onSetDiplomacy }: DeclareWarProps): ReactElement {
+export default function DeclareWar({ tile, navigate, onSetDiplomacy }: DeclareWarProps): ReactElement {
   const handleBack = () => navigate('armistice');
   const handleConfirm = async () => {
     try {
-      const targetCoalitionId = localStorage.getItem('target_coalition_id');
-      if (!targetCoalitionId) throw new Error('No target coalition selected');
-      await apiDeclareWar({ target_coalition_id: targetCoalitionId });
+      const factionId = tile.faction_id;
+      if (!factionId) throw new Error('No target coalition selected');
+      const coalition = await fetchCoalitionByFactionId(factionId);
+      if (!coalition?.id) throw new Error('Target coalition not found');
+      await apiDeclareWar({ target_coalition_id: coalition.id });
       onSetDiplomacy('war', '00:49:10 minutes left');
     } catch (e) {
       console.error('Failed to declare war:', e);

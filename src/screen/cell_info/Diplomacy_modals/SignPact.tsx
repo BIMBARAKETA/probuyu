@@ -5,6 +5,7 @@ import '../../../core/fonts';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { Button } from '../../../shared/widgets';
 import { proposeTruce } from '../../../api/diplomacy';
+import { fetchCoalitionByFactionId } from '../../../api/coalitions';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 
 interface SignPactProps {
@@ -41,13 +42,15 @@ interface SignPactProps {
   onSetDiplomacy: (status: 'neutrality' | 'pact' | 'war', timer: string) => void;
 }
 
-export default function SignPact({ navigate, onSetDiplomacy }: SignPactProps): ReactElement {
+export default function SignPact({ tile, navigate, onSetDiplomacy }: SignPactProps): ReactElement {
   const handleBack = () => navigate('armistice');
   const handleConfirm = async () => {
     try {
-      const targetCoalitionId = localStorage.getItem('target_coalition_id');
-      if (!targetCoalitionId) throw new Error('No target coalition selected');
-      await proposeTruce({ target_coalition_id: targetCoalitionId });
+      const factionId = tile.faction_id;
+      if (!factionId) throw new Error('No target coalition selected');
+      const coalition = await fetchCoalitionByFactionId(factionId);
+      if (!coalition?.id) throw new Error('Target coalition not found');
+      await proposeTruce({ target_coalition_id: coalition.id });
       onSetDiplomacy('pact', '00:49:10 minutes left');
     } catch (e) {
       console.error('Failed to sign pact:', e);
