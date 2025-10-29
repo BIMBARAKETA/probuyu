@@ -1228,7 +1228,13 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			/>
 
 	{!showMainMenu && !showChat && (
-		<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setShowChat(true); }} menuRef={menuRef} onToggleMenu={() => {}} />
+		<BottomBar 
+			mode={mode}
+			setMode={setMode}
+			onOpenClans={() => { setShowChat(true); }}
+			menuRef={menuRef}
+			onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }}
+		/>
 	)}
 
 			{clansOpen && (
