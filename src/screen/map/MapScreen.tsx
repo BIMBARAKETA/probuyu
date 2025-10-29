@@ -1466,12 +1466,12 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			pointerEvents: 'none', // Фон не блокирует клики
 		}}>
 			<div style={{
-				width: 390,
+				width: '100%',
 				pointerEvents: 'auto', // Только футер кликабелен
 			}}>
 				<MainMenuFooter 
 					activeItem={activeMenuItem}
-					disableFixedPosition={true}
+					disableFixedPosition={false}
 					onNavigate={(item) => {
 						setActiveMenuItem(item);
 						console.log(`Navigating to: ${item}`);

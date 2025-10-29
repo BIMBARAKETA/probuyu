@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { colors } from '../../../../core/app_colors';
 import factionIcon from '../../../../assets/main_menu/faction_icon.svg';
 import mapIcon from '../../../../assets/main_menu/map_icon.svg';
@@ -23,20 +24,22 @@ interface MainMenuFooterProps {
 }
 
 export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
-	return (
-		<div style={{
+    const content = (
+        <div style={{
 			position: disableFixedPosition ? 'relative' : 'fixed',
 			bottom: disableFixedPosition ? 'auto' : 0,
-			left: disableFixedPosition ? 'auto' : '50%',
-			transform: disableFixedPosition ? 'none' : 'translateX(-50%)',
-			width: '100%',
-			maxWidth: disableFixedPosition ? 'none' : 420,
+            left: disableFixedPosition ? 'auto' : 0,
+            right: disableFixedPosition ? 'auto' : 0,
+            transform: 'none',
+            width: '100%',
+            maxWidth: 'none',
 			boxSizing: 'border-box',
 			display: 'flex',
 			flexDirection: 'column',
 			alignItems: 'center',
 			background: colors.blue_panel, // Main background color
 			paddingBottom: '16px', // Space for home area
+            zIndex: 40,
 		}}>
 			{/* Main Nav Bar */}
 			<div style={{
@@ -90,6 +93,11 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 					);
 				})}
 			</div>
-		</div>
-	);
+        </div>
+    );
+
+    if (!disableFixedPosition && typeof document !== 'undefined') {
+        return createPortal(content, document.body);
+    }
+    return content;
 }
