@@ -1781,6 +1781,29 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	{showChat && (
 		<FactionChatScreen 
 			onBackClick={() => setShowChat(false)}
+			onNavigate={(item) => {
+				console.log('Chat navigation to:', item);
+				
+				// Закрываем чат если переходим на карту
+				if (item === 'MAP') {
+					setShowChat(false);
+					return;
+				}
+				
+				// Для других пунктов - закрываем чат и открываем главное меню
+				if (item === 'CHEST' || item === 'SHOP' || item === 'EVENT') {
+					setShowChat(false);
+					setShowMainMenu(true);
+					setActiveMenuItem(item);
+					
+					// Для CHEST показываем модалку
+					if (item === 'CHEST') {
+						// Модалка автоматически откроется через логику в MapScreen
+					}
+				}
+				
+				// FACTION уже активен (мы в чате фракции), ничего не делаем
+			}}
 		/>
 	)}
 	</div>

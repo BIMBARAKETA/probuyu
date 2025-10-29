@@ -3,7 +3,19 @@ import { colors } from '../../../../core/app_colors';
 import gerbIcon from '../../../../assets/main_menu/faction_screen/gerb.png';
 import peopleIcon from '../../../../assets/main_menu/faction_screen/people.png';
 
-export default function FactionHeader(): ReactElement {
+interface FactionHeaderProps {
+	teamName?: string;
+	ownerName?: string;
+	membersCount?: number;
+	maxMembers?: number;
+}
+
+export default function FactionHeader({ 
+	teamName = 'name team', 
+	ownerName = 'Owner name',
+	membersCount = 38,
+	maxMembers = 100
+}: FactionHeaderProps = {}): ReactElement {
 	return (
 		<div style={{
 			position: 'relative',
@@ -57,7 +69,7 @@ export default function FactionHeader(): ReactElement {
 					textShadow: `0px 1px 0px ${colors.black}`,
 					WebkitTextStroke: `1px ${colors.black}`,
 				}}>
-					name team
+					{teamName}
 				</div>
 				
 				{/* Owner name */}
@@ -70,7 +82,7 @@ export default function FactionHeader(): ReactElement {
 					textShadow: `0px 0.5px 0px ${colors.blue_font}`,
 					WebkitTextStroke: `1px ${colors.blue_font}`,
 				}}>
-					Owner name
+					{ownerName}
 				</div>
 			</div>
 
@@ -105,7 +117,7 @@ export default function FactionHeader(): ReactElement {
 						textShadow: `0px 1px 0px ${colors.black}`,
 						WebkitTextStroke: `0.7px ${colors.black}`,
 					}}>
-						38/50
+						{membersCount}/{maxMembers}
 					</div>
 
 					{/* People Icon - absolute positioned x: -16, y: 6 относительно badge */}
