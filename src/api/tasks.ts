@@ -1,5 +1,5 @@
 import { API_URL } from '../config';
-import { authUtils } from '../utils/auth';
+import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
 // ============================================================================
 // API Types (based on backend schema)
@@ -65,20 +65,15 @@ export interface Task {
 // Auth Helper
 // ============================================================================
 
-const getAuthToken = (): string => {
-	const token = authUtils.getToken();
+const getHeaders = () => {
+	const currentToken = getCurrentToken();
+	console.log(`🔑 Tasks API - Using token: ${currentToken.name} (${currentToken.description})`);
 	
-	if (!token) {
-		throw new Error('No auth token found. Please login first.');
-	}
-	
-	return token;
+	return {
+		'Content-Type': 'application/json',
+		'Authorization': getAuthHeader(),
+	};
 };
-
-const getHeaders = () => ({
-	'Content-Type': 'application/json',
-	'Authorization': `Bearer ${getAuthToken()}`,
-});
 
 // ============================================================================
 // Mapping Functions

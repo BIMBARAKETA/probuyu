@@ -44,6 +44,7 @@ import ChestModal from '../main_menu/chest/ChestModal';
 import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
 import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
+import TasksScreen from '../main_menu/tasks/tasks_screen';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -1619,7 +1620,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	)}
 
 	{/* Блокирующий слой для карты */}
-	{showMainMenu && (
+	{showMainMenu && activeMenuItem !== 'EVENT' && activeMenuItem !== 'CHEST' && (
 		<div style={{
 			position: 'fixed',
 			inset: 0,
@@ -1630,7 +1631,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	)}
 
 	{/* MainMenuFooter */}
-	{showMainMenu && (
+	{showMainMenu && activeMenuItem !== 'CHEST' && activeMenuItem !== 'EVENT' && (
 		<div style={{
 			position: 'fixed',
 			inset: 0,
@@ -1674,6 +1675,12 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 							}
 							setModalType('faction_list');
 						}
+						
+						// Закрываем предыдущую модалку если переходим на EVENT или другие экраны
+						if ((item === 'EVENT' || item === 'CHEST') && modalType === 'faction_list') {
+							setSelected({ tile: null });
+							setModalType('basic');
+						}
 					}} 
 				/>
 			</div>
@@ -1700,6 +1707,53 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 	
+	{/* TasksScreen (EVENT button) */}
+	{showMainMenu && activeMenuItem === 'EVENT' && (
+		<TasksScreen 
+			onBackClick={() => {
+				// При закрытии через кнопку закрытия - закрываем всё меню
+				setShowMainMenu(false);
+				setActiveMenuItem('MAP');
+			}}
+			activeMenuItem={activeMenuItem}
+			userProfile={userProfile}
+			onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				console.log(`Navigating to: ${item}`);
+				
+				// Закрываем предыдущую модалку если переходим на другую кнопку
+				if (modalType === 'faction_list' && item !== 'FACTION') {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}
+				
+				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+				if (item === 'MAP') {
+					setShowMainMenu(false);
+				}
+				
+				// Открываем FactionList при клике на FACTION
+				if (item === 'FACTION') {
+					// Если уже открыт, просто оставляем как есть
+					if (modalType === 'faction_list') {
+						return;
+					}
+					// Создаем псевдо-тайл если не выбран тайл
+					if (!selected.tile) {
+						setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+					}
+					setModalType('faction_list');
+				}
+				
+				// Закрываем предыдущую модалку если переходим на EVENT или другие экраны
+				if ((item === 'EVENT' || item === 'CHEST') && modalType === 'faction_list') {
+					setSelected({ tile: null });
+					setModalType('basic');
+				}
+			}}
+		/>
+	)}
+	
 	{/* ChestModal */}
 	{showMainMenu && activeMenuItem === 'CHEST' && (
 		<ChestModal 
@@ -1713,6 +1767,11 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				setActiveMenuItem(item);
 				console.log(`Navigating to: ${item}`);
 				
+				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+				if (item === 'MAP') {
+					setShowMainMenu(false);
+				}
+				
 				// Открываем FactionList при клике на FACTION
 				if (item === 'FACTION') {
 					// Создаем псевдо-тайл если не выбран тайл
@@ -1721,8 +1780,6 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					}
 					setModalType('faction_list');
 				}
-				
-				// Закрытие меню только через кнопку MAP в футере
 			}}
 			onShowChestOpening={() => setShowChestOpeningModal(true)}
 			userProfile={userProfile}

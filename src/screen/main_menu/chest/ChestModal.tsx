@@ -1,11 +1,10 @@
 import type { ReactElement } from 'react';
 import React, { useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
-import type { NavItemKey } from '../faction/widgets/MainMenuFooter';
+import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { TabSwitcher, MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import type { UserProfile } from '../../../api/game';
-import background from '../../../assets/main_menu/menu_background.png';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
@@ -21,7 +20,9 @@ interface ChestModalProps {
 
 export default function ChestModal({ 
 	onShowChestOpening,
-	userProfile
+	userProfile,
+	activeMenuItem,
+	onNavigate
 }: ChestModalProps): ReactElement {
 	
 	// Состояние для переключения между GENERAL и FACTION
@@ -34,7 +35,7 @@ export default function ChestModal({
 	const priceBoxRef = useRef<HTMLDivElement>(null);
 	
 	// Состояние для ширины кнопки
-    const [buttonWidth, setButtonWidth] = useState(206);
+	const [buttonWidth, setButtonWidth] = useState(206);
 	
 	// Вычисляем ширину кнопки на основе ширины квадрата
 	useEffect(() => {
@@ -69,8 +70,6 @@ export default function ChestModal({
 			clearTimeout(timeoutId);
 		};
 	}, []);
-
-    // Профиль приходит сверху через проп userProfile
 	
 	const handleBuyConfirm = () => {
 		// Логика покупки сундука
@@ -91,8 +90,6 @@ export default function ChestModal({
 		right: 0,
 		bottom: 0,
 		backgroundColor: colors.blue_dark_container,
-		background: `url(${background}) repeat`,
-		backgroundSize: 'contain',
 		zIndex: 59,
 	}} />
 	
@@ -129,17 +126,12 @@ export default function ChestModal({
 		overflow: 'hidden',
 		borderRadius: '10px 10px 0 0',
 	}}>
-        {/* UserProfileHeader вынесен наверх (fixed) */}
-
-        {/* Section header */}
-        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%' }}>
-            <SubmenuHeader title="CHEST" />
-        </div>
+		<SubmenuHeader title="CHEST" />
 
 	{/* Переключатель GENERAL/FACTION */}
     <div style={{
         position: 'absolute',
-        top: 72,
+        top: 88,
 		left: '50%',
 		transform: 'translateX(-50%)',
 		zIndex: 10,
@@ -157,7 +149,7 @@ export default function ChestModal({
 	</div>
 
 	{/* Карточка */}
-	<MemberCardContainer top={132} width={358} height={288}>
+	<MemberCardContainer top={152} width={358} height={288}>
 		{/* Изображение сундука */}
 		<img 
 			src={basicChestIcon} 
@@ -278,6 +270,13 @@ export default function ChestModal({
 		/>
 	)}
 	</div>
+	
+	{/* Bottom Navigation Bar */}
+	<MainMenuFooter 
+		activeItem={activeMenuItem} 
+		onNavigate={onNavigate}
+		disableFixedPosition={false}
+	/>
 	</>
 );
 }
