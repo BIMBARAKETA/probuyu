@@ -175,6 +175,14 @@ export default function HexGridCanvas({
 	// Keyboard handler for reset to center (Space key)
 	useEffect(() => {
 		const handleKeyPress = (event: KeyboardEvent) => {
+			// Ignore when typing in inputs/textareas/contenteditable
+			const target = event.target as HTMLElement | null;
+			if (target) {
+				const typingHost = target.closest('input, textarea, [contenteditable="true"]');
+				if (typingHost) {
+					return;
+				}
+			}
 			if (event.code === 'Space' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
 				event.preventDefault();
 				resetToCenter();

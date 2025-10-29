@@ -8,9 +8,11 @@ import ChatInputPanel from './widgets/chat/ChatInputPanel';
 import FactionHeader from './widgets/FactionHeader';
 import MainMenuFooter, { type NavItemKey } from './widgets/MainMenuFooter';
 import { chatApi, type ChatMessage as ApiChatMessage } from '../../../api/chat';
+import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary } from '../../../api/fractions';
 
 interface FactionChatScreenProps {
 	onBackClick?: () => void;
+	onNavigate?: (item: NavItemKey) => void;
 }
 
 interface Message {
@@ -21,13 +23,17 @@ interface Message {
 	isCurrentUser: boolean;
 }
 
-export default function FactionChatScreen({ onBackClick }: FactionChatScreenProps = {}): ReactElement {
+export default function FactionChatScreen({ onBackClick, onNavigate }: FactionChatScreenProps = {}): ReactElement {
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 	const messagesEndRef = useRef<HTMLDivElement>(null);
+	
+	// Faction data
+	const [factionData, setFactionData] = useState<FactionSummary | null>(null);
+	const [membersTotal, setMembersTotal] = useState<number>(0);
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -56,37 +62,46 @@ export default function FactionChatScreen({ onBackClick }: FactionChatScreenProp
 		};
 	};
 
-	// Загрузка сообщений при монтировании
+	// Загрузка сообщений и данных фракции при монтировании
 	useEffect(() => {
-		const loadMessages = async () => {
+		const loadData = async () => {
 			try {
 				setIsLoading(true);
 				setError(null);
 				
-			const response = await chatApi.getMessages();
-			
-			// TODO: В будущем получать реальный user_id из токена после декодирования
-			// Пока для тестирования используем фиксированный user_id для токена "test"
-			const testUserId = 'de4e0430-26af-4ad2-b883-6bd01dba815b';
-			setCurrentUserId(testUserId);
+				// Загружаем данные параллельно
+				const [messagesResponse, factionResponse, membersResponse] = await Promise.all([
+					chatApi.getMessages(),
+					fetchMyFaction(),
+					fetchMyFactionMembers(100, 0)
+				]);
 				
+				// Устанавливаем данные фракции
+				setFactionData(factionResponse);
+				setMembersTotal(membersResponse.total);
+				
+				// TODO: В будущем получать реальный user_id из токена после декодирования
+				// Пока для тестирования используем фиксированный user_id для токена "test"
+				const testUserId = 'de4e0430-26af-4ad2-b883-6bd01dba815b';
+				setCurrentUserId(testUserId);
+					
 				// Сообщения приходят с новыми сверху, разворачиваем для отображения
-				const convertedMessages = response.messages
+				const convertedMessages = messagesResponse.messages
 					.reverse()
 					.map(msg => convertApiMessage(msg, testUserId));
-				
-			setMessages(convertedMessages);
-		} catch (err) {
-			console.error('Failed to load messages:', err);
-			setError(err instanceof Error ? err.message : 'Failed to load messages');
-			// При ошибке показываем пустой список
-			setMessages([]);
-		} finally {
+					
+				setMessages(convertedMessages);
+			} catch (err) {
+				console.error('Failed to load data:', err);
+				setError(err instanceof Error ? err.message : 'Failed to load data');
+				// При ошибке показываем пустой список
+				setMessages([]);
+			} finally {
 				setIsLoading(false);
 			}
 		};
 
-		loadMessages();
+		loadData();
 	}, []);
 
 	const handleSendMessage = async (message: string) => {
@@ -118,7 +133,11 @@ export default function FactionChatScreen({ onBackClick }: FactionChatScreenProp
 	const handleNavigate = (item: NavItemKey) => {
 		console.log('Navigate to:', item);
 		setActiveNavItem(item);
-		// TODO: Implement navigation logic
+		
+		// Передаем навигацию наружу, если обработчик передан
+		if (onNavigate) {
+			onNavigate(item);
+		}
 	};
 
 	return (
@@ -152,7 +171,27 @@ export default function FactionChatScreen({ onBackClick }: FactionChatScreenProp
 				<div style={{
 					padding: '8px 16px 16px',
 				}}>
-					<FactionHeader />
+					{factionData && factionData.faction.name && factionData.faction.owner_name ? (
+						<FactionHeader 
+							teamName={factionData.faction.name}
+							ownerName={factionData.faction.owner_name}
+							membersCount={membersTotal}
+							maxMembers={100}
+						/>
+					) : (
+						<div style={{
+							padding: '20px',
+							textAlign: 'center',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: '14px',
+							color: colors.white,
+							backgroundColor: colors.blue_container,
+							borderRadius: '8px',
+							border: `1px solid ${colors.black}`,
+						}}>
+							{isLoading ? 'Loading faction data...' : 'Faction data unavailable'}
+						</div>
+					)}
 				</div>
 			</div>
 
@@ -185,18 +224,21 @@ export default function FactionChatScreen({ onBackClick }: FactionChatScreenProp
 				{error && !isLoading && (
 					<div style={{
 						display: 'flex',
+						flexDirection: 'column',
 						justifyContent: 'center',
 						alignItems: 'center',
 						padding: '20px',
 						margin: '0 16px',
 						fontFamily: 'Bowlby One SC, cursive, sans-serif',
 						fontSize: '12px',
-						color: colors.red,
+						color: '#ff6b6b',
 						backgroundColor: 'rgba(229, 32, 24, 0.1)',
 						borderRadius: '8px',
-						border: `1px solid ${colors.red}`,
+						border: `1px solid #ff6b6b`,
+						gap: '8px',
 					}}>
-						{error}
+						<div style={{ fontSize: '14px', fontWeight: 'bold' }}>Chat is currently unavailable</div>
+						<div>{error}</div>
 					</div>
 				)}
 

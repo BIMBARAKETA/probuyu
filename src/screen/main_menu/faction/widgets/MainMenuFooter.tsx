@@ -39,7 +39,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 			alignItems: 'center',
 			background: colors.blue_panel, // Main background color
 			paddingBottom: '16px', // Space for home area
-            zIndex: 40,
+            zIndex: disableFixedPosition ? 'auto' : 40,
 		}}>
 			{/* Main Nav Bar */}
 			<div style={{
