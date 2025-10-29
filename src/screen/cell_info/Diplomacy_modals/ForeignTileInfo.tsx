@@ -2,7 +2,6 @@ import type { ReactElement } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
-import { colors } from '../../../core/app_colors';
 import { TopStatText, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
@@ -37,28 +36,6 @@ export default function TileModal_ForeignTileInfo({ onClose, navigate, teamName,
   const level = String(tile.level ?? 1);
   return (
     <ModalContainer onClose={onClose} width={358} height={420} animateAppear appearDurationMs={400} title="Tile info">
-      {/* Только стрелка назад к последнему экрану (Defence successful) */}
-      <div
-        onClick={() => navigate('defended')}
-        style={{
-          position: 'absolute',
-          top: 14,
-          left: -86,
-          width: 36,
-          height: 36,
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 20,
-          color: colors.white,
-          background: colors.blue_container,
-          borderRadius: 8,
-          border: `1px solid ${colors.black}`
-        }}
-      >
-        ←
-      </div>
 
       <TopStatText text={`1 action per hour`} top={62} left={16} />
 

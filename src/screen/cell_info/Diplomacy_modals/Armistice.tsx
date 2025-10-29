@@ -89,7 +89,7 @@ interface TileModalArmisticeProps {
   ownerName: string;
 }
 
-export default function TileModal_Armistice({ tile, onClose, navigate, diplomacyStatus, diplomacyTimer, onResetDiplomacy, teamName, ownerName }: TileModalArmisticeProps): ReactElement {
+export default function TileModal_Armistice({ tile, onClose, navigate, diplomacyStatus, diplomacyTimer, onResetDiplomacy: _onResetDiplomacy, teamName, ownerName }: TileModalArmisticeProps): ReactElement {
   const statusValue = diplomacyStatus;
   const timerText = diplomacyTimer;
   const isDiplomacyLocked = statusValue !== 'neutrality';
@@ -98,31 +98,6 @@ export default function TileModal_Armistice({ tile, onClose, navigate, diplomacy
   const level = String(tile.level ?? 1);
   return (
     <ModalContainer onClose={onClose} width={358} height={470} animateAppear appearDurationMs={400} title="Diplomacy info">
-      {/* Стрелка назад к ForeignTileInfo */}
-      <div
-        onClick={() => {
-          onResetDiplomacy?.();
-          navigate('foreign_tile_info');
-        }}
-        style={{
-          position: 'absolute',
-          top: 14,
-          left: -86,
-          width: 36,
-          height: 36,
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 20,
-          color: colors.white,
-          background: colors.blue_container,
-          borderRadius: 8,
-          border: `1px solid ${colors.black}`
-        }}
-      >
-        ←
-      </div>
 
       <TopStatText text={timerText} top={62} left={16} />
 
