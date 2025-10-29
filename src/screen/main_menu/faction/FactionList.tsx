@@ -9,9 +9,9 @@ import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
-import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher } from '../../../shared/widgets';
+import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { Notification } from '../../../shared/widgets/status';
+import type { UserProfile } from '../../../api/game';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/main_menu/faction_screen/tiles.svg';
@@ -31,6 +31,7 @@ interface FactionListProps {
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
+	userProfile?: UserProfile | null;
 }
 
 // Компонент карточки фракции для вкладки FACTIONS
@@ -747,7 +748,7 @@ function FactionListMemberCard({
 	);
 }
 
-export default function FactionList({}: FactionListProps): ReactElement {
+export default function FactionList({ userProfile }: FactionListProps): ReactElement {
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
@@ -797,7 +798,6 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	// Состояние для уведомления о результате Join
 	const [joinNotification, setJoinNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
-	const [joinNotificationPhase, setJoinNotificationPhase] = useState<'hidden' | 'drop' | 'normal'>('hidden');
 	
 	// Состояния фракций: notinfraction, infraction, timeout
 	type FactionState = 'notinfraction' | 'infraction' | 'timeout';
@@ -805,7 +805,6 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	// Состояние для отображения уведомления
 	const [showNotification, setShowNotification] = useState(false);
-	const [notificationPhase, setNotificationPhase] = useState<'hidden' | 'drop' | 'normal'>('hidden');
 	
 	// Ref для таймера cooldown
 	const cooldownTimerRef = useRef<number | null>(null);
@@ -983,32 +982,7 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		};
 	}, []);
 	
-	// Управление фазами анимации уведомления
-	useEffect(() => {
-		if (showNotification) {
-			setNotificationPhase('drop');
-			setTimeout(() => setNotificationPhase('normal'), 500);
-		} else {
-			setNotificationPhase('hidden');
-		}
-	}, [showNotification]);
 	
-	// Управление фазами анимации уведомления Join
-	useEffect(() => {
-		if (joinNotification) {
-			setJoinNotificationPhase('drop');
-			setTimeout(() => setJoinNotificationPhase('normal'), 500);
-			
-			// Автоматически скрываем уведомление через 3 секунды
-			const timer = setTimeout(() => {
-				setJoinNotification(null);
-			}, 3000);
-			
-			return () => clearTimeout(timer);
-		} else {
-			setJoinNotificationPhase('hidden');
-		}
-	}, [joinNotification]);
 
 	// Обработчик клика на кнопку Join
 	const handleJoinClick = async (factionName: string, factionId: string) => {
@@ -1027,12 +1001,15 @@ export default function FactionList({}: FactionListProps): ReactElement {
 			
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
+			
+			console.log('🎉 Setting joinNotification (success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully joined faction!',
 				palette: 'green'
 			});
 		} else {
 			// Ошибка вступления
+			console.log('❌ Setting joinNotification (error):', response.message);
 			setJoinNotification({
 				text: response.message || 'Failed to join faction',
 				palette: 'red'
@@ -1040,6 +1017,7 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		}
 	} catch (error: any) {
 		console.error('❌ Error joining faction:', error);
+		console.log('❌ Setting joinNotification (exception):', error?.message);
 		setJoinNotification({
 			text: error?.message || 'Failed to join faction',
 			palette: 'red'
@@ -1078,6 +1056,7 @@ export default function FactionList({}: FactionListProps): ReactElement {
 				setFactionState('notinfraction'); // Разрешаем нажатие кнопок join
 				
 				// Показываем зеленое уведомление
+				console.log('🎉 Setting joinNotification (leave success):', response.message);
 				setJoinNotification({
 					text: response.message || 'Successfully left faction!',
 					palette: 'green'
@@ -1085,6 +1064,7 @@ export default function FactionList({}: FactionListProps): ReactElement {
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
+				console.log('❌ Setting joinNotification (leave error):', response.message);
 				setJoinNotification({
 					text: response.message || 'Failed to leave faction',
 					palette: 'red'
@@ -1093,6 +1073,7 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		} catch (error: any) {
 			console.error('❌ Error leaving faction:', error);
 			setShowLeaveFaction(false);
+			console.log('❌ Setting joinNotification (leave exception):', error?.message);
 			setJoinNotification({
 				text: error?.message || 'Failed to leave faction',
 				palette: 'red'
@@ -1122,13 +1103,44 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	return (
 	<>
+	{/* Синий фон сверху, чтобы перекрыть карту */}
 	<div style={{
 		position: 'fixed',
-		bottom: 0,
+		top: 0,
 		left: 0,
 		right: 0,
+		bottom: 0,
+		background: colors.blue_dark_container,
+		zIndex: 59,
+	}} />
+	
+	{/* User Profile Header */}
+	<div style={{
+		position: 'fixed',
+		top: 0,
+		left: 0,
+		right: 0,
+		zIndex: 61,
+		background: colors.blue_dark_container,
+	}}>
+		<UserProfileHeader 
+			username={userProfile?.first_name || 'Player'}
+			level={userProfile?.level || 1}
+			currencies={[
+				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
+				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
+				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
+			]}
+		/>
+	</div>
+	
+	<div style={{
+		position: 'fixed',
+		top: 84,
+		left: 0,
+		right: 0,
+		bottom: 0,
 		width: '100vw',
-		height: 644,
 		background: colors.blue_dark_container,
 		display: 'flex',
 		flexDirection: 'column',
@@ -1464,68 +1476,49 @@ export default function FactionList({}: FactionListProps): ReactElement {
 			</div>
 		)}
 		
-		{/* Уведомление о cooldown */}
-		{showNotification && (() => {
-			const styleByPhase = () => {
-				const offsetPx = 35;
-				
-				switch (notificationPhase) {
-					case 'hidden':
-						return { top: '-150px', transition: 'top 200ms ease-in, opacity 200ms ease-in', opacity: 0 };
-					case 'drop':
-						return { top: `${offsetPx}px`, transition: 'top 500ms ease-in', opacity: 1 };
-					case 'normal':
-					default:
-						return { top: '0px', transition: 'top 300ms ease-out', opacity: 1 };
-				}
-			};
-			
-			return (
-				<div style={{
-					position: 'absolute',
-					left: '50%',
-					transform: 'translateX(-195px)',
-					zIndex: 2000,
-					...styleByPhase(),
-				}}>
-					<Notification
+		{/* Уведомления внутри FactionList */}
+		{showNotification && (
+			<div style={{
+				position: 'absolute',
+				top: 200,
+				left: 0,
+				right: 0,
+				zIndex: 100,
+				pointerEvents: 'none',
+			}}>
+				<div style={{ position: 'relative', height: 200, pointerEvents: 'auto' }}>
+					<NotifyBanner
 						text="You will only be able to change your faction after 24 hours."
 						palette="red"
-						width={358}
+						isVisible={true}
+						onClose={() => setShowNotification(false)}
 					/>
 				</div>
-			);
-		})()}
+			</div>
+		)}
 		
-		{/* Уведомление о результате Join */}
 		{joinNotification && (() => {
-			const styleByPhase = () => {
-				const offsetPx = 35;
-				
-				switch (joinNotificationPhase) {
-					case 'hidden':
-						return { top: '-150px', transition: 'top 200ms ease-in, opacity 200ms ease-in', opacity: 0 };
-					case 'drop':
-						return { top: `${offsetPx}px`, transition: 'top 500ms ease-in', opacity: 1 };
-					case 'normal':
-					default:
-						return { top: '0px', transition: 'top 300ms ease-out', opacity: 1 };
-				}
-			};
-			
+			console.log('🔔 Rendering joinNotification:', joinNotification);
 			return (
 				<div style={{
 					position: 'absolute',
-					left: '50%',
-					transform: 'translateX(-195px)',
-					zIndex: 2001, // Выше cooldown уведомления
-					...styleByPhase(),
+					top: 200,
+					left: 0,
+					right: 0,
+					zIndex: 101,
+					pointerEvents: 'none',
 				}}>
-					<Notification
-						text={joinNotification.text}
-						palette={joinNotification.palette}
-						width={358}
-					/>
+					<div style={{ position: 'relative', height: 200, pointerEvents: 'auto' }}>
+						<NotifyBanner
+							text={joinNotification.text}
+							palette={joinNotification.palette}
+							isVisible={true}
+							onClose={() => {
+								console.log('🔕 Closing joinNotification');
+								setJoinNotification(null);
+							}}
+						/>
+					</div>
 				</div>
 			);
 		})()}

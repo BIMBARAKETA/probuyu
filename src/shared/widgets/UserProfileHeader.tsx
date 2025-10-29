@@ -47,29 +47,7 @@ export default function UserProfileHeader({
 				height: '48px',
 				position: 'relative',
 			}}>
-				{/* Green frame with avatar (position: x: 0, y: 0) */}
-				<div style={{
-					position: 'absolute',
-					left: 0,
-					top: 0,
-					padding: '2px',
-					background: colors.green,
-					borderRadius: '10px',
-					zIndex: 2,
-				}}>
-					<div style={{
-						width: '44px',
-						height: '44px',
-						backgroundImage: avatarUrl ? `url(${avatarUrl})` : 'none',
-						backgroundColor: colors.gray1,
-						backgroundSize: 'cover',
-						backgroundPosition: 'center',
-						borderRadius: '8px',
-						border: `1px solid ${colors.black}`,
-					}} />
-				</div>
-
-				{/* Username + Level container (position: x: 32, y: 3) */}
+				{/* Username + Level container (position: x: 32, y: 3) - FIRST (zIndex: 1) */}
 				<div style={{
 					position: 'absolute',
 					left: '32px',
@@ -148,6 +126,28 @@ export default function UserProfileHeader({
 						</div>
 					</div>
 				</div>
+
+				{/* Green frame with avatar (position: x: 0, y: 0) - SECOND (zIndex: 2, on top) */}
+				<div style={{
+					position: 'absolute',
+					left: 0,
+					top: 0,
+					padding: '2px',
+					background: colors.green,
+					borderRadius: '10px',
+					zIndex: 2,
+				}}>
+					<div style={{
+						width: '44px',
+						height: '44px',
+						backgroundImage: avatarUrl ? `url(${avatarUrl})` : 'none',
+						backgroundColor: colors.gray1,
+						backgroundSize: 'cover',
+						backgroundPosition: 'center',
+						borderRadius: '8px',
+						border: `1px solid ${colors.black}`,
+					}} />
+				</div>
 			</div>
 
 			{/* Right: Currencies (width: 181px) */}
@@ -201,4 +201,3 @@ export default function UserProfileHeader({
 		</div>
 	);
 }
-
