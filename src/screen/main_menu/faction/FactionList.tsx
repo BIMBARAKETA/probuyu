@@ -751,6 +751,20 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
+
+	// Центрирование панелей на широком экране
+	const PANEL_WIDTH = 358;
+	const [panelLeft, setPanelLeft] = useState<number>(16);
+	useEffect(() => {
+		const updateLeft = () => {
+			const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+			const centeredLeft = Math.max(16, Math.floor((vw - PANEL_WIDTH) / 2));
+			setPanelLeft(centeredLeft);
+		};
+		updateLeft();
+		window.addEventListener('resize', updateLeft);
+		return () => window.removeEventListener('resize', updateLeft);
+	}, []);
 	
 	// Состояние для реальных данных фракций
 	const [factions, setFactions] = useState<FactionListItem[]>([]);
@@ -1048,9 +1062,9 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	<div style={{
 		position: 'fixed',
 		bottom: 0,
-		left: '50%',
-		transform: 'translateX(-50%)',
-		width: 390,
+		left: 0,
+		right: 0,
+		width: '100vw',
 		height: 644,
 		background: colors.blue_dark_container,
 		display: 'flex',
@@ -1083,10 +1097,10 @@ export default function FactionList({}: FactionListProps): ReactElement {
 
 			{/* Горизонтальная скроллпанель с селекторами - только для players */}
 			{activeTab === 'players' && (
-				<ScrollPanel
-					top={152}
-					left={16}
-					width={358}
+			<ScrollPanel
+				top={152}
+				left={panelLeft}
+				width={PANEL_WIDTH}
 					height={74}
 					direction="horizontal"
 					noBorder={true}
@@ -1150,8 +1164,8 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		{activeTab === 'factions' && (
 			<ScrollPanel 
 				top={156} 
-				left={16} 
-				width={358}
+				left={panelLeft} 
+				width={PANEL_WIDTH}
 				height={488}
 				direction="vertical"
 				noBorder={true}
@@ -1221,8 +1235,8 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		{activeTab === 'players' && (
 			<ScrollPanel 
 				top={236} 
-				left={16} 
-				width={358}
+				left={panelLeft} 
+				width={PANEL_WIDTH}
 				height={396}
 				direction="vertical"
 				noBorder={true}

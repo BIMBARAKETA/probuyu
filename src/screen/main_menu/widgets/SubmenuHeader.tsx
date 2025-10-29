@@ -10,7 +10,7 @@ interface SubmenuHeaderProps {
 export default function SubmenuHeader({ title }: SubmenuHeaderProps): ReactElement {
 	return (
 		<div style={{
-			width: 390,
+			width: '100%',
 			height: 64,
 			background: `linear-gradient(180deg, ${colors.blue_grad_bright} 0%, ${colors.blue_grad_dark} 100%)`,
 			position: 'relative',

@@ -80,9 +80,9 @@ export default function ChestModal({
 	<div style={{
 		position: 'fixed',
 		bottom: 0,
-		left: '50%',
-		transform: 'translateX(-50%)',
-		width: 390,
+		left: 0,
+		right: 0,
+		width: '100vw',
 		height: 644,
 		background: colors.blue_dark_container,
 		display: 'flex',
