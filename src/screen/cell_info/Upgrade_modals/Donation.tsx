@@ -30,6 +30,8 @@ interface TileModalDonationProps {
 	progress?: number;
 	currentGoal?: number;
 	maxGoal?: number;
+	timeLeft?: number; // Время в секундах до завершения улучшения
+	isActiveUpgrade?: boolean; // Флаг, что это активное улучшение (для изменения текста кнопки)
 	onOpenGoldContribution?: () => void;
 }
 
@@ -710,13 +712,35 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, onOpenGoldContribution }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution }: TileModalDonationProps): ReactElement {
 	const [isPressed, setIsPressed] = React.useState(false);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(false);
 	const [isThirdContainerMovingDown, setIsThirdContainerMovingDown] = React.useState(false);
     const [buttonMode, setButtonMode] = React.useState<1 | 2>(1);
     const [isTextSwapped, setIsTextSwapped] = React.useState(false);
+	const [timeRemaining, setTimeRemaining] = React.useState(timeLeft);
+
+	// Эффект для синхронизации timeRemaining с timeLeft
+	React.useEffect(() => {
+		setTimeRemaining(timeLeft);
+	}, [timeLeft]);
+	
+	// Эффект для обновления таймера каждую секунду
+	React.useEffect(() => {
+		if (timeRemaining <= 0) return;
+		
+		const interval = setInterval(() => {
+			setTimeRemaining(prev => Math.max(0, prev - 1));
+		}, 1000);
+		
+		return () => clearInterval(interval);
+	}, [timeRemaining]);
+	
+	// Конвертируем секунды в часы/минуты/секунды
+	const hours = Math.floor(timeRemaining / 3600);
+	const minutes = Math.floor((timeRemaining % 3600) / 60);
+	const seconds = timeRemaining % 60;
 
 	const handleButtonClick = () => {
     	setIsExpanded(true);
@@ -743,7 +767,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 
 	return (
 		<ModalContainer onClose={onClose} width={358} height={isExpanded ? 678 : 442} heightTransitionDuration={0.5} animateAppear appearDurationMs={400} title="Donation">
-			<TimeWithBg top={70} left={16} hours={0} minutes={0} seconds={0} />
+			<TimeWithBg top={70} left={16} hours={hours} minutes={minutes} seconds={seconds} />
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />
 		<SecondInnerContainer 
@@ -827,7 +851,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					whiteSpace: 'nowrap',
 					transition: 'top 1s ease-in-out, transform 1s ease-in-out',
 				} as React.CSSProperties}>
-					start funding
+					{isActiveUpgrade ? 'upgrade' : 'start funding'}
 				</div>
 				{/* Новый текст: базово top:-50 (выше кнопки), затем в центр */}
 				<div style={{

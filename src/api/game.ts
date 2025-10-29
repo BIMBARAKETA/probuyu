@@ -97,14 +97,16 @@ export interface AdminUsersResponse {
 }
 
 export interface TileUpgradeStatus {
-    is_upgrading: boolean;
-    current_goal?: number;
-    max_goal?: number;
-    progress?: number;
-    contributors?: Array<{
+    tile_id: string;
+    target_level: number;
+    gold_cost: number;
+    gold_collected: number;
+    duration: number;
+    time_left: number;
+    status: string;
+    contributions: Array<{
         user_id: string;
-        user_name: string;
-        contributed_gold: number;
+        gold_attached: number;
     }>;
 }
 
@@ -588,25 +590,19 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
             tileId: tileId
         });
         
-        // If tile upgrade status not found, assume not upgrading
-        if (res.status === 404) {
-            console.log(`ℹ️ No upgrade in progress for tile ${tileId}`);
-            return { is_upgrading: false };
-        }
-        
         throw new Error(`Upgrade status check failed: ${res.status} ${res.statusText} ${text}`);
     }
     
     const status: TileUpgradeStatus = await res.json();
     
     console.group('📊 UPGRADE STATUS API RESPONSE');
-    console.log(`🎯 Target tile: ${tileId}`);
-    console.log(`🔧 Is upgrading: ${status.is_upgrading}`);
-    if (status.is_upgrading) {
-        console.log(`💰 Current goal: ${status.current_goal}/${status.max_goal}`);
-        console.log(`📈 Progress: ${status.progress}%`);
-        console.log(`👥 Contributors: ${status.contributors?.length || 0}`);
-    }
+    console.log(`🎯 Tile ID: ${status.tile_id}`);
+    console.log(`🔧 Target level: ${status.target_level}`);
+    console.log(`💰 Gold collected: ${status.gold_collected}/${status.gold_cost}`);
+    console.log(`⏱️ Duration: ${status.duration}s`);
+    console.log(`⏳ Time left: ${status.time_left}s`);
+    console.log(`📊 Status: ${status.status}`);
+    console.log(`👥 Contributors: ${status.contributions?.length || 0}`);
     console.log(`📦 Full status:`, status);
     console.groupEnd();
     

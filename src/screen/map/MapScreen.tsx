@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import HexGridCanvas from './HexGridCanvas';
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
-import { fetchUserProfile, type UserProfile, fetchMyCoalition, type MyCoalitionResponse } from '../../api/game';
-import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
-import { tokenManager } from '../../mock/tokens';
+import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse } from '../../api/game';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
 import { createFraction, getMyFaction } from '../../api/fractions';
 import { attackTile, attackMine, defendTile, defendMine } from '../../api/game';
+import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
+import { tokenManager } from '../../mock/tokens';
 import { getWebSocket } from '../../api/websocket';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
@@ -88,6 +88,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [fractionName, setFractionName] = useState<string>('');
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
+	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
 	const menuRef = useRef<HTMLDivElement | null>(null);
 
 	// Map backend diplomacy status string to UI status used by Armistice modal
@@ -624,8 +625,27 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					)
 				);
 			},
-			onTileCaptured: (data) => {
+			onTileCaptured: (data, message) => {
 				console.log('🎮 [MapScreen] Handling TILE_CAPTURED', data);
+				console.log(`  - Winner faction: ${message.faction_id}`);
+				
+				// Remove battle event
+				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
+				
+				// Update tile's faction_id to winner faction
+				setTiles(prevTiles =>
+					prevTiles.map(t =>
+						t.id === data.tile_id
+							? { ...t, faction_id: message.faction_id }
+							: t
+					)
+				);
+			},
+			onTileCaptureFailed: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_CAPTURE_FAILED', data);
+				console.log(`  - Total damage: ${data.total_damage}, Required HP: ${data.required_hp}`);
+				
+				// Remove battle event - tile was not captured, keep everything as it was
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
 			},
 			onTileLost: (data) => {
@@ -639,6 +659,95 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					)
 				);
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
+			},
+			onBalanceUpdated: (data) => {
+				console.log('🎮 [MapScreen] Handling BALANCE_UPDATED', data);
+				console.log(`  - New balance: ${data.new_balance}`);
+				
+				// Update user profile with new balance
+				setUserProfile(prevProfile =>
+					prevProfile
+						? { ...prevProfile, gold_balance: data.new_balance }
+						: null
+				);
+			},
+			onTileUpgradeInitiated: (data, message) => {
+				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_INITIATED', data);
+				console.log(`  - Tile ${data.tile_id} upgrading to level ${data.target_level}`);
+				
+				// Create upgrade event with 1 hour timer
+				const newEvent: ApiEvent = {
+					tile_id: data.tile_id,
+					x: data.x,
+					y: data.y,
+					type: 'UPGRADE',
+					initiator_faction_id: message.faction_id,
+					end_time: Date.now() + (60 * 60 * 1000), // 1 hour from now (mock timer)
+					goal: 100, // Mock goal - will be updated by contribution events
+					progress: 0 // No progress yet
+				};
+				
+				console.log(`  - Adding upgrade event at (${newEvent.x}, ${newEvent.y}), timer: 1 hour`);
+				setEvents(prevEvents => [...prevEvents, newEvent]);
+			},
+			onTileUpgradeContributed: (data, message) => {
+				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_CONTRIBUTED', data);
+				console.log(`  - Contributed: ${data.contributed_amount}`);
+				console.log(`  - Total: ${data.total_contributed}/${data.required_amount}`);
+				
+				// Update existing upgrade event or create new one if it doesn't exist
+				setEvents(prevEvents => {
+					const existingEventIndex = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'UPGRADE');
+					
+					if (existingEventIndex >= 0) {
+						// Update existing event with new progress
+						const updatedEvents = [...prevEvents];
+						updatedEvents[existingEventIndex] = {
+							...updatedEvents[existingEventIndex],
+							progress: data.total_contributed,
+							goal: data.required_amount
+						};
+						console.log(`  - Updated upgrade progress: ${data.total_contributed}/${data.required_amount}`);
+						return updatedEvents;
+					} else {
+						// Create new upgrade event if it doesn't exist
+						console.warn(`  - ⚠️ Upgrade event not found for tile ${data.tile_id}, creating new one`);
+						const newEvent: ApiEvent = {
+							tile_id: data.tile_id,
+							x: data.x,
+							y: data.y,
+							type: 'UPGRADE',
+							initiator_faction_id: message.faction_id,
+							end_time: Date.now() + (60 * 60 * 1000), // 1 hour from now
+							goal: data.required_amount,
+							progress: data.total_contributed
+						};
+						return [...prevEvents, newEvent];
+					}
+				});
+			},
+			onTileUpgradeFunded: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_FUNDED', data);
+				console.log(`  - Tile ${data.tile_id} upgrade fully funded for level ${data.target_level}`);
+				
+				// Remove upgrade UI (green border, progress bar, timer)
+				setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
+			},
+			onTileUpgradeCompleted: (data) => {
+				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_COMPLETED', data);
+				console.log(`  - Tile ${data.tile_id} upgraded to level ${data.new_level}`);
+				
+				// Remove upgrade event
+				setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
+				
+				// Update tile level
+				setTiles(prevTiles =>
+					prevTiles.map(t =>
+						t.id === data.tile_id
+							? { ...t, level: data.new_level }
+							: t
+					)
+				);
 			}
 		});
 		
@@ -798,8 +907,18 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				const upgradeEvent = events.find(e => e.tile_id === tile.id && e.type === 'UPGRADE');
 				
 				if (upgradeEvent) {
-					// console.log('  -> Active UPGRADE event found, opening TILE UPDATE modal.');
-					setModalType('upgrade'); // Второе модальное окно (TILE UPDATE)
+					// console.log('  -> Active UPGRADE event found, fetching upgrade status...');
+					
+					// Запрашиваем актуальную информацию об улучшении
+					try {
+						const status = await getTileUpgradeStatus(tile.id);
+						console.log('✅ Upgrade status fetched:', status);
+						setUpgradeStatus(status);
+						setModalType('donation'); // Открываем модальное окно Donation с реальными данными
+					} catch (error) {
+						console.error('❌ Failed to fetch upgrade status:', error);
+						setModalType('donation'); // Открываем модальное окно даже если запрос не удался
+					}
 				} else {
 					// console.log('  -> No active UPGRADE event, opening CONTRIBUTE TO TILE modal.');
 					setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
@@ -1257,19 +1376,22 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			/>
 		)}
 
-		{selected.tile && modalType === 'donation' && (
+		{selected.tile && modalType === 'donation' && upgradeStatus && (
 			<TileModal_Donation 
 				onClose={() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
+					setUpgradeStatus(null);
 				}}
-				currentLevel={1}
-				upgradeTime="1h"
+				currentLevel={selected.tile.level}
+				upgradeTime={`${Math.floor(upgradeStatus.duration / 3600)}h`}
 				incomeBoost={10}
 				autoRegen={100}
-				progress={0}
-				currentGoal={100}
-				maxGoal={1000}
+				progress={(upgradeStatus.gold_collected / upgradeStatus.gold_cost) * 100}
+				currentGoal={upgradeStatus.gold_collected}
+				maxGoal={upgradeStatus.gold_cost}
+				timeLeft={upgradeStatus.time_left}
+				isActiveUpgrade={true}
 				onOpenGoldContribution={() => setModalType('gold_contribution')}
 			/>
 		)}

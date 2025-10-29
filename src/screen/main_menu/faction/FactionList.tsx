@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import { fetchFactionsList } from '../../../api/map';
-import { joinFaction } from '../../../api/fractions';
+import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse } from '../../../api/fractions';
 import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import type { Role } from '../../map/MapScreen';
 import type { NavItemKey } from './widgets/MainMenuFooter';
@@ -771,6 +771,10 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	const [isLoadingFactions, setIsLoadingFactions] = useState(true);
 	const [factionsError, setFactionsError] = useState<string | null>(null);
 	
+	// Состояние для фракции пользователя
+	const [myFaction, setMyFaction] = useState<MyFactionResponse | null>(null);
+	const [_isLoadingMyFaction, setIsLoadingMyFaction] = useState(true);
+	
 	// Состояние для реальных данных пользователей
 	const [users, setUsers] = useState<AdminUser[]>([]);
 	const [isLoadingUsers, setIsLoadingUsers] = useState(false);
@@ -808,6 +812,44 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
+	
+	// Загрузка фракции пользователя при монтировании
+	useEffect(() => {
+		const loadMyFaction = async () => {
+			try {
+				console.log('🔍 Loading user faction...');
+				const myFactionData = await getMyFaction();
+				
+				if (myFactionData) {
+					console.log('✅ User faction loaded:', myFactionData);
+					setMyFaction(myFactionData);
+					setFactionState('infraction'); // Пользователь в фракции
+					
+					// Добавляем фракцию пользователя в joinedFactions
+					setJoinedFactions(new Set([myFactionData.name]));
+				} else {
+					console.log('ℹ️ User is not in any faction');
+					setMyFaction(null);
+					setFactionState('notinfraction');
+				}
+			} catch (error) {
+				console.error('❌ Failed to load user faction:', error);
+				setMyFaction(null);
+				setFactionState('notinfraction');
+			} finally {
+				setIsLoadingMyFaction(false);
+			}
+		};
+		
+		loadMyFaction();
+	}, []);
+	
+	// Логируем текущую фракцию пользователя для отладки
+	useEffect(() => {
+		if (myFaction) {
+			console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
+		}
+	}, [myFaction]);
 	
 	// Загрузка фракций при монтировании компонента
 	useEffect(() => {
@@ -920,7 +962,8 @@ export default function FactionList({}: FactionListProps): ReactElement {
 				if (roleFilter === 'STREAMER') {
 					return user.is_streamer === true;
 				} else {
-					return user.rank === roleFilter;
+					// Стримеры не должны попадать в другие ранги
+					return !user.is_streamer && user.rank === roleFilter;
 				}
 			});
 		}
@@ -977,28 +1020,31 @@ export default function FactionList({}: FactionListProps): ReactElement {
 			
 			console.log('📊 Join response:', response);
 			
-			if (response.success) {
-				// Успешное вступление
-				setJoinedFactions(prev => new Set(prev).add(factionName));
-				setFactionState('infraction');
-				setJoinNotification({
-					text: response.message || 'Successfully joined faction!',
-					palette: 'green'
-				});
-			} else {
-				// Ошибка вступления
-				setJoinNotification({
-					text: response.message || 'Failed to join faction',
-					palette: 'red'
-				});
-			}
-		} catch (error: any) {
-			console.error('❌ Error joining faction:', error);
+		if (response.success) {
+			// Успешное вступление - перезагружаем фракцию пользователя
+			const myFactionData = await getMyFaction();
+			setMyFaction(myFactionData);
+			
+			setJoinedFactions(new Set([factionName]));
+			setFactionState('infraction');
 			setJoinNotification({
-				text: error?.message || 'Failed to join faction',
+				text: response.message || 'Successfully joined faction!',
+				palette: 'green'
+			});
+		} else {
+			// Ошибка вступления
+			setJoinNotification({
+				text: response.message || 'Failed to join faction',
 				palette: 'red'
 			});
 		}
+	} catch (error: any) {
+		console.error('❌ Error joining faction:', error);
+		setJoinNotification({
+			text: error?.message || 'Failed to join faction',
+			palette: 'red'
+		});
+	}
 	};
 	
 	// Обработчик клика на кнопку Leave
@@ -1015,26 +1061,43 @@ export default function FactionList({}: FactionListProps): ReactElement {
 	};
 	
 	// Обработчик подтверждения выхода
-	const handleConfirmLeave = () => {
-		setJoinedFactions(prev => {
-			const newSet = new Set(prev);
-			newSet.delete(selectedFactionName);
-			return newSet;
-		});
-		setShowLeaveFaction(false);
-		setFactionState('timeout');
-		
-		// Очищаем предыдущий таймер, если он есть
-		if (cooldownTimerRef.current) {
-			clearTimeout(cooldownTimerRef.current);
+	const handleConfirmLeave = async () => {
+		try {
+			console.log('👋 Attempting to leave faction...');
+			
+			// Отправляем запрос к API
+			const response = await leaveFaction();
+			
+			console.log('📊 Leave response:', response);
+			
+			if (response.success) {
+				// Успешный выход из фракции
+				setMyFaction(null);
+				setJoinedFactions(new Set());
+				setShowLeaveFaction(false);
+				setFactionState('notinfraction'); // Разрешаем нажатие кнопок join
+				
+				// Показываем зеленое уведомление
+				setJoinNotification({
+					text: response.message || 'Successfully left faction!',
+					palette: 'green'
+				});
+			} else {
+				// Ошибка при выходе
+				setShowLeaveFaction(false);
+				setJoinNotification({
+					text: response.message || 'Failed to leave faction',
+					palette: 'red'
+				});
+			}
+		} catch (error: any) {
+			console.error('❌ Error leaving faction:', error);
+			setShowLeaveFaction(false);
+			setJoinNotification({
+				text: error?.message || 'Failed to leave faction',
+				palette: 'red'
+			});
 		}
-		
-		// Запускаем cooldown на 5 секунд
-		cooldownTimerRef.current = setTimeout(() => {
-			setFactionState('notinfraction');
-			setShowNotification(false);
-			cooldownTimerRef.current = null;
-		}, 5000);
 	};
 	
 	// Обработчик клика на заблокированную кнопку
