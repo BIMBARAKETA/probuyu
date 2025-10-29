@@ -9,6 +9,7 @@ import { createFraction, getMyFaction } from '../../api/fractions';
 import { attackTile, attackMine, defendTile, defendMine } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
+import { authUtils } from '../../utils/auth';
 import { getWebSocket } from '../../api/websocket';
 import { colors } from '../../core/app_colors';
 import Loading from '../loading/Loading';
@@ -131,6 +132,15 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
+		// Sync auth token for APIs that read from localStorage via authUtils
+		try {
+			authUtils.setToken(tokenManager.getCurrentToken().token);
+			const unsubscribe = tokenManager.onTokenChange((tok) => {
+				authUtils.setToken(tok.token);
+			});
+			return () => { unsubscribe?.(); };
+		} catch {}
+
 		if (window.Telegram?.WebApp) {
 			const tg = window.Telegram.WebApp;
 			// console.log('📱 Initializing Telegram WebApp...');

@@ -18,15 +18,22 @@ interface SendMessageRequest {
 }
 
 const getAuthToken = (): string => {
-	// Получаем токен из localStorage
-	const token = authUtils.getToken();
-	
-	// Если токена нет - выбрасываем ошибку
-	if (!token) {
-		throw new Error('No auth token found. Please login first.');
-	}
-	
-	return token;
+    // 1) Пробуем взять JWT, который кладёт auth.ts
+    try {
+        const jwt = typeof localStorage !== 'undefined' ? localStorage.getItem('jwt') : null;
+        if (jwt && jwt.trim() !== '') {
+            return jwt;
+        }
+    } catch {}
+
+    // 2) Фоллбек на util-ключ 'auth_token'
+    const token = authUtils.getToken();
+    if (token && token.trim() !== '') {
+        return token;
+    }
+
+    // 3) Нет токена
+    throw new Error('No auth token found. Please login first.');
 };
 
 const getHeaders = () => ({

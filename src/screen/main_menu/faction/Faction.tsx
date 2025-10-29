@@ -74,7 +74,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 	const participantsText = `${membersTotal || 0}/100`;
 	
 	return (
-		<ModalContainer onClose={onClose} width={358} height={600} animateAppear appearDurationMs={400} title="Faction">
+		<ModalContainer onClose={onClose} width={358} height={580} animateAppear appearDurationMs={400} title="Faction">
 			
 			{/* Невидимый контейнер со скроллингом */}
 			<div style={{
@@ -83,7 +83,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 358,
-				height: 535,
+				height: 513,
 				overflowY: 'auto',
 				overflowX: 'hidden',
 				// Прячем scrollbar
