@@ -50,6 +50,7 @@ import blueCapitalFlag from '../../assets/capitals/blue_capital_flag.svg';
 import greenCapitalFlag from '../../assets/capitals/green_capital_flag.svg';
 import yellowCapitalFlag from '../../assets/capitals/yellow_capital_flag.svg';
 import MainMenuFooter, { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
+import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -75,6 +76,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [showMainMenu, setShowMainMenu] = useState(false);
 	const [activeMenuItem, setActiveMenuItem] = useState<NavItemKey>('MAP');
 	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
+	const [showChat, setShowChat] = useState(false);
 
 	// Armistice override for preview after confirm modals (not persisted)
 	const [armisticeOverride, setArmisticeOverride] = useState<{ status: 'pact' | 'war'; timer: string } | null>(null);
@@ -1192,7 +1194,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
 			}} />
 			
-			{!showMainMenu && (
+			{!showMainMenu && !showChat && (
 				<>
 					{/* Header (Figma-like Navigation bar) */}
 					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
@@ -1225,8 +1227,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				getBattleTimeRemaining={getBattleTimeRemaining}
 			/>
 
-	{!showMainMenu && (
-		<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }} />
+	{!showMainMenu && !showChat && (
+		<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setShowChat(true); }} menuRef={menuRef} onToggleMenu={() => {}} />
 	)}
 
 			{clansOpen && (
@@ -1771,6 +1773,36 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				// Default: set active item, try to open main menu overlay if applicable
 				setActiveMenuItem(item);
 				setShowMainMenu(true);
+			}}
+		/>
+	)}
+
+	{/* Chat Screen */}
+	{showChat && (
+		<FactionChatScreen 
+			onBackClick={() => setShowChat(false)}
+			onNavigate={(item) => {
+				console.log('Chat navigation to:', item);
+				
+				// Закрываем чат если переходим на карту
+				if (item === 'MAP') {
+					setShowChat(false);
+					return;
+				}
+				
+				// Для других пунктов - закрываем чат и открываем главное меню
+				if (item === 'CHEST' || item === 'SHOP' || item === 'EVENT') {
+					setShowChat(false);
+					setShowMainMenu(true);
+					setActiveMenuItem(item);
+					
+					// Для CHEST показываем модалку
+					if (item === 'CHEST') {
+						// Модалка автоматически откроется через логику в MapScreen
+					}
+				}
+				
+				// FACTION уже активен (мы в чате фракции), ничего не делаем
 			}}
 		/>
 	)}

@@ -1,9 +1,11 @@
 import type { ReactElement } from 'react';
+import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
 import TeamCard from './widgets/TeamCard';
 import FactionHeader from './widgets/FactionHeader';
 import background from '../../../assets/main_menu/menu_background.png';
+import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary } from '../../../api/fractions';
 
 // Mock data updated to match Figma design
 const mockFactionData = {
@@ -58,6 +60,30 @@ interface FactionScreenProps {
 }
 
 export default function FactionScreen({}: FactionScreenProps = {}): ReactElement {
+	const [factionData, setFactionData] = useState<FactionSummary | null>(null);
+	const [membersTotal, setMembersTotal] = useState<number>(0);
+	const [loading, setLoading] = useState(true);
+
+	useEffect(() => {
+		const loadData = async () => {
+			try {
+				setLoading(true);
+				const [factionResponse, membersResponse] = await Promise.all([
+					fetchMyFaction(),
+					fetchMyFactionMembers(100, 0)
+				]);
+				setFactionData(factionResponse);
+				setMembersTotal(membersResponse.total);
+			} catch (err) {
+				console.error('Failed to load faction data:', err);
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		loadData();
+	}, []);
+
 	return (
 		<div style={{
 			position: 'fixed',
@@ -76,7 +102,30 @@ export default function FactionScreen({}: FactionScreenProps = {}): ReactElement
 			overflow: 'hidden', // Prevent main scroll
 		}}>
 			{/* Header */}
-			<FactionHeader />
+			{factionData && factionData.faction.name && factionData.faction.owner_name ? (
+				<FactionHeader 
+					teamName={factionData.faction.name}
+					ownerName={factionData.faction.owner_name}
+					membersCount={membersTotal}
+					maxMembers={100}
+				/>
+			) : (
+				<div style={{
+					padding: '20px',
+					margin: '16px',
+					textAlign: 'center',
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontSize: '14px',
+					color: colors.white,
+					backgroundColor: colors.blue_container,
+					borderRadius: '8px',
+					border: `1px solid ${colors.black}`,
+					width: 'calc(100% - 32px)',
+					maxWidth: '420px',
+				}}>
+					{loading ? 'Loading faction data...' : 'Faction data unavailable'}
+				</div>
+			)}
 			
 			{/* Title */}
 			<div style={{

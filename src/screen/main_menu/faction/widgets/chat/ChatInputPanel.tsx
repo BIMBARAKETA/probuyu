@@ -19,7 +19,7 @@ export default function ChatInputPanel({
 		}
 	};
 
-	const handleKeyPress = (e: React.KeyboardEvent) => {
+	const handleKeyDown = (e: React.KeyboardEvent) => {
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
 			handleSend();
@@ -51,21 +51,22 @@ export default function ChatInputPanel({
 					type="text"
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}
-					onKeyPress={handleKeyPress}
+					onKeyDown={handleKeyDown}
 					placeholder={placeholder}
+					autoComplete="off"
 					style={{
 						fontFamily: 'Bowlby One SC, cursive, sans-serif',
 						fontWeight: 400,
 						fontSize: '16px',
 						lineHeight: '20px',
 						color: '#FFFFFF',
-						textShadow: '0px 0.5px 0px rgba(0, 0, 0, 1)',
-						WebkitTextStroke: '0.5px #000000',
+						textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
 						backgroundColor: 'transparent',
 						border: 'none',
 						outline: 'none',
 						width: '100%',
-					}}
+						WebkitAppearance: 'none',
+					} as React.CSSProperties}
 				/>
 				<style>
 					{`
