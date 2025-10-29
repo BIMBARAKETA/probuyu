@@ -302,8 +302,65 @@ export async function promoteToMember(userId: string, signal?: AbortSignal): Pro
 // -------------------- New: Join faction --------------------
 
 export interface JoinFactionResponse {
-	success: boolean;
-	message: string;
+    success: boolean;
+    message: string;
+}
+
+export interface LeaveFactionResponse {
+    success: boolean;
+    message: string;
+}
+
+export async function leaveFaction(signal?: AbortSignal): Promise<LeaveFactionResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`👋 Leaving faction with token: ${currentToken.name} (${currentToken.description})`);
+    
+    const url = `${API_URL}/api/factions/leave`;
+    console.log(`🌐 Making leave request to: ${url}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Leave faction request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url
+        });
+        
+        try {
+            const errorData = JSON.parse(text);
+            return {
+                success: false,
+                message: errorData.message || errorData.detail || `Leave failed: ${res.status} ${res.statusText}`
+            };
+        } catch {
+            return {
+                success: false,
+                message: text || `Leave failed: ${res.status} ${res.statusText}`
+            };
+        }
+    }
+    
+    const response: LeaveFactionResponse = await res.json();
+    
+    console.group('📊 LEAVE FACTION API RESPONSE');
+    console.log(`✅ Success: ${response.success}`);
+    console.log(`📝 Message: ${response.message}`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
 }
 
 export async function joinFaction(factionId: string, signal?: AbortSignal): Promise<JoinFactionResponse> {
