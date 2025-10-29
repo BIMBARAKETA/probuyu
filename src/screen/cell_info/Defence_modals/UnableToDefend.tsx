@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../../core/app_colors';
+// import { colors } from '../../../core/app_colors';
 import { AttackAlert, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
@@ -18,7 +18,7 @@ interface TileModalUnableToDefendProps {
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_UnableToDefend({ onClose, navigate }: TileModalUnableToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ onClose }: TileModalUnableToDefendProps): ReactElement {
 	const [isMaskActive, setIsMaskActive] = React.useState(false);
 	const [isNotifyVisible, setIsNotifyVisible] = React.useState(false);
 
@@ -39,51 +39,7 @@ export default function TileModal_UnableToDefend({ onClose, navigate }: TileModa
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
 			
-			{/* Стрелочка для перехода к Defending */}
-                <div 
-                    onClick={() => navigate('defending')}
-					style={{
-						position: 'absolute',
-						top: 14,
-						left: -86, // Еще на 100px влево (выходит за край)
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					←
-                </div>
-			
-			{/* Стрелочка для перехода к Capture */}
-                <div 
-                    onClick={() => navigate('capture')}
-					style={{
-						position: 'absolute',
-						top: 14,
-						right: -40, // Справа, выходит за край
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					→
-                </div>
+			{/* Стрелочки перехода убраны по требованию */}
 			
 			<AttackAlert top={98} left={14} />
 			<TeamInfo teamName="name team" ownerName="owner name" top={134}>

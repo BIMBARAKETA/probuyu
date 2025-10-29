@@ -3,7 +3,6 @@ import { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../../core/app_colors';
 import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
@@ -62,51 +61,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	return (
 		<ModalContainer onClose={onClose} width={358} height={372} animateAppear appearDurationMs={400} title="Contribute to Tile">
 			
-			{/* Стрелочка для перехода к Basic */}
-        <div 
-          onClick={() => navigate('basic')}
-					style={{
-						position: 'absolute',
-						top: 14,
-						left: -86, // Еще на 100px влево (выходит за край)
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					←
-        </div>
-			
-			{/* Стрелочка для перехода к Defending */}
-        <div 
-          onClick={() => navigate('defending')}
-					style={{
-						position: 'absolute',
-						top: 14,
-						right: -40, // Справа, выходит за край
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					→
-        </div>
+			{/* Стрелочки перехода убраны по требованию */}
 			
 			<TeamInfo teamName={teamName} ownerName={ownerName}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>

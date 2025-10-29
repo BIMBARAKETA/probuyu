@@ -4,7 +4,7 @@ import { BoldTitle } from '../../../core/text_styles';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
-import squareIcon from '../../../assets/top-bottom-bar-icons/square_but.svg';
+import Button from '../../../shared/widgets/active_elements/Button';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -81,22 +81,21 @@ function CoinIcon(): ReactElement {
 }
 
 function SquareButton({ onClick }: { onClick?: () => void }): ReactElement {
-	return (
-		<img 
-			src={squareIcon} 
-			alt="Square Button" 
-			onClick={onClick}
-			style={{ 
-				position: 'absolute', 
-				top: 7, 
-				left: '16px', 
-				width: 44, 
-				height: 44, 
-				zIndex: 3,
-				cursor: onClick ? 'pointer' : 'default'
-			}} 
-		/>
-	);
+    return (
+        <div style={{ position: 'absolute', top: 7, left: '16px', width: 44, height: 44, zIndex: 3 }}>
+            <Button width={44} height={44} palette="blue" onClick={onClick}>
+                {/* Компенсируем внутренний отступ Button (top: 6px) для точного центрирования */}
+                <div style={{ position: 'relative', width: '100%', height: '100%', top: -6 }}>
+                    {/* Верхняя полоска: центр минус (высота полоски 3px + отступ 4px) */}
+                    <div style={{ position: 'absolute', top: 'calc(50% - 7px)', left: '50%', transform: 'translate(-50%, -50%)', width: 18, height: 3, background: '#ffffff', borderRadius: 2 }} />
+                    {/* Средняя полоска: по центру */}
+                    <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 18, height: 3, background: '#ffffff', borderRadius: 2 }} />
+                    {/* Нижняя полоска: центр плюс (высота полоски 3px + отступ 4px) */}
+                    <div style={{ position: 'absolute', top: 'calc(50% + 7px)', left: '50%', transform: 'translate(-50%, -50%)', width: 18, height: 3, background: '#ffffff', borderRadius: 2 }} />
+                </div>
+            </Button>
+        </div>
+    );
 }
 
 export default function TopBar({ goldBalance = 0, onSquareButtonClick }: { goldBalance?: number; onSquareButtonClick?: () => void }): ReactElement {

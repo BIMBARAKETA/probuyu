@@ -14,7 +14,8 @@ export interface BaseResponse {
 }
 
 export async function proposeTruce(body: ProposeTruceRequest, signal?: AbortSignal): Promise<BaseResponse> {
-  const res = await fetch(`${API_URL}/api/diplomacy/propose-truce`, {
+  console.log("body: ", body);
+  const res = await fetch(`${API_URL}/api/coalitions/diplomacy/propose-truce`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -32,7 +33,7 @@ export async function proposeTruce(body: ProposeTruceRequest, signal?: AbortSign
 }
 
 export async function declareWar(body: DeclareWarRequest, signal?: AbortSignal): Promise<BaseResponse> {
-  const res = await fetch(`${API_URL}/api/diplomacy/declare-war`, {
+  const res = await fetch(`${API_URL}/api/coalitions/diplomacy/declare-war`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import HexGridCanvas from './HexGridCanvas';
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
-import { fetchUserProfile, type UserProfile } from '../../api/game';
+import { fetchUserProfile, type UserProfile, fetchMyCoalition, type MyCoalitionResponse } from '../../api/game';
+import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
+import { tokenManager } from '../../mock/tokens';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
@@ -24,7 +26,6 @@ import TileModal_Defence from '../cell_info/Defence_modals/Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
 import TileModal_Donation from '../cell_info/Upgrade_modals/Donation';
 import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
-import { tokenManager } from '../../mock/tokens';
 import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTileInfo';
 import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
@@ -41,6 +42,7 @@ import FactionList from '../main_menu/faction/FactionList';
 import ChestModal from '../main_menu/chest/ChestModal';
 import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
 import BoostsModal from '../main_menu/boosts/BoostsModal';
+import TalentModal from '../main_menu/talent/TalentModal';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/capitals/orange_capital_hex.svg';
@@ -63,7 +65,7 @@ const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('id
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
@@ -79,11 +81,50 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	// Role menu state
 	const [role] = useState<Role>(() => (localStorage.getItem('role') as Role) || 'viewer');
+	const [coalitionOwnerFactionId, setCoalitionOwnerFactionId] = useState<string | null>(null);
+	const [myFactionOwnerUserId, setMyFactionOwnerUserId] = useState<string | null>(null);
+	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 	const [clansOpen, setClansOpen] = useState<boolean>(false);
 	const [fractionName, setFractionName] = useState<string>('');
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
 	const menuRef = useRef<HTMLDivElement | null>(null);
+
+	// Map backend diplomacy status string to UI status used by Armistice modal
+	const mapDiplomacyStatusToUi = useCallback((status: string): 'neutrality' | 'pact' | 'war' => {
+		const s = status.toUpperCase();
+		if (s.includes('WAR')) return 'war';
+		if (s.includes('TRUCE') || s.includes('PACT')) return 'pact';
+		return 'neutrality';
+	}, []);
+
+	// When opening Armistice, resolve current diplomacy status against the selected tile's coalition
+	useEffect(() => {
+		if (modalType !== 'armistice' || !selected.tile) return;
+		// Don't override preview state coming from modals
+		if (armisticeOverride) return;
+		const abort = new AbortController();
+		(async () => {
+			try {
+				const factionId = selected.tile?.faction_id;
+				if (!factionId) { return; }
+				const coalition = await fetchCoalitionByFactionId(factionId, abort.signal);
+				if (!coalition?.id) { return; }
+				const resp: DiplomacyStatusesResponse = await fetchDiplomacyStatuses(abort.signal);
+				const relation = resp.statuses?.find((x) => x.coalition_id === coalition.id);
+				if (relation) {
+					const uiStatus = mapDiplomacyStatusToUi(relation.status);
+					if (uiStatus !== 'neutrality') {
+						setArmisticeOverride({ status: uiStatus as 'pact' | 'war', timer: '1 action per hour' });
+					}
+				}
+			} catch (e) {
+				console.error('Failed to resolve diplomacy status:', e);
+			}
+		})();
+		return () => abort.abort();
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [modalType, selected.tile, armisticeOverride]);
 
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
@@ -108,6 +149,18 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		}
 
 		const abort = new AbortController();
+
+		// Extract current user id from JWT (localStorage or tokenManager)
+		try {
+			const jwt = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
+			const parts = jwt.split('.');
+			if (parts.length >= 2) {
+				const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+				if (payload && typeof payload.id === 'string') {
+					setCurrentUserId(payload.id);
+				}
+			}
+		} catch {}
 		
 		// Sync faction status
 		getMyFaction(abort.signal)
@@ -115,10 +168,14 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				if (faction) {
 					localStorage.setItem('fraction_id', faction.id);
 					setClientFactionId(faction.id);
-					// console.log(`✅ User's faction ID (${faction.id}) saved to localStorage.`);
+					// Save my faction owner user id if provided
+					if ((faction as any).owner_id) {
+						setMyFactionOwnerUserId((faction as any).owner_id as string);
+					}
 				} else {
 					localStorage.removeItem('fraction_id');
 					setClientFactionId(null);
+					setMyFactionOwnerUserId(null);
 					// console.log(`🗑️ No faction for user, removed fraction_id from localStorage.`);
 				}
 			})
@@ -129,6 +186,18 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 		return () => abort.abort();
 	}, []);
+
+// Load my coalition and keep owner faction id
+	useEffect(() => {
+		const abort = new AbortController();
+		fetchMyCoalition(abort.signal)
+			.then((coalition: MyCoalitionResponse | null) => {
+            if (!coalition) { setCoalitionOwnerFactionId(null); return; }
+            setCoalitionOwnerFactionId(coalition.owner_faction_id);
+			})
+        .catch(() => setCoalitionOwnerFactionId(null));
+		return () => abort.abort();
+	}, [clientFactionId]);
 
 // Listener removed: red arrow to open all-widgets demo deleted
 
@@ -736,8 +805,17 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
 				}
 			} else {
-				// console.log('  -> Enemy faction tile (not capital), opening CAPTURE modal.');
-				setModalType('capture');
+				// Enemy/foreign tile
+				const canShowForeignInfo = Boolean(
+					coalitionOwnerFactionId && clientFactionId && currentUserId && myFactionOwnerUserId &&
+					coalitionOwnerFactionId === clientFactionId && currentUserId === myFactionOwnerUserId
+				);
+				console.log("coalitionOwnerFactionId :", coalitionOwnerFactionId);
+				console.log("clientFactionId :", clientFactionId);
+				console.log("userProfile?.id :", userProfile?.id);
+				console.log("myFactionOwnerUserId :", myFactionOwnerUserId);
+				console.log("canShowForeignInfo :", canShowForeignInfo);
+				setModalType(canShowForeignInfo ? 'foreign_tile_info' : 'capture');
 			}
 
 			setSelected({ tile, mineId: undefined });
@@ -1217,6 +1295,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				}}
 				role={role}
 				navigate={(t: ModalType) => setModalType(t)}
+				teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
+				ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}
 			/>
 		)}
 
@@ -1233,6 +1313,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					diplomacyStatus={armisticeOverride?.status ?? 'neutrality'}
 					diplomacyTimer={armisticeOverride?.timer ?? '1 action per hour'}
 					onResetDiplomacy={() => setArmisticeOverride(null)}
+					teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
+					ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}
 				/>
 			)}
 
@@ -1488,6 +1570,48 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			onNavigate={(item: NavItemKey) => {
 				setActiveMenuItem(item);
 				console.log(`Navigating to: ${item}`);
+			}}
+		/>
+	)}
+
+	{/* TalentModal */}
+	{selected.tile && modalType === 'talent' && (
+		<TalentModal 
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
+				console.log(`Navigating from Talent to: ${item}`);
+				// Close Talent modal view
+				setModalType('basic');
+
+				if (item === 'MAP') {
+					// Stay on map, ensure main menu overlay is hidden
+					setShowMainMenu(false);
+					setActiveMenuItem('MAP');
+					return;
+				}
+
+				if (item === 'CHEST') {
+					setActiveMenuItem('CHEST');
+					setShowMainMenu(true);
+					return;
+				}
+
+				if (item === 'FACTION') {
+					// Ensure we have a tile context, unconditionally set pseudo tile
+					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+					setModalType('faction_list');
+					setActiveMenuItem('FACTION');
+					setShowMainMenu(true);
+					return;
+				}
+
+				// Default: set active item, try to open main menu overlay if applicable
+				setActiveMenuItem(item);
+				setShowMainMenu(true);
 			}}
 		/>
 	)}

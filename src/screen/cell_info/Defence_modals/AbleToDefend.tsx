@@ -4,7 +4,7 @@ import type { ApiTile, FactionListItem } from '../../../api/map';
 import { getTileMaxHp } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { colors } from '../../../core/app_colors';
+// import { colors } from '../../../core/app_colors';
 import { AttackAlert, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
@@ -53,51 +53,7 @@ export default function TileModal_AbleToDefend({ tile, factions, onClose, naviga
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
 			
-			{/* Стрелочка для перехода к Contribute */}
-        <div 
-          onClick={() => navigate('contribute')}
-					style={{
-						position: 'absolute',
-						top: 14,
-						left: -86, // Еще на 100px влево (выходит за край)
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					←
-        </div>
-			
-			{/* Стрелочка для перехода к UnableToDefend */}
-        <div 
-          onClick={() => navigate('unable_to_defend')}
-					style={{
-						position: 'absolute',
-						top: 14,
-						right: -40, // Справа, выходит за край
-						width: 36,
-						height: 36,
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						fontSize: 20,
-						color: colors.white,
-						background: colors.blue_container,
-						borderRadius: 8,
-						border: `1px solid ${colors.black}`
-					}}
-				>
-					→
-        </div>
+			{/* Стрелочки перехода убраны по требованию */}
 			
 			
 			<AttackAlert top={98} left={14} />

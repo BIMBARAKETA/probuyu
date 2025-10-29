@@ -35,6 +35,43 @@ export interface UserProfile {
     is_streamer: boolean;
     telegram_id?: number;
     username?: string;
+    // Optional fields returned by backend profile API
+    talent_points?: number;
+    faction_points?: number;
+    experience?: number;
+    attack?: number;
+    defense?: number;
+    level?: number;
+    rank?: string;
+}
+
+export interface LevelProgressionItem {
+    level: number;
+    xp: number;
+    talent_points: number;
+}
+
+export interface LevelProgressionResponse {
+    items: LevelProgressionItem[];
+}
+
+export interface TalentPointsDistributeRequest {
+    attack: number;
+    defense: number;
+}
+
+export interface TalentPointsDistributeResponse {
+    talent_points: number;
+    attack: number;
+    defense: number;
+}
+
+export interface MyCoalitionResponse {
+    id: string;
+    owner_faction_id: string;
+    name: string;
+    created_at: string;
+    factions: string[];
 }
 
 export interface AdminUser {
@@ -453,10 +490,72 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     console.log(`👤 User: ${profile.first_name} (${profile.id})`);
     console.log(`💰 Gold balance: ${profile.gold_balance}`);
     console.log(`👑 Is streamer: ${profile.is_streamer}`);
+    if (profile.talent_points !== undefined) {
+        console.log(`🧠 Talent points: ${profile.talent_points}`);
+    }
     console.log(`📦 Full profile:`, profile);
     console.groupEnd();
     
     return profile;
+}
+
+export async function fetchLevelProgression(signal?: AbortSignal): Promise<LevelProgressionItem[]> {
+    const url = `${API_URL}/api/user/level-progression`;
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Level progression fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    const data: LevelProgressionResponse = await res.json();
+    return data.items || [];
+}
+
+export async function distributeTalentPoints(body: TalentPointsDistributeRequest, signal?: AbortSignal): Promise<TalentPointsDistributeResponse> {
+    const url = `${API_URL}/api/user/talent-points/distribute`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Distribute failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
+
+export async function fetchMyCoalition(signal?: AbortSignal): Promise<MyCoalitionResponse | null> {
+    const url = `${API_URL}/api/coalitions/my`;
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.warn('fetchMyCoalition failed:', res.status, res.statusText, text);
+        return null;
+    }
+    const data: MyCoalitionResponse = await res.json();
+    console.group('📊 MY COALITION API RESPONSE');
+    console.log(`👥 My coalition:`, data);
+    console.groupEnd();
+    return data;
 }
 
 export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal): Promise<TileUpgradeStatus> {

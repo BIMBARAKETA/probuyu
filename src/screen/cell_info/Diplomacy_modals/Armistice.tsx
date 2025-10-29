@@ -85,46 +85,26 @@ interface TileModalArmisticeProps {
   diplomacyStatus: 'neutrality' | 'pact' | 'war';
   diplomacyTimer: string;
   onResetDiplomacy?: () => void;
+  teamName: string;
+  ownerName: string;
 }
 
-export default function TileModal_Armistice({ onClose, navigate, diplomacyStatus, diplomacyTimer, onResetDiplomacy }: TileModalArmisticeProps): ReactElement {
+export default function TileModal_Armistice({ tile, onClose, navigate, diplomacyStatus, diplomacyTimer, onResetDiplomacy: _onResetDiplomacy, teamName, ownerName }: TileModalArmisticeProps): ReactElement {
   const statusValue = diplomacyStatus;
   const timerText = diplomacyTimer;
   const isDiplomacyLocked = statusValue !== 'neutrality';
+  const shortTeamName = teamName.length > 12 ? teamName.substring(0, 12) : teamName;
+  const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+  const level = String(tile.level ?? 1);
   return (
     <ModalContainer onClose={onClose} width={358} height={470} animateAppear appearDurationMs={400} title="Diplomacy info">
-      {/* Стрелка назад к ForeignTileInfo */}
-      <div
-        onClick={() => {
-          onResetDiplomacy?.();
-          navigate('foreign_tile_info');
-        }}
-        style={{
-          position: 'absolute',
-          top: 14,
-          left: -86,
-          width: 36,
-          height: 36,
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 20,
-          color: colors.white,
-          background: colors.blue_container,
-          borderRadius: 8,
-          border: `1px solid ${colors.black}`
-        }}
-      >
-        ←
-      </div>
 
       <TopStatText text={timerText} top={62} left={16} />
 
       {/* Карточка команды */}
-      <TeamInfo teamName="name team" ownerName="owner name" top={98}>
+      <TeamInfo teamName={shortTeamName} ownerName={ownerName} top={98}>
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-          <InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+          <InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue={territory} rightLabel="level" rightValue={level} />
         </div>
       </TeamInfo>
 
