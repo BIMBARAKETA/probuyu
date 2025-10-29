@@ -17,7 +17,7 @@ import defenceIcon from '../../../assets/tile-info/defend.svg';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
 interface FactionMembersListProps {
-	tile: ApiTile;
+    tile?: ApiTile;
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player') => void;

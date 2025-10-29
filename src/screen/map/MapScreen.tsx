@@ -1203,7 +1203,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			/>
 
 	{!showMainMenu && (
-		<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => {}} />
+		<BottomBar mode={mode} setMode={setMode} onOpenClans={() => { setClansOpen(true); setCreateError(''); }} menuRef={menuRef} onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }} />
 	)}
 
 			{clansOpen && (
@@ -1478,7 +1478,19 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			/>
 		)}
 
-	{selected.tile && (modalType === 'faction' || modalType === 'delete_task' || modalType === 'update_task') && (
+	{modalType === 'faction' && (
+		<Faction 
+			onClose={() => {
+				setSelected({ tile: null, mineId: undefined });
+				setModalType('basic');
+			}}
+			role={role}
+			navigate={(t: ModalType) => setModalType(t)}
+			tasksCount={tasksCount}
+		/>
+	)}
+
+	{selected.tile && (modalType === 'delete_task' || modalType === 'update_task') && (
 		<Faction 
 			tile={selected.tile}
 			onClose={() => {
@@ -1491,9 +1503,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		/>
 	)}
 
-	{selected.tile && modalType === 'faction_members_list' && (
+	{modalType === 'faction_members_list' && (
 		<FactionMembersList 
-			tile={selected.tile}
+			tile={selected.tile || undefined}
 			onClose={() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');

@@ -4,6 +4,8 @@ import { colors } from '../../../core/app_colors';
 import type { NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { TabSwitcher, MemberCardContainer, Button } from '../../../shared/widgets';
+import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import { fetchUserProfile, type UserProfile } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
@@ -31,6 +33,7 @@ export default function ChestModal({
 	
 	// Состояние для ширины кнопки
 	const [buttonWidth, setButtonWidth] = useState(206);
+    const [profile, setProfile] = useState<UserProfile | null>(null);
 	
 	// Вычисляем ширину кнопки на основе ширины квадрата
 	useEffect(() => {
@@ -65,6 +68,16 @@ export default function ChestModal({
 			clearTimeout(timeoutId);
 		};
 	}, []);
+
+    // Загрузка профиля пользователя (иконки вверху как в Talent)
+    useEffect(() => {
+        const abort = new AbortController();
+        fetchUserProfile(abort.signal)
+            .then(p => setProfile(p))
+            .catch(() => {})
+            .finally(() => {});
+        return () => abort.abort();
+    }, []);
 	
 	const handleBuyConfirm = () => {
 		// Логика покупки сундука
@@ -77,7 +90,7 @@ export default function ChestModal({
 	
 	return (
 		<>
-	<div style={{
+    <div style={{
 		position: 'fixed',
 		bottom: 0,
 		left: 0,
@@ -90,12 +103,29 @@ export default function ChestModal({
 		zIndex: 40,
 		overflow: 'hidden',
 	}}>
-		<SubmenuHeader title="CHEST" />
+        {/* User profile header above CHEST */}
+        <div style={{ position: 'absolute', top: 8, left: 0, width: '100%' }}>
+            <UserProfileHeader 
+                username={profile?.first_name || 'Player'}
+                level={profile?.level ?? 0}
+                avatarUrl={undefined}
+                currencies={[
+                    { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
+                    { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
+                    { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
+                ]}
+            />
+        </div>
+
+        {/* Section header */}
+        <div style={{ position: 'absolute', top: 90, left: 0, width: '100%' }}>
+            <SubmenuHeader title="CHEST" />
+        </div>
 
 	{/* Переключатель GENERAL/FACTION */}
-	<div style={{
-		position: 'absolute',
-		top: 88,
+    <div style={{
+        position: 'absolute',
+        top: 162,
 		left: '50%',
 		transform: 'translateX(-50%)',
 		zIndex: 10,
@@ -113,7 +143,7 @@ export default function ChestModal({
 	</div>
 
 	{/* Карточка */}
-	<MemberCardContainer top={152} width={358} height={288}>
+	<MemberCardContainer top={222} width={358} height={288}>
 		{/* Изображение сундука */}
 		<img 
 			src={basicChestIcon} 

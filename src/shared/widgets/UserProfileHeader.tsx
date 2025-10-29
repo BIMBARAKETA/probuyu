@@ -55,6 +55,7 @@ export default function UserProfileHeader({
 					padding: '2px',
 					background: colors.green,
 					borderRadius: '10px',
+					zIndex: 2,
 				}}>
 					<div style={{
 						width: '44px',
@@ -81,6 +82,7 @@ export default function UserProfileHeader({
 					border: `0.5px solid ${colors.black}`,
 					borderRadius: '0px 6px 6px 0px',
 					boxShadow: 'inset 0px 8px 0px 0px rgba(255, 255, 255, 0.1)',
+					zIndex: 1,
 				}}>
 					{/* Username text */}
 					<div style={{
