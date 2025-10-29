@@ -3,9 +3,10 @@ import { tokenManager, type MockToken } from '../mock/tokens';
 
 interface TokenSwitcherProps {
   className?: string;
+  onTokenChange?: () => void;
 }
 
-export default function TokenSwitcher({ className }: TokenSwitcherProps) {
+export default function TokenSwitcher({ className, onTokenChange }: TokenSwitcherProps) {
   const [currentToken, setCurrentToken] = useState<MockToken>(tokenManager.getCurrentToken());
   const [showTooltip, setShowTooltip] = useState(false);
 
@@ -13,10 +14,11 @@ export default function TokenSwitcher({ className }: TokenSwitcherProps) {
     // Subscribe to token changes
     const unsubscribe = tokenManager.onTokenChange((newToken) => {
       setCurrentToken(newToken);
+      onTokenChange?.();
     });
 
     return unsubscribe;
-  }, []);
+  }, [onTokenChange]);
 
   const handleClick = () => {
     const newToken = tokenManager.switchToNextToken();
@@ -25,6 +27,9 @@ export default function TokenSwitcher({ className }: TokenSwitcherProps) {
     // Show tooltip briefly
     setShowTooltip(true);
     setTimeout(() => setShowTooltip(false), 2000);
+    
+    // Notify parent about token change
+    onTokenChange?.();
   };
 
   // Определяем цвета фона на основе фракции

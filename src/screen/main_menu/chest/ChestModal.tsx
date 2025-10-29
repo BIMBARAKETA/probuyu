@@ -3,8 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import type { NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { TabSwitcher, MemberCardContainer, Button } from '../../../shared/widgets';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import { TabSwitcher, MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
@@ -16,10 +15,12 @@ interface ChestModalProps {
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
 	onShowChestOpening: () => void;
+	userProfile?: UserProfile | null;
 }
 
 export default function ChestModal({ 
-	onShowChestOpening
+	onShowChestOpening,
+	userProfile
 }: ChestModalProps): ReactElement {
 	
 	// Состояние для переключения между GENERAL и FACTION
@@ -90,18 +91,50 @@ export default function ChestModal({
 	
 	return (
 		<>
-    <div style={{
+	{/* Синий фон сверху, чтобы перекрыть карту */}
+	<div style={{
 		position: 'fixed',
-		bottom: 0,
+		top: 0,
 		left: 0,
 		right: 0,
+		bottom: 0,
+		background: colors.blue_dark_container,
+		zIndex: 59,
+	}} />
+	
+	{/* User Profile Header */}
+	<div style={{
+		position: 'fixed',
+		top: 0,
+		left: 0,
+		right: 0,
+		zIndex: 61,
+		background: colors.blue_dark_container,
+	}}>
+		<UserProfileHeader 
+			username={userProfile?.first_name || 'Player'}
+			level={userProfile?.level || 1}
+			currencies={[
+				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
+				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
+				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
+			]}
+		/>
+	</div>
+	
+	<div style={{
+		position: 'fixed',
+		top: 84,
+		left: 0,
+		right: 0,
+		bottom: 0,
 		width: '100vw',
-		height: 644,
 		background: colors.blue_dark_container,
 		display: 'flex',
 		flexDirection: 'column',
-		zIndex: 40,
+		zIndex: 60,
 		overflow: 'hidden',
+		borderRadius: '10px 10px 0 0',
 	}}>
         {/* User profile header above CHEST */}
         <div style={{ position: 'absolute', top: 8, left: 0, width: '100%' }}>

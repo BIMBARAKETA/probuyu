@@ -760,6 +760,26 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 		};
 	}, []);
 
+	// Reload profile when main menu opens
+	useEffect(() => {
+		if (showMainMenu) {
+			console.log('📋 Main menu opened, reloading user profile...');
+			const abort = new AbortController();
+			
+			fetchUserProfile(abort.signal)
+				.then(profile => {
+					setUserProfile(profile);
+					console.log(`✅ Profile updated for main menu: ${profile.first_name} (${profile.gold_balance} золота)`);
+				})
+				.catch(error => {
+					if (abort.signal.aborted) return;
+					console.error('❌ Failed to load profile for main menu:', error);
+				});
+			
+			return () => abort.abort();
+		}
+	}, [showMainMenu]);
+
 	// Listen for token changes and reload profile
 	useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange((newToken) => {
@@ -770,7 +790,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			fetchUserProfile(abort.signal)
 				.then(profile => {
 					setUserProfile(profile);
-					// console.log(`✅ Profile updated for new token: ${profile.first_name} (${profile.gold_balance} золота)`);
+					console.log(`✅ Profile updated for new token: ${profile.first_name} (${profile.gold_balance} золота)`);
 				})
 				.catch(error => {
 					if (abort.signal.aborted) return;
@@ -783,11 +803,11 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					if (fraction) {
 						localStorage.setItem('fraction_id', fraction.id);
 						setClientFactionId(fraction.id);
-						// console.log(`✅ Updated fraction ID (${fraction.id}) for new token.`);
+						console.log(`✅ Updated fraction ID (${fraction.id}) for new token.`);
 					} else {
 						localStorage.removeItem('fraction_id');
 						setClientFactionId(null);
-						// console.log(`🗑️ No fraction for new token, cleared fraction ID.`);
+						console.log(`🗑️ No fraction for new token, cleared fraction ID.`);
 					}
 				})
 				.catch(err => {
@@ -1167,7 +1187,10 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	return (
 		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: colors.blue_panel }}>
 			{/* Token Switcher */}
-			<TokenSwitcher />
+			<TokenSwitcher onTokenChange={() => {
+				// Profile will be reloaded by the tokenManager.onTokenChange listener
+				console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
+			}} />
 			
 			{!showMainMenu && (
 				<>
@@ -1655,6 +1678,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				setActiveMenuItem(item);
 				console.log(`Navigating to: ${item}`);
 			}}
+		userProfile={userProfile}
 		/>
 	)}
 	
@@ -1683,6 +1707,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				// Закрытие меню только через кнопку MAP в футере
 			}}
 			onShowChestOpening={() => setShowChestOpeningModal(true)}
+			userProfile={userProfile}
 		/>
 	)}
 	

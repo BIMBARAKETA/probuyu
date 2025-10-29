@@ -9,8 +9,9 @@ import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
-import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner } from '../../../shared/widgets';
+import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import SubmenuHeader from '../widgets/SubmenuHeader';
+import type { UserProfile } from '../../../api/game';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/main_menu/faction_screen/tiles.svg';
@@ -30,6 +31,7 @@ interface FactionListProps {
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
+	userProfile?: UserProfile | null;
 }
 
 // Компонент карточки фракции для вкладки FACTIONS
@@ -746,7 +748,7 @@ function FactionListMemberCard({
 	);
 }
 
-export default function FactionList({}: FactionListProps): ReactElement {
+export default function FactionList({ userProfile }: FactionListProps): ReactElement {
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
@@ -1107,18 +1109,38 @@ export default function FactionList({}: FactionListProps): ReactElement {
 		top: 0,
 		left: 0,
 		right: 0,
-		bottom: 644,
+		bottom: 0,
 		background: colors.blue_dark_container,
 		zIndex: 59,
 	}} />
 	
+	{/* User Profile Header */}
 	<div style={{
 		position: 'fixed',
-		bottom: 0,
+		top: 0,
 		left: 0,
 		right: 0,
+		zIndex: 61,
+		background: colors.blue_dark_container,
+	}}>
+		<UserProfileHeader 
+			username={userProfile?.first_name || 'Player'}
+			level={userProfile?.level || 1}
+			currencies={[
+				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
+				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
+				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
+			]}
+		/>
+	</div>
+	
+	<div style={{
+		position: 'fixed',
+		top: 84,
+		left: 0,
+		right: 0,
+		bottom: 0,
 		width: '100vw',
-		height: 644,
 		background: colors.blue_dark_container,
 		display: 'flex',
 		flexDirection: 'column',
