@@ -920,7 +920,8 @@ export default function FactionList({}: FactionListProps): ReactElement {
 				if (roleFilter === 'STREAMER') {
 					return user.is_streamer === true;
 				} else {
-					return user.rank === roleFilter;
+					// Стримеры не должны попадать в другие ранги
+					return !user.is_streamer && user.rank === roleFilter;
 				}
 			});
 		}

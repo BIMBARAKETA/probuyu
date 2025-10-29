@@ -7,7 +7,7 @@ import { drawGrass } from './components/GrassDraw';
 import { drawMine } from './components/MinesDraw';
 import { drawCapital } from './components/CapitalDraw';
 import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './components/EventsDraw';
-import { drawFactionIcon, getFactionIcon } from './components/FactionIconDraw';
+import { getFactionIcon } from './components/FactionIconDraw';
 import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
 import { CompiledPaths } from './optimization/CompiledPaths';
 import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
@@ -44,6 +44,25 @@ const HEX_COLORS = {
 	WEST: { bg: '#F1C943', border: '#E9C034' },   // Yellow
 };
 
+// Helper function to darken a hex color
+function darkenColor(hex: string, amount: number): string {
+	// Remove # if present
+	hex = hex.replace('#', '');
+	
+	// Parse RGB
+	const r = parseInt(hex.substring(0, 2), 16);
+	const g = parseInt(hex.substring(2, 4), 16);
+	const b = parseInt(hex.substring(4, 6), 16);
+	
+	// Darken by amount (0-1)
+	const newR = Math.max(0, Math.floor(r * (1 - amount)));
+	const newG = Math.max(0, Math.floor(g * (1 - amount)));
+	const newB = Math.max(0, Math.floor(b * (1 - amount)));
+	
+	// Convert back to hex
+	const toHex = (n: number) => n.toString(16).padStart(2, '0');
+	return `#${toHex(newR)}${toHex(newG)}${toHex(newB)}`;
+}
 
 export default function HexGridCanvas({
 	cols = 50,
@@ -463,7 +482,18 @@ export default function HexGridCanvas({
 			// PERFORMANCE: Fast lookup for mines - O(1) instead of O(n)
 			const mineAtPosition = minesByPositionMap.get(`${apiTile.x},${apiTile.y}`);
 			const zone = mineAtPosition?.zone || apiTile.zone || 'NORTH';
-			const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+			let colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
+			
+			// If tile has a faction, use faction color
+			if (apiTile.faction_id) {
+				const faction = factions.find(f => f.id === apiTile.faction_id);
+				if (faction) {
+					const factionColor = getFactionIcon(faction.id, faction.name);
+					// Darken the color for border (similar to other hex colors)
+					const darkerBorder = darkenColor(factionColor, 0.15);
+					colors = { bg: factionColor, border: darkerBorder };
+				}
+			}
 			
 			// Determine if this tile is a capital
 			const isCapital = factions.some(faction => faction.capital_tile_id === apiTile.id);
@@ -570,7 +600,9 @@ export default function HexGridCanvas({
 		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
 		// PERFORMANCE: Skip grass only at low detail level
 		visibleTiles.forEach(tile => {
-			if (!tile.isCapital && !isLowDetail && getGrassRandom(tile.apiCol, tile.row) < 0.1) {
+			// Don't draw grass on capital tiles, faction tiles, or at low detail
+			const hasFaction = tile.apiTile && tile.apiTile.faction_id;
+			if (!tile.isCapital && !hasFaction && !isLowDetail && getGrassRandom(tile.apiCol, tile.row) < 0.1) {
 				drawGrass(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.zone);
 			}
 		});
@@ -750,35 +782,9 @@ export default function HexGridCanvas({
 		}
 		profiler.end('layer4_hpbars');
 
-		// LAYER 5: Faction icons
+		// LAYER 5: Faction icons (DISABLED - now tiles are colored by faction)
 		profiler.start('layer5_faction_icons');
-		// PERFORMANCE: Skip faction icons at LOW DETAIL
-		if (!isLowDetail) {
-			visibleTiles.forEach(tile => {
-				if (tile.apiTile && tile.apiTile.faction_id) {
-					// Найти фракцию по ID
-					const faction = factions.find(f => f.id === tile.apiTile!.faction_id);
-					if (faction) {
-						// Определить, является ли эта ячейка столицей фракции
-						const isCapital = faction.capital_tile_id === tile.apiTile.id;
-						
-						// Получить иконку фракции
-						const factionIcon = getFactionIcon(faction.id, faction.name);
-						
-						// Отрисовать иконку фракции
-						drawFactionIcon(
-							ctx,
-							tile.x,
-							tile.y,
-							tileWidth,
-							tileHeight,
-							factionIcon,
-							isCapital
-						);
-					}
-				}
-			});
-		}
+		// Faction colors are now applied to the hexes themselves, not as separate icons
 		profiler.end('layer5_faction_icons');
 
 		// PERFORMANCE: Return pooled objects to memory pool

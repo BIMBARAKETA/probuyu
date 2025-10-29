@@ -6,6 +6,7 @@ export type WSMessageType =
   | 'TILE_ATTACKED'
   | 'TILE_DEFENDED'
   | 'TILE_CAPTURED'
+  | 'TILE_CAPTURE_FAILED'
   | 'TILE_LOST'
   | 'MINE_CAPTURE_INITIATED'
   | 'MINE_ATTACKED'
@@ -14,7 +15,9 @@ export type WSMessageType =
   | 'MINE_LOST'
   | 'TILE_UPGRADE_INITIATED'
   | 'TILE_UPGRADE_CONTRIBUTED'
-  | 'TILE_UPGRADE_COMPLETED';
+  | 'TILE_UPGRADE_FUNDED'
+  | 'TILE_UPGRADE_COMPLETED'
+  | 'BALANCE_UPDATED';
 
 // WebSocket message interfaces
 export interface TileCaptureInitiatedData {
@@ -82,6 +85,13 @@ export interface TileUpgradeContributedData {
   y: number;
 }
 
+export interface TileUpgradeFundedData {
+  tile_id: string;
+  target_level: number;
+  x: number;
+  y: number;
+}
+
 export interface TileUpgradeCompletedData {
   tile_id: string;
   new_level: number;
@@ -115,11 +125,24 @@ export interface TileCapturedData {
   y: number;
 }
 
+export interface TileCaptureFailedData {
+  tile_id: string;
+  x: number;
+  y: number;
+  total_damage: number;
+  required_hp: number;
+}
+
 export interface TileLostData {
   tile_id: string;
   x: number;
   y: number;
   new_owner_faction_id: string;
+}
+
+export interface BalanceUpdatedData {
+  gold_earned: number;
+  new_balance: number;
 }
 
 export interface WSMessage<T = any> {
@@ -135,6 +158,7 @@ export interface WSEventHandlers {
   onTileAttacked?: (data: TileAttackedData, message: WSMessage<TileAttackedData>) => void;
   onTileDefended?: (data: TileDefendedData, message: WSMessage<TileDefendedData>) => void;
   onTileCaptured?: (data: TileCapturedData, message: WSMessage<TileCapturedData>) => void;
+  onTileCaptureFailed?: (data: TileCaptureFailedData, message: WSMessage<TileCaptureFailedData>) => void;
   onTileLost?: (data: TileLostData, message: WSMessage<TileLostData>) => void;
   onMineCaptureInitiated?: (data: MineCaptureInitiatedData, message: WSMessage<MineCaptureInitiatedData>) => void;
   onMineAttacked?: (data: MineAttackedData, message: WSMessage<MineAttackedData>) => void;
@@ -143,7 +167,9 @@ export interface WSEventHandlers {
   onMineLost?: (data: MineLostData, message: WSMessage<MineLostData>) => void;
   onTileUpgradeInitiated?: (data: TileUpgradeInitiatedData, message: WSMessage<TileUpgradeInitiatedData>) => void;
   onTileUpgradeContributed?: (data: TileUpgradeContributedData, message: WSMessage<TileUpgradeContributedData>) => void;
+  onTileUpgradeFunded?: (data: TileUpgradeFundedData, message: WSMessage<TileUpgradeFundedData>) => void;
   onTileUpgradeCompleted?: (data: TileUpgradeCompletedData, message: WSMessage<TileUpgradeCompletedData>) => void;
+  onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
   onError?: (error: Event) => void;
@@ -336,6 +362,17 @@ export class GameWebSocket {
         console.log('  - ✅ Handler executed');
         break;
 
+      case 'TILE_CAPTURE_FAILED':
+        console.log('❌ [WebSocket] TILE_CAPTURE_FAILED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Total Damage: ${message.data.total_damage}`);
+        console.log(`  - Required HP: ${message.data.required_hp}`);
+        console.log(`  - 🎬 Action: Calling handler onTileCaptureFailed`);
+        this.handlers.onTileCaptureFailed?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
       case 'TILE_LOST':
         console.log('💔 [WebSocket] TILE_LOST');
         console.log(`  - Tile ID: ${message.data.tile_id}`);
@@ -422,6 +459,16 @@ export class GameWebSocket {
         console.log('  - ✅ Handler executed');
         break;
 
+      case 'TILE_UPGRADE_FUNDED':
+        console.log('🔧💰 [WebSocket] TILE_UPGRADE_FUNDED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Target Level: ${message.data.target_level}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeFunded`);
+        this.handlers.onTileUpgradeFunded?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
       case 'TILE_UPGRADE_COMPLETED':
         console.log('🔧✅ [WebSocket] TILE_UPGRADE_COMPLETED');
         console.log(`  - Tile ID: ${message.data.tile_id}`);
@@ -429,6 +476,15 @@ export class GameWebSocket {
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
         console.log(`  - 🎬 Action: Calling handler onTileUpgradeCompleted`);
         this.handlers.onTileUpgradeCompleted?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'BALANCE_UPDATED':
+        console.log('💰 [WebSocket] BALANCE_UPDATED');
+        console.log(`  - Gold earned: ${message.data.gold_earned}`);
+        console.log(`  - New balance: ${message.data.new_balance}`);
+        console.log(`  - 🎬 Action: Calling handler onBalanceUpdated`);
+        this.handlers.onBalanceUpdated?.(message.data, message);
         console.log('  - ✅ Handler executed');
         break;
 
