@@ -8,6 +8,7 @@ import { TabSwitcher } from '../../../shared/widgets';
 import TaskCard from './widgets/TaskCard';
 import { tasksApi, type TaskCategory, type Task } from '../../../api/tasks';
 import type { UserProfile } from '../../../api/game';
+import background from '../../../assets/main_menu/menu_background.png';
 
 interface TasksScreenProps {
 	onBackClick?: () => void;
@@ -93,7 +94,9 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		left: 0,
 		right: 0,
 		bottom: 0,
-		background: colors.blue_dark_container,
+		backgroundColor: colors.blue_dark_container,
+		background: `url(${background}) repeat`,
+		backgroundSize: 'contain',
 		zIndex: 59,
 	}} />
 	

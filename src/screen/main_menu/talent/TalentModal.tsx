@@ -9,6 +9,7 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueText, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import background from '../../../assets/main_menu/menu_background.png';
 
 interface TalentModalProps {
   onClose?: () => void;
@@ -253,6 +254,8 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         right: 0,
         bottom: 0,
         backgroundColor: colors.blue_dark_container,
+        background: `url(${background}) repeat`,
+        backgroundSize: 'contain',
         zIndex: 59,
       }} />
 

@@ -13,6 +13,7 @@ import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
 import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
 import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
 import starIcon from '../../../assets/main_menu/star.svg?url';
+import background from '../../../assets/main_menu/menu_background.png';
 
 interface BoostsModalProps {
 	onClose: () => void;
@@ -66,6 +67,8 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 			right: 0,
 			bottom: 0,
 			backgroundColor: colors.blue_dark_container,
+			background: `url(${background}) repeat`,
+			backgroundSize: 'contain',
 			zIndex: 39,
 		}} />
 

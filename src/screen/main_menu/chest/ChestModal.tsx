@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
+import background from '../../../assets/main_menu/menu_background.png';
 import { TabSwitcher, MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import type { UserProfile } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
@@ -90,6 +91,8 @@ export default function ChestModal({
 		right: 0,
 		bottom: 0,
 		backgroundColor: colors.blue_dark_container,
+		background: `url(${background}) repeat`,
+		backgroundSize: 'contain',
 		zIndex: 59,
 	}} />
 	
