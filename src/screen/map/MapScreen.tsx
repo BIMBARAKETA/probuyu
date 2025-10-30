@@ -53,6 +53,7 @@ import greenCapitalFlag from '../../assets/capitals/green_capital_flag.svg';
 import yellowCapitalFlag from '../../assets/capitals/yellow_capital_flag.svg';
 import MainMenuFooter, { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
+import EconomyModal from '../main_menu/economy/EconomyModal';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -79,6 +80,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [activeMenuItem, setActiveMenuItem] = useState<NavItemKey>('MAP');
 	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
 	const [showChat, setShowChat] = useState(false);
+	const [showEconomyModal, setShowEconomyModal] = useState(false);
 
 	// Armistice override for preview after confirm modals (not persisted)
 	const [armisticeOverride, setArmisticeOverride] = useState<{ status: 'pact' | 'war'; timer: string } | null>(null);
@@ -1243,6 +1245,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 			mode={mode}
 			setMode={setMode}
 			onOpenClans={() => { setShowChat(true); }}
+			onOpenEconomy={() => setShowEconomyModal(true)}
 			menuRef={menuRef}
 			onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }}
 		/>
@@ -1878,6 +1881,11 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				// FACTION уже активен (мы в чате фракции), ничего не делаем
 			}}
 		/>
+	)}
+
+	{/* EconomyModal */}
+	{showEconomyModal && (
+		<EconomyModal onClose={() => setShowEconomyModal(false)} />
 	)}
 	</div>
 );
