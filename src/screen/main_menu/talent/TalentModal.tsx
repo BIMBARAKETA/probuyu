@@ -160,6 +160,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   const [levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [showConfirm, setShowConfirm] = React.useState(false);
+  const [levelCardHeight, setLevelCardHeight] = React.useState<number>(300);
 
   const reset = () => {
     setAttack(initialAttack);
@@ -196,6 +197,26 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
     return () => abort.abort();
   }, []);
 
+  // Resize-aware height for Level Progression card – always up to top of footer
+  React.useEffect(() => {
+    const FOOTER_HEIGHT = 60; // Main nav bar height
+    const FOOTER_PADDING = 16; // Bottom padding in footer container
+    const CONTENT_TOP = 84; // Content area offset from top (under UserProfileHeader)
+    const CARD_TOP_IN_CONTENT = 372 - 84; // Current card top within content area
+    const EXTRA_GAP = 12; // visual gap above footer
+
+    const updateHeight = () => {
+      const cardTopFromViewport = CONTENT_TOP + CARD_TOP_IN_CONTENT; // 372px
+      const footerTop = window.innerHeight - (FOOTER_HEIGHT + FOOTER_PADDING);
+      const computed = Math.max(160, footerTop - cardTopFromViewport - EXTRA_GAP);
+      setLevelCardHeight(computed);
+    };
+
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, []);
+
   const canAddAttack = totalPoints > 0;
   const canAddDefence = totalPoints > 0;
   const canSubAttack = attack > initialAttack;
@@ -223,21 +244,26 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
 
 
   return (
-    <div style={{
-      position: 'fixed',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      width: '100vw',
-      height: 672,
-      background: colors.blue_dark_container,
-      display: 'flex',
-      flexDirection: 'column',
-      zIndex: 40,
-      overflow: 'hidden',
-    }}>
-      {/* User profile header above TALENT */}
-      <div style={{ position: 'absolute', top: 8, left: 0, width: '100%' }}>
+    <>
+      {/* Фоновая подложка как у сундуков */}
+      <div style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: colors.blue_dark_container,
+        zIndex: 59,
+      }} />
+
+      {/* User Profile Header фиксировано сверху */}
+      <div style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 61,
+      }}>
         <UserProfileHeader 
           username={profile?.first_name || 'Player'}
           level={profile?.level ?? 0}
@@ -250,12 +276,21 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         />
       </div>
 
-      <div style={{ position: 'absolute', top: 90, left: 0, width: '100%' }}>
-        <SubmenuHeader title="TALENT" />
-      </div>
+      {/* Контентная область под шапкой, как у сундуков */}
+      <div style={{
+        position: 'fixed',
+        top: 84,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 60,
+      }}>
+        <div style={{ position: 'absolute', top: 6, left: 0, width: '100%' }}>
+          <SubmenuHeader title="TALENT" />
+        </div>
 
-      {/* Верхняя карточка с Total points и контролами распределения */}
-      <MemberCardContainer top={160} width={358} height={200}>
+        {/* Верхняя карточка с Total points и контролами распределения */}
+        <MemberCardContainer top={160 - 84} width={358} height={200}>
         {/* Шапка блока */}
         <div style={{
           position: 'absolute',
@@ -322,10 +357,10 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
           disabled={Math.max(0, attack - initialAttack) + Math.max(0, defence - initialDefence) <= 0}
           onOpenConfirm={() => setShowConfirm(true)}
         />
-      </MemberCardContainer>
+        </MemberCardContainer>
 
-      {/* Вторая карточка - список прогресса уровней */}
-      <MemberCardContainer top={372} width={358} height={220}>
+        {/* Вторая карточка - список прогресса уровней (динамическая высота до футера) */}
+        <MemberCardContainer top={372 - 84} width={358} height={levelCardHeight}>
         {/* Фон заголовка */}
         <div style={{
           position: 'absolute',
@@ -382,30 +417,32 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         </div>
       </MemberCardContainer>
 
-      {showConfirm && (
-        <ConfirmDistributeModal 
-          onClose={() => setShowConfirm(false)}
-          getBody={() => ({ attack: Math.max(0, attack - initialAttack), defense: Math.max(0, defence - initialDefence) })}
-          onConfirm={async (body) => {
-            try {
-              const resp = await distributeTalentPoints(body);
-              setTotalPoints(resp.talent_points);
-              setInitialTotalPoints(resp.talent_points);
-              setAttack(resp.attack);
-              setDefence(resp.defense);
-              setInitialAttack(resp.attack);
-              setInitialDefence(resp.defense);
-            } catch (e) {
-              console.error('Failed to distribute talent points', e);
-            } finally {
-              setShowConfirm(false);
-            }
-          }}
-        />
-      )}
+        {showConfirm && (
+          <ConfirmDistributeModal 
+            onClose={() => setShowConfirm(false)}
+            getBody={() => ({ attack: Math.max(0, attack - initialAttack), defense: Math.max(0, defence - initialDefence) })}
+            onConfirm={async (body) => {
+              try {
+                const resp = await distributeTalentPoints(body);
+                setTotalPoints(resp.talent_points);
+                setInitialTotalPoints(resp.talent_points);
+                setAttack(resp.attack);
+                setDefence(resp.defense);
+                setInitialAttack(resp.attack);
+                setInitialDefence(resp.defense);
+              } catch (e) {
+                console.error('Failed to distribute talent points', e);
+              } finally {
+                setShowConfirm(false);
+              }
+            }}
+          />
+        )}
+      </div>
+
       {/* Bottom fixed menu */}
       <MainMenuFooter activeItem={activeMenuItem} onNavigate={onNavigate} />
-    </div>
+    </>
   );
 }
 

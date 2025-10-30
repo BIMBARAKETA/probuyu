@@ -1,31 +1,34 @@
 import type { ReactElement, RefObject } from 'react';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { Button, TabSwitcher } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
-export default function BottomBar({ mode, setMode, onOpenClans, onOpenEconomy, menuRef, onToggleMenu }: { mode: 'attack' | 'defence'; setMode: (m: 'attack' | 'defence') => void; onOpenClans: () => void; onOpenEconomy: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
+export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, onOpenEconomy, menuRef, onToggleMenu }: { onOpenTalents: () => void; onOpenBoosts: () => void; onOpenClans: () => void; onOpenEconomy: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
 		<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-			<TabSwitcher
-				width={209}
-				height={44}
-				leftLabel="Attack"
-				rightLabel="Defence"
-				leftWidth={97}
-				rightWidth={104}
-				activeTab={mode === 'attack' ? 'left' : 'right'}
-				onTabChange={(tab) => setMode(tab === 'left' ? 'attack' : 'defence')}
-				textStyle={{
-					fontSize: 14,
-					WebkitTextStroke: `0.5px ${colors.black}`,
-					letterSpacing: '-0.5px',
-				}}
-			/>
+			<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+				<Button 
+					width={140}
+					height={44}
+					palette="blue"
+					onClick={onOpenTalents}
+				>
+					UPGRADE
+				</Button>
+				<Button 
+					width={140}
+					height={44}
+					palette="blue"
+					onClick={onOpenBoosts}
+				>
+					BOOSTS
+				</Button>
+			</div>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 					<Button 
 						onClick={onOpenClans}

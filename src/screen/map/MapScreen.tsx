@@ -75,7 +75,6 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
-const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	const [showMainMenu, setShowMainMenu] = useState(false);
 	const [activeMenuItem, setActiveMenuItem] = useState<NavItemKey>('MAP');
 	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
@@ -1242,8 +1241,17 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 
 	{!showMainMenu && !showChat && (
 		<BottomBar 
-			mode={mode}
-			setMode={setMode}
+			onOpenTalents={() => {
+				// Открываем Talents без выбора тайла, чтобы не всплывал TileInfo при выходе
+				setModalType('talent');
+			}}
+			onOpenBoosts={() => {
+				if (!selected.tile) {
+					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+				}
+				setModalType('boosts');
+				setShowMainMenu(true);
+			}}
 			onOpenClans={() => { setShowChat(true); }}
 			onOpenEconomy={() => setShowEconomyModal(true)}
 			menuRef={menuRef}
@@ -1664,6 +1672,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 					// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
 					if (item === 'MAP') {
 						setShowMainMenu(false);
+						setSelected({ tile: null, mineId: undefined });
+						setModalType('basic');
 					}
 						
 						// Открываем FactionList при клике на FACTION
@@ -1733,6 +1743,8 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
 				if (item === 'MAP') {
 					setShowMainMenu(false);
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
 				}
 				
 				// Открываем FactionList при клике на FACTION
@@ -1772,7 +1784,9 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				
 				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
 				if (item === 'MAP') {
-					setShowMainMenu(false);
+				setShowMainMenu(false);
+				setSelected({ tile: null, mineId: undefined });
+				setModalType('basic');
 				}
 				
 				// Открываем FactionList при клике на FACTION
@@ -1797,7 +1811,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	)}
 	
 	{/* BoostsModal */}
-	{selected.tile && modalType === 'boosts' && (
+	{modalType === 'boosts' && (
 		<BoostsModal 
 			onClose={() => {
 				setSelected({ tile: null });
@@ -1812,7 +1826,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	)}
 
 	{/* TalentModal */}
-	{selected.tile && modalType === 'talent' && (
+	{modalType === 'talent' && (
 		<TalentModal 
 			onClose={() => {
 				setSelected({ tile: null });
@@ -1827,6 +1841,7 @@ const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 				if (item === 'MAP') {
 					// Stay on map, ensure main menu overlay is hidden
 					setShowMainMenu(false);
+					setSelected({ tile: null, mineId: undefined });
 					setActiveMenuItem('MAP');
 					return;
 				}

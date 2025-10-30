@@ -28,6 +28,51 @@ export interface ContributeResponse {
     contributed_gold: number;
 }
 
+// Boosts API
+export interface Boost {
+    id: string;
+    title: string;
+    attack_percentage?: number;
+    defense_percentage?: number;
+    gold_percentage?: number;
+    faction_attack_percentage?: number;
+    cost: number;
+    duration: number;
+}
+
+export interface BoostsResponse {
+    boosts: Boost[];
+}
+
+export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
+    const currentToken = getCurrentToken();
+    console.log(`⚡ Fetching boosts with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/boosts`;
+    console.log(`🌐 Making boosts request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+
+    console.log(`📡 Boosts response status: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Boosts request failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Boosts fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    const data: BoostsResponse = await res.json();
+    console.log(`✅ Boosts loaded: ${data.boosts.length}`);
+    return data.boosts;
+}
+
 export interface UserProfile {
     id: string;
     first_name: string;
