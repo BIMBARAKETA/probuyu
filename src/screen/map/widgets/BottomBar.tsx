@@ -4,8 +4,9 @@ import { colors } from '../../../core/app_colors';
 import { Button, TabSwitcher } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
-export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggleMenu }: { mode: 'attack' | 'defence'; setMode: (m: 'attack' | 'defence') => void; onOpenClans: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
+export default function BottomBar({ mode, setMode, onOpenClans, onOpenEconomy, menuRef, onToggleMenu }: { mode: 'attack' | 'defence'; setMode: (m: 'attack' | 'defence') => void; onOpenClans: () => void; onOpenEconomy: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
@@ -30,6 +31,17 @@ export default function BottomBar({ mode, setMode, onOpenClans, menuRef, onToggl
 						onClick={onOpenClans}
 						iconSrc={cloudIcon}
 						iconAlt="Cloud"
+						iconWidth={24}
+						iconHeight={24}
+						width={44}
+						height={44}
+						iconOffsetTop={2}
+						palette="green"
+					/>
+					<Button 
+						onClick={onOpenEconomy}
+						iconSrc={coinIcon}
+						iconAlt="Economy"
 						iconWidth={24}
 						iconHeight={24}
 						width={44}

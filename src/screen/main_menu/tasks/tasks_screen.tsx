@@ -17,7 +17,8 @@ interface TasksScreenProps {
 }
 
 export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, userProfile }: TasksScreenProps = {}): ReactElement {
-	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'TASKS');
+	void onBackClick;
+	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
 	
 	// Синхронизируем activeNavItem с activeMenuItem из пропсов
@@ -81,18 +82,6 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 	const handleStartTask = (taskId: string) => {
 		console.log('Start task:', taskId);
 		// TODO: Implement task start logic
-	};
-
-	const handleRefreshTasks = () => {
-		console.log('Refresh tasks');
-		loadTasks();
-	};
-
-	const handleCloseClick = () => {
-		console.log('Close clicked');
-		if (onBackClick) {
-			onBackClick();
-		}
 	};
 
 	return (
