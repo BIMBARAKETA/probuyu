@@ -73,6 +73,25 @@ export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
     return data.boosts;
 }
 
+export async function purchaseBoost(boostId: string, signal?: AbortSignal): Promise<void> {
+    const currentToken = getCurrentToken();
+    console.log(`🛒 Purchasing boost ${boostId} with token: ${currentToken.name} (${currentToken.description})`);
+    const url = `${API_URL}/api/boosts/purchase`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify({ boost_id: boostId }),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(text || `${res.status} ${res.statusText}`);
+    }
+}
+
 export interface UserProfile {
     id: string;
     first_name: string;

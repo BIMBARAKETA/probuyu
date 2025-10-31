@@ -5,8 +5,10 @@ import type { NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MemberCardContainer } from '../../../shared/widgets';
 import { DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
-import { fetchBoosts, fetchUserProfile, type Boost, type UserProfile } from '../../../api/game';
+import { fetchBoosts, fetchUserProfile, purchaseBoost, type Boost, type UserProfile } from '../../../api/game';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import ConfirmPurchase from './submodals/confirm_purchase';
+import NotifyBanner from '../../../shared/widgets/active_elements/NotifyBanner';
 import attackIcon from '../../../assets/tile-info/attack.svg?url';
 import defenceIcon from '../../../assets/tile-info/defend.svg?url';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
@@ -25,6 +27,8 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 	const [boosts, setBoosts] = React.useState<Boost[]>([]);
 	const [loading, setLoading] = React.useState<boolean>(true);
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
+    const [selectedBoost, setSelectedBoost] = React.useState<Boost | null>(null);
+    const [notify, setNotify] = React.useState<{ text: string; palette: 'green' | 'red'; visible: boolean }>({ text: '', palette: 'green', visible: false });
 
 	// Позволяем закрывать модалку по ESC, чтобы использовать onClose
 	React.useEffect(() => {
@@ -49,8 +53,8 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 			.catch(() => setProfile(null));
 		return () => abort.abort();
 	}, []);
-
-    return (
+	
+	return (
 	<div style={{
 		position: 'fixed',
 		top: 0,
@@ -73,7 +77,7 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 		}} />
 
 		{/* User Profile Header фиксирован сверху */}
-		<div style={{
+				<div style={{
 			position: 'fixed',
 			top: 0,
 			left: 0,
@@ -90,10 +94,10 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 					{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
 				]}
 			/>
-		</div>
-
+				</div>
+				
 		{/* Контентная область под шапкой */}
-		<div style={{
+				<div style={{
 			position: 'fixed',
 			top: 84,
 			left: 0,
@@ -103,8 +107,8 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 		}}>
 			<div style={{ position: 'absolute', top: 6, left: 0, width: '100%' }}>
 				<SubmenuHeader title="BOOSTS" />
-			</div>
-
+				</div>
+				
 			{/* Динамические карточки с сервера */}
 			{loading && (
 				<div style={{ ...DonationThinText(), color: colors.white, padding: 16 } as React.CSSProperties}>Loading…</div>
@@ -132,30 +136,75 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 							: boost.faction_attack_percentage != null
 								? `+${boost.faction_attack_percentage}% FACTION ATTACK`
 								: 'BOOST';
-				return (
-					<MemberCardContainer key={boost.id} top={top} width={358} height={64}>
+                return (
+                    <MemberCardContainer key={boost.id} top={top} width={358} height={64}>
 						<img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
-						<div style={{
+				<div style={{
 							...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
-						} as React.CSSProperties}>
+					} as React.CSSProperties}>
 							{boost.title}
-						</div>
-						<div style={{
+				</div>
+				<div style={{
 							...SmallCursiveSubTitle(), position: 'absolute', bottom: 10, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.5px ${colors.black}`, letterSpacing: '0.3px',
-						} as React.CSSProperties}>
+				} as React.CSSProperties}>
 							{subtitle}
-						</div>
-						<div style={{
-							position: 'absolute', top: 8, right: 12, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap'
-						}}>
+				</div>
+                        <div onClick={() => setSelectedBoost(boost)} style={{
+                            position: 'absolute', top: 8, right: 12, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap', cursor: 'pointer'
+                        }}>
 							<img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
 							<div style={{ ...DonationThinText(), fontSize: 13, textTransform: 'none' } as React.CSSProperties}>
 								{boost.cost}
-							</div>
-						</div>
-					</MemberCardContainer>
+					</div>
+				</div>
+                        {/* Clickable overlay to open confirm on entire row */}
+                        <div onClick={() => setSelectedBoost(boost)} style={{ position: 'absolute', inset: 0, cursor: 'pointer', zIndex: 5, background: 'transparent' }} />
+			</MemberCardContainer>
 				);
 			})}
+
+            {selectedBoost && (
+                <ConfirmPurchase 
+                    title={selectedBoost.title}
+                    iconSrc={(() => {
+                        if (selectedBoost.attack_percentage != null) return attackIcon;
+                        if (selectedBoost.defense_percentage != null) return defenceIcon;
+                        if (selectedBoost.gold_percentage != null) return coinIcon;
+                        if (selectedBoost.faction_attack_percentage != null) return miniLightningIcon;
+                        return chestIcon;
+                    })()}
+                    description={(() => {
+                        if (selectedBoost.attack_percentage != null) return `+${selectedBoost.attack_percentage}% ATTACK`;
+                        if (selectedBoost.defense_percentage != null) return `+${selectedBoost.defense_percentage}% DEFENCE`;
+                        if (selectedBoost.gold_percentage != null) return `+${selectedBoost.gold_percentage}% GOLD`;
+                        if (selectedBoost.faction_attack_percentage != null) return `+${selectedBoost.faction_attack_percentage}% FACTION ATTACK`;
+                        return '';
+                    })()}
+                    cost={selectedBoost.cost}
+                    onCancel={() => setSelectedBoost(null)}
+                    onConfirm={async () => {
+                        const abort = new AbortController();
+                        try {
+                            await purchaseBoost(selectedBoost.id, abort.signal);
+                            setNotify({ text: `${selectedBoost.title} is activated`, palette: 'green', visible: true });
+                        } catch (e: any) {
+                            setNotify({ text: e?.message || 'Purchase failed', palette: 'red', visible: true });
+                        } finally {
+                            setSelectedBoost(null);
+                        }
+                    }}
+                />
+            )}
+
+            <NotifyBanner 
+                text={notify.text}
+                palette={notify.palette}
+                isVisible={notify.visible}
+                offsetPx={35}
+                settleOffsetPx={120}
+                zIndex={1000}
+                onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
+            />
 
 		</div>
 	</div>

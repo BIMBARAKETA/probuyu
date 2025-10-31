@@ -10,6 +10,7 @@ interface NotifyBannerProps {
   isVisible: boolean;
   durations?: { dropMs?: number; settleMs?: number; hideMs?: number };
   offsetPx?: number; // Насколько ниже базовой позиции опускается на фазе drop
+  settleOffsetPx?: number; // Насколько ниже базовой позиции будет конечная точка
   zIndex?: number;
   onClose?: () => void;
 }
@@ -35,6 +36,7 @@ export default function NotifyBanner({
   isVisible,
   durations = { dropMs: 500, settleMs: 300, hideMs: 200 },
   offsetPx = 35,
+  settleOffsetPx = 0,
   zIndex = 50,
   onClose,
 }: NotifyBannerProps): ReactElement {
@@ -73,7 +75,7 @@ export default function NotifyBanner({
   // Гарантируем зазор 42px от верха родителя до НИЗА баннера: top = -(высота баннера + 42)
   const BANNER_HEIGHT = 58;
   const CLEARANCE = 42;
-  const baseTopPx = -(BANNER_HEIGHT + CLEARANCE); // сейчас -100px
+  const baseTopPx = -(BANNER_HEIGHT + CLEARANCE) + settleOffsetPx; // конечная позиция ниже на settleOffsetPx
 
   const styleByPhase = () => {
     switch (phase) {
