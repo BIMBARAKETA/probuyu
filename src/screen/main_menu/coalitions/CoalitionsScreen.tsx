@@ -11,7 +11,7 @@ import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFoot
 import { fetchMyCoalition, type MyCoalitionResponse } from '../../../api/game';
 import CreateCoalitionModal from './CreateCoalitionModal';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
-import { ScrollPanel } from '../../../shared/widgets';
+// ScrollPanel no longer used here; whole screen scrolls via parent container
 import DonorCard from '../../../shared/widgets/DonorCard';
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import JoinCoalitionModal from './JoinCoalitionModal';
@@ -169,7 +169,7 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
                         {myCoalition ? (
                             <>
                                 {/* Coalition header */}
-                                <div style={{ position: 'absolute', top: 0, left: panelLeft, width: PANEL_WIDTH, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: colors.blue_container, border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}` }}>
+                                <div style={{ marginLeft: panelLeft, width: PANEL_WIDTH, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: colors.blue_container, border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}` }}>
                                     <img src={gerbIcon} alt="gerb" style={{ width: 28, height: 34 }} />
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
                                         <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 16, lineHeight: '20px', color: colors.white, textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `1px ${colors.black}` }}>{myCoalition.name}</div>
@@ -178,21 +178,13 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
                                     </div>
                                 </div>
 
-                                {/* Participants list copied style from Faction */}
-                                <ScrollPanel
-                                    top={96}
-                                    left={panelLeft}
-                                    width={PANEL_WIDTH}
-                                    height={Math.min(400, 86 + Math.max(0, myCoalition.factions.length * 92))}
-                                    headerHeight={60}
-                                    headerContent={
-                                        <>
-                                            <div style={{ position: 'absolute', top: 2, left: 16, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 12, color: colors.white, textShadow: `0px 1px 0px ${colors.black}` }}>participants</div>
-                                            <div style={{ position: 'absolute', top: 24, left: 16, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 18, color: colors.white, WebkitTextStroke: `1px ${colors.black}` }}>{myCoalition.factions.length}/100</div>
-                                        </>
-                                    }
-                                >
-                                    <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {/* Participants section (screen scrolls as a whole) */}
+                                <div style={{ marginTop: 12, marginLeft: panelLeft, width: PANEL_WIDTH, background: colors.blue_container, border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}` }}>
+                                    <div style={{ position: 'relative', padding: '10px 12px', borderBottom: `1px solid ${colors.blue_outline}` }}>
+                                        <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 12, color: colors.white, textShadow: `0px 1px 0px ${colors.black}` }}>participants</div>
+                                        <div style={{ marginTop: 6, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 18, color: colors.white, WebkitTextStroke: `1px ${colors.black}` }}>{myCoalition.factions.length}/100</div>
+                                    </div>
+                                    <div style={{ padding: 8 }}>
                                         {myCoalition.factions.map((f, index) => (
                                             <DonorCard
                                                 key={f.id}
@@ -210,10 +202,10 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
                                             <div style={{ padding: 8, color: colors.white, fontFamily: 'Bowlby One SC, cursive, sans-serif' }}>No factions yet</div>
                                         )}
                                     </div>
-                                </ScrollPanel>
+                                </div>
 
-                                {/* Action button (leave/delete) */}
-                                <div style={{ position: 'absolute', left: panelLeft, width: PANEL_WIDTH, bottom: 120 }}>
+                                {/* Action button (leave/delete) fixed after participants */}
+                                <div style={{ marginTop: 16, marginLeft: panelLeft, width: PANEL_WIDTH }}>
                                     <button onClick={() => setConfirmAction(myFactionId && myCoalition?.owner_faction_id === myFactionId ? 'delete' : 'leave')} style={{ width: '100%', padding: '12px 16px', background: '#D63E3E', border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.25)', cursor: 'pointer' }}>
                                         <span style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, color: colors.white, WebkitTextStroke: `0.5px ${colors.black}` }}>
                                             {myFactionId && myCoalition.owner_faction_id === myFactionId ? 'DELETE COALITION' : 'LEAVE COALITION'}
