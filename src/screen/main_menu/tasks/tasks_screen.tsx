@@ -19,7 +19,7 @@ interface TasksScreenProps {
 
 export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, userProfile }: TasksScreenProps = {}): ReactElement {
 	void onBackClick;
-	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
+	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
 	
 	// Синхронизируем activeNavItem с activeMenuItem из пропсов
@@ -71,7 +71,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		}
 	};
 
-	const handleNavigate = (item: NavItemKey) => {
+	const _handleNavigate = (item: NavItemKey) => {
 		console.log('Navigate to:', item);
 		setActiveNavItem(item);
 		// Вызываем родительский колбэк навигации, если он передан
@@ -79,6 +79,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 			onNavigate(item);
 		}
 	};
+	void _handleNavigate;
 
 	const handleStartTask = (taskId: string) => {
 		console.log('Start task:', taskId);

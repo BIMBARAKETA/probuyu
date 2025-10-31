@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { colors } from '../../../../core/app_colors';
 import factionIcon from '../../../../assets/main_menu/faction_icon.svg';
 import mapIcon from '../../../../assets/main_menu/map_icon.svg';
@@ -27,27 +27,27 @@ interface MainMenuFooterProps {
 
 export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
     const [isAnimating, setIsAnimating] = useState(false);
-    const [previousActiveItem, setPreviousActiveItem] = useState<NavItemKey | null>(null);
+    const previousActiveItemRef = useRef<NavItemKey | null>(null);
     const [hasInitialized, setHasInitialized] = useState(false);
 
     useEffect(() => {
         // Инициализация при первом рендере
         if (!hasInitialized) {
-            setPreviousActiveItem(activeItem);
+            previousActiveItemRef.current = activeItem;
             setHasInitialized(true);
             return;
         }
 
         // Анимация при изменении activeItem
-        if (previousActiveItem !== activeItem) {
+        if (previousActiveItemRef.current !== activeItem) {
             setIsAnimating(true);
             const timer = setTimeout(() => {
                 setIsAnimating(false);
-                setPreviousActiveItem(activeItem);
+                previousActiveItemRef.current = activeItem;
             }, 300); // Длительность анимации (соответствует CSS)
             return () => clearTimeout(timer);
         }
-    }, [activeItem, previousActiveItem, hasInitialized]);
+    }, [activeItem, hasInitialized]);
 
     // Принудительная анимация при первом показе меню
     useEffect(() => {
@@ -87,7 +87,6 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 			}}>
 				{navItems.map((item, index) => {
 					const isActive = activeItem === item.key;
-					const wasActive = previousActiveItem === item.key;
 					const shouldAnimate = isAnimating;
 
 					// Активная кнопка: 30%, остальные равномерно делят 70% (по 17.5% каждая)

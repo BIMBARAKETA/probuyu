@@ -78,7 +78,6 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
-	const [mode, setMode] = useState<'attack' | 'defence'>('attack');
 	// showMainMenu и activeMenuItem теперь из контекста
 	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
 	const [showChat, setShowChat] = useState(false);
@@ -778,6 +777,37 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 		};
 	}, []);
 
+	// Закрываем модалки boosts и talent при изменении activeMenuItem через футер
+	const prevActiveMenuItemRef = useRef(activeMenuItem);
+	useEffect(() => {
+		// Если activeMenuItem изменился и открыта модалка boosts или talent, закрываем её
+		if (prevActiveMenuItemRef.current !== activeMenuItem) {
+			if (modalType === 'boosts' || modalType === 'talent') {
+				console.log(`Closing ${modalType} modal because activeMenuItem changed to ${activeMenuItem}`);
+				setModalType('basic');
+				setSelected({ tile: null, mineId: undefined });
+			}
+			prevActiveMenuItemRef.current = activeMenuItem;
+		}
+	}, [activeMenuItem, modalType]);
+
+	// Закрываем модалки boosts и talent только при нажатии на MAP в футере (когда showMainMenu меняется с true на false)
+	const prevShowMainMenuRef = useRef(showMainMenu);
+	useEffect(() => {
+		// Закрываем модалки только если:
+		// 1. Меню закрылось (было true, стало false) - это происходит при нажатии на MAP в футере
+		// 2. activeItem === 'MAP'
+		// 3. Модалка действительно открыта
+		const menuJustClosed = prevShowMainMenuRef.current === true && showMainMenu === false;
+		if (menuJustClosed && activeMenuItem === 'MAP' && (modalType === 'boosts' || modalType === 'talent')) {
+			console.log(`Closing ${modalType} modal because MAP button clicked in footer`);
+			setModalType('basic');
+			setSelected({ tile: null, mineId: undefined });
+		}
+		prevShowMainMenuRef.current = showMainMenu;
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [showMainMenu, activeMenuItem]);
+
 	// Reload profile when main menu opens
 	useEffect(() => {
 		if (showMainMenu) {
@@ -1248,6 +1278,7 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 			onOpenTalents={() => {
 				// Открываем Talents без выбора тайла, чтобы не всплывал TileInfo при выходе
 				setModalType('talent');
+				setShowMainMenu(true);
 			}}
 			onOpenBoosts={() => {
 				if (!selected.tile) {
@@ -1720,6 +1751,7 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	{/* FactionList (FACTION button) */}
 	{showMainMenu && activeMenuItem === 'FACTION' && (
 		<FactionList 
+			tile={selected.tile || { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile}
 			onClose={() => {
 				// При закрытии через крестик - закрываем всё меню
 				setShowMainMenu(false);
@@ -1791,23 +1823,8 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 			}}
 			activeMenuItem={activeMenuItem}
 			onNavigate={(item: NavItemKey) => {
-				setActiveMenuItem(item);
-				console.log(`Navigating to: ${item}`);
-			}}
-		/>
-	)}
-
-	{/* TalentModal */}
-	{modalType === 'talent' && (
-		<TalentModal 
-			onClose={() => {
-				setSelected({ tile: null });
-				setModalType('basic');
-			}}
-			activeMenuItem={activeMenuItem}
-			onNavigate={(item: NavItemKey) => {
-				console.log(`Navigating from Talent to: ${item}`);
-				// Close Talent modal view
+				console.log(`Navigating from Boosts to: ${item}`);
+				// Close Boosts modal view
 				setModalType('basic');
 
 				if (item === 'MAP') {
@@ -1830,6 +1847,52 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 					setModalType('faction_list');
 					setActiveMenuItem('FACTION');
 					setShowMainMenu(true);
+					return;
+				}
+
+				// Default: set active item, try to open main menu overlay if applicable
+				setActiveMenuItem(item);
+				setShowMainMenu(true);
+			}}
+		/>
+	)}
+
+	{/* TalentModal */}
+	{modalType === 'talent' && (
+		<TalentModal 
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
+				console.log(`Navigating from Talent to: ${item}`);
+				// Close Talent modal view first
+				setModalType('basic');
+
+				if (item === 'MAP') {
+					// Stay on map, ensure main menu overlay is hidden
+					setShowMainMenu(false);
+					setSelected({ tile: null, mineId: undefined });
+					setActiveMenuItem('MAP');
+					return;
+				}
+
+				if (item === 'CHEST') {
+					setActiveMenuItem('CHEST');
+					setShowMainMenu(true);
+					return;
+				}
+
+				if (item === 'FACTION') {
+					// Ensure we have a tile context, unconditionally set pseudo tile
+					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+					// Устанавливаем activeMenuItem и showMainMenu ПЕРЕД установкой modalType
+					setActiveMenuItem('FACTION');
+					setShowMainMenu(true);
+					// FactionList откроется через условие showMainMenu && activeMenuItem === 'FACTION'
+					// Но нам нужно установить modalType для правильной работы
+					setModalType('faction_list');
 					return;
 				}
 

@@ -22,9 +22,11 @@ interface ChestModalProps {
 export default function ChestModal({ 
 	onShowChestOpening,
 	userProfile,
-	activeMenuItem,
-	onNavigate
+	activeMenuItem: _activeMenuItem,
+	onNavigate: _onNavigate
 }: ChestModalProps): ReactElement {
+	void _activeMenuItem;
+	void _onNavigate;
 	
 	// Состояние для переключения между GENERAL и FACTION
 	const [activeTab, setActiveTab] = useState<'general' | 'faction'>('general');

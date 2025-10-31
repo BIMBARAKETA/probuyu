@@ -8,7 +8,7 @@ import MemberCardContainer from '../../../shared/widgets/MemberCardContainer';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueText, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import background from '../../../assets/main_menu/menu_background.png';
 
 interface TalentModalProps {
@@ -151,7 +151,7 @@ function ConfirmDistributeModal({
   );
 }
 
-export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
+export default function TalentModal({ }: TalentModalProps): ReactElement {
   const [totalPoints, setTotalPoints] = React.useState<number>(80);
   const [attack, setAttack] = React.useState(50);
   const [defence, setDefence] = React.useState(50);
@@ -443,8 +443,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         )}
       </div>
 
-      {/* Bottom fixed menu */}
-      <MainMenuFooter activeItem={activeMenuItem} onNavigate={onNavigate} />
+      {/* Bottom fixed menu now rendered globally via GlobalMainMenuFooter */}
     </>
   );
 }

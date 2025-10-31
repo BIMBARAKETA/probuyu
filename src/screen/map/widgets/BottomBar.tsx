@@ -6,7 +6,7 @@ import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
-export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, onOpenEconomy, menuRef, onToggleMenu }: { onOpenTalents: () => void; onOpenBoosts: () => void; onOpenClans: () => void; onOpenEconomy: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
+export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, onOpenEconomy, onOpenReferal, menuRef, onToggleMenu }: { onOpenTalents: () => void; onOpenBoosts: () => void; onOpenClans: () => void; onOpenEconomy: () => void; onOpenReferal: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
@@ -52,6 +52,14 @@ export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, on
 						iconOffsetTop={2}
 						palette="green"
 					/>
+					<Button 
+						width={44}
+						height={44}
+						palette="green"
+						onClick={onOpenReferal}
+					>
+						ref
+					</Button>
 					<div ref={menuRef} style={{ position: 'relative' }}>
 						<Button 
 							onClick={onToggleMenu}

@@ -2,13 +2,13 @@ import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, BoldTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import copyIcon from '../../../assets/main_menu/copyicon.svg?url';
+import starIcon from '../../../assets/main_menu/star.svg?url';
 import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
 import eliteChestIcon from '../../../assets/chests/elite_chest.svg?url';
 import LightEffect from '../../../shared/widgets/LightEffect';
-import DonorCard from '../../../shared/widgets/DonorCard';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
@@ -18,16 +18,16 @@ interface ReferalModalProps {
 }
 
 export default function ReferalModal({ onClose }: ReferalModalProps): ReactElement {
-	const [inputValue, setInputValue] = useState('refferallink.com/boobs/big12911');
+	const [inputValue] = useState('refferallink.com/boobs/big12911');
 	const [isCopied, setIsCopied] = useState(false);
 
 	// Данные карточек рефералов (пока тестовые)
 	const [referralCards, setReferralCards] = useState([
-		{ rank: 1, name: "User 1", owner: "referral", amount: 100, photo: top1don, badgeType: "gold" as const },
-		{ rank: 2, name: "User 2", owner: "referral", amount: 75, photo: top2don, badgeType: "silver" as const },
-		{ rank: 3, name: "User 3", owner: "referral", amount: 50, photo: top3don, badgeType: "bronze" as const },
-		{ rank: 4, name: "User 4", owner: "referral", amount: 40, photo: top1don, badgeType: "common" as const },
-		{ rank: 5, name: "User 5", owner: "referral", amount: 30, photo: top2don, badgeType: "common" as const },
+		{ rank: 1, name: "user", owner: "referral", amount: 100, photo: top1don, badgeType: "gold" as const },
+		{ rank: 2, name: "user", owner: "referral", amount: 75, photo: top2don, badgeType: "silver" as const },
+		{ rank: 3, name: "user", owner: "referral", amount: 50, photo: top3don, badgeType: "bronze" as const },
+		{ rank: 4, name: "user", owner: "referral", amount: 40, photo: top1don, badgeType: "common" as const },
+		{ rank: 5, name: "user", owner: "referral", amount: 30, photo: top2don, badgeType: "common" as const },
 	]);
 
 	// Удаление последней карточки
@@ -47,7 +47,8 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 		} else if (cardCount === 4) {
 			return baseHeight + 68 + 68;
 		} else {
-			return baseHeight + 68 + 68; // 5 и больше - максимальная высота
+			// 5 и больше - максимальная высота 300px (baseHeight + 68 + 68 = 164 + 136 = 300)
+			return baseHeight + 68 + 68;
 		}
 	};
 
@@ -712,29 +713,161 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 									scrollbarWidth: 'none', // Firefox
 									msOverflowStyle: 'none', // IE and Edge
 									padding: '8px',
-									display: 'flex',
-									alignItems: 'center',
-									justifyContent: 'center',
 								} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 							>
 								{referralCards.length > 0 ? (
-									/* Карточки с донорами */
+									/* Карточки рефералов */
 									<div style={{
 										display: 'flex',
 										flexDirection: 'column',
 										gap: 8,
 										width: '100%',
+										alignItems: 'center',
 									}}>
 										{referralCards.map((card) => (
-											<DonorCard
+											<div
 												key={card.rank}
-												rank={card.rank}
-												name={card.name}
-												owner={card.owner}
-												amount={card.amount}
-												photo={card.photo}
-												badgeType={card.badgeType}
-											/>
+												style={{
+													position: 'relative',
+													width: 342,
+													height: 62,
+													background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
+													borderRadius: 8,
+													boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
+													border: `1px solid ${colors.black}`,
+													overflow: 'hidden',
+												}}
+											>
+												{/* Радиальная тень сверху до 40% высоты */}
+												<div style={{
+													position: 'absolute',
+													top: 0,
+													left: 0,
+													width: '100%',
+													height: '40%',
+													background: `radial-gradient(ellipse at center top, ${colors.blue_light_bright_container} 0%, ${colors.blue_light_bright_container} 85%, transparent 86%)`,
+													pointerEvents: 'none'
+												}} />
+												
+												{/* Бейдж с рангом */}
+												{(() => {
+													const getBadgeColors = () => {
+														switch (card.badgeType) {
+															case 'gold':
+																return {
+																	gradient: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
+																	solid: colors.gold
+																};
+															case 'silver':
+																return {
+																	gradient: `linear-gradient(180deg, ${colors.silver_bright_grad} 0%, ${colors.silver_dark_grad} 100%)`,
+																	solid: colors.silver
+																};
+															case 'bronze':
+																return {
+																	gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
+																	solid: colors.bronze
+																};
+															case 'common':
+																return {
+																	gradient: colors.green,
+																	solid: colors.green
+																};
+														}
+													};
+													const badgeColors = getBadgeColors();
+													return (
+														<div style={{
+															position: 'absolute',
+															top: 10,
+															left: 10,
+															width: 36,
+															height: 36,
+															background: badgeColors.gradient,
+															border: `2px solid ${colors.blue_elem_shadow_bright}`,
+															borderRadius: 10,
+															display: 'flex',
+															alignItems: 'center',
+															justifyContent: 'center'
+														}}>
+															<div style={{
+																width: 32,
+																height: 32,
+																background: badgeColors.solid,
+																borderRadius: 8,
+																display: 'flex',
+																alignItems: 'center',
+																justifyContent: 'center'
+															}}>
+																<div style={{
+																	...BoldTitle(),
+																	fontSize: 20,
+																	letterSpacing: '-1px',
+																	textAlign: 'center'
+																} as React.CSSProperties}>
+																	{card.rank}
+																</div>
+															</div>
+														</div>
+													);
+												})()}
+
+												{/* Квадрат с фото */}
+												<div style={{
+													position: 'absolute',
+													top: 10,
+													left: 54,
+													width: 36,
+													height: 36,
+													border: `2px solid ${colors.blue_elem_shadow_bright}`,
+													borderRadius: 10,
+													backgroundImage: `url(${card.photo})`,
+													backgroundSize: 'cover',
+													backgroundPosition: 'center',
+													backgroundRepeat: 'no-repeat'
+												}} />
+
+												{/* Текст "user" */}
+												<div style={{
+													...DonationThinText(),
+													position: 'absolute',
+													top: 18,
+													left: 100,
+													textTransform: 'none',
+													fontSize: 16
+												} as React.CSSProperties}>
+													{card.name}
+												</div>
+
+												{/* Внутренний прямоугольник с суммой */}
+												<div style={{
+													position: 'absolute',
+													top: 8,
+													right: 12,
+													width: 'auto',
+													height: 40,
+													background: colors.blue_shadow,
+													boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
+													borderRadius: 8,
+													display: 'inline-flex',
+													alignItems: 'center',
+													justifyContent: 'flex-end',
+													paddingRight: 8,
+													paddingLeft: 16,
+													whiteSpace: 'nowrap'
+												}}>
+													{/* Star */}
+													<img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
+													{/* Текст суммы */}
+													<div style={{
+														...DonationThinText(),
+														fontSize: 13,
+														textTransform: 'none'
+													} as React.CSSProperties}>
+														{card.amount}
+													</div>
+												</div>
+											</div>
 										))}
 									</div>
 								) : (
