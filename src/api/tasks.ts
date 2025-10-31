@@ -36,6 +36,12 @@ export interface ApiMyTasksResponse {
 	tasks: ApiMyTask[];
 }
 
+export interface ApiCompleteTaskResponse {
+	/** Mirrors MyTaskResponse from backend */
+	task_id: string;
+	status: ApiTaskStatus;
+}
+
 // ============================================================================
 // Client Types (for UI)
 // ============================================================================
@@ -190,6 +196,29 @@ async function fetchMyTasks(): Promise<ApiMyTasksResponse> {
 	return response.json();
 }
 
+/**
+ * Завершить SOCIAL задачу
+ * POST /api/tasks/{task_id}/complete
+ *
+ * @throws Error для невалидного состояния (не в фракции, не SOCIAL и т.д.)
+ */
+async function completeTaskRequest(taskId: string): Promise<ApiCompleteTaskResponse> {
+	const response = await fetch(
+		`${API_URL}/api/tasks/${taskId}/complete`,
+		{
+			method: 'POST',
+			headers: getHeaders(),
+		}
+	);
+
+	if (!response.ok) {
+		const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+		throw new Error(error.error || `HTTP ${response.status}`);
+	}
+
+	return response.json();
+}
+
 // ============================================================================
 // Main Export - Combined API
 // ============================================================================
@@ -280,6 +309,14 @@ export const tasksApi = {
 	async getMyTasks(): Promise<ApiMyTask[]> {
 		const response = await fetchMyTasks();
 		return response.tasks;
+	},
+
+	/**
+	 * Завершить задачу (доступно только для SOCIAL)
+	 */
+	async completeTask(taskId: string): Promise<ApiMyTask> {
+		const res = await completeTaskRequest(taskId);
+		return { task_id: res.task_id, status: res.status };
 	},
 };
 

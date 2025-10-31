@@ -80,9 +80,21 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		}
 	};
 
-	const handleStartTask = (taskId: string) => {
-		console.log('Start task:', taskId);
-		// TODO: Implement task start logic
+	const handleStartTask = async (taskId: string) => {
+		// Кнопка работает только в категории SOCIAL
+		if (activeSegment !== 'social') {
+			return;
+		}
+		try {
+			await tasksApi.completeTask(taskId);
+			// Обновляем локально без полного рефетча
+			setTasks((prev) => prev.map((t) => t.id === taskId ? { ...t, status: 'completed', progress: { current: 1, total: 1 } } : t));
+			setCompletedCount((c) => c + 1);
+		} catch (err) {
+			console.error('Failed to complete task:', err);
+			const errorMessage = err instanceof Error ? err.message : 'Failed to complete task';
+			setError(errorMessage);
+		}
 	};
 
 	return (

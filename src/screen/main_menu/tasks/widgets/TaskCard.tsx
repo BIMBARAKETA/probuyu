@@ -10,6 +10,7 @@ interface TaskCardProps {
 
 export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactElement {
 	const isCompleted = task.status === 'completed';
+  const isSocial = task.category === 'social';
 
 	return (
 		<div style={{
@@ -161,7 +162,7 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 			{/* Start Button */}
 			<button
 				onClick={() => onStartClick(task.id)}
-				disabled={isCompleted}
+				disabled={isCompleted || !isSocial}
 				style={{
 					display: 'flex',
 					justifyContent: 'center',
@@ -172,10 +173,10 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 					border: `1px solid ${colors.black}`,
 					borderRadius: '8px',
 					boxShadow: 'inset 0px -5px 0px 0px rgba(255, 255, 255, 0.5), inset 0px -4px 0px 0px rgba(3, 58, 152, 1)',
-					cursor: isCompleted ? 'not-allowed' : 'pointer',
+					cursor: (isCompleted || !isSocial) ? 'not-allowed' : 'pointer',
 					position: 'relative',
 					overflow: 'hidden',
-					opacity: isCompleted ? 0.45 : 1,
+					opacity: (isCompleted || !isSocial) ? 0.45 : 1,
 				}}
 			>
 			{/* Shine effect - привязан к размеру кнопки, отображается всегда */}
