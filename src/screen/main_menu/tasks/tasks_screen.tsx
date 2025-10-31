@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { TabSwitcher } from '../../../shared/widgets';
 import TaskCard from './widgets/TaskCard';
@@ -19,7 +19,7 @@ interface TasksScreenProps {
 
 export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, userProfile }: TasksScreenProps = {}): ReactElement {
 	void onBackClick;
-	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
+	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
 	
 	// Синхронизируем activeNavItem с activeMenuItem из пропсов
@@ -71,7 +71,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		}
 	};
 
-	const handleNavigate = (item: NavItemKey) => {
+	const _handleNavigate = (item: NavItemKey) => {
 		console.log('Navigate to:', item);
 		setActiveNavItem(item);
 		// Вызываем родительский колбэк навигации, если он передан
@@ -79,6 +79,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 			onNavigate(item);
 		}
 	};
+	void _handleNavigate;
 
 	const handleStartTask = async (taskId: string) => {
 		// Кнопка работает только в категории SOCIAL
@@ -252,12 +253,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		</div>
 	</div>
 	
-	{/* Bottom Navigation Bar - Fixed at bottom */}
-	<MainMenuFooter 
-		activeItem={activeNavItem} 
-		onNavigate={handleNavigate}
-		disableFixedPosition={false}
-	/>
+	{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 	</>
 	);
 }
