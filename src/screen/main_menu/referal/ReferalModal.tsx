@@ -90,12 +90,13 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 390,
-				height: 644,
+				maxWidth: '100vw',
+				height: 'calc(100vh - 0px)',
 				background: colors.blue_dark_container,
 				display: 'flex',
 				flexDirection: 'column',
 				zIndex: 40,
-				overflow: 'visible',
+				overflow: 'hidden',
 			}} onClick={(e) => e.stopPropagation()}>
 				{/* Header */}
 				<SubmenuHeader 
@@ -108,27 +109,30 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 					style={{
 						position: 'absolute',
 						top: 88,
-						left: '50%',
-						transform: 'translateX(-50%)',
-						width: 359,
-						height: 529, // 644 - 88 - 27 = 529
+						left: 0,
+						right: 0,
+						bottom: 27,
 						overflowY: 'auto',
 						overflowX: 'hidden',
 						scrollbarWidth: 'none', // Firefox
 						msOverflowStyle: 'none', // IE and Edge
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						paddingBottom: 24,
 					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 				>
 					<div style={{
 						width: 359,
-						height: 1096,
 						background: 'transparent',
 						position: 'relative',
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
 					}}>
 						{/* Первый внутренний контейнер */}
 						<div style={{
-							position: 'absolute',
-							top: 24,
-							left: 0,
+							position: 'relative',
 							width: 359,
 							height: 182,
 							background: `linear-gradient(to bottom, ${colors.blue_grad_bright}, ${colors.blue_container})`,
@@ -136,6 +140,8 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 							borderRadius: 8,
 							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
 							padding: '20px',
+							marginTop: 24,
+							marginBottom: 24,
 						}}>
 							{/* Текст "Your referral link" */}
 							<div style={{
@@ -253,20 +259,24 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 							</div>
 						</div>
 
-						{/* Карточка 1 - левая верхняя */}
+						{/* Сетка карточек 2x2 */}
 						<div style={{
-							position: 'absolute',
-							top: 230,
-							left: 0,
-						width: 175,
-						height: 74,
-						background: colors.blue_container,
-						border: `1px solid ${colors.black}`,
-						borderRadius: 8,
-						boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-						overflow: 'hidden',
-						zIndex: 10
-					}}>
+							display: 'grid',
+							gridTemplateColumns: '175px 175px',
+							gridTemplateRows: '74px 74px',
+							gap: '8px',
+							width: 359,
+							marginBottom: 24,
+						}}>
+							{/* Карточка 1 - левая верхняя */}
+							<div style={{
+								background: colors.blue_container,
+								border: `1px solid ${colors.black}`,
+								borderRadius: 8,
+								boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+								overflow: 'hidden',
+								position: 'relative',
+							}}>
 						<div style={{
 							...SmallTextStroke(),
 							position: 'absolute',
@@ -297,22 +307,17 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 							left: 16,
 							fontSize: 24,
 						} as React.CSSProperties}>0</div>
-					</div>
+							</div>
 
-						{/* Карточка 2 - правая верхняя */}
-						<div style={{
-							position: 'absolute',
-							top: 230,
-							left: 184,
-							width: 175,
-							height: 74,
-							background: colors.blue_container,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 8,
-							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-							overflow: 'hidden',
-							zIndex: 10
-						}}>
+							{/* Карточка 2 - правая верхняя */}
+							<div style={{
+								background: colors.blue_container,
+								border: `1px solid ${colors.black}`,
+								borderRadius: 8,
+								boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+								overflow: 'hidden',
+								position: 'relative',
+							}}>
 							<div style={{
 								...SmallTextStroke(),
 								position: 'absolute',
@@ -343,22 +348,17 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 								left: 16,
 								fontSize: 24,
 							} as React.CSSProperties}>0</div>
-						</div>
+							</div>
 
-						{/* Карточка 3 - левая средняя */}
-						<div style={{
-							position: 'absolute',
-							top: 312,
-							left: 0,
-							width: 175,
-							height: 74,
-							background: colors.blue_container,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 8,
-							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-							overflow: 'hidden',
-							zIndex: 10
-						}}>
+							{/* Карточка 3 - левая нижняя */}
+							<div style={{
+								background: colors.blue_container,
+								border: `1px solid ${colors.black}`,
+								borderRadius: 8,
+								boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+								overflow: 'hidden',
+								position: 'relative',
+							}}>
 							<div style={{
 								...SmallTextStroke(),
 								position: 'absolute',
@@ -389,22 +389,17 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 								left: 16,
 								fontSize: 24,
 							} as React.CSSProperties}>0</div>
-						</div>
+							</div>
 
-						{/* Карточка 4 - правая средняя */}
-						<div style={{
-							position: 'absolute',
-							top: 312,
-							left: 184,
-							width: 175,
-							height: 74,
-							background: colors.blue_container,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 8,
-							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-							overflow: 'hidden',
-							zIndex: 10
-						}}>
+							{/* Карточка 4 - правая нижняя */}
+							<div style={{
+								background: colors.blue_container,
+								border: `1px solid ${colors.black}`,
+								borderRadius: 8,
+								boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+								overflow: 'hidden',
+								position: 'relative',
+							}}>
 							<div style={{
 								...SmallTextStroke(),
 								position: 'absolute',
@@ -435,15 +430,15 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 								left: 16,
 								fontSize: 24,
 							} as React.CSSProperties}>0</div>
+							</div>
 						</div>
 
 						{/* Второй внутренний контейнер */}
 						<div style={{
-							position: 'absolute',
-							top: 410,
-							left: 0,
+							position: 'relative',
 							width: 359,
 							height: 156,
+							marginBottom: 24,
 							background: colors.blue_container,
 							border: `1px solid ${colors.black}`,
 							borderRadius: 8,
@@ -572,11 +567,10 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 
 						{/* Третий внутренний контейнер */}
 						<div style={{
-							position: 'absolute',
-							top: 590, // 410 + 156 + 24 = 590
-							left: 0,
+							position: 'relative',
 							width: 358,
 							height: 64,
+							marginBottom: 24,
 							background: `linear-gradient(to bottom, ${colors.blue_cyan_grad_bright}, ${colors.blue_cyan_grad_dark})`,
 							border: `1px solid ${colors.black}`,
 							borderRadius: 12,
@@ -651,11 +645,10 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 
 						{/* Четвертый внутренний контейнер - Your referrals */}
 						<div style={{
-							position: 'absolute',
-							top: 678, // 654 + 24 = 678
-							left: 0,
+							position: 'relative',
 							width: 358,
-							height: containerHeight,
+							minHeight: containerHeight,
+							marginBottom: 24,
 							background: colors.blue_light_bright_container,
 							border: `1px solid ${colors.black}`,
 							borderRadius: 12,

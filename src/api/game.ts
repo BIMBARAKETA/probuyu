@@ -44,6 +44,15 @@ export interface BoostsResponse {
     boosts: Boost[];
 }
 
+export interface UserBoost {
+    boost_id: string;
+    status: 'PURCHASED' | 'USED';
+}
+
+export interface UserBoostsResponse {
+    boosts: UserBoost[];
+}
+
 // Lootboxes API
 export interface LootboxRewardGift {
     kind: 'boost' | 'drop';
@@ -148,6 +157,35 @@ export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
     return data.boosts;
 }
 
+export async function fetchUserBoosts(signal?: AbortSignal): Promise<UserBoost[]> {
+    const currentToken = getCurrentToken();
+    console.log(`⚡ Fetching user boosts with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/boosts/my`;
+    console.log(`🌐 Making user boosts request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+
+    console.log(`📡 User boosts response status: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ User boosts request failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`User boosts fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    const data: UserBoostsResponse = await res.json();
+    console.log(`✅ User boosts loaded: ${data.boosts.length}`);
+    return data.boosts;
+}
+
 export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
     const currentToken = getCurrentToken();
     console.log(`📦 Fetching lootboxes with token: ${currentToken.name} (${currentToken.description})`);
@@ -204,6 +242,7 @@ export interface UserProfile {
     telegram_id?: number;
     username?: string;
     // Optional fields returned by backend profile API
+    stars?: number;
     talent_points?: number;
     faction_points?: number;
     experience?: number;
@@ -271,6 +310,16 @@ export interface AdminUsersResponse {
 	total: number;
 }
 
+export interface TileUpgradeContributor {
+    user_id: string;
+    username: string | null;
+    first_name: string;
+    rank: string;
+    is_streamer: boolean;
+    photo_url: string | null;
+    gold_attached: number;
+}
+
 export interface TileUpgradeStatus {
     tile_id: string;
     target_level: number;
@@ -279,10 +328,22 @@ export interface TileUpgradeStatus {
     duration: number;
     time_left: number;
     status: string;
-    contributions: Array<{
-        user_id: string;
-        gold_attached: number;
-    }>;
+    contributions: TileUpgradeContributor[];
+}
+
+export interface TileCombatDamage {
+    faction_id: string;
+    total_damage: number;
+}
+
+export interface TileCombatStatus {
+    tile_id: string;
+    start_time: number;
+    end_time: number;
+    defending_faction_id: string;
+    is_active: boolean;
+    current_hp: number;
+    damages: TileCombatDamage[];
 }
 
 export async function setTileCapital(tileId: string, fractionId: string, signal?: AbortSignal): Promise<void> {
@@ -782,4 +843,56 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
     console.groupEnd();
     
     return status;
+}
+
+export async function getTileCombatStatus(tileId: string, signal?: AbortSignal): Promise<TileCombatStatus> {
+    const currentToken = getCurrentToken();
+    console.log(`⚔️ Checking combat status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/combat/tile/${encodeURIComponent(tileId)}`;
+    
+    console.log(`🌐 Making combat status request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Combat status request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            tileId: tileId
+        });
+        
+        throw new Error(`Combat status check failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const combatStatus: TileCombatStatus = await res.json();
+    
+    console.group('⚔️ COMBAT STATUS API RESPONSE');
+    console.log(`🎯 Tile ID: ${combatStatus.tile_id}`);
+    console.log(`🛡️ Defending Faction ID: ${combatStatus.defending_faction_id}`);
+    console.log(`❤️ Current HP: ${combatStatus.current_hp}`);
+    console.log(`⏰ Start time: ${new Date(combatStatus.start_time * 1000).toLocaleString()}`);
+    console.log(`⏰ End time: ${new Date(combatStatus.end_time * 1000).toLocaleString()}`);
+    console.log(`📊 Is Active: ${combatStatus.is_active}`);
+    console.log(`💥 Total damages by factions:`, combatStatus.damages);
+    combatStatus.damages.forEach(d => {
+        console.log(`  - Faction ${d.faction_id}: ${d.total_damage} damage`);
+    });
+    console.log(`📦 Full combat status:`, combatStatus);
+    console.groupEnd();
+    
+    return combatStatus;
 }
