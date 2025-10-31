@@ -45,6 +45,7 @@ import ChestModal from '../main_menu/chest/ChestModal';
 import ChestOpeningSimple from '../main_menu/chest/submodals/ChestOpeningSimple';
 import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
+import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
 import ReferalModal from '../main_menu/referal/ReferalModal';
 import BottomBar from './widgets/BottomBar';
@@ -72,7 +73,7 @@ export default function MapScreen() {
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
@@ -793,12 +794,12 @@ useEffect(() => {
 		};
 	}, []);
 
-	// Закрываем модалки boosts и talent при изменении activeMenuItem через футер
+// Закрываем модалки boosts / talent / coalitions при изменении activeMenuItem через футер
 	const prevActiveMenuItemRef = useRef(activeMenuItem);
 	useEffect(() => {
 		// Если activeMenuItem изменился и открыта модалка boosts или talent, закрываем её
 		if (prevActiveMenuItemRef.current !== activeMenuItem) {
-			if (modalType === 'boosts' || modalType === 'talent') {
+        if (modalType === 'boosts' || modalType === 'talent' || modalType === 'coalitions') {
 				console.log(`Closing ${modalType} modal because activeMenuItem changed to ${activeMenuItem}`);
 				setModalType('basic');
 				setSelected({ tile: null, mineId: undefined });
@@ -807,7 +808,7 @@ useEffect(() => {
 		}
 	}, [activeMenuItem, modalType]);
 
-	// Закрываем модалки boosts и talent только при нажатии на MAP в футере (когда showMainMenu меняется с true на false)
+// Закрываем модалки boosts / talent / coalitions только при нажатии на MAP в футере (когда showMainMenu меняется с true на false)
 	const prevShowMainMenuRef = useRef(showMainMenu);
 	useEffect(() => {
 		// Закрываем модалки только если:
@@ -815,7 +816,7 @@ useEffect(() => {
 		// 2. activeItem === 'MAP'
 		// 3. Модалка действительно открыта
 		const menuJustClosed = prevShowMainMenuRef.current === true && showMainMenu === false;
-		if (menuJustClosed && activeMenuItem === 'MAP' && (modalType === 'boosts' || modalType === 'talent')) {
+    if (menuJustClosed && activeMenuItem === 'MAP' && (modalType === 'boosts' || modalType === 'talent' || modalType === 'coalitions')) {
 			console.log(`Closing ${modalType} modal because MAP button clicked in footer`);
 			setModalType('basic');
 			setSelected({ tile: null, mineId: undefined });
@@ -1924,6 +1925,50 @@ useEffect(() => {
 					// FactionList откроется через условие showMainMenu && activeMenuItem === 'FACTION'
 					// Но нам нужно установить modalType для правильной работы
 					setModalType('faction_list');
+					return;
+				}
+
+				// Default: set active item, try to open main menu overlay if applicable
+				setActiveMenuItem(item);
+				setShowMainMenu(true);
+			}}
+		/>
+	)}
+
+	{/* Coalitions Screen */}
+	{modalType === 'coalitions' && (
+		<CoalitionsScreen 
+			onClose={() => {
+				setSelected({ tile: null });
+				setModalType('basic');
+			}}
+			userProfile={userProfile}
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
+				console.log(`Navigating from Coalitions to: ${item}`);
+				// Close Coalitions view first
+				setModalType('basic');
+
+				if (item === 'MAP') {
+					// Stay on map, ensure main menu overlay is hidden
+					setShowMainMenu(false);
+					setSelected({ tile: null, mineId: undefined });
+					setActiveMenuItem('MAP');
+					return;
+				}
+
+				if (item === 'CHEST') {
+					setActiveMenuItem('CHEST');
+					setShowMainMenu(true);
+					return;
+				}
+
+				if (item === 'FACTION') {
+					// Ensure we have a tile context, unconditionally set pseudo tile
+					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+					setModalType('faction_list');
+					setActiveMenuItem('FACTION');
+					setShowMainMenu(true);
 					return;
 				}
 

@@ -1,6 +1,19 @@
 import { API_URL } from '../config';
 import { getAuthHeader } from '../mock/tokens';
 
+export interface CoalitionListItemResponse {
+    id: string;
+    owner_faction_id: string;
+    owner_name: string;
+    name: string;
+    created_at: string;
+}
+
+export interface ListCoalitionsResponse {
+    coalitions: CoalitionListItemResponse[];
+    total: number;
+}
+
 export interface CoalitionByFactionResponse {
 	id: string;
 	name?: string;
@@ -52,6 +65,99 @@ export async function fetchDiplomacyStatuses(signal?: AbortSignal): Promise<Dipl
 		throw new Error(`Fetch diplomacy statuses failed: ${res.status} ${res.statusText} ${text}`);
 	}
 	return res.json();
+}
+
+export async function fetchCoalitionsList(limit = 50, offset = 0, signal?: AbortSignal): Promise<ListCoalitionsResponse> {
+    const url = `${API_URL}/api/coalitions/list?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
+    const res = await fetch(url, {
+        headers: {
+            Accept: 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Fetch coalitions list failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
+
+export interface CreateCoalitionRequest {
+    name: string;
+}
+
+export interface CoalitionResponse {
+    id: string;
+    owner_faction_id: string;
+    name: string;
+    created_at: string;
+}
+
+export async function createCoalition(name: string, signal?: AbortSignal): Promise<CoalitionResponse> {
+    const url = `${API_URL}/api/coalitions`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify({ name } as CreateCoalitionRequest),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Create coalition failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
+
+export async function joinCoalition(coalitionId: string, signal?: AbortSignal): Promise<void> {
+    const url = `${API_URL}/api/coalitions/${encodeURIComponent(coalitionId)}/join`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Join coalition failed: ${res.status} ${res.statusText} ${text}`);
+    }
+}
+
+export async function leaveCoalition(signal?: AbortSignal): Promise<void> {
+    const url = `${API_URL}/api/coalitions/leave`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Leave coalition failed: ${res.status} ${res.statusText} ${text}`);
+    }
+}
+
+export async function deleteCoalition(signal?: AbortSignal): Promise<void> {
+    const url = `${API_URL}/api/coalitions`;
+    const res = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Delete coalition failed: ${res.status} ${res.statusText} ${text}`);
+    }
 }
 
 

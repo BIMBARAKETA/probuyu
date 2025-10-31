@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary, type FactionMember } from '../../../api/fractions';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
+import { tokenManager } from '../../../mock/tokens';
 import '../../../core/fonts';
 import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
@@ -22,19 +23,21 @@ interface FactionProps {
     tile?: ApiTile;
 	onClose: () => void;
 	role: Role;
-	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task') => void;
+    navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'coalitions') => void;
 	tasksCount: number;
 }
 
 export default function Faction({ onClose, navigate, tasksCount }: FactionProps): ReactElement {
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
-	const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
+    const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
+    const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
 	const [data, setData] = useState<FactionSummary | null>(null);
 	const [membersTotal, setMembersTotal] = useState<number>(0);
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [, setLoading] = useState<boolean>(false);
-	const [, setError] = useState<string | null>(null);
+    const [, setError] = useState<string | null>(null);
+    const [isOwner, setIsOwner] = useState<boolean>(false);
 
 	useEffect(() => {
 		let abort = false;
@@ -50,6 +53,23 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 				setData(faction);
 				setMembersTotal(membersResp.total);
 				setMembers(membersResp.members);
+                try {
+                    const raw = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
+                    const parts = (raw || '').split('.');
+                    if (parts.length >= 2) {
+                        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+                        const uid: string | undefined = payload?.id;
+                        if (uid && faction?.faction?.owner_id) {
+                            setIsOwner(uid === faction.faction.owner_id);
+                        } else {
+                            setIsOwner(false);
+                        }
+                    } else {
+                        setIsOwner(false);
+                    }
+                } catch {
+                    setIsOwner(false);
+                }
 			} catch (e) {
 				if (abort) return;
 				setError(e instanceof Error ? e.message : 'Failed to load faction');
@@ -1042,8 +1062,105 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 					</Button>
 				</div>
 				
-			{/* Пустой блок для возможности прокрутки на 16 пикселей ниже последней кнопки */}
-			<div style={{ height: 16, position: 'relative', top: tasksCount === 0 ? 1010 : 1074, transition: 'top 0.3s ease-in-out 0.5s' }} />
+            {/* Кнопка Coalitions (только для владельца) */}
+            {isOwner && (
+                <div 
+                    style={{ position: 'absolute', top: tasksCount === 0 ? 1018 : 1082, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+                    onMouseDown={() => setIsCoalitionsButtonPressed(true)}
+                    onMouseUp={() => setIsCoalitionsButtonPressed(false)}
+                    onMouseLeave={() => setIsCoalitionsButtonPressed(false)}
+                    onTouchStart={() => setIsCoalitionsButtonPressed(true)}
+                    onTouchEnd={() => setIsCoalitionsButtonPressed(false)}
+                >
+                    <Button
+                        palette="blue"
+                        width={326}
+                        height={52}
+                        onClick={() => navigate('coalitions')}
+                    >
+                        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', paddingLeft: 12, zIndex: 12 }}>
+                            {/* Контур текста */}
+                            <div style={{ 
+                                ...ButtonText(),
+                                color: 'transparent',
+                                position: 'absolute',
+                                top: '50%',
+                                left: 12,
+                                transform: isCoalitionsButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+                                transition: 'transform 0.35s ease-in-out',
+                            } as React.CSSProperties}>
+                                COALITIONS
+                            </div>
+                            {/* Заливка текста */}
+                            <div style={{ 
+                                ...ButtonText(),
+                                color: '#ffffff',
+                                WebkitTextStroke: '0 transparent',
+                                textStroke: '0 transparent',
+                                textShadow: 'none',
+                                position: 'absolute',
+                                top: '50%',
+                                left: 12,
+                                transform: isCoalitionsButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+                                transition: 'transform 0.15s ease-in-out',
+                            } as React.CSSProperties}>
+                                COALITIONS
+                            </div>
+                        </div>
+
+                        {/* Треугольник - черный контур (больший) */}
+                        <svg
+                            width="15"
+                            height="21"
+                            viewBox="0 0 15 21"
+                            style={{
+                                position: 'absolute',
+                                top: 'calc(50% - 4px)',
+                                right: isCoalitionsButtonPressed ? 9 : 15,
+                                transform: 'translateY(-50%)',
+                                transition: 'right 0.4s ease-in-out',
+                                zIndex: 11,
+                            }}
+                        >
+                            <polygon
+                                points="2,2 13,10.5 2,19"
+                                fill={colors.black}
+                                stroke={colors.black}
+                                strokeWidth="3"
+                                strokeLinejoin="round"
+                                strokeLinecap="round"
+                            />
+                        </svg>
+
+                        {/* Треугольник - белая заливка (меньший) */}
+                        <svg
+                            width="11"
+                            height="17"
+                            viewBox="0 0 11 17"
+                            style={{
+                                position: 'absolute',
+                                top: 'calc(50% - 4px)',
+                                right: isCoalitionsButtonPressed ? 11 : 17,
+                                transform: 'translateY(-50%)',
+                                transition: 'right 0.3s ease-in-out',
+                                zIndex: 12,
+                            }}
+                        >
+                            <polygon
+                                points="2,2 10,8.5 2,15"
+                                fill="#ffffff"
+                                stroke="#ffffff"
+                                strokeWidth="2"
+                                strokeLinejoin="round"
+                                strokeLinecap="round"
+                            />
+                        </svg>
+                    </Button>
+                </div>
+            )}
+
+            {/* Пустой блок для возможности прокрутки ниже последней кнопки */}
+            <div style={{ height: 16, position: 'relative', top: tasksCount === 0 ? (isOwner ? 1070 : 1010) : (isOwner ? 1134 : 1074), transition: 'top 0.3s ease-in-out 0.5s' }} />
 			
 			</div>
 			

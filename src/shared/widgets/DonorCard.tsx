@@ -15,6 +15,8 @@ interface DonorCardProps {
 	badgeType: BadgeType;
 	top?: number;
 	left?: number;
+	width?: number;
+	amountIconSrc?: string;
 }
 
 export default function DonorCard({
@@ -25,7 +27,9 @@ export default function DonorCard({
 	photo,
 	badgeType,
 	top,
-	left
+	left,
+	width,
+	amountIconSrc
 }: DonorCardProps): ReactElement {
 	const getBadgeColors = () => {
 		switch (badgeType) {
@@ -58,7 +62,7 @@ export default function DonorCard({
 		position: top !== undefined || left !== undefined ? 'absolute' : 'relative',
 		...(top !== undefined && { top }),
 		...(left !== undefined && { left }),
-		width: 310,
+		width: width ?? 310,
 		height: 62,
 		background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
 		borderRadius: 8,
@@ -103,7 +107,8 @@ export default function DonorCard({
 			{owner}
 		</div>
 
-			{/* Внутренний прямоугольник с суммой */}
+			{/* Внутренний прямоугольник с суммой */
+			/* Иконка может быть переопределена через amountIconSrc (по умолчанию монета) */}
 			<div style={{
 				position: 'absolute',
 				top: 8,
@@ -127,7 +132,7 @@ export default function DonorCard({
 					left: -13,
 					width: 26,
 					height: 26,
-					backgroundImage: `url(${coinIcon})`,
+					backgroundImage: `url(${amountIconSrc || coinIcon})`,
 					backgroundSize: 'contain',
 					backgroundRepeat: 'no-repeat',
 					backgroundPosition: 'center',

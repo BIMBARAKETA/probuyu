@@ -1,0 +1,300 @@
+import type { ReactElement } from 'react';
+import { useEffect, useState } from 'react';
+import { colors } from '../../../core/app_colors';
+import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import SubmenuHeader from '../widgets/SubmenuHeader';
+import { TabSwitcher } from '../../../shared/widgets';
+import background from '../../../assets/main_menu/menu_background.png';
+import type { UserProfile } from '../../../api/game';
+import { fetchCoalitionsList, type CoalitionListItemResponse, createCoalition, joinCoalition, leaveCoalition, deleteCoalition } from '../../../api/coalitions';
+import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { fetchMyCoalition, type MyCoalitionResponse } from '../../../api/game';
+import CreateCoalitionModal from './CreateCoalitionModal';
+import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
+import { ScrollPanel } from '../../../shared/widgets';
+import DonorCard from '../../../shared/widgets/DonorCard';
+import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
+import JoinCoalitionModal from './JoinCoalitionModal';
+import ConfirmCoalitionActionModal from './ConfirmCoalitionActionModal';
+import { getMyFaction } from '../../../api/fractions';
+
+interface CoalitionsScreenProps {
+    onClose?: () => void;
+    userProfile?: UserProfile | null;
+    activeMenuItem: NavItemKey;
+    onNavigate: (item: NavItemKey) => void;
+}
+
+export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem, onNavigate }: CoalitionsScreenProps): ReactElement {
+    void onClose;
+    const [activeTab, setActiveTab] = useState<'coalitions' | 'mine'>('coalitions');
+    const [activeNavItem, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
+    const PANEL_WIDTH = 358;
+    const [panelLeft, setPanelLeft] = useState<number>(16);
+    const [items, setItems] = useState<CoalitionListItemResponse[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [myCoalition, setMyCoalition] = useState<MyCoalitionResponse | null>(null);
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    // no detail toggle — show immediately
+    const [joinTarget, setJoinTarget] = useState<{ id: string; name: string } | null>(null);
+    const [confirmAction, setConfirmAction] = useState<'leave' | 'delete' | null>(null);
+    const [myFactionId, setMyFactionId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const abort = new AbortController();
+        if (activeTab === 'coalitions') {
+            setLoading(true);
+            setError(null);
+            fetchCoalitionsList(50, 0, abort.signal)
+                .then((resp) => setItems(resp.coalitions || []))
+                .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load coalitions'))
+                .finally(() => setLoading(false));
+        } else {
+            fetchMyCoalition(abort.signal)
+                .then((resp) => setMyCoalition(resp))
+                .catch(() => setMyCoalition(null));
+        }
+        return () => abort.abort();
+    }, [activeTab]);
+
+    // Load my faction id for owner check
+    useEffect(() => {
+        const abort = new AbortController();
+        const localId = localStorage.getItem('fraction_id');
+        if (localId) {
+            setMyFactionId(localId);
+        } else {
+            getMyFaction(abort.signal).then(f => setMyFactionId(f?.id || null)).catch(() => setMyFactionId(null));
+        }
+        return () => abort.abort();
+    }, []);
+
+    useEffect(() => {
+        if (activeMenuItem) {
+            setActiveNavItem(activeMenuItem);
+        }
+    }, [activeMenuItem]);
+
+    const handleNavigate = (item: NavItemKey) => {
+        setActiveNavItem(item);
+        onNavigate(item);
+    };
+
+    // Center content like other panels
+    useEffect(() => {
+        const updateLeft = () => {
+            const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+            const centeredLeft = Math.max(16, Math.floor((vw - PANEL_WIDTH) / 2));
+            setPanelLeft(centeredLeft);
+        };
+        updateLeft();
+        window.addEventListener('resize', updateLeft);
+        return () => window.removeEventListener('resize', updateLeft);
+    }, []);
+
+    return (
+        <>
+        {/* Background */}
+        <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: colors.blue_dark_container,
+            background: `url(${background}) repeat`,
+            backgroundSize: 'contain',
+            zIndex: 59,
+        }} />
+
+        {/* Header */}
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61 }}>
+            <UserProfileHeader 
+                username={userProfile?.first_name || 'Player'}
+                level={userProfile?.level || 1}
+                currencies={[
+                    { icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
+                    { icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
+                    { icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
+                ]}
+            />
+        </div>
+
+        {/* Content */}
+        <div style={{ position: 'fixed', top: 84, left: 0, right: 0, bottom: 0, width: '100vw', background: colors.blue_dark_container, display: 'flex', flexDirection: 'column', zIndex: 60, overflow: 'hidden', borderRadius: '10px 10px 0 0' }}>
+            <SubmenuHeader title="COALITIONS" />
+
+            {/* Tab Switcher */}
+            <div style={{ position: 'absolute', top: 88, left: '50%', transform: 'translateX(-50%)', zIndex: 10 }}>
+                <TabSwitcher
+                    width={358}
+                    height={44}
+                    leftLabel="COALITIONS"
+                    rightLabel="MY COALITION"
+                    leftWidth={175}
+                    rightWidth={175}
+                    activeTab={activeTab === 'coalitions' ? 'left' : 'right'}
+                    onTabChange={(tab) => setActiveTab(tab === 'left' ? 'coalitions' : 'mine')}
+                />
+            </div>
+
+            {/* List area */}
+            <div style={{ position: 'absolute', top: 152, left: 0, right: 0, bottom: 0, overflowY: 'auto', padding: '0 16px 100px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {activeTab === 'coalitions' && (
+                    <>
+                        {loading && (
+                            <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, color: colors.white, textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `1px ${colors.black}` }}>Loading...</div>
+                        )}
+                        {!loading && error && (
+                            <div style={{ padding: '40px 20px', textAlign: 'center', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 14, color: '#ff6b6b', textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `0.5px ${colors.black}`, background: colors.blue_container, border: `1px solid ${colors.black}`, borderRadius: 8 }}>{error}</div>
+                        )}
+                        {!loading && !error && items.map((c) => (
+                            <div key={c.id} onClick={() => { if (!myCoalition) setJoinTarget({ id: c.id, name: c.name }); }} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: colors.blue_container, border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}`, cursor: myCoalition ? 'default' : 'pointer' }}>
+                                <img src={gerbIcon} alt="gerb" style={{ width: 28, height: 34 }} />
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                    <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 16, lineHeight: '20px', color: colors.white, textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `1px ${colors.black}` }}>{c.name}</div>
+                                    <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 12, lineHeight: '16px', color: colors.blue_font_outline, textShadow: `0px 0.5px 0px ${colors.blue_font}`, WebkitTextStroke: `1px ${colors.blue_font}` }}>{c.owner_name}</div>
+                                </div>
+                            </div>
+                        ))}
+                        {!loading && !error && items.length === 0 && (
+                            <div style={{ padding: '40px 20px', textAlign: 'center', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, color: colors.white, textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `1px ${colors.black}` }}>No coalitions</div>
+                        )}
+                    </>
+                )}
+
+                {activeTab === 'mine' && (
+                    <>
+                        {myCoalition ? (
+                            <>
+                                {/* Coalition header */}
+                                <div style={{ position: 'absolute', top: 0, left: panelLeft, width: PANEL_WIDTH, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: colors.blue_container, border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}` }}>
+                                    <img src={gerbIcon} alt="gerb" style={{ width: 28, height: 34 }} />
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
+                                        <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 16, lineHeight: '20px', color: colors.white, textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `1px ${colors.black}` }}>{myCoalition.name}</div>
+                                        <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 12, lineHeight: '16px', color: colors.blue_font_outline, textShadow: `0px 0.5px 0px ${colors.blue_font}`, WebkitTextStroke: `1px ${colors.blue_font}` }}>Owner: {myCoalition.factions.find(f => f.id === myCoalition.owner_faction_id)?.owner_name || 'Owner'}</div>
+                                        <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 12, lineHeight: '16px', color: colors.blue_font_outline, textShadow: `0px 0.5px 0px ${colors.blue_font}`, WebkitTextStroke: `1px ${colors.blue_font}` }}>Participants: {myCoalition.factions.length}</div>
+                                    </div>
+                                </div>
+
+                                {/* Participants list copied style from Faction */}
+                                <ScrollPanel
+                                    top={96}
+                                    left={panelLeft}
+                                    width={PANEL_WIDTH}
+                                    height={Math.min(400, 86 + Math.max(0, myCoalition.factions.length * 92))}
+                                    headerHeight={60}
+                                    headerContent={
+                                        <>
+                                            <div style={{ position: 'absolute', top: 2, left: 16, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 12, color: colors.white, textShadow: `0px 1px 0px ${colors.black}` }}>participants</div>
+                                            <div style={{ position: 'absolute', top: 24, left: 16, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 18, color: colors.white, WebkitTextStroke: `1px ${colors.black}` }}>{myCoalition.factions.length}/100</div>
+                                        </>
+                                    }
+                                >
+                                    <div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                        {myCoalition.factions.map((f, index) => (
+                                            <DonorCard
+                                                key={f.id}
+                                                rank={index + 1}
+                                                name={f.name}
+                                                owner={f.owner_name}
+                                                amount={f.members_count}
+                                                photo={gerbIcon}
+                                                badgeType={index === 1 ? 'silver' : index === 2 ? 'bronze' : index === 0 ? 'gold' : 'common'}
+                                                width={PANEL_WIDTH - 16}
+                                                amountIconSrc={peopleIcon}
+                                            />
+                                        ))}
+                                        {myCoalition.factions.length === 0 && (
+                                            <div style={{ padding: 8, color: colors.white, fontFamily: 'Bowlby One SC, cursive, sans-serif' }}>No factions yet</div>
+                                        )}
+                                    </div>
+                                </ScrollPanel>
+
+                                {/* Action button (leave/delete) */}
+                                <div style={{ position: 'absolute', left: panelLeft, width: PANEL_WIDTH, bottom: 120 }}>
+                                    <button onClick={() => setConfirmAction(myFactionId && myCoalition?.owner_faction_id === myFactionId ? 'delete' : 'leave')} style={{ width: '100%', padding: '12px 16px', background: '#D63E3E', border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.25)', cursor: 'pointer' }}>
+                                        <span style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, color: colors.white, WebkitTextStroke: `0.5px ${colors.black}` }}>
+                                            {myFactionId && myCoalition.owner_faction_id === myFactionId ? 'DELETE COALITION' : 'LEAVE COALITION'}
+                                        </span>
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <div style={{ textAlign: 'center', marginTop: 40 }}>
+                                <div style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 700, fontSize: 22, color: colors.white, textShadow: `0px 1px 0px ${colors.black}`, WebkitTextStroke: `1px ${colors.black}` }}>CREATE A COALITION</div>
+                                <div style={{ marginTop: 10, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 14, color: colors.blue_font_outline, textShadow: `0px 0.5px 0px ${colors.blue_font}`, WebkitTextStroke: `1px ${colors.blue_font}` }}>NO COALITION HAS BEEN FORMED YET.</div>
+                                <div style={{ marginTop: 2, fontFamily: 'Bowlby One SC, cursive, sans-serif', fontWeight: 400, fontSize: 14, color: colors.blue_font_outline, textShadow: `0px 0.5px 0px ${colors.blue_font}`, WebkitTextStroke: `1px ${colors.blue_font}` }}>BE THE FIRST TO BECOME A LEADER!</div>
+                                <div style={{ marginTop: 16, display: 'flex', justifyContent: 'center' }}>
+                                    <button onClick={() => setShowCreateModal(true)} style={{ padding: '10px 18px', background: 'linear-gradient(180deg, #5CD63E 0%, #48A72E 100%)', border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: '0 3px 0 rgba(0,0,0,0.3)', cursor: 'pointer' }}>
+                                        <span style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 14, color: colors.white, WebkitTextStroke: `0.5px ${colors.black}` }}>CREATE COALITION</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </>
+                )}
+            </div>
+        </div>
+
+        {showCreateModal && (
+            <CreateCoalitionModal 
+                onClose={() => setShowCreateModal(false)}
+                onCreate={async (name: string) => {
+                    await createCoalition(name);
+                    setShowCreateModal(false);
+                    const c = await fetchMyCoalition();
+                    setMyCoalition(c);
+                    setActiveTab('mine');
+                }}
+            />
+        )}
+
+        {joinTarget && (
+            <JoinCoalitionModal
+                coalitionName={joinTarget.name}
+                onClose={() => setJoinTarget(null)}
+                onConfirm={async () => {
+                    await joinCoalition(joinTarget.id);
+                    setJoinTarget(null);
+                    const c = await fetchMyCoalition();
+                    setMyCoalition(c);
+                    setActiveTab('mine');
+                }}
+            />
+        )}
+
+        {confirmAction && (
+            <ConfirmCoalitionActionModal
+                action={confirmAction}
+                onClose={() => setConfirmAction(null)}
+                onConfirm={async () => {
+                    if (confirmAction === 'delete') {
+                        await deleteCoalition();
+                    } else {
+                        await leaveCoalition();
+                    }
+                    setConfirmAction(null);
+                    setMyCoalition(null);
+                    setActiveTab('coalitions');
+                    // Refresh list
+                    try {
+                        const resp = await fetchCoalitionsList(50, 0);
+                        setItems(resp.coalitions || []);
+                    } catch {}
+                }}
+            />
+        )}
+
+        {/* Bottom Navigation Bar */}
+        <MainMenuFooter 
+            activeItem={activeNavItem}
+            onNavigate={handleNavigate}
+            disableFixedPosition={false}
+        />
+        </>
+    );
+}
+
+
