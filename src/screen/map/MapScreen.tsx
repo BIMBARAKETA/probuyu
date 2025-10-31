@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvas';
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
-import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse } from '../../api/game';
+import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
@@ -42,7 +42,7 @@ import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
 import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
 import ChestModal from '../main_menu/chest/ChestModal';
-import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
+import ChestOpeningSimple from '../main_menu/chest/submodals/ChestOpeningSimple';
 import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
@@ -80,6 +80,7 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	// showMainMenu и activeMenuItem теперь из контекста
 	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
+	const [chestPurchaseResult, setChestPurchaseResult] = useState<PurchaseLootboxResponse | null>(null);
 	const [showChat, setShowChat] = useState(false);
 	const [showEconomyModal, setShowEconomyModal] = useState(false);
 	const [showReferalModal, setShowReferalModal] = useState(false);
@@ -214,8 +215,20 @@ const [modalType, setModalType] = useState<ModalType>('basic');
             setCoalitionOwnerFactionId(coalition.owner_faction_id);
 			})
         .catch(() => setCoalitionOwnerFactionId(null));
-		return () => abort.abort();
-	}, [clientFactionId]);
+	return () => abort.abort();
+}, [clientFactionId]);
+
+// Sync clientFactionId from localStorage when returning to map (after join/leave faction)
+useEffect(() => {
+	// Проверяем только когда возвращаемся на карту (modalType === 'basic' и меню закрыто)
+	if (modalType === 'basic' && !showMainMenu) {
+		const storedFactionId = localStorage.getItem('fraction_id');
+		if (storedFactionId !== clientFactionId) {
+			setClientFactionId(storedFactionId);
+			console.log(`🔄 [useEffect] Updated clientFactionId from localStorage: ${storedFactionId}`);
+		}
+	}
+}, [modalType, showMainMenu, clientFactionId]);
 
 // Listener removed: red arrow to open all-widgets demo deleted
 
@@ -1686,6 +1699,14 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 			onClose={() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
+				
+				// Перечитываем fraction_id из localStorage (может быть обновлен при leave/join)
+				const storedFactionId = localStorage.getItem('fraction_id');
+				if (storedFactionId !== clientFactionId) {
+					setClientFactionId(storedFactionId);
+					console.log(`🔄 Updated clientFactionId from localStorage: ${storedFactionId}`);
+				}
+				
 				// НЕ трогаем showMainMenu - меню управляется только через MAP
 		}}
 		role={role}
@@ -1802,15 +1823,22 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 					setModalType('faction_list');
 				}
 			}}
-			onShowChestOpening={() => setShowChestOpeningModal(true)}
+			onShowChestOpening={(purchaseResult) => {
+				setChestPurchaseResult(purchaseResult);
+				setShowChestOpeningModal(true);
+			}}
 			userProfile={userProfile}
 		/>
 	)}
 	
 	{/* ChestOpening Modal */}
-	{showChestOpeningModal && (
-		<ChestOpening
-			onClose={() => setShowChestOpeningModal(false)}
+	{showChestOpeningModal && chestPurchaseResult && (
+		<ChestOpeningSimple
+			onClose={() => {
+				setShowChestOpeningModal(false);
+				setChestPurchaseResult(null);
+			}}
+			purchaseResult={chestPurchaseResult}
 		/>
 	)}
 	

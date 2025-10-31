@@ -5,7 +5,8 @@ import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import { TabSwitcher, MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
-import type { UserProfile } from '../../../api/game';
+import type { UserProfile, Lootbox, PurchaseLootboxResponse } from '../../../api/game';
+import { fetchLootboxes, purchaseLootbox } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
@@ -15,7 +16,7 @@ interface ChestModalProps {
 	onClose: () => void;
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
-	onShowChestOpening: () => void;
+	onShowChestOpening: (purchaseResult: PurchaseLootboxResponse) => void;
 	userProfile?: UserProfile | null;
 }
 
@@ -39,6 +40,31 @@ export default function ChestModal({
 	
 	// Состояние для ширины кнопки
 	const [buttonWidth, setButtonWidth] = useState(206);
+	
+	// Состояние для лутбоксов
+	const [lootboxes, setLootboxes] = useState<Lootbox[]>([]);
+	const [isLoadingLootboxes, setIsLoadingLootboxes] = useState(false);
+	const [lootboxesError, setLootboxesError] = useState<string | null>(null);
+	
+	// Загрузка лутбоксов при монтировании
+	useEffect(() => {
+		const abort = new AbortController();
+		setIsLoadingLootboxes(true);
+		
+		fetchLootboxes(abort.signal)
+			.then(data => {
+				setLootboxes(data);
+				setIsLoadingLootboxes(false);
+			})
+			.catch(err => {
+				if (abort.signal.aborted) return;
+				console.error('Failed to load lootboxes:', err);
+				setLootboxesError(err.message);
+				setIsLoadingLootboxes(false);
+			});
+		
+		return () => abort.abort();
+	}, []);
 	
 	// Вычисляем ширину кнопки на основе ширины квадрата
 	useEffect(() => {
@@ -74,14 +100,54 @@ export default function ChestModal({
 		};
 	}, []);
 	
-	const handleBuyConfirm = () => {
-		// Логика покупки сундука
-		console.log('Chest purchased!');
-		// Закрываем модалку подтверждения
-		setShowBuyChestModal(false);
-		// Открываем модалку открытия сундука через колбэк
-		onShowChestOpening();
+	const handleBuyConfirm = async () => {
+		if (!currentLootbox) return;
+		
+		try {
+			console.log(`🎁 Purchasing lootbox: ${currentLootbox.code}`);
+			
+			// Отправляем запрос на покупку
+			const result = await purchaseLootbox(currentLootbox.code);
+			
+			console.log(`✅ Purchase successful:`, result);
+			
+			// Закрываем модалку подтверждения
+			setShowBuyChestModal(false);
+			
+			// Открываем модалку открытия сундука через колбэк, передавая результат
+			onShowChestOpening(result);
+		} catch (error) {
+			console.error('❌ Failed to purchase lootbox:', error);
+			// TODO: Показать уведомление об ошибке
+			setShowBuyChestModal(false);
+		}
 	};
+	
+	// Форматирование награды для отображения
+	const formatReward = (gift: any): string => {
+		if (gift.kind === 'boost') {
+			if (gift.boost_id === 1) {
+				return 'SMALL BOOST (+10% ATK/DEF 30M)';
+			} else if (gift.boost_id === 2) {
+				return 'SUPER BOOST (+50% ATK/DEF 1H)';
+			}
+			return `BOOST #${gift.boost_id}`;
+		} else if (gift.kind === 'drop') {
+			if (gift.drop_type === 'gold') {
+				// Предполагаем что amount это средняя величина, диапазон ±20%
+				const min = Math.floor(gift.amount * 0.8);
+				const max = Math.floor(gift.amount * 1.2);
+				return `${min}-${max} GOLD`;
+			} else if (gift.drop_type === 'essence') {
+				return 'RARE ESSENSE';
+			}
+			return `${gift.drop_type.toUpperCase()} x${gift.amount}`;
+		}
+		return 'UNKNOWN REWARD';
+	};
+	
+	// Получаем первый активный лутбокс
+	const currentLootbox = lootboxes.find(lb => lb.is_active) || lootboxes[0];
 	
 	return (
 		<>
@@ -155,6 +221,42 @@ export default function ChestModal({
 
 	{/* Карточка */}
 	<MemberCardContainer top={152} width={358} height={288}>
+		{isLoadingLootboxes ? (
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				color: colors.white,
+				fontSize: 16,
+			}}>
+				Loading...
+			</div>
+		) : lootboxesError ? (
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				color: colors.red,
+				fontSize: 14,
+				textAlign: 'center',
+			}}>
+				Error: {lootboxesError}
+			</div>
+		) : !currentLootbox ? (
+			<div style={{
+				position: 'absolute',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				color: colors.white,
+				fontSize: 16,
+			}}>
+				No chests available
+			</div>
+		) : (
+			<>
 		{/* Изображение сундука */}
 		<img 
 			src={basicChestIcon} 
@@ -177,36 +279,64 @@ export default function ChestModal({
 			height: 112,
 			background: colors.blue_dark_container,
 			borderRadius: 8,
-			boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)'
-		}} />
+			boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)',
+			padding: '8px 12px',
+			overflowY: 'auto',
+		}}>
+			{/* Награды */}
+			{currentLootbox.config.rewards.map((reward, idx) => (
+				<div key={idx} style={{
+					display: 'flex',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+					marginBottom: idx < currentLootbox.config.rewards.length - 1 ? 4 : 0,
+				}}>
+					<div style={{
+						...DonationThinText(),
+						fontSize: 14,
+						color: colors.white,
+						textTransform: 'uppercase',
+					} as React.CSSProperties}>
+						{formatReward(reward.gift)}
+					</div>
+					<div style={{
+						...DonationThinText(),
+						fontSize: 14,
+						color: colors.white,
+					} as React.CSSProperties}>
+						{Math.round(reward.probability * 100)}%
+					</div>
+				</div>
+			))}
+		</div>
 		
-		{/* Текст "Recruit Chest" - контур */}
+		{/* Текст названия сундука - контур */}
 		<div style={{
 			...BoldTitle(),
 			position: 'absolute',
 			top: 26,
 			left: 112,
-			fontSize: 24,
+			fontSize: 20,
 			color: 'transparent',
 			WebkitTextStroke: `2px ${colors.black}`,
 			textStroke: `2px ${colors.black}`,
 		} as React.CSSProperties}>
-			Recruit Chest
+			{currentLootbox.config.title.toUpperCase()}
 		</div>
 		
-		{/* Текст "Recruit Chest" - заливка */}
+		{/* Текст названия сундука - заливка */}
 		<div style={{
 			...BoldTitle(),
 			position: 'absolute',
 			top: 26,
 			left: 112,
-			fontSize: 24,
+			fontSize: 20,
 			color: colors.white,
 			WebkitTextStroke: '0 transparent',
 			textStroke: '0 transparent',
 			textShadow: 'none',
 		} as React.CSSProperties}>
-			Recruit Chest
+			{currentLootbox.config.title.toUpperCase()}
 		</div>
 		
 		{/* Прямоугольник с монеткой и цифрами */}
@@ -247,7 +377,7 @@ export default function ChestModal({
 				fontSize: 20,
 				textTransform: 'none'
 			} as React.CSSProperties}>
-				250000
+				{currentLootbox.config.price}
 			</div>
 		</div>
 		
@@ -265,6 +395,8 @@ export default function ChestModal({
 				onClick={() => setShowBuyChestModal(true)}
 			/>
 		</div>
+		</>
+		)}
 	</MemberCardContainer>
 	
 	{/* Сабмодал BuyChest */}
