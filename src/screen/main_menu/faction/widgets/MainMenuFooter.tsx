@@ -1,11 +1,13 @@
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
+import { useState, useEffect } from 'react';
 import { colors } from '../../../../core/app_colors';
 import factionIcon from '../../../../assets/main_menu/faction_icon.svg';
 import mapIcon from '../../../../assets/main_menu/map_icon.svg';
 import shopIcon from '../../../../assets/main_menu/shop_icon.svg';
 import chestIcon from '../../../../assets/main_menu/chest_icon.svg';
 import eventIcon from '../../../../assets/main_menu/event_icon.svg';
+import triangleIcon from '../../../../assets/main_menu/triangle.svg';
 
 const navItems = [
 	{ key: 'FACTION', label: 'FACTION', icon: factionIcon },
@@ -24,6 +26,40 @@ interface MainMenuFooterProps {
 }
 
 export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
+    const [isAnimating, setIsAnimating] = useState(false);
+    const [previousActiveItem, setPreviousActiveItem] = useState<NavItemKey | null>(null);
+    const [hasInitialized, setHasInitialized] = useState(false);
+
+    useEffect(() => {
+        // Инициализация при первом рендере
+        if (!hasInitialized) {
+            setPreviousActiveItem(activeItem);
+            setHasInitialized(true);
+            return;
+        }
+
+        // Анимация при изменении activeItem
+        if (previousActiveItem !== activeItem) {
+            setIsAnimating(true);
+            const timer = setTimeout(() => {
+                setIsAnimating(false);
+                setPreviousActiveItem(activeItem);
+            }, 300); // Длительность анимации (соответствует CSS)
+            return () => clearTimeout(timer);
+        }
+    }, [activeItem, previousActiveItem, hasInitialized]);
+
+    // Принудительная анимация при первом показе меню
+    useEffect(() => {
+        if (hasInitialized && !isAnimating) {
+            setIsAnimating(true);
+            const timer = setTimeout(() => {
+                setIsAnimating(false);
+            }, 50); // Очень короткая анимация для первого показа
+            return () => clearTimeout(timer);
+        }
+    }, [hasInitialized, isAnimating]);
+
     const content = (
         <div style={{
 			position: disableFixedPosition ? 'relative' : 'fixed',
@@ -46,21 +82,26 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 				width: '100%',
 				height: 60,
 				display: 'flex',
-				justifyContent: 'space-around',
 				alignItems: 'flex-end',
 				position: 'relative',
 			}}>
 				{navItems.map((item, index) => {
 					const isActive = activeItem === item.key;
-					const itemWidth = 100 / navItems.length;
+					const wasActive = previousActiveItem === item.key;
+					const shouldAnimate = isAnimating;
+
+					// Активная кнопка: 30%, остальные равномерно делят 70% (по 17.5% каждая)
+					const itemWidth = isActive ? 30 : (70 / (navItems.length - 1));
 
 					return (
 						<div key={item.key} style={{ 
-							width: `${itemWidth}%`, 
+							width: `${itemWidth}%`,
 							display: 'flex', 
 							justifyContent: 'center', 
 							position: 'relative', 
 							height: '100%',
+							borderTop: `1px solid ${colors.blue_divider}`,
+							transition: shouldAnimate ? 'width 0.3s ease-out' : 'none',
 						}}>
 							{/* Divider */}
 							{index > 0 && (
@@ -76,7 +117,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 
 							{/* All items rendered the same way */}
 							<button onClick={() => onNavigate(item.key)} style={{
-								background: 'transparent',
+								background: isActive ? colors.blue_active_highlight : 'transparent',
 								border: 'none',
 								cursor: 'pointer',
 								width: '100%',
@@ -86,8 +127,53 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 								justifyContent: 'center',
 								opacity: 1,
 								filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
+								position: 'relative',
+								transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
 							}}>
 								<img src={item.icon} alt={item.label} style={{ width: 42, height: 42 }} />
+								
+								{/* Треугольники - всегда присутствуют, но анимируются */}
+								{/* Левый треугольник - смотрит влево */}
+								<img 
+									src={triangleIcon} 
+									alt="Left triangle" 
+									style={{
+										position: 'absolute',
+										left: isActive ? 12 : '50%',
+										bottom: '50%',
+										transform: isActive 
+											? 'translateY(50%) translateX(0%) scale(1)' 
+											: 'translateY(50%) translateX(-50%) scale(0)',
+										width: 12,
+										height: 14,
+										opacity: isActive ? 1 : 0,
+										transition: shouldAnimate 
+											? 'left 0.3s ease-out 0.05s, transform 0.3s ease-out 0.05s, opacity 0.3s ease-out 0.05s'
+											: 'none',
+										pointerEvents: 'none',
+									}} 
+								/>
+								
+								{/* Правый треугольник - смотрит вправо */}
+								<img 
+									src={triangleIcon} 
+									alt="Right triangle" 
+									style={{
+										position: 'absolute',
+										right: isActive ? 12 : '50%',
+										bottom: '50%',
+										transform: isActive 
+											? 'translateY(50%) translateX(0%) scaleX(-1) scaleY(1)' 
+											: 'translateY(50%) translateX(50%) scaleX(-1) scaleY(0)',
+										width: 12,
+										height: 14,
+										opacity: isActive ? 1 : 0,
+										transition: shouldAnimate 
+											? 'right 0.3s ease-out 0.05s, transform 0.3s ease-out 0.05s, opacity 0.3s ease-out 0.05s'
+											: 'none',
+										pointerEvents: 'none',
+									}} 
+								/>
 							</button>
 						</div>
 					);

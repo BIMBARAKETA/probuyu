@@ -1,16 +1,17 @@
 import type { ReactElement } from 'react';
 import { useState } from 'react';
+import { useNavigation } from '../../contexts/NavigationContext';
 import FactionScreen from './faction/faction_screen';
 import ChestModal from './chest/ChestModal';
 import ChestOpening from './chest/submodals/ChestOpening';
-import MainMenuFooter, { type NavItemKey } from './faction/widgets/MainMenuFooter';
+import { type NavItemKey } from './faction/widgets/MainMenuFooter';
 
 interface MainMenuScreenProps {
 	onClose: () => void;
 }
 
 export default function MainMenuScreen({ onClose }: MainMenuScreenProps): ReactElement {
-	const [activeScreen, setActiveScreen] = useState<NavItemKey>('FACTION');
+	const { activeItem: activeScreen, setActiveItem: setActiveScreen } = useNavigation();
 	const [showChestOpening, setShowChestOpening] = useState(false);
 	const [chestOpeningKey, setChestOpeningKey] = useState(0); // Ключ для пересоздания компонента
 
@@ -47,10 +48,7 @@ export default function MainMenuScreen({ onClose }: MainMenuScreenProps): ReactE
 				/>
 			)}
 			
-			{/* Футер показывается только если не открыта модалка сундука */}
-			{activeScreen !== 'CHEST' && (
-				<MainMenuFooter activeItem={activeScreen} onNavigate={handleNavigation} />
-			)}
+			{/* Футер теперь рендерится глобально через GlobalMainMenuFooter */}
 		</>
 	);
 }

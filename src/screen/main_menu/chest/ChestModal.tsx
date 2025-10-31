@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React, { useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import { TabSwitcher, MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
@@ -274,12 +274,7 @@ export default function ChestModal({
 	)}
 	</div>
 	
-	{/* Bottom Navigation Bar */}
-	<MainMenuFooter 
-		activeItem={activeMenuItem} 
-		onNavigate={onNavigate}
-		disableFixedPosition={false}
-	/>
+	{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 	</>
 );
 }

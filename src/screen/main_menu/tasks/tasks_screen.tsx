@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { TabSwitcher } from '../../../shared/widgets';
 import TaskCard from './widgets/TaskCard';
@@ -240,12 +240,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		</div>
 	</div>
 	
-	{/* Bottom Navigation Bar - Fixed at bottom */}
-	<MainMenuFooter 
-		activeItem={activeNavItem} 
-		onNavigate={handleNavigate}
-		disableFixedPosition={false}
-	/>
+	{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 	</>
 	);
 }
