@@ -13,7 +13,7 @@ export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, on
 		<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 				<Button 
-					width={140}
+					width={100}
 					height={44}
 					palette="blue"
 					onClick={onOpenTalents}
@@ -21,7 +21,7 @@ export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, on
 					UPGRADE
 				</Button>
 				<Button 
-					width={140}
+					width={100}
 					height={44}
 					palette="blue"
 					onClick={onOpenBoosts}
