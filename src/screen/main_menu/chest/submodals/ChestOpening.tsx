@@ -6,9 +6,11 @@ import { BoldTitle } from '../../../../core/text_styles';
 import AnimatedCard, { type AnimatedCardRef } from '../../../../shared/widgets/AnimatedCard';
 import LightEffect from '../../../../shared/widgets/LightEffect';
 import basicChestImage from '../../../../assets/chests/basic_chest.png';
+import type { PurchaseLootboxResponse } from '../../../../api/game';
 
 interface ChestOpeningProps {
 	onClose?: () => void; // Функция для закрытия модалки
+	purchaseResult?: PurchaseLootboxResponse; // Результат покупки с сервера (опционально для тестов)
 }
 
 type Color = 'red' | 'blue' | 'green';
@@ -21,7 +23,64 @@ interface CardState {
 	key: number;
 }
 
-export default function ChestOpening({ onClose }: ChestOpeningProps): ReactElement {
+// Функция для конвертации selected_gift в CardState
+function convertGiftToCardState(gift: PurchaseLootboxResponse['selected_gift']): CardState {
+	let configType: ConfigType;
+	let amount: string;
+	
+	if (gift.kind === 'boost') {
+		if (gift.boost_id === 1) {
+			configType = 'defence';
+			amount = '+10';
+		} else if (gift.boost_id === 2) {
+			configType = 'attack';
+			amount = '+15';
+		} else {
+			configType = 'skills';
+			amount = `BOOST #${gift.boost_id}`;
+		}
+	} else if (gift.kind === 'drop') {
+		if (gift.drop_type === 'gold') {
+			configType = 'coins';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'essence') {
+			configType = 'energy';
+			amount = `x${gift.amount}`;
+		} else {
+			configType = 'coins';
+			amount = `+${gift.amount}`;
+		}
+	} else {
+		configType = 'coins';
+		amount = '+0';
+	}
+	
+	// Случайный цвет
+	const colors: Color[] = ['red', 'blue', 'green'];
+	const finalColor = colors[Math.floor(Math.random() * colors.length)];
+	
+	return {
+		configType,
+		finalColor,
+		amount,
+		key: Date.now()
+	};
+}
+
+export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningProps): ReactElement {
+	// Дефолтный результат для тестирования, если не передан
+	const defaultPurchaseResult: PurchaseLootboxResponse = {
+		code: 'recruit',
+		charged_price: 250,
+		selected_gift: {
+			kind: 'drop',
+			drop_type: 'gold',
+			amount: 50
+		},
+		updated_balance: 1000
+	};
+	
+	const actualPurchaseResult = purchaseResult || defaultPurchaseResult;
 	const [cardState, setCardState] = useState<CardState | null>(null);
 	const [collectedCards, setCollectedCards] = useState<CardState[]>([]); // Массив всех собранных карточек
 	const [chestOffset, setChestOffset] = useState(-250); // Начинаем выше на 250px
@@ -55,33 +114,8 @@ export default function ChestOpening({ onClose }: ChestOpeningProps): ReactEleme
 
 
 	const handleStartAnimation = () => {
-		// Выбираем случайный финальный цвет
-		const colors: Color[] = ['red', 'blue', 'green'];
-		const finalColor = colors[Math.floor(Math.random() * colors.length)];
-		
-		// Для теста случайно выбираем конфигурацию
-		const rand = Math.random();
-		const configType: ConfigType = 
-			rand < 0.20 ? 'coins' :
-			rand < 0.40 ? 'defence' :
-			rand < 0.60 ? 'attack' :
-			rand < 0.80 ? 'skills' :
-			'energy';
-		
-		const amount = 
-			configType === 'coins' ? '+500' :
-			configType === 'defence' ? '+10' :
-			configType === 'attack' ? '+15' :
-			configType === 'skills' ? '+10' :
-			'x4';
-		
-		// Создаем новое состояние карточки с уникальным ключом для ремонтирования
-		const newCard: CardState = {
-			configType,
-			finalColor,
-			amount,
-			key: Date.now()
-		};
+		// Конвертируем приз с сервера в CardState
+		const newCard = convertGiftToCardState(actualPurchaseResult.selected_gift);
 		
 		// МОМЕНТАЛЬНО возвращаем карточку в центр БЕЗ анимации
 		setCardTransition('none');

@@ -44,6 +44,81 @@ export interface BoostsResponse {
     boosts: Boost[];
 }
 
+// Lootboxes API
+export interface LootboxRewardGift {
+    kind: 'boost' | 'drop';
+    boost_id?: number;
+    drop_type?: 'gold' | 'essence';
+    amount?: number;
+}
+
+export interface LootboxReward {
+    gift: LootboxRewardGift;
+    probability: number;
+}
+
+export interface LootboxConfig {
+    title: string;
+    description: string;
+    price: number;
+    rewards: LootboxReward[];
+}
+
+export interface Lootbox {
+    id: number;
+    code: string;
+    is_active: boolean;
+    available_from: string | null;
+    available_to: string | null;
+    config: LootboxConfig;
+    created_at: string;
+}
+
+export type LootboxesResponse = Lootbox[];
+
+// Lootbox Purchase API
+export interface PurchaseLootboxRequest {
+    code: string;
+}
+
+export interface PurchaseLootboxResponse {
+    code: string;
+    charged_price: number;
+    selected_gift: LootboxRewardGift;
+    updated_balance: number;
+}
+
+export async function purchaseLootbox(code: string, signal?: AbortSignal): Promise<PurchaseLootboxResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`🎁 Purchasing lootbox "${code}" with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/lootboxes/purchase`;
+    console.log(`🌐 Making purchase request to: ${url}`);
+
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+            token: currentToken.token,
+            code 
+        }),
+        signal,
+    });
+
+    console.log(`📡 Purchase response status: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Purchase request failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Lootbox purchase failed: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    const data: PurchaseLootboxResponse = await res.json();
+    console.log(`✅ Lootbox purchased successfully:`, data);
+    return data;
+}
+
 export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
     const currentToken = getCurrentToken();
     console.log(`⚡ Fetching boosts with token: ${currentToken.name} (${currentToken.description})`);
@@ -71,6 +146,35 @@ export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
     const data: BoostsResponse = await res.json();
     console.log(`✅ Boosts loaded: ${data.boosts.length}`);
     return data.boosts;
+}
+
+export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
+    const currentToken = getCurrentToken();
+    console.log(`📦 Fetching lootboxes with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/lootboxes`;
+    console.log(`🌐 Making lootboxes request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+
+    console.log(`📡 Lootboxes response status: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Lootboxes request failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Lootboxes fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    const data: LootboxesResponse = await res.json();
+    console.log(`✅ Lootboxes loaded: ${data.length}`, data);
+    return data;
 }
 
 export async function purchaseBoost(boostId: string, signal?: AbortSignal): Promise<void> {

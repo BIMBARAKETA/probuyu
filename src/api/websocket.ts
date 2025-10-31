@@ -495,6 +495,20 @@ export class GameWebSocket {
   }
 
   /**
+   * Reconnect to WebSocket server (disconnect and connect again)
+   */
+  reconnect(): void {
+    console.log('🔄 [WebSocket] Manual reconnection requested');
+    this.disconnect();
+    // Reset reconnect attempts for manual reconnection
+    this.reconnectAttempts = 0;
+    // Give a small delay to ensure clean disconnection
+    setTimeout(() => {
+      this.connect();
+    }, 100);
+  }
+
+  /**
    * Check if WebSocket is connected
    */
   isConnected(): boolean {

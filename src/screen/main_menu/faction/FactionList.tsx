@@ -4,6 +4,7 @@ import type { ApiTile, FactionListItem } from '../../../api/map';
 import { fetchFactionsList } from '../../../api/map';
 import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse } from '../../../api/fractions';
 import { fetchAllUsers, type AdminUser } from '../../../api/game';
+import { getWebSocket } from '../../../api/websocket';
 import background from '../../../assets/main_menu/menu_background.png';
 import type { Role } from '../../map/MapScreen';
 import type { NavItemKey } from './widgets/MainMenuFooter';
@@ -1000,8 +1001,19 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			const myFactionData = await getMyFaction();
 			setMyFaction(myFactionData);
 			
+			// Обновляем fraction_id в localStorage
+			if (myFactionData) {
+				localStorage.setItem('fraction_id', myFactionData.id);
+				console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
+			}
+			
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
+			
+			// Переподключаем WebSocket для получения событий новой фракции
+			console.log('🔌 Reconnecting WebSocket after joining faction...');
+			const ws = getWebSocket();
+			ws.reconnect();
 			
 			console.log('🎉 Setting joinNotification (success):', response.message);
 			setJoinNotification({
@@ -1049,19 +1061,28 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			
 			console.log('📊 Leave response:', response);
 			
-			if (response.success) {
-				// Успешный выход из фракции
-				setMyFaction(null);
-				setJoinedFactions(new Set());
-				setShowLeaveFaction(false);
-				setFactionState('notinfraction'); // Разрешаем нажатие кнопок join
-				
-				// Показываем зеленое уведомление
-				console.log('🎉 Setting joinNotification (leave success):', response.message);
-				setJoinNotification({
-					text: response.message || 'Successfully left faction!',
-					palette: 'green'
-				});
+		if (response.success) {
+			// Успешный выход из фракции
+			setMyFaction(null);
+			setJoinedFactions(new Set());
+			setShowLeaveFaction(false);
+			setFactionState('notinfraction'); // Разрешаем нажатие кнопок join
+			
+			// Очищаем fraction_id из localStorage
+			localStorage.removeItem('fraction_id');
+			console.log('🗑️ Removed fraction_id from localStorage');
+			
+			// Переподключаем WebSocket после выхода из фракции
+			console.log('🔌 Reconnecting WebSocket after leaving faction...');
+			const ws = getWebSocket();
+			ws.reconnect();
+			
+			// Показываем зеленое уведомление
+			console.log('🎉 Setting joinNotification (leave success):', response.message);
+			setJoinNotification({
+				text: response.message || 'Successfully left faction!',
+				palette: 'green'
+			});
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
