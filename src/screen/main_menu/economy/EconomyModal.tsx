@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { colors } from '../../../core/app_colors';
 // NavItemKey и onNavigate не требуются типобезопасно в этой модалке
 import SubmenuHeader from '../widgets/SubmenuHeader';
@@ -14,6 +14,7 @@ import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import arrowIcon from '../../../assets/tile-info/arrow.svg?url';
 import basicChestIcon from '../../../assets/chests/basic_chest.png?url';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
+import { fetchUserProfile, fetchUserBoosts, type UserProfile } from '../../../api/game';
 
 interface EconomyModalProps {
     onClose: () => void;
@@ -22,14 +23,54 @@ interface EconomyModalProps {
 }
 
 export default function EconomyModal({ onClose }: EconomyModalProps): ReactElement {
-    const [showWithdraw, setShowWithdraw] = React.useState(false);
-    const [showWithdrawOverlay, setShowWithdrawOverlay] = React.useState(false);
-    const [notifyVisible, setNotifyVisible] = React.useState(false);
-    const [notifyPalette, setNotifyPalette] = React.useState<'green' | 'red'>('green');
-    const [notifyText, setNotifyText] = React.useState('');
-    const starsBalance = 847;
+    const [showWithdraw, setShowWithdraw] = useState(false);
+    const [showWithdrawOverlay, setShowWithdrawOverlay] = useState(false);
+    const [notifyVisible, setNotifyVisible] = useState(false);
+    const [notifyPalette, setNotifyPalette] = useState<'green' | 'red'>('green');
+    const [notifyText, setNotifyText] = useState('');
+    
+    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [purchasedBoostsCount, setPurchasedBoostsCount] = useState(0);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        
+        const loadData = async () => {
+            try {
+                // Загрузка профиля
+                const userProfile = await fetchUserProfile(controller.signal);
+                setProfile(userProfile);
+                console.log('📊 Economy: Profile loaded', userProfile);
+                
+                // Загрузка бустов
+                const userBoosts = await fetchUserBoosts(controller.signal);
+                const purchased = userBoosts.filter(boost => boost.status === 'PURCHASED').length;
+                setPurchasedBoostsCount(purchased);
+                console.log(`⚡ Economy: User boosts loaded, PURCHASED: ${purchased}`);
+                
+            } catch (error) {
+                if (error instanceof Error && error.name !== 'AbortError') {
+                    console.error('❌ Economy: Failed to load data', error);
+                }
+            }
+        };
+        
+        loadData();
+        
+        return () => {
+            controller.abort();
+        };
+    }, []);
+
+    const starsBalance = profile?.stars ?? 0;
 	return (
-		<div style={{
+		<>
+			<style>{`
+				.economy-scroll-panel::-webkit-scrollbar {
+					display: none;
+				}
+			`}</style>
+			<div style={{
 			position: 'fixed',
 			top: 0,
 			left: 0,
@@ -43,12 +84,13 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 390,
-				height: 880,
+				maxWidth: '100vw',
+				height: 'calc(100vh - 0px)',
 				background: colors.blue_dark_container,
 				display: 'flex',
 				flexDirection: 'column',
 				zIndex: 40,
-					overflow: 'visible',
+				overflow: 'hidden',
 			}} onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <SubmenuHeader 
@@ -65,163 +107,36 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                     />
                 </div>
 				
-				{/* Content */}
-				<div style={{
-					flex: 1,
-					padding: '20px',
-					display: 'flex',
-					flexDirection: 'column',
-					alignItems: 'center',
-					justifyContent: 'flex-start',
-					color: colors.white,
-					fontSize: 18,
-				}}>
-					{/* Карточка таска */}
-					<div style={{
-						position: 'absolute',
-						top: 462,
-						left: '50%',
-						transform: 'translateX(-50%)',
-						width: 358,
-						height: 281,
-						background: colors.blue_container,
-						border: `1px solid ${colors.black}`,
-						borderRadius: 8,
-						boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-						overflow: 'hidden'
-					}}>
-						{/* Текст "Withdraw stars" - контур */}
-						<div style={{
-							...MediumValueTextStroke(),
-							position: 'absolute',
-							top: 16,
-							left: 12,
-							fontSize: 18,
-						} as React.CSSProperties}>
-							Withdraw stars
-						</div>
-						{/* Текст "Withdraw stars" - заливка */}
-						<div style={{
-							...MediumValueTextFill(),
-							position: 'absolute',
-							top: 16,
-							left: 12,
-							fontSize: 18,
-						} as React.CSSProperties}>
-							Withdraw stars
-						</div>
-						
-						{/* Кнопка "Withdraw" */}
-                        <Button
-							text="Withdraw"
-							width={334}
-							height={44}
-							top={54}
-							left={12}
-							palette="green"
-                            onClick={() => setShowWithdraw(true)}
-						/>
-                        {/* Оверлей на кнопку Withdraw */}
-                        <ButtonMaskOverlay
-                            top={54}
-                            left={12}
-                            width={334}
-                            height={44}
-                            isVisible={showWithdrawOverlay}
-                            zIndex={20}
-                            onClick={() => {
-                                setNotifyPalette('red');
-                                setNotifyText('Withdrawal unavailable.\n\n21-day holding period has not yet passed.');
-                                setNotifyVisible(true);
-                            }}
-                        />
-						
-						{/* Текст "Holding Period Rules" - контур */}
-						<div style={{
-							...MediumValueTextStroke(),
-							position: 'absolute',
-							top: 132,
-							left: 12,
-							fontSize: 18,
-						} as React.CSSProperties}>
-							Holding Period Rules
-						</div>
-						{/* Текст "Holding Period Rules" - заливка */}
-						<div style={{
-							...MediumValueTextFill(),
-							position: 'absolute',
-							top: 132,
-							left: 12,
-							fontSize: 18,
-						} as React.CSSProperties}>
-							Holding Period Rules
-						</div>
-						
-						{/* Горизонтальная линия */}
-						<div style={{
-							position: 'absolute',
-							top: 114,
-							left: 12,
-							width: 112,
-							height: 1,
-							background: colors.blue_light_bright_container
-						}} />
-						
-						{/* Контейнер для текста правил */}
-						<div style={{
-							position: 'absolute',
-							bottom: 20,
-							left: 12,
-							width: 334,
-							height: 96,
-							wordWrap: 'break-word',
-							whiteSpace: 'normal',
-							overflow: 'hidden'
-						}}>
-							{/* Текст правил - контур */}
-							<div style={{
-								...MediumValueTextStroke(),
-								fontSize: 12, // на 6 пикселей меньше чем 18
-								lineHeight: '1.4',
-								color: 'transparent',
-								WebkitTextStroke: `2px ${colors.black}`
-							} as React.CSSProperties}>
-								• Stars must be held for 21 days before withdrawal<br/>
-								• Exchange rates may fluctuate during holding period<br/>
-								• Minimum withdrawal: 50 Stars<br/>
-								Processing time: 2-4 hours after completion
-							</div>
-							{/* Текст правил - заливка */}
-							<div style={{
-								...MediumValueTextFill(),
-								position: 'absolute',
-								top: 0,
-								left: 0,
-								fontSize: 12, // на 6 пикселей меньше чем 18
-								lineHeight: '1.4',
-								WebkitTextStroke: '0 transparent',
-								textShadow: 'none'
-							} as React.CSSProperties}>
-								• Stars must be held for 21 days before withdrawal<br/>
-								• Exchange rates may fluctuate during holding period<br/>
-								• Minimum withdrawal: 50 Stars<br/>
-								Processing time: 2-4 hours after completion
-							</div>
-						</div>
-					</div>
-
-					{/* Контейнер tasks */}
-					<div style={{
+				{/* Scrollable Content */}
+				<div 
+					className="economy-scroll-panel"
+					style={{
 						position: 'absolute',
 						top: 88,
-						left: '50%',
-						transform: 'translateX(-50%)',
+						left: 0,
+						right: 0,
+						bottom: 27,
+						overflowY: 'auto',
+						overflowX: 'hidden',
+						scrollbarWidth: 'none', // Firefox
+						msOverflowStyle: 'none', // IE and Edge
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						paddingBottom: 24,
+					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+				>
+					{/* Currency Balance */}
+					<div style={{
+						position: 'relative',
 						width: 358,
-						height: 350,
+						height: 420,
 						background: colors.blue_light_bright_container,
 						border: `1px solid ${colors.black}`,
 						borderRadius: 12,
 						overflow: 'hidden',
+						marginTop: 24,
+						marginBottom: 24,
 					}}>
 						{/* Текст "Currency balance" - контур */}
 						<div style={{
@@ -294,14 +209,14 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>3</div>
+                            } as React.CSSProperties}>{purchasedBoostsCount}</div>
                             <div style={{
                                 ...MediumValueTextFill(),
                                 position: 'absolute',
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>3</div>
+                            } as React.CSSProperties}>{purchasedBoostsCount}</div>
 						</div>
 
 						{/* Второй прямоугольник на контейнере */}
@@ -414,14 +329,14 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>234</div>
+                            } as React.CSSProperties}>{profile?.talent_points ?? 0}</div>
                             <div style={{
                                 ...MediumValueTextFill(),
                                 position: 'absolute',
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>234</div>
+                            } as React.CSSProperties}>{profile?.talent_points ?? 0}</div>
 						</div>
 
 						{/* Четвертый прямоугольник на контейнере */}
@@ -474,14 +389,14 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>1640</div>
+                            } as React.CSSProperties}>{profile?.faction_points ?? 0}</div>
                             <div style={{
                                 ...MediumValueTextFill(),
                                 position: 'absolute',
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>1640</div>
+                            } as React.CSSProperties}>{profile?.faction_points ?? 0}</div>
 						</div>
 
 						{/* Пятый прямоугольник на контейнере */}
@@ -534,14 +449,14 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>2100</div>
+                            } as React.CSSProperties}>{profile?.gold_balance ?? 0}</div>
                             <div style={{
                                 ...MediumValueTextFill(),
                                 position: 'absolute',
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>2100</div>
+                            } as React.CSSProperties}>{profile?.gold_balance ?? 0}</div>
 						</div>
 
 						{/* Шестой прямоугольник на контейнере */}
@@ -594,14 +509,14 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>847</div>
+                            } as React.CSSProperties}>{profile?.stars ?? 0}</div>
                             <div style={{
                                 ...MediumValueTextFill(),
                                 position: 'absolute',
                                 top: 24,
                                 left: 46,
                                 fontSize: 18,
-                            } as React.CSSProperties}>847</div>
+                            } as React.CSSProperties}>{profile?.stars ?? 0}</div>
 						</div>
 
 						{/* Седьмой прямоугольник на контейнере */}
@@ -618,7 +533,7 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
 							overflow: 'hidden',
 							zIndex: 10
 						}}>
-							{/* Текст "250 XP" - контур */}
+							{/* Текст "XP" - контур */}
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
@@ -626,9 +541,9 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
 								left: 12,
 								fontSize: 18,
 							} as React.CSSProperties}>
-								250 XP
+								{profile?.experience ?? 0} XP
 							</div>
-							{/* Текст "250 XP" - заливка */}
+							{/* Текст "XP" - заливка */}
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
@@ -636,10 +551,10 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
 								left: 12,
 								fontSize: 18,
 							} as React.CSSProperties}>
-								250 XP
+								{profile?.experience ?? 0} XP
 							</div>
 							{/* Прогресс-бар 318x12 (top: 40, left: 12) */}
-							<ProgressBar progress={57} top={40} left={11} length={320} height={14} zIndex={50} />
+							<ProgressBar progress={Math.min(100, ((profile?.experience ?? 0) / 100) * 100)} top={40} left={11} length={320} height={14} zIndex={50} />
 						</div>
 
 						{/* Внутренний прямоугольник */}
@@ -651,6 +566,138 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
 							height: 306,
 							background: colors.blue_shadow,
 						}} />
+					</div>
+
+					{/* Withdraw Stars */}
+					<div style={{
+						position: 'relative',
+						width: 358,
+						height: 350,
+						background: colors.blue_container,
+						border: `1px solid ${colors.black}`,
+						borderRadius: 8,
+						boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+						overflow: 'hidden',
+						marginBottom: 24,
+					}}>
+						{/* Текст "Withdraw stars" - контур */}
+						<div style={{
+							...MediumValueTextStroke(),
+							position: 'absolute',
+							top: 16,
+							left: 12,
+							fontSize: 18,
+						} as React.CSSProperties}>
+							Withdraw stars
+						</div>
+						{/* Текст "Withdraw stars" - заливка */}
+						<div style={{
+							...MediumValueTextFill(),
+							position: 'absolute',
+							top: 16,
+							left: 12,
+							fontSize: 18,
+						} as React.CSSProperties}>
+							Withdraw stars
+						</div>
+						
+						{/* Кнопка "Withdraw" */}
+                        <Button
+							text="Withdraw"
+							width={334}
+							height={44}
+							top={54}
+							left={12}
+							palette="green"
+                            onClick={() => setShowWithdraw(true)}
+						/>
+                        {/* Оверлей на кнопку Withdraw */}
+                        <ButtonMaskOverlay
+                            top={54}
+                            left={12}
+                            width={334}
+                            height={44}
+                            isVisible={showWithdrawOverlay}
+                            zIndex={20}
+                            onClick={() => {
+                                setNotifyPalette('red');
+                                setNotifyText('Withdrawal unavailable.\n\n21-day holding period has not yet passed.');
+                                setNotifyVisible(true);
+                            }}
+                        />
+						
+						{/* Текст "Holding Period Rules" - контур */}
+						<div style={{
+							...MediumValueTextStroke(),
+							position: 'absolute',
+							top: 132,
+							left: 12,
+							fontSize: 18,
+						} as React.CSSProperties}>
+							Holding Period Rules
+						</div>
+						{/* Текст "Holding Period Rules" - заливка */}
+						<div style={{
+							...MediumValueTextFill(),
+							position: 'absolute',
+							top: 132,
+							left: 12,
+							fontSize: 18,
+						} as React.CSSProperties}>
+							Holding Period Rules
+						</div>
+						
+						{/* Горизонтальная линия */}
+						<div style={{
+							position: 'absolute',
+							top: 114,
+							left: 12,
+							width: 112,
+							height: 1,
+							background: colors.blue_light_bright_container
+						}} />
+						
+						{/* Контейнер для текста правил */}
+						<div style={{
+							position: 'absolute',
+							bottom: 20,
+							left: 12,
+							width: 334,
+							height: 96,
+							wordWrap: 'break-word',
+							whiteSpace: 'normal',
+							overflow: 'hidden'
+						}}>
+							{/* Текст правил - контур */}
+							<div style={{
+								...MediumValueTextStroke(),
+								fontSize: 12,
+								lineHeight: '1.4',
+								color: 'transparent',
+								WebkitTextStroke: `2px ${colors.black}`
+							} as React.CSSProperties}>
+								• Stars must be held for 21 days before withdrawal<br/>
+								• Exchange rates may fluctuate during holding period<br/>
+								• Minimum withdrawal: 50 Stars<br/>
+								Processing time: 2-4 hours after completion
+							</div>
+							{/* Текст правил - заливка */}
+							<div style={{
+								...MediumValueTextFill(),
+								position: 'absolute',
+								top: 0,
+								left: 0,
+								fontSize: 12,
+								lineHeight: '1.4',
+								WebkitTextStroke: '0 transparent',
+								textShadow: 'none'
+							} as React.CSSProperties}>
+								• Stars must be held for 21 days before withdrawal<br/>
+								• Exchange rates may fluctuate during holding period<br/>
+								• Minimum withdrawal: 50 Stars<br/>
+								Processing time: 2-4 hours after completion
+							</div>
+						</div>
 					</div>
                 </div>
                 {showWithdraw && (
@@ -671,5 +718,6 @@ export default function EconomyModal({ onClose }: EconomyModalProps): ReactEleme
                 )}
 			</div>
 		</div>
+		</>
 	);
 }

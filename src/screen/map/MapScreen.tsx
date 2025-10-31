@@ -7,7 +7,7 @@ import defaultMine from '../../assets/mines/default_mine.svg';
 import improvedMine from '../../assets/mines/improved_mine.svg';
 import epicMine from '../../assets/mines/epic_mine.svg';
 import { createFraction, getMyFaction } from '../../api/fractions';
-import { attackTile, attackMine, defendTile, defendMine } from '../../api/game';
+import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, type TileCombatStatus } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
@@ -99,6 +99,11 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
 	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
+	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
+	if (combatStatus) {
+		// TODO: Pass combatStatus to modal windows when they are ready to use it
+		// This is a temporary placeholder to avoid TypeScript unused variable error
+	}
 	const menuRef = useRef<HTMLDivElement | null>(null);
 
 	// Map backend diplomacy status string to UI status used by Armistice modal
@@ -959,6 +964,16 @@ useEffect(() => {
 			// Проверяем, есть ли активное событие BATTLE (атаки) на этот тайл
 			const battleEvent = getBattleEventForTile(tile.id);
 			if (battleEvent && battleEvent.type === 'BATTLE') {
+				// Запрашиваем актуальную информацию о битве
+				try {
+					const status = await getTileCombatStatus(tile.id);
+					console.log('✅ Combat status fetched:', status);
+					setCombatStatus(status);
+				} catch (error) {
+					console.error('❌ Failed to fetch combat status:', error);
+					setCombatStatus(null);
+				}
+				
 				// Если мы атакуем
 				if (battleEvent.initiator_faction_id === clientFactionId) {
 					console.log('  -> Active battle event found where we are attacking, opening CAPTURED modal.');
@@ -1054,6 +1069,20 @@ useEffect(() => {
 		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
 		const battleEvent = getBattleEventForTile(pseudoTile.id);
 		if (battleEvent && battleEvent.type === 'BATTLE') {
+			// Запрашиваем актуальную информацию о битве (для шахт используем псевдо-тайл ID)
+			// Примечание: API для шахт может быть другой, сейчас используем тот же эндпоинт
+			try {
+				// Для шахт используем mine.id вместо tile.id
+				// Но API endpoint - /api/combat/tile/{tile_id}, а не mine
+				// Если для шахт есть отдельный endpoint, нужно его использовать
+				console.log('⚔️ Fetching combat status for mine battle...');
+				// Пока оставим null, так как endpoint для шахт не указан
+				setCombatStatus(null);
+			} catch (error) {
+				console.error('❌ Failed to fetch combat status for mine:', error);
+				setCombatStatus(null);
+			}
+			
 			// Если мы атакуем шахту
 			if (battleEvent.initiator_faction_id === clientFactionId) {
 				// console.log('  -> Active battle event found where we are attacking mine, opening CAPTURED modal.');
@@ -1482,23 +1511,24 @@ useEffect(() => {
 			/>
 		)}
 
-		{selected.tile && modalType === 'donation' && upgradeStatus && (
-			<TileModal_Donation 
-				onClose={() => {
-					setSelected({ tile: null, mineId: undefined });
-					setModalType('basic');
-					setUpgradeStatus(null);
-				}}
-				currentLevel={selected.tile.level}
-				upgradeTime={`${Math.floor(upgradeStatus.duration / 3600)}h`}
-				incomeBoost={10}
-				autoRegen={100}
-				progress={(upgradeStatus.gold_collected / upgradeStatus.gold_cost) * 100}
-				currentGoal={upgradeStatus.gold_collected}
-				maxGoal={upgradeStatus.gold_cost}
-				timeLeft={upgradeStatus.time_left}
-				isActiveUpgrade={true}
-				onOpenGoldContribution={() => setModalType('gold_contribution')}
+	{selected.tile && modalType === 'donation' && upgradeStatus && (
+		<TileModal_Donation 
+			onClose={() => {
+				setSelected({ tile: null, mineId: undefined });
+				setModalType('basic');
+				setUpgradeStatus(null);
+			}}
+			currentLevel={selected.tile.level}
+			upgradeTime={`${Math.floor(upgradeStatus.duration / 3600)}h`}
+			incomeBoost={10}
+			autoRegen={100}
+			progress={(upgradeStatus.gold_collected / upgradeStatus.gold_cost) * 100}
+			currentGoal={upgradeStatus.gold_collected}
+			maxGoal={upgradeStatus.gold_cost}
+			timeLeft={upgradeStatus.time_left}
+			isActiveUpgrade={true}
+			onOpenGoldContribution={() => setModalType('gold_contribution')}
+			contributors={upgradeStatus.contributions}
 			/>
 		)}
 

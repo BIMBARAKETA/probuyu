@@ -8,6 +8,7 @@ import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
+import type { TileUpgradeContributor } from '../../../api/game';
 
 // Стили для скрытия полосы прокрутки при сохранении возможности скролла
 const donorsScrollCss = `
@@ -33,6 +34,7 @@ interface TileModalDonationProps {
 	timeLeft?: number; // Время в секундах до завершения улучшения
 	isActiveUpgrade?: boolean; // Флаг, что это активное улучшение (для изменения текста кнопки)
 	onOpenGoldContribution?: () => void;
+	contributors?: TileUpgradeContributor[]; // Список топ донатеров
 }
 
 // Контейнер с уровнями и прогресс-баром
@@ -244,12 +246,15 @@ function SecondInnerContainer({
     moveDownThird, 
     onSecondTransitionEnd,
     onThirdTransitionEnd,
+    contributors,
 }: { 
     moveRightSecond: boolean; 
     moveDownThird: boolean; 
     onSecondTransitionEnd: (e: React.TransitionEvent<HTMLDivElement>) => void; 
     onThirdTransitionEnd: (e: React.TransitionEvent<HTMLDivElement>) => void;
+    contributors: TileUpgradeContributor[];
 }): ReactElement {
+    const top3Contributors = contributors.slice(0, 3);
     return (
         // Невидимая обёртка-маска
         <div style={{
@@ -278,410 +283,152 @@ function SecondInnerContainer({
                 overflowY: 'auto',
                 overflowX: 'hidden'
             }} onTransitionEnd={(e) => { if (e.propertyName === 'top') onThirdTransitionEnd(e); }}>
-                {/* Внутренний прямоугольник 310x62 */}
-                <div style={{
-                    position: 'absolute',
-                    top: 8,
-                    left: 8,
-                    width: 310,
-                    height: 62,
-                    background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
-                    borderRadius: 8,
-                    boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
-                    border: `1px solid ${colors.black}`,
-                    overflow: 'hidden'
-                }}>
-                    {/* Радиальная тень сверху до 40% высоты */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '40%',
-                        background: `radial-gradient(ellipse at center top, ${colors.blue_light_bright_container} 0%, ${colors.blue_light_bright_container} 85%, transparent 86%)`,
-                        pointerEvents: 'none'
-                    }} />
-
-                    {/* Текст name (top:9, left:100) как у list of top donors */}
-                    <div style={{
-                        ...DonationThinText(),
-                        position: 'absolute',
-                        top: 12,
-                        left: 100,
-                        textTransform: 'none',
-                        fontSize: 20
-                    } as React.CSSProperties}>
-                        name
-                    </div>
-
-                    {/* Текст owner (top:29, left:100) как синий текст в инфомодале, но на 2px больше */}
-                    <div style={{
-                        ...SmallCursiveSubTitle({}),
-                        position: 'absolute',
-                        top: 26,
-                        left: 100,
-                        fontSize: 18
-                    } as React.CSSProperties}>
-                        owner
-                    </div>
-
-                    {/* Внутренний прямоугольник 45x40 (top:8, right:12) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 8,
-                        right: 12,
-                        width: 'auto',
-                        height: 40,
-                        background: colors.blue_shadow,
-                        boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
-                        borderRadius: 8,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'flex-end',
-                        paddingRight: 8,
-                        paddingLeft: 16,
-                        whiteSpace: 'nowrap'
-                    }}>
-                        {/* Coin 26x26 (vertically centered, left: -13) */}
-                        <div style={{
+                {/* Рендерим топ-3 донатеров динамически */}
+                {top3Contributors.map((contributor, index) => {
+                    const topPosition = 8 + (index * 70);
+                    const badgeGrads = [
+                        { bright: colors.gold_bright_grad, dark: colors.gold_dark_grad, solid: colors.gold },
+                        { bright: colors.silver_bright_grad, dark: colors.silver_dark_grad, solid: colors.silver },
+                        { bright: colors.bronze_bright_grad, dark: colors.bronze_dark_grad, solid: colors.bronze },
+                    ];
+                    const defaultPhotos = [top1don, top2don, top3don];
+                    const badge = badgeGrads[index];
+                    
+                    return (
+                        <div key={contributor.user_id} style={{
                             position: 'absolute',
-                            top: '50%',
-                            left: -13,
-                            width: 26,
-                            height: 26,
-                            backgroundImage: `url(${coinIcon})`,
-                            backgroundSize: 'contain',
-                            backgroundRepeat: 'no-repeat',
-                            backgroundPosition: 'center',
-                            transform: 'translateY(-50%)'
-                        }} />
-                        {/* Текст справа внутри, размер на 2 меньше чем у list donors */}
-                        <div style={{
-                            ...DonationThinText(),
-                            fontSize: 13,
-                            textTransform: 'none'
-                        } as React.CSSProperties}>
-                            50
-                        </div>
-                    </div>
-
-                    {/* Золотой круглый прямоугольник 36x36 (top:10, left:10) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 10,
-                        width: 36,
-                        height: 36,
-                        background: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
-                        border: `2px solid ${colors.blue_elem_shadow_bright}`,
-                        borderRadius: 10,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}>
-                        <div style={{
-                            width: 32,
-                            height: 32,
-                            background: colors.gold,
+                            top: topPosition,
+                            left: 8,
+                            width: 310,
+                            height: 62,
+                            background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
                             borderRadius: 8,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
+                            boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
+                            border: `1px solid ${colors.black}`,
+                            overflow: 'hidden'
                         }}>
+                            {/* Радиальная тень */}
                             <div style={{
-                                ...BoldTitle(),
-                                fontSize: 20,
-                                letterSpacing: '-1px',
-                                textAlign: 'center'
-                            } as React.CSSProperties}>1</div>
-                        </div>
-                    </div>
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                width: '100%',
+                                height: '40%',
+                                background: `radial-gradient(ellipse at center top, ${colors.blue_light_bright_container} 0%, ${colors.blue_light_bright_container} 85%, transparent 86%)`,
+                                pointerEvents: 'none'
+                            }} />
 
-                    {/* Квадрат с фото 36x36 (top:10, left:54) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 54,
-                        width: 36,
-                        height: 36,
-                        border: `2px solid ${colors.blue_elem_shadow_bright}`,
-                        borderRadius: 10,
-                        backgroundImage: `url(${top1don})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat'
-                    }} />
-                </div>
-
-                {/* Внутренний прямоугольник 310x62 (копия, top:78) */}
-                <div style={{
-                    position: 'absolute',
-                    top: 78,
-                    left: 8,
-                    width: 310,
-                    height: 62,
-                    background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
-                    borderRadius: 8,
-                    boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
-                    border: `1px solid ${colors.black}`,
-                    overflow: 'hidden'
-                }}>
-                    {/* Радиальная тень сверху до 40% высоты */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '40%',
-                        background: `radial-gradient(ellipse at center top, ${colors.blue_light_bright_container} 0%, ${colors.blue_light_bright_container} 85%, transparent 86%)`,
-                        pointerEvents: 'none'
-                    }} />
-
-                    {/* Текст name (top:12, left:100) */}
-                    <div style={{
-                        ...DonationThinText(),
-                        position: 'absolute',
-                        top: 12,
-                        left: 100,
-                        textTransform: 'none',
-                        fontSize: 20
-                    } as React.CSSProperties}>
-                        name
-                    </div>
-
-                    {/* Текст owner (top:26, left:100) */}
-                    <div style={{
-                        ...SmallCursiveSubTitle({}),
-                        position: 'absolute',
-                        top: 26,
-                        left: 100,
-                        fontSize: 18
-                    } as React.CSSProperties}>
-                        owner
-                    </div>
-
-                    {/* Внутренний прямоугольник 45x40 (top:8, right:12) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 8,
-                        right: 12,
-                        width: 'auto',
-                        height: 40,
-                        background: colors.blue_shadow,
-                        boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
-                        borderRadius: 8,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'flex-end',
-                        paddingRight: 8,
-                        paddingLeft: 16,
-                        whiteSpace: 'nowrap'
-                    }}>
-                        {/* Coin 26x26 (vertically centered, left: -13) */}
-                        <div style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: -13,
-                            width: 26,
-                            height: 26,
-                            backgroundImage: `url(${coinIcon})`,
-                            backgroundSize: 'contain',
-                            backgroundRepeat: 'no-repeat',
-                            backgroundPosition: 'center',
-                            transform: 'translateY(-50%)'
-                        }} />
-                        {/* Текст справа внутри */}
-                        <div style={{
-                            ...DonationThinText(),
-                            fontSize: 13,
-                            textTransform: 'none'
-                        } as React.CSSProperties}>
-                            50
-                        </div>
-                    </div>
-
-                    {/* Серебряный круглый прямоугольник 36x36 (top:10, left:10) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 10,
-                        width: 36,
-                        height: 36,
-                        background: `linear-gradient(180deg, ${colors.silver_bright_grad} 0%, ${colors.silver_dark_grad} 100%)`,
-                        border: `2px solid ${colors.blue_elem_shadow_bright}`,
-                        borderRadius: 10,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}>
-                        <div style={{
-                            width: 32,
-                            height: 32,
-                            background: colors.silver,
-                            borderRadius: 8,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}>
+                            {/* Имя */}
                             <div style={{
-                                ...BoldTitle(),
-                                fontSize: 20,
-                                letterSpacing: '-1px',
-                                textAlign: 'center'
-                            } as React.CSSProperties}>2</div>
-                        </div>
-                    </div>
+                                ...DonationThinText(),
+                                position: 'absolute',
+                                top: 12,
+                                left: 100,
+                                textTransform: 'none',
+                                fontSize: 20
+                            } as React.CSSProperties}>
+                                {contributor.first_name}
+                            </div>
 
-                    {/* Квадрат с фото 36x36 (top:10, left:54) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 54,
-                        width: 36,
-                        height: 36,
-                        border: `2px solid ${colors.blue_elem_shadow_bright}`,
-                        borderRadius: 10,
-                        backgroundImage: `url(${top2don})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat'
-                    }} />
-                </div>
-
-                {/* Внутренний прямоугольник 310x62 (копия, top:148) */}
-                <div style={{
-                    position: 'absolute',
-                    top: 148,
-                    left: 8,
-                    width: 310,
-                    height: 62,
-                    background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
-                    borderRadius: 8,
-                    boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
-                    border: `1px solid ${colors.black}`,
-                    overflow: 'hidden'
-                }}>
-                    {/* Радиальная тень сверху до 40% высоты */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        width: '100%',
-                        height: '40%',
-                        background: `radial-gradient(ellipse at center top, ${colors.blue_light_bright_container} 0%, ${colors.blue_light_bright_container} 85%, transparent 86%)`,
-                        pointerEvents: 'none'
-                    }} />
-
-                    {/* Текст name (top:12, left:100) */}
-                    <div style={{
-                        ...DonationThinText(),
-                        position: 'absolute',
-                        top: 12,
-                        left: 100,
-                        textTransform: 'none',
-                        fontSize: 20
-                    } as React.CSSProperties}>
-                        name
-                    </div>
-
-                    {/* Текст owner (top:26, left:100) */}
-                    <div style={{
-                        ...SmallCursiveSubTitle({}),
-                        position: 'absolute',
-                        top: 26,
-                        left: 100,
-                        fontSize: 18
-                    } as React.CSSProperties}>
-                        owner
-                    </div>
-
-                    {/* Внутренний прямоугольник 45x40 (top:8, right:12) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 8,
-                        right: 12,
-                        width: 'auto',
-                        height: 40,
-                        background: colors.blue_shadow,
-                        boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
-                        borderRadius: 8,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'flex-end',
-                        paddingRight: 8,
-                        paddingLeft: 16,
-                        whiteSpace: 'nowrap'
-                    }}>
-                        {/* Coin 26x26 (vertically centered, left: -13) */}
-                        <div style={{
-                            position: 'absolute',
-                            top: '50%',
-                            left: -13,
-                            width: 26,
-                            height: 26,
-                            backgroundImage: `url(${coinIcon})`,
-                            backgroundSize: 'contain',
-                            backgroundRepeat: 'no-repeat',
-                            backgroundPosition: 'center',
-                            transform: 'translateY(-50%)'
-                        }} />
-                        {/* Текст справа внутри */}
-                        <div style={{
-                            ...DonationThinText(),
-                            fontSize: 13,
-                            textTransform: 'none'
-                        } as React.CSSProperties}>
-                            50
-                        </div>
-                    </div>
-
-                    {/* Бронзовый круглый прямоугольник 36x36 (top:10, left:10) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 10,
-                        width: 36,
-                        height: 36,
-                        background: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
-                        border: `2px solid ${colors.blue_elem_shadow_bright}`,
-                        borderRadius: 10,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}>
-                        <div style={{
-                            width: 32,
-                            height: 32,
-                            background: colors.bronze,
-                            borderRadius: 8,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}>
+                            {/* Ранг */}
                             <div style={{
-                                ...BoldTitle(),
-                                fontSize: 20,
-                                letterSpacing: '-1px',
-                                textAlign: 'center'
-                            } as React.CSSProperties}>3</div>
-                        </div>
-                    </div>
+                                ...SmallCursiveSubTitle({}),
+                                position: 'absolute',
+                                top: 26,
+                                left: 100,
+                                fontSize: 18
+                            } as React.CSSProperties}>
+                                {contributor.is_streamer ? 'Streamer' : contributor.rank}
+                            </div>
 
-                    {/* Квадрат с фото 36x36 (top:10, left:54) */}
-                    <div style={{
-                        position: 'absolute',
-                        top: 10,
-                        left: 54,
-                        width: 36,
-                        height: 36,
-                        border: `2px solid ${colors.blue_elem_shadow_bright}`,
-                        borderRadius: 10,
-                        backgroundImage: `url(${top3don})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat'
-                    }} />
-                </div>
+                            {/* Золото */}
+                            <div style={{
+                                position: 'absolute',
+                                top: 8,
+                                right: 12,
+                                width: 'auto',
+                                height: 40,
+                                background: colors.blue_shadow,
+                                boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
+                                borderRadius: 8,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'flex-end',
+                                paddingRight: 8,
+                                paddingLeft: 16,
+                                whiteSpace: 'nowrap'
+                            }}>
+                                <div style={{
+                                    position: 'absolute',
+                                    top: '50%',
+                                    left: -13,
+                                    width: 26,
+                                    height: 26,
+                                    backgroundImage: `url(${coinIcon})`,
+                                    backgroundSize: 'contain',
+                                    backgroundRepeat: 'no-repeat',
+                                    backgroundPosition: 'center',
+                                    transform: 'translateY(-50%)'
+                                }} />
+                                <div style={{
+                                    ...DonationThinText(),
+                                    fontSize: 13,
+                                    textTransform: 'none'
+                                } as React.CSSProperties}>
+                                    {contributor.gold_attached}
+                                </div>
+                            </div>
+
+                            {/* Бейдж с номером */}
+                            <div style={{
+                                position: 'absolute',
+                                top: 10,
+                                left: 10,
+                                width: 36,
+                                height: 36,
+                                background: `linear-gradient(180deg, ${badge.bright} 0%, ${badge.dark} 100%)`,
+                                border: `2px solid ${colors.blue_elem_shadow_bright}`,
+                                borderRadius: 10,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}>
+                                <div style={{
+                                    width: 32,
+                                    height: 32,
+                                    background: badge.solid,
+                                    borderRadius: 8,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}>
+                                    <div style={{
+                                        ...BoldTitle(),
+                                        fontSize: 20,
+                                        letterSpacing: '-1px',
+                                        textAlign: 'center'
+                                    } as React.CSSProperties}>{index + 1}</div>
+                                </div>
+                            </div>
+
+                            {/* Аватар */}
+                            <div style={{
+                                position: 'absolute',
+                                top: 10,
+                                left: 54,
+                                width: 36,
+                                height: 36,
+                                border: `2px solid ${colors.blue_elem_shadow_bright}`,
+                                borderRadius: 10,
+                                backgroundImage: `url(${contributor.photo_url || defaultPhotos[index]})`,
+                                backgroundSize: 'cover',
+                                backgroundPosition: 'center',
+                                backgroundRepeat: 'no-repeat'
+                            }} />
+                        </div>
+                    );
+                })}
+
             </div>
 
             {/* Сам контейнер */}
@@ -712,7 +459,7 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [] }: TileModalDonationProps): ReactElement {
 	const [isPressed, setIsPressed] = React.useState(false);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(false);
@@ -775,6 +522,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
                 moveDownThird={isThirdContainerMovingDown} 
                 onSecondTransitionEnd={handleSecondContainerTransitionEnd}
                 onThirdTransitionEnd={handleThirdContainerTransitionEnd}
+                contributors={contributors}
             />
 			
 			{/* Кнопка Start Funding (синяя) */}
