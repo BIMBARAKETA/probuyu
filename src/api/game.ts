@@ -130,12 +130,19 @@ export interface TalentPointsDistributeResponse {
     defense: number;
 }
 
+export interface CoalitionFactionInfo {
+    id: string;
+    name: string;
+    owner_name: string;
+    members_count: number;
+}
+
 export interface MyCoalitionResponse {
     id: string;
     owner_faction_id: string;
     name: string;
     created_at: string;
-    factions: string[];
+    factions: CoalitionFactionInfo[];
 }
 
 export interface AdminUser {

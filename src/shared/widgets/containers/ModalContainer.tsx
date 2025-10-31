@@ -40,7 +40,7 @@ export default function ModalContainer({
         alignItems: 'center', 
         justifyContent: 'center', 
         padding: 12, 
-        zIndex: 40 
+        zIndex: 100 
       }} 
       onClick={onClose}
     >

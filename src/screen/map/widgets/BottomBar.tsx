@@ -29,7 +29,7 @@ export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, on
 					BUFF
 				</Button>
 			</div>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+			<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 					<Button 
 						onClick={onOpenClans}
 						iconSrc={cloudIcon}
