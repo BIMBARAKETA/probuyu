@@ -14,9 +14,10 @@ export type WSMessageType =
   | 'MINE_CAPTURED'
   | 'MINE_LOST'
   | 'TILE_UPGRADE_INITIATED'
-  | 'TILE_UPGRADE_CONTRIBUTED'
+  | 'TILE_UPGRADE_CONTRIBUTION'
   | 'TILE_UPGRADE_FUNDED'
   | 'TILE_UPGRADE_COMPLETED'
+  | 'TILE_UPGRADE_FAILED'
   | 'BALANCE_UPDATED';
 
 // WebSocket message interfaces
@@ -74,13 +75,16 @@ export interface TileUpgradeInitiatedData {
   target_level: number;
   x: number;
   y: number;
+  end_time: number;
+  gold_cost: number;
+  gold_collected: number;
 }
 
-export interface TileUpgradeContributedData {
+export interface TileUpgradeContributionData {
   tile_id: string;
-  contributed_amount: number;
-  total_contributed: number;
-  required_amount: number;
+  user_id: string;
+  gold_cost: number;
+  gold_collected: number;
   x: number;
   y: number;
 }
@@ -95,6 +99,13 @@ export interface TileUpgradeFundedData {
 export interface TileUpgradeCompletedData {
   tile_id: string;
   new_level: number;
+  x: number;
+  y: number;
+}
+
+export interface TileUpgradeFailedData {
+  tile_id: string;
+  target_level: number;
   x: number;
   y: number;
 }
@@ -166,9 +177,10 @@ export interface WSEventHandlers {
   onMineCaptured?: (data: MineCapturedData, message: WSMessage<MineCapturedData>) => void;
   onMineLost?: (data: MineLostData, message: WSMessage<MineLostData>) => void;
   onTileUpgradeInitiated?: (data: TileUpgradeInitiatedData, message: WSMessage<TileUpgradeInitiatedData>) => void;
-  onTileUpgradeContributed?: (data: TileUpgradeContributedData, message: WSMessage<TileUpgradeContributedData>) => void;
+  onTileUpgradeContribution?: (data: TileUpgradeContributionData, message: WSMessage<TileUpgradeContributionData>) => void;
   onTileUpgradeFunded?: (data: TileUpgradeFundedData, message: WSMessage<TileUpgradeFundedData>) => void;
   onTileUpgradeCompleted?: (data: TileUpgradeCompletedData, message: WSMessage<TileUpgradeCompletedData>) => void;
+  onTileUpgradeFailed?: (data: TileUpgradeFailedData, message: WSMessage<TileUpgradeFailedData>) => void;
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
@@ -448,14 +460,14 @@ export class GameWebSocket {
         console.log('  - ✅ Handler executed');
         break;
 
-      case 'TILE_UPGRADE_CONTRIBUTED':
-        console.log('🔧💰 [WebSocket] TILE_UPGRADE_CONTRIBUTED');
+      case 'TILE_UPGRADE_CONTRIBUTION':
+        console.log('🔧💰 [WebSocket] TILE_UPGRADE_CONTRIBUTION');
         console.log(`  - Tile ID: ${message.data.tile_id}`);
-        console.log(`  - Contributed: ${message.data.contributed_amount}`);
-        console.log(`  - Total: ${message.data.total_contributed}/${message.data.required_amount}`);
+        console.log(`  - User ID: ${message.data.user_id}`);
+        console.log(`  - Gold: ${message.data.gold_collected}/${message.data.gold_cost}`);
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
-        console.log(`  - 🎬 Action: Calling handler onTileUpgradeContributed`);
-        this.handlers.onTileUpgradeContributed?.(message.data, message);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeContribution`);
+        this.handlers.onTileUpgradeContribution?.(message.data, message);
         console.log('  - ✅ Handler executed');
         break;
 
@@ -476,6 +488,16 @@ export class GameWebSocket {
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
         console.log(`  - 🎬 Action: Calling handler onTileUpgradeCompleted`);
         this.handlers.onTileUpgradeCompleted?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_UPGRADE_FAILED':
+        console.log('🔧❌ [WebSocket] TILE_UPGRADE_FAILED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Target Level: ${message.data.target_level}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeFailed`);
+        this.handlers.onTileUpgradeFailed?.(message.data, message);
         console.log('  - ✅ Handler executed');
         break;
 

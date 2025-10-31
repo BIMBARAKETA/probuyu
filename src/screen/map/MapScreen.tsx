@@ -701,61 +701,55 @@ useEffect(() => {
 						: null
 				);
 			},
-			onTileUpgradeInitiated: (data, message) => {
-				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_INITIATED', data);
-				console.log(`  - Tile ${data.tile_id} upgrading to level ${data.target_level}`);
+		onTileUpgradeInitiated: (data, message) => {
+			console.log('🎮 [MapScreen] Handling TILE_UPGRADE_INITIATED', data);
+			console.log(`  - Tile ${data.tile_id} upgrading to level ${data.target_level}`);
+			console.log(`  - End time: ${data.end_time} (Unix timestamp)`);
+			console.log(`  - Gold: ${data.gold_collected}/${data.gold_cost}`);
+			
+			// Create upgrade event with real data from WebSocket
+			const newEvent: ApiEvent = {
+				tile_id: data.tile_id,
+				x: data.x,
+				y: data.y,
+				type: 'UPGRADE',
+				initiator_faction_id: message.faction_id,
+				end_time: data.end_time * 1000, // Convert Unix timestamp (seconds) to milliseconds
+				goal: data.gold_cost,
+				progress: data.gold_collected
+			};
+			
+			console.log(`  - Adding upgrade event at (${newEvent.x}, ${newEvent.y})`);
+			console.log(`  - Timer ends at: ${new Date(newEvent.end_time).toLocaleString()}`);
+			console.log(`  - Progress: ${newEvent.progress}/${newEvent.goal}`);
+			setEvents(prevEvents => [...prevEvents, newEvent]);
+		},
+		onTileUpgradeContribution: (data) => {
+			console.log('🎮 [MapScreen] Handling TILE_UPGRADE_CONTRIBUTION', data);
+			console.log(`  - User: ${data.user_id}`);
+			console.log(`  - Gold collected: ${data.gold_collected}/${data.gold_cost}`);
+			
+			// Update existing upgrade event progress bar
+			setEvents(prevEvents => {
+				const existingEventIndex = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'UPGRADE');
 				
-				// Create upgrade event with 1 hour timer
-				const newEvent: ApiEvent = {
-					tile_id: data.tile_id,
-					x: data.x,
-					y: data.y,
-					type: 'UPGRADE',
-					initiator_faction_id: message.faction_id,
-					end_time: Date.now() + (60 * 60 * 1000), // 1 hour from now (mock timer)
-					goal: 100, // Mock goal - will be updated by contribution events
-					progress: 0 // No progress yet
-				};
-				
-				console.log(`  - Adding upgrade event at (${newEvent.x}, ${newEvent.y}), timer: 1 hour`);
-				setEvents(prevEvents => [...prevEvents, newEvent]);
-			},
-			onTileUpgradeContributed: (data, message) => {
-				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_CONTRIBUTED', data);
-				console.log(`  - Contributed: ${data.contributed_amount}`);
-				console.log(`  - Total: ${data.total_contributed}/${data.required_amount}`);
-				
-				// Update existing upgrade event or create new one if it doesn't exist
-				setEvents(prevEvents => {
-					const existingEventIndex = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'UPGRADE');
-					
-					if (existingEventIndex >= 0) {
-						// Update existing event with new progress
-						const updatedEvents = [...prevEvents];
-						updatedEvents[existingEventIndex] = {
-							...updatedEvents[existingEventIndex],
-							progress: data.total_contributed,
-							goal: data.required_amount
-						};
-						console.log(`  - Updated upgrade progress: ${data.total_contributed}/${data.required_amount}`);
-						return updatedEvents;
-					} else {
-						// Create new upgrade event if it doesn't exist
-						console.warn(`  - ⚠️ Upgrade event not found for tile ${data.tile_id}, creating new one`);
-						const newEvent: ApiEvent = {
-							tile_id: data.tile_id,
-							x: data.x,
-							y: data.y,
-							type: 'UPGRADE',
-							initiator_faction_id: message.faction_id,
-							end_time: Date.now() + (60 * 60 * 1000), // 1 hour from now
-							goal: data.required_amount,
-							progress: data.total_contributed
-						};
-						return [...prevEvents, newEvent];
-					}
-				});
-			},
+				if (existingEventIndex >= 0) {
+					// Update existing event with new progress
+					const updatedEvents = [...prevEvents];
+					updatedEvents[existingEventIndex] = {
+						...updatedEvents[existingEventIndex],
+						progress: data.gold_collected,
+						goal: data.gold_cost
+					};
+					console.log(`  - Updated upgrade progress: ${data.gold_collected}/${data.gold_cost} (${Math.round(data.gold_collected / data.gold_cost * 100)}%)`);
+					return updatedEvents;
+				} else {
+					// If event doesn't exist, it should have been created by TILE_UPGRADE_INITIATED
+					console.warn(`  - ⚠️ Upgrade event not found for tile ${data.tile_id}, it should have been created by TILE_UPGRADE_INITIATED`);
+					return prevEvents;
+				}
+			});
+		},
 			onTileUpgradeFunded: (data) => {
 				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_FUNDED', data);
 				console.log(`  - Tile ${data.tile_id} upgrade fully funded for level ${data.target_level}`);
@@ -763,22 +757,31 @@ useEffect(() => {
 				// Remove upgrade UI (green border, progress bar, timer)
 				setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
 			},
-			onTileUpgradeCompleted: (data) => {
-				console.log('🎮 [MapScreen] Handling TILE_UPGRADE_COMPLETED', data);
-				console.log(`  - Tile ${data.tile_id} upgraded to level ${data.new_level}`);
-				
-				// Remove upgrade event
-				setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
-				
-				// Update tile level
-				setTiles(prevTiles =>
-					prevTiles.map(t =>
-						t.id === data.tile_id
-							? { ...t, level: data.new_level }
-							: t
-					)
-				);
-			}
+		onTileUpgradeCompleted: (data) => {
+			console.log('🎮 [MapScreen] Handling TILE_UPGRADE_COMPLETED', data);
+			console.log(`  - Tile ${data.tile_id} upgraded to level ${data.new_level}`);
+			
+			// Remove upgrade event
+			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
+			
+			// Update tile level
+			setTiles(prevTiles =>
+				prevTiles.map(t =>
+					t.id === data.tile_id
+						? { ...t, level: data.new_level }
+						: t
+				)
+			);
+		},
+		onTileUpgradeFailed: (data) => {
+			console.log('🎮 [MapScreen] Handling TILE_UPGRADE_FAILED', data);
+			console.log(`  - Tile ${data.tile_id} failed to upgrade to level ${data.target_level}`);
+			console.log(`  - Position: (${data.x}, ${data.y})`);
+			
+			// Remove upgrade UI (green border, progress bar, timer) - same as TILE_UPGRADE_FUNDED
+			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
+			console.log('  - Removed upgrade event UI');
+		}
 		});
 		
 		// Connect
