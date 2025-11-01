@@ -2041,12 +2041,36 @@ useEffect(() => {
 
 	{/* EconomyModal */}
 	{showEconomyModal && (
-		<EconomyModal onClose={() => setShowEconomyModal(false)} />
+		<EconomyModal 
+			onClose={() => setShowEconomyModal(false)}
+			userProfile={userProfile ?? undefined}
+			activeMenuItem="SHOP"
+			onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				setShowEconomyModal(false);
+				
+				if (item !== 'MAP') {
+					setShowMainMenu(true);
+				}
+			}}
+		/>
 	)}
 
 	{/* ReferalModal */}
 	{showReferalModal && (
-		<ReferalModal onClose={() => setShowReferalModal(false)} />
+		<ReferalModal 
+			onClose={() => setShowReferalModal(false)}
+			userProfile={userProfile ?? undefined}
+			activeMenuItem="SHOP"
+			onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				setShowReferalModal(false);
+				
+				if (item !== 'MAP') {
+					setShowMainMenu(true);
+				}
+			}}
+		/>
 	)}
 	</div>
 );

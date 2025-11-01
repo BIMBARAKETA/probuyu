@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
-import type { NavItemKey } from '../faction/widgets/MainMenuFooter';
+import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MemberCardContainer } from '../../../shared/widgets';
 import { DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
@@ -16,6 +16,7 @@ import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
 import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
 import starIcon from '../../../assets/main_menu/star.svg?url';
 import background from '../../../assets/main_menu/menu_background.png';
+import { tokenManager } from '../../../mock/tokens';
 
 interface BoostsModalProps {
 	onClose: () => void;
@@ -23,7 +24,7 @@ interface BoostsModalProps {
 	onNavigate: (item: NavItemKey) => void;
 }
 
-export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement {
+export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: BoostsModalProps): ReactElement {
 	const [boosts, setBoosts] = React.useState<Boost[]>([]);
 	const [loading, setLoading] = React.useState<boolean>(true);
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
@@ -53,6 +54,35 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 			.catch(() => setProfile(null));
 		return () => abort.abort();
 	}, []);
+
+	// Listen for token changes and reload profile
+	React.useEffect(() => {
+		const unsubscribe = tokenManager.onTokenChange(() => {
+			console.log('🔄 [BoostsModal] Token changed, reloading profile...');
+			const abort = new AbortController();
+			
+			fetchUserProfile(abort.signal)
+				.then(profile => {
+					setProfile(profile);
+					console.log(`✅ [BoostsModal] Profile updated: ${profile.first_name}`);
+				})
+				.catch(error => {
+					if (abort.signal.aborted) return;
+					console.error('❌ [BoostsModal] Failed to reload profile:', error);
+				});
+			
+			// Also reload boosts
+			setLoading(true);
+			fetchBoosts(abort.signal)
+				.then(setBoosts)
+				.catch(() => setBoosts([]))
+				.finally(() => setLoading(false));
+			
+			return () => abort.abort();
+		});
+
+		return unsubscribe;
+	}, []);
 	
 	return (
 	<div style={{
@@ -63,7 +93,7 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 		bottom: 0,
 		zIndex: 39,
 	}}>
-		{/* Фоновая подложка как у Talents/Chest */}
+		{/* Фоновая подложка с гексагонами только под header */}
 		<div style={{
 			position: 'fixed',
 			top: 0,
@@ -77,7 +107,7 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 		}} />
 
 		{/* User Profile Header фиксирован сверху */}
-				<div style={{
+		<div style={{
 			position: 'fixed',
 			top: 0,
 			left: 0,
@@ -94,30 +124,54 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 					{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
 				]}
 			/>
-				</div>
-				
-		{/* Контентная область под шапкой */}
-				<div style={{
+		</div>
+
+		{/* Main content container с закругленными углами */}
+		<div style={{
 			position: 'fixed',
 			top: 84,
 			left: 0,
 			right: 0,
 			bottom: 0,
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
+			flexDirection: 'column',
 			zIndex: 60,
+			overflow: 'hidden',
+			borderRadius: '10px 10px 0 0',
 		}}>
-			<div style={{ position: 'absolute', top: 6, left: 0, width: '100%' }}>
-				<SubmenuHeader title="BOOSTS" />
-				</div>
-				
-			{/* Динамические карточки с сервера */}
-			{loading && (
-				<div style={{ ...DonationThinText(), color: colors.white, padding: 16 } as React.CSSProperties}>Loading…</div>
-			)}
-			{!loading && boosts.length === 0 && (
-				<div style={{ ...DonationThinText(), color: colors.white, padding: 16 } as React.CSSProperties}>Нет бустов</div>
-			)}
-			{!loading && boosts.map((boost, index) => {
-				const top = 76 + index * 76; // выравниваем как в Talent
+			<SubmenuHeader title="BOOSTS" />
+
+			{/* Scrollable Content */}
+			<div 
+				className="boosts-scroll-panel"
+				style={{
+					position: 'absolute',
+					top: 64,
+					left: 0,
+					right: 0,
+					bottom: 0,
+					overflowY: 'scroll',
+					overflowX: 'hidden',
+					scrollbarWidth: 'none',
+					msOverflowStyle: 'none',
+					WebkitOverflowScrolling: 'touch',
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					paddingTop: 24,
+					paddingBottom: 300,
+				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string; WebkitOverflowScrolling?: string }}
+			>
+				{/* Динамические карточки с сервера */}
+				{loading && (
+					<div style={{ ...DonationThinText(), color: colors.white, padding: 16, textAlign: 'center' } as React.CSSProperties}>Loading…</div>
+				)}
+				{!loading && boosts.length === 0 && (
+					<div style={{ ...DonationThinText(), color: colors.white, padding: 16, textAlign: 'center' } as React.CSSProperties}>Нет бустов</div>
+				)}
+			{!loading && boosts.map((boost) => {
 				const icon = boost.attack_percentage != null
 					? attackIcon
 					: boost.defense_percentage != null
@@ -137,7 +191,8 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
 								? `+${boost.faction_attack_percentage}% FACTION ATTACK`
 								: 'BOOST';
                 return (
-                    <MemberCardContainer key={boost.id} top={top} width={358} height={64}>
+					<div key={boost.id} style={{ position: 'relative', width: 358, height: 64, marginBottom: 12, flexShrink: 0 }}>
+                    <MemberCardContainer top={0} width={358} height={64}>
 						<img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
 				<div style={{
 							...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
@@ -160,8 +215,10 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
                         {/* Clickable overlay to open confirm on entire row */}
                         <div onClick={() => setSelectedBoost(boost)} style={{ position: 'absolute', inset: 0, cursor: 'pointer', zIndex: 5, background: 'transparent' }} />
 			</MemberCardContainer>
+					</div>
 				);
 			})}
+			</div>
 
             {selectedBoost && (
                 <ConfirmPurchase 
@@ -205,8 +262,20 @@ export default function BoostsModal({ onClose }: BoostsModalProps): ReactElement
                 zIndex={1000}
                 onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
             />
-
 		</div>
+
+		{/* Bottom Navigation Bar */}
+		<MainMenuFooter 
+			activeItem={activeMenuItem} 
+			onNavigate={onNavigate}
+		/>
+
+		{/* CSS для скрытия scrollbar */}
+		<style>{`
+			.boosts-scroll-panel::-webkit-scrollbar {
+				display: none;
+			}
+		`}</style>
 	</div>
 	);
 }
