@@ -8,8 +8,9 @@ import MemberCardContainer from '../../../shared/widgets/MemberCardContainer';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueText, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
-import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import background from '../../../assets/main_menu/menu_background.png';
+import { tokenManager } from '../../../mock/tokens';
 
 interface TalentModalProps {
   onClose?: () => void;
@@ -151,7 +152,7 @@ function ConfirmDistributeModal({
   );
 }
 
-export default function TalentModal({ }: TalentModalProps): ReactElement {
+export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
   const [totalPoints, setTotalPoints] = React.useState<number>(80);
   const [attack, setAttack] = React.useState(50);
   const [defence, setDefence] = React.useState(50);
@@ -171,9 +172,8 @@ export default function TalentModal({ }: TalentModalProps): ReactElement {
 
   const isDefaultSplit = attack === initialAttack && defence === initialDefence && totalPoints === initialTotalPoints;
 
-  React.useEffect(() => {
-    const abort = new AbortController();
-    fetchUserProfile(abort.signal)
+  const loadProfile = React.useCallback((signal: AbortSignal) => {
+    fetchUserProfile(signal)
       .then((profile) => {
         setProfile(profile);
         if (typeof profile.talent_points === 'number') {
@@ -191,12 +191,34 @@ export default function TalentModal({ }: TalentModalProps): ReactElement {
           setInitialDefence(d);
         }
       })
-      .catch(() => {})
+      .catch(() => {});
+  }, []);
+
+  React.useEffect(() => {
+    const abort = new AbortController();
+    loadProfile(abort.signal);
     fetchLevelProgression(abort.signal)
       .then(items => setLevelItems(items))
       .catch(() => setLevelItems([]));
     return () => abort.abort();
-  }, []);
+  }, [loadProfile]);
+
+  // Listen for token changes and reload profile
+  React.useEffect(() => {
+    const unsubscribe = tokenManager.onTokenChange(() => {
+      console.log('🔄 [TalentModal] Token changed, reloading profile...');
+      const abort = new AbortController();
+      
+      loadProfile(abort.signal);
+      fetchLevelProgression(abort.signal)
+        .then(items => setLevelItems(items))
+        .catch(() => setLevelItems([]));
+      
+      return () => abort.abort();
+    });
+
+    return unsubscribe;
+  }, [loadProfile]);
 
   // Resize-aware height for Level Progression card – always up to top of footer
   React.useEffect(() => {
@@ -279,21 +301,47 @@ export default function TalentModal({ }: TalentModalProps): ReactElement {
         />
       </div>
 
-      {/* Контентная область под шапкой, как у сундуков */}
+      {/* Main content container с закругленными углами */}
       <div style={{
         position: 'fixed',
         top: 84,
         left: 0,
         right: 0,
         bottom: 0,
+        width: '100vw',
+        background: colors.blue_dark_container,
+        display: 'flex',
+        flexDirection: 'column',
         zIndex: 60,
+        overflow: 'hidden',
+        borderRadius: '10px 10px 0 0',
       }}>
-        <div style={{ position: 'absolute', top: 6, left: 0, width: '100%' }}>
-          <SubmenuHeader title="TALENT" />
-        </div>
+        <SubmenuHeader title="TALENT" />
 
-        {/* Верхняя карточка с Total points и контролами распределения */}
-        <MemberCardContainer top={160 - 84} width={358} height={200}>
+        {/* Scrollable Content */}
+        <div 
+          className="talent-scroll-panel"
+          style={{
+            position: 'absolute',
+            top: 64,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            overflowY: 'scroll',
+            overflowX: 'hidden',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+            WebkitOverflowScrolling: 'touch',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            paddingTop: 24,
+            paddingBottom: 100,
+          } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string; WebkitOverflowScrolling?: string }}
+        >
+          {/* Верхняя карточка с Total points и контролами распределения */}
+          <div style={{ position: 'relative', width: 358, height: 200, marginBottom: 12, flexShrink: 0 }}>
+        <MemberCardContainer top={0} width={358} height={200}>
         {/* Шапка блока */}
         <div style={{
           position: 'absolute',
@@ -361,9 +409,11 @@ export default function TalentModal({ }: TalentModalProps): ReactElement {
           onOpenConfirm={() => setShowConfirm(true)}
         />
         </MemberCardContainer>
+          </div>
 
-        {/* Вторая карточка - список прогресса уровней (динамическая высота до футера) */}
-        <MemberCardContainer top={372 - 84} width={358} height={levelCardHeight}>
+        {/* Вторая карточка - список прогресса уровней */}
+          <div style={{ position: 'relative', width: 358, height: levelCardHeight, marginBottom: 12, flexShrink: 0 }}>
+        <MemberCardContainer top={0} width={358} height={levelCardHeight}>
         {/* Фон заголовка */}
         <div style={{
           position: 'absolute',
@@ -419,6 +469,9 @@ export default function TalentModal({ }: TalentModalProps): ReactElement {
           ))}
         </div>
       </MemberCardContainer>
+          </div>
+        </div>
+      </div>
 
         {showConfirm && (
           <ConfirmDistributeModal 
@@ -441,9 +494,19 @@ export default function TalentModal({ }: TalentModalProps): ReactElement {
             }}
           />
         )}
-      </div>
 
-      {/* Bottom fixed menu now rendered globally via GlobalMainMenuFooter */}
+      {/* Bottom Navigation Bar */}
+      <MainMenuFooter 
+        activeItem={activeMenuItem} 
+        onNavigate={onNavigate}
+      />
+
+      {/* CSS для скрытия scrollbar */}
+      <style>{`
+        .talent-scroll-panel::-webkit-scrollbar {
+          display: none;
+        }
+      `}</style>
     </>
   );
 }

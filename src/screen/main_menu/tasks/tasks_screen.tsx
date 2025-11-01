@@ -120,7 +120,6 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		left: 0,
 		right: 0,
 		zIndex: 61,
-		background: colors.blue_dark_container,
 	}}>
 		<UserProfileHeader 
 			username={userProfile?.first_name || 'Player'}

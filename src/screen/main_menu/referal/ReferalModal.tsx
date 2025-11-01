@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
-import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, BoldTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import copyIcon from '../../../assets/main_menu/copyicon.svg?url';
@@ -12,12 +11,20 @@ import LightEffect from '../../../shared/widgets/LightEffect';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
+import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
+import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import SubmenuHeader from '../widgets/SubmenuHeader';
+import background from '../../../assets/main_menu/menu_background.png';
+import type { UserProfile } from '../../../api/game';
 
 interface ReferalModalProps {
-    onClose: () => void;
+    onClose?: () => void;
+	userProfile?: UserProfile;
+	activeMenuItem?: NavItemKey;
+	onNavigate?: (item: NavItemKey) => void;
 }
 
-export default function ReferalModal({ onClose }: ReferalModalProps): ReactElement {
+export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onNavigate }: ReferalModalProps): ReactElement {
 	const [inputValue] = useState('refferallink.com/boobs/big12911');
 	const [isCopied, setIsCopied] = useState(false);
 
@@ -76,65 +83,92 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 					display: none;
 				}
 			`}</style>
-			<div style={{
-				position: 'fixed',
-				top: 0,
+			
+		{/* Background */}
+		<div style={{
+			position: 'fixed',
+			top: 0,
 			left: 0,
-			width: '100%',
-			height: '100%',
-			zIndex: 39,
-		}} onClick={onClose}>
-			<div style={{
-				position: 'fixed',
-				bottom: 0,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				width: 390,
-				maxWidth: '100vw',
-				height: 'calc(100vh - 0px)',
-				background: colors.blue_dark_container,
-				display: 'flex',
-				flexDirection: 'column',
-				zIndex: 40,
-				overflow: 'hidden',
-			}} onClick={(e) => e.stopPropagation()}>
-				{/* Header */}
-				<SubmenuHeader 
-					title="Referal" 
-				/>
-				
-				{/* Скроллпанель */}
-				<div 
-					className="referal-scroll-panel"
-					style={{
-						position: 'absolute',
-						top: 88,
-						left: 0,
-						right: 0,
-						bottom: 27,
-						overflowY: 'auto',
-						overflowX: 'hidden',
-						scrollbarWidth: 'none', // Firefox
-						msOverflowStyle: 'none', // IE and Edge
-						display: 'flex',
-						flexDirection: 'column',
-						alignItems: 'center',
-						paddingBottom: 24,
-					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
-				>
+			right: 0,
+			bottom: 0,
+			backgroundColor: colors.blue_dark_container,
+			background: `url(${background}) repeat`,
+			backgroundSize: 'contain',
+			zIndex: 59,
+		}} />
+
+		{/* User Profile Header */}
+		<div style={{
+			position: 'fixed',
+			top: 0,
+			left: 0,
+			right: 0,
+			zIndex: 61,
+		}}>
+			<UserProfileHeader 
+				username={userProfile?.first_name || 'Player'}
+				level={userProfile?.level || 1}
+				currencies={[
+					{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
+					{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
+					{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
+				]}
+			/>
+		</div>
+
+		{/* Main content container with header */}
+		<div style={{
+			position: 'fixed',
+			top: 84,
+			left: 0,
+			right: 0,
+			bottom: 0,
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
+			flexDirection: 'column',
+			zIndex: 60,
+			overflow: 'hidden',
+			borderRadius: '10px 10px 0 0',
+		}}>
+			<SubmenuHeader title="REFERAL" />
+		
+			{/* Scrollable Content */}
+			<div 
+				className="referal-scroll-panel"
+				style={{
+					position: 'absolute',
+					top: 64,
+					left: 0,
+					right: 0,
+					bottom: 76,
+					overflowY: 'auto',
+					overflowX: 'hidden',
+					scrollbarWidth: 'none',
+					msOverflowStyle: 'none',
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					paddingBottom: 24,
+				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+			>
+				<div style={{
+					width: '100%',
+					maxWidth: 390,
+					background: 'transparent',
+					position: 'relative',
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					paddingLeft: 16,
+					paddingRight: 16,
+					boxSizing: 'border-box',
+				}}>
+					{/* Первый внутренний контейнер */}
 					<div style={{
-						width: 359,
-						background: 'transparent',
 						position: 'relative',
-						display: 'flex',
-						flexDirection: 'column',
-						alignItems: 'center',
-					}}>
-						{/* Первый внутренний контейнер */}
-						<div style={{
-							position: 'relative',
-							width: 359,
-							height: 182,
+						width: '100%',
+						height: 182,
 							background: `linear-gradient(to bottom, ${colors.blue_grad_bright}, ${colors.blue_container})`,
 							border: `1px solid ${colors.black}`,
 							borderRadius: 8,
@@ -892,10 +926,17 @@ export default function ReferalModal({ onClose }: ReferalModalProps): ReactEleme
 								)}
 							</div>
 						</div>
-					</div>
 				</div>
 			</div>
 		</div>
+
+		{/* Bottom Navigation */}
+			{onNavigate && (
+				<MainMenuFooter 
+					activeItem={activeMenuItem || 'SHOP'}
+					onNavigate={onNavigate}
+				/>
+			)}
 		</>
 	);
 }
