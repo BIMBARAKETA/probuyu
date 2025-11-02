@@ -145,12 +145,12 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
 		// Sync auth token for APIs that read from localStorage via authUtils
+		let unsubscribe: (() => void) | undefined;
 		try {
 			authUtils.setToken(tokenManager.getCurrentToken().token);
-			const unsubscribe = tokenManager.onTokenChange((tok) => {
+			unsubscribe = tokenManager.onTokenChange((tok) => {
 				authUtils.setToken(tok.token);
 			});
-			return () => { unsubscribe?.(); };
 		} catch {}
 
 		if (window.Telegram?.WebApp) {
@@ -177,7 +177,7 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 
 		// Extract current user id from JWT (localStorage or tokenManager)
 		try {
-			const jwt = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
+			const jwt = localStorage.getItem('auth_token') || localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
 			const parts = jwt.split('.');
 			if (parts.length >= 2) {
 				const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
@@ -209,7 +209,10 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 				console.error(" faction check failed:", err);
 			});
 
-		return () => abort.abort();
+		return () => {
+			unsubscribe?.();
+			abort.abort();
+		};
 	}, []);
 
 // Load my coalition and keep owner faction id
@@ -1025,14 +1028,16 @@ useEffect(() => {
 				}
 			} else {
 				// Enemy/foreign tile
+				const userId = currentUserId || userProfile?.id || null;
+				const ownerId = myFactionOwnerUserId || (factions.find(f => f.id === clientFactionId)?.owner_id as string | undefined) || null;
 				const canShowForeignInfo = Boolean(
-					coalitionOwnerFactionId && clientFactionId && currentUserId && myFactionOwnerUserId &&
-					coalitionOwnerFactionId === clientFactionId && currentUserId === myFactionOwnerUserId
+					coalitionOwnerFactionId && clientFactionId && userId && ownerId &&
+					coalitionOwnerFactionId === clientFactionId && userId === ownerId
 				);
 				console.log("coalitionOwnerFactionId :", coalitionOwnerFactionId);
 				console.log("clientFactionId :", clientFactionId);
-				console.log("userProfile?.id :", userProfile?.id);
-				console.log("myFactionOwnerUserId :", myFactionOwnerUserId);
+				console.log("userId :", userId);
+				console.log("ownerId :", ownerId);
 				console.log("canShowForeignInfo :", canShowForeignInfo);
 				setModalType(canShowForeignInfo ? 'foreign_tile_info' : 'capture');
 			}
@@ -1568,8 +1573,7 @@ useEffect(() => {
 					}}
 					role={role}
 					navigate={(t: ModalType) => setModalType(t)}
-					diplomacyStatus={armisticeOverride?.status ?? 'neutrality'}
-					diplomacyTimer={armisticeOverride?.timer ?? '1 action per hour'}
+					diplomacyStatus={armisticeOverride?.status ?? 'war'}
 					onResetDiplomacy={() => setArmisticeOverride(null)}
 					teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
 					ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}

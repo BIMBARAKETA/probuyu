@@ -83,16 +83,16 @@ interface TileModalArmisticeProps {
       | 'sign_pact'
   ) => void;
   diplomacyStatus: 'neutrality' | 'pact' | 'war';
-  diplomacyTimer: string;
   onResetDiplomacy?: () => void;
   teamName: string;
   ownerName: string;
 }
 
-export default function TileModal_Armistice({ tile, onClose, navigate, diplomacyStatus, diplomacyTimer, onResetDiplomacy: _onResetDiplomacy, teamName, ownerName }: TileModalArmisticeProps): ReactElement {
+export default function TileModal_Armistice({ tile, onClose, navigate, diplomacyStatus, onResetDiplomacy: _onResetDiplomacy, teamName, ownerName }: TileModalArmisticeProps): ReactElement {
   const statusValue = diplomacyStatus;
-  const timerText = diplomacyTimer;
-  const isDiplomacyLocked = statusValue !== 'neutrality';
+  const timerText = '1 action per hour';
+  const isSignPactDisabled = statusValue === 'pact';
+  const isDeclareWarDisabled = statusValue === 'war';
   const shortTeamName = teamName.length > 12 ? teamName.substring(0, 12) : teamName;
   const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
   const level = String(tile.level ?? 1);
@@ -113,9 +113,9 @@ export default function TileModal_Armistice({ tile, onClose, navigate, diplomacy
 
       {/* Кнопки действий */}
       <Button text="sign a pact" top={356} left={14} width={326} height={48} palette="green" onClick={() => navigate('sign_pact')} />
-      <ButtonMaskOverlay top={356} left={14} width={326} height={48} isVisible={isDiplomacyLocked} zIndex={20} />
+      <ButtonMaskOverlay top={356} left={14} width={326} height={48} isVisible={isSignPactDisabled} zIndex={20} />
       <Button text="declare war" top={410} left={14} width={326} height={48} onClick={() => navigate('declare_war')} />
-      <ButtonMaskOverlay top={410} left={14} width={326} height={48} isVisible={isDiplomacyLocked} zIndex={20} />
+      <ButtonMaskOverlay top={410} left={14} width={326} height={48} isVisible={isDeclareWarDisabled} zIndex={20} />
     </ModalContainer>
   );
 }

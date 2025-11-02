@@ -49,7 +49,7 @@ export default function TileModal_ForeignTileInfo({ onClose, navigate, teamName,
 
       {/* Две кнопки: Armistice (слева) и Capture (справа) */}
       <Button text="armistice" top={356} left={14} width={156} height={48} onClick={() => navigate('armistice')} palette="green" />
-      <Button text="capture" top={356} left={184} width={156} height={48} onClick={() => navigate('captured')} />
+      <Button text="capture" top={356} left={184} width={156} height={48} onClick={() => navigate('capture')} />
     </ModalContainer>
   );
 }
