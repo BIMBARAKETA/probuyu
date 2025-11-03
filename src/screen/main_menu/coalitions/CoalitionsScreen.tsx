@@ -30,7 +30,8 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
     const [activeTab, setActiveTab] = useState<'coalitions' | 'mine'>('coalitions');
     const [activeNavItem, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
     const PANEL_WIDTH = 358;
-    const [panelLeft, setPanelLeft] = useState<number>(16);
+    const LIST_HORIZONTAL_PADDING = 16; // должен совпадать с padding в list-area ('0 16px 100px')
+    const [panelLeft, setPanelLeft] = useState<number>(0);
     const [items, setItems] = useState<CoalitionListItemResponse[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -85,8 +86,10 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
     useEffect(() => {
         const updateLeft = () => {
             const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
-            const centeredLeft = Math.max(16, Math.floor((vw - PANEL_WIDTH) / 2));
-            setPanelLeft(centeredLeft);
+            // позиционируем относительно внутренней области списка, у которой слева padding 16px
+            const centeredFromViewport = Math.max(16, Math.floor((vw - PANEL_WIDTH) / 2));
+            const relativeLeftInsideList = Math.max(0, centeredFromViewport - LIST_HORIZONTAL_PADDING);
+            setPanelLeft(relativeLeftInsideList);
         };
         updateLeft();
         window.addEventListener('resize', updateLeft);
