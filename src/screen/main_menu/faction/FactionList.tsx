@@ -17,7 +17,7 @@ import type { UserProfile } from '../../../api/game';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/main_menu/faction_screen/tiles.svg';
-import defaultMineIcon from '../../../assets/mines/default_mine.svg';
+import defaultMineIcon from '../../../assets/map/old_map/mines/default_mine.svg';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import attackIcon from '../../../assets/tile-info/attack.svg';

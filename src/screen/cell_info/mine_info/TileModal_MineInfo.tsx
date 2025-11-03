@@ -9,8 +9,8 @@ import { InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBar } from '../../../shared/widgets/progress';
 import { Button, LightEffect } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke, ExtremelyLowValueTextFill, ButtonText } from '../../../core/text_styles';
-import defaultMine from '../../../assets/mines/default_mine.svg';
-import epicMine from '../../../assets/mines/epic_mine.svg';
+import defaultMine from '../../../assets/map/old_map/mines/default_mine.svg';
+import epicMine from '../../../assets/map/old_map/mines/epic_mine.svg';
 import arrow from '../../../assets/tile-info/arrow.svg';
 
 type MineLevel = 'default' | 'improved' | 'epic';
