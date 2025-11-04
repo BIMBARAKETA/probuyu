@@ -6,7 +6,7 @@ import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 
-export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, onOpenEconomy, onOpenReferal, menuRef, onToggleMenu }: { onOpenTalents: () => void; onOpenBoosts: () => void; onOpenClans: () => void; onOpenEconomy: () => void; onOpenReferal: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
+export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, onOpenEconomy, onOpenReferal, onOpenSeasonalPrize, onOpenSeason7, menuRef, onToggleMenu }: { onOpenTalents: () => void; onOpenBoosts: () => void; onOpenClans: () => void; onOpenEconomy: () => void; onOpenReferal: () => void; onOpenSeasonalPrize: () => void; onOpenSeason7: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
@@ -59,6 +59,22 @@ export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, on
 						onClick={onOpenReferal}
 					>
 						ref
+					</Button>
+					<Button 
+						width={100}
+						height={44}
+						palette="green"
+						onClick={onOpenSeasonalPrize}
+					>
+						sezonal prize
+					</Button>
+					<Button 
+						width={50}
+						height={44}
+						palette="green"
+						onClick={onOpenSeason7}
+					>
+						S7
 					</Button>
 					<div ref={menuRef} style={{ position: 'relative' }}>
 						<Button 

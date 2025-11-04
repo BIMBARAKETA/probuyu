@@ -12,6 +12,8 @@ export { default as Button } from './active_elements/Button';
 export { default as LightEffect } from './LightEffect';
 export { default as ScrollPanel } from './active_elements/ScrollPanel';
 export { default as DonorCard } from './DonorCard';
+export { default as RankBadge } from './RankBadge';
+export type { RankBadgeType } from './RankBadge';
 export { default as Selector } from './active_elements/Selector';
 export { default as MemberCardContainer } from './MemberCardContainer';
 export { default as NavigationBar } from './NavigationBar';
