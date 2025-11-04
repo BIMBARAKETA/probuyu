@@ -4,25 +4,29 @@ import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
+import starIcon from '../../../assets/main_menu/star.svg?url';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
 import { tokenManager } from '../../../mock/tokens';
 import ConfirmBuyStars from './ConfirmBuyStars';
 import { fetchPacks, createInvoice, type Pack } from '../../../api/stars';
+import { fetchCatalog, purchaseItem, type ShopItem } from '../../../api/shop';
 
 // ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
-interface ShopCardProps {
+	interface ShopCardProps {
 	top: number;
 	left?: number;
 	right?: number;
 	text?: string;
 	currencyText?: string;
 	onBuyClick?: () => void;
+    priceLabel?: string;
+    priceIconSrc?: string;
 }
 
-function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick }: ShopCardProps): ReactElement {
+function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, priceLabel, priceIconSrc }: ShopCardProps): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -100,38 +104,49 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick }
 				{currencyText}
 			</div>
 			
-			{/* Текст "1.0 TON" - контур */}
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				position: 'absolute',
-				top: 108,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				fontSize: 14,
-				color: 'transparent',
-				WebkitTextStroke: `2px ${colors.black}`,
-				textStroke: `2px ${colors.black}`,
-				whiteSpace: 'nowrap',
-			} as React.CSSProperties}>
-				1.0 TON
-			</div>
-			{/* Текст "1.0 TON" - заливка */}
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				position: 'absolute',
-				top: 108,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				fontSize: 14,
-				color: colors.white,
-				WebkitTextStroke: '0 transparent',
-				textStroke: '0 transparent',
-				whiteSpace: 'nowrap',
-			} as React.CSSProperties}>
-				1.0 TON
-			</div>
+			{/* Стоимость */}
+			{priceLabel && (
+				<>
+					<div style={{
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						position: 'absolute',
+						top: 108,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						fontSize: 14,
+						color: 'transparent',
+						WebkitTextStroke: `2px ${colors.black}`,
+						textStroke: `2px ${colors.black}`,
+						whiteSpace: 'nowrap',
+						display: 'flex',
+						alignItems: 'center',
+						gap: 6,
+					} as React.CSSProperties}>
+						{priceLabel}
+						{priceIconSrc && (<img src={priceIconSrc} alt="price" style={{ width: 16, height: 16, transform: 'translateY(-1px)' }} />)}
+					</div>
+					<div style={{
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						position: 'absolute',
+						top: 108,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						fontSize: 14,
+						color: colors.white,
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						whiteSpace: 'nowrap',
+						display: 'flex',
+						alignItems: 'center',
+						gap: 6,
+					} as React.CSSProperties}>
+						{priceLabel}
+						{priceIconSrc && (<img src={priceIconSrc} alt="price" style={{ width: 16, height: 16, transform: 'translateY(-1px)' }} />)}
+					</div>
+				</>
+			)}
 			
 			<Button
 				text="buy"
@@ -150,6 +165,8 @@ export default function ShopModal(): ReactElement {
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
     const [packs, setPacks] = React.useState<Pack[]>([]);
     const [confirmPack, setConfirmPack] = React.useState<Pack | null>(null);
+    const [catalog, setCatalog] = React.useState<ShopItem[]>([]);
+    const [confirmItem, setConfirmItem] = React.useState<ShopItem | null>(null);
 
     React.useEffect(() => {
         const abort = new AbortController();
@@ -159,6 +176,9 @@ export default function ShopModal(): ReactElement {
         fetchPacks(abort.signal)
             .then(setPacks)
             .catch(() => setPacks([]));
+        fetchCatalog(abort.signal)
+            .then(setCatalog)
+            .catch(() => setCatalog([]));
         return () => abort.abort();
     }, []);
 
@@ -171,12 +191,32 @@ export default function ShopModal(): ReactElement {
             fetchPacks(abort.signal)
                 .then(setPacks)
                 .catch(() => setPacks([]));
+            fetchCatalog(abort.signal)
+                .then(setCatalog)
+                .catch(() => setCatalog([]));
             return () => abort.abort();
         });
         return unsubscribe;
     }, []);
 
-    // Esc не обрабатываем — Telegram WebApp мобильный сценарий
+
+    const goldItems = React.useMemo(() => (
+        catalog
+            .filter(i => i.item_type === 'USER_GOLD')
+            .sort((a, b) => a.amount - b.amount)
+    ), [catalog]);
+
+    const userTalentItems = React.useMemo(() => (
+        catalog
+            .filter(i => i.item_type === 'USER_TALENT')
+            .sort((a, b) => a.amount - b.amount)
+    ), [catalog]);
+
+    const factionTalentItems = React.useMemo(() => (
+        catalog
+            .filter(i => i.item_type === 'USER_FACTION_TALENT')
+            .sort((a, b) => a.amount - b.amount)
+    ), [catalog]);
 
     return (
         <>
@@ -301,18 +341,9 @@ export default function ShopModal(): ReactElement {
 										padding: '8px',
 									}}
 								>
-                                    <ShopCard top={12} left={12} text="100" onBuyClick={() => {
-                                        const pack = packs.find(p => p.app_stars_amount === 100) || packs[0];
-                                        if (pack) setConfirmPack(pack);
-                                    }} />
-                                    <ShopCard top={12} left={125.5} text="500" onBuyClick={() => {
-                                        const pack = packs.find(p => p.app_stars_amount === 500) || packs.find(p => p.app_stars_amount && p.app_stars_amount > 100);
-                                        if (pack) setConfirmPack(pack);
-                                    }} />
-                                    <ShopCard top={12} right={12} text="1000" onBuyClick={() => {
-                                        const pack = packs.find(p => p.app_stars_amount === 1000) || packs[packs.length - 1];
-                                        if (pack) setConfirmPack(pack);
-                                    }} />
+                                    <ShopCard top={12} left={12} text={packs[0]?.app_stars_amount ? String(packs[0].app_stars_amount) : '—'} priceLabel={packs[0] ? `${packs[0].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[0]) setConfirmPack(packs[0]); }} />
+                                    <ShopCard top={12} left={125.5} text={packs[1]?.app_stars_amount ? String(packs[1].app_stars_amount) : '—'} priceLabel={packs[1] ? `${packs[1].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[1]) setConfirmPack(packs[1]); }} />
+                                    <ShopCard top={12} right={12} text={packs[2]?.app_stars_amount ? String(packs[2].app_stars_amount) : '—'} priceLabel={packs[2] ? `${packs[2].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[2]) setConfirmPack(packs[2]); }} />
 								</div>
 							</div>
 
@@ -387,9 +418,9 @@ export default function ShopModal(): ReactElement {
 										gold
 									</div>
 									
-									<ShopCard top={42} left={12} text="100" currencyText="gold" />
-									<ShopCard top={42} left={125.5} text="500" currencyText="gold" />
-									<ShopCard top={42} right={12} text="1000" currencyText="gold" />
+                                    <ShopCard top={42} left={12} text={goldItems[0] ? String(goldItems[0].amount) : '—'} currencyText="gold" priceLabel={goldItems[0] ? String(goldItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (goldItems[0]) setConfirmItem(goldItems[0]); }} />
+                                    <ShopCard top={42} left={125.5} text={goldItems[1] ? String(goldItems[1].amount) : '—'} currencyText="gold" priceLabel={goldItems[1] ? String(goldItems[1].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (goldItems[1]) setConfirmItem(goldItems[1]); }} />
+                                    <ShopCard top={42} right={12} text={goldItems[2] ? String(goldItems[2].amount) : '—'} currencyText="gold" priceLabel={goldItems[2] ? String(goldItems[2].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (goldItems[2]) setConfirmItem(goldItems[2]); }} />
 									
 									{/* Текст "Talent XP" - контур */}
 									<div style={{
@@ -418,9 +449,9 @@ export default function ShopModal(): ReactElement {
 										Talent XP
 									</div>
 									
-									<ShopCard top={268} left={12} text="100" currencyText="points" />
-									<ShopCard top={268} left={125.5} text="500" currencyText="points" />
-									<ShopCard top={268} right={12} text="1000" currencyText="points" />
+                                    <ShopCard top={268} left={12} text={userTalentItems[0] ? String(userTalentItems[0].amount) : '—'} currencyText="points" priceLabel={userTalentItems[0] ? String(userTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (userTalentItems[0]) setConfirmItem(userTalentItems[0]); }} />
+                                    <ShopCard top={268} left={125.5} text={userTalentItems[1] ? String(userTalentItems[1].amount) : '—'} currencyText="points" priceLabel={userTalentItems[1] ? String(userTalentItems[1].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (userTalentItems[1]) setConfirmItem(userTalentItems[1]); }} />
+                                    <ShopCard top={268} right={12} text={userTalentItems[2] ? String(userTalentItems[2].amount) : '—'} currencyText="points" priceLabel={userTalentItems[2] ? String(userTalentItems[2].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (userTalentItems[2]) setConfirmItem(userTalentItems[2]); }} />
 									
 									{/* Текст "Faction Points" - контур */}
 									<div style={{
@@ -449,9 +480,9 @@ export default function ShopModal(): ReactElement {
 										Faction Points
 									</div>
 									
-									<ShopCard top={494} left={12} text="100" currencyText="points" />
-									<ShopCard top={494} left={125.5} text="500" currencyText="points" />
-									<ShopCard top={494} right={12} text="1000" currencyText="points" />
+                                    <ShopCard top={494} left={12} text={factionTalentItems[0] ? String(factionTalentItems[0].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[0] ? String(factionTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[0]) setConfirmItem(factionTalentItems[0]); }} />
+                                    <ShopCard top={494} left={125.5} text={factionTalentItems[1] ? String(factionTalentItems[1].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[1] ? String(factionTalentItems[1].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[1]) setConfirmItem(factionTalentItems[1]); }} />
+                                    <ShopCard top={494} right={12} text={factionTalentItems[2] ? String(factionTalentItems[2].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[2] ? String(factionTalentItems[2].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[2]) setConfirmItem(factionTalentItems[2]); }} />
 								</div>
 							</div>
 
@@ -534,6 +565,29 @@ export default function ShopModal(): ReactElement {
                             }
                         } finally {
                             setConfirmPack(null);
+                        }
+                    }}
+                />
+            )}
+
+            {confirmItem && (
+                <ConfirmBuyStars
+                    title="confirm purchase"
+                    descriptionLines={[
+                        confirmItem.title,
+                        `Cost: ${confirmItem.star_cost} Stars`
+                    ]}
+                    onCancel={() => setConfirmItem(null)}
+                    onConfirm={async () => {
+                        const abort = new AbortController();
+                        try {
+                            await purchaseItem(confirmItem.code, abort.signal);
+                            const p = await fetchUserProfile(abort.signal).catch(() => null);
+                            if (p) setProfile(p);
+                        } catch (e) {
+                            console.error('Shop purchase failed', e);
+                        } finally {
+                            setConfirmItem(null);
                         }
                     }}
                 />
