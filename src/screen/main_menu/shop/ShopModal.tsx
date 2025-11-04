@@ -8,6 +8,8 @@ import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserPr
 import background from '../../../assets/main_menu/menu_background.png';
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
 import { tokenManager } from '../../../mock/tokens';
+import ConfirmBuyStars from './ConfirmBuyStars';
+import { fetchPacks, createInvoice, type Pack } from '../../../api/stars';
 
 // ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
@@ -146,12 +148,17 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick }
 
 export default function ShopModal(): ReactElement {
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
+    const [packs, setPacks] = React.useState<Pack[]>([]);
+    const [confirmPack, setConfirmPack] = React.useState<Pack | null>(null);
 
     React.useEffect(() => {
         const abort = new AbortController();
         fetchUserProfile(abort.signal)
             .then(setProfile)
             .catch(() => setProfile(null));
+        fetchPacks(abort.signal)
+            .then(setPacks)
+            .catch(() => setPacks([]));
         return () => abort.abort();
     }, []);
 
@@ -161,6 +168,9 @@ export default function ShopModal(): ReactElement {
             fetchUserProfile(abort.signal)
                 .then(setProfile)
                 .catch(() => setProfile(null));
+            fetchPacks(abort.signal)
+                .then(setPacks)
+                .catch(() => setPacks([]));
             return () => abort.abort();
         });
         return unsubscribe;
@@ -279,7 +289,7 @@ export default function ShopModal(): ReactElement {
 								</div>
 								
 								{/* Прямоугольник с градиентом */}
-								<div 
+                                <div 
 									className="referal-referrals-scroll-panel"
 									style={{
 										position: 'absolute',
@@ -291,9 +301,18 @@ export default function ShopModal(): ReactElement {
 										padding: '8px',
 									}}
 								>
-									<ShopCard top={12} left={12} text="100" />
-									<ShopCard top={12} left={125.5} text="500" />
-									<ShopCard top={12} right={12} text="1000" />
+                                    <ShopCard top={12} left={12} text="100" onBuyClick={() => {
+                                        const pack = packs.find(p => p.app_stars_amount === 100) || packs[0];
+                                        if (pack) setConfirmPack(pack);
+                                    }} />
+                                    <ShopCard top={12} left={125.5} text="500" onBuyClick={() => {
+                                        const pack = packs.find(p => p.app_stars_amount === 500) || packs.find(p => p.app_stars_amount && p.app_stars_amount > 100);
+                                        if (pack) setConfirmPack(pack);
+                                    }} />
+                                    <ShopCard top={12} right={12} text="1000" onBuyClick={() => {
+                                        const pack = packs.find(p => p.app_stars_amount === 1000) || packs[packs.length - 1];
+                                        if (pack) setConfirmPack(pack);
+                                    }} />
 								</div>
 							</div>
 
@@ -494,6 +513,31 @@ export default function ShopModal(): ReactElement {
                     </div>
                 </div>
             </div>
+            {confirmPack && (
+                <ConfirmBuyStars
+                    title="confirm purchase"
+                    descriptionLines={[
+                        `You are about to buy ${confirmPack.app_stars_amount} Stars.`,
+                        `Price: ${confirmPack.xtr_amount} XTR. Payment continues `,
+						`in Telegram.`
+                    ]}
+                    onCancel={() => setConfirmPack(null)}
+                    onConfirm={async () => {
+                        try {
+                            const { invoice_url } = await createInvoice(confirmPack.code);
+                            if (window.Telegram?.WebApp && typeof window.Telegram.WebApp.openInvoice === 'function') {
+                                window.Telegram.WebApp.openInvoice(invoice_url, () => {});
+                            } else if (window.Telegram?.WebApp && typeof window.Telegram.WebApp.openLink === 'function') {
+                                window.Telegram.WebApp.openLink(invoice_url);
+                            } else {
+                                window.open(invoice_url, '_blank');
+                            }
+                        } finally {
+                            setConfirmPack(null);
+                        }
+                    }}
+                />
+            )}
         </>
     );
 }
