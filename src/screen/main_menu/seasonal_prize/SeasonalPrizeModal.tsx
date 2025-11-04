@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { MediumValueTextStroke, MediumValueTextFill, DonationThinText, BoldTitle, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, BoldTitle, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import clockIcon from '../../../assets/main_menu/clock.svg?url';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
@@ -382,7 +382,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 																	gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
 																	solid: colors.bronze
 																};
-															case 'common':
+															default:
 																return {
 																	gradient: colors.green,
 																	solid: colors.green

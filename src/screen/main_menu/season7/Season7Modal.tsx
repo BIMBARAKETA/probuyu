@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, BoldTitle } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png?url';
 import stampIcon from '../../../assets/main_menu/stamp.svg?url';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
