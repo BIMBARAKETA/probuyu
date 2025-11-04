@@ -6,6 +6,7 @@ import { Button, UserProfileHeader, currencyIcons } from '../../../shared/widget
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
 import WithdrawStarsModal from './WithdrawStarsModal';
+import BuyStarsModal from './BuyStarsModal';
 import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
 import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
@@ -28,6 +29,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
     const [notifyVisible, setNotifyVisible] = useState(false);
     const [notifyPalette, setNotifyPalette] = useState<'green' | 'red'>('green');
     const [notifyText, setNotifyText] = useState('');
+    const [showBuyStars, setShowBuyStars] = useState(false);
     
     const [profile, setProfile] = useState<UserProfile | null>(null);
 
@@ -598,10 +600,51 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 								• Exchange rates may fluctuate during holding period<br/>
 								• Minimum withdrawal: 50 Stars<br/>
 								Processing time: 2-4 hours after completion
-							</div>
-						</div>
-					</div>
+                            </div>
                 </div>
+                    </div>
+                {/* Buy Stars Section (separate container below Withdraw + rules) */}
+                <div style={{
+                    position: 'relative',
+                    width: 358,
+                    height: 120,
+                    background: colors.blue_container,
+                    border: `1px solid ${colors.black}`,
+                    borderRadius: 8,
+                    boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+                    overflow: 'hidden',
+                    marginBottom: 24,
+                    flexShrink: 0,
+                }}>
+                    {/* Title "Buy stars" */}
+                    <div style={{
+                        ...MediumValueTextStroke(),
+                        position: 'absolute',
+                        top: 16,
+                        left: 12,
+                        fontSize: 18,
+                    } as React.CSSProperties}>Buy stars</div>
+                    <div style={{
+                        ...MediumValueTextFill(),
+                        position: 'absolute',
+                        top: 16,
+                        left: 12,
+                        fontSize: 18,
+                    } as React.CSSProperties}>Buy stars</div>
+
+                    {/* Buy button */}
+                    <Button
+                        text="BUY STARS"
+                        width={334}
+                        height={44}
+                        top={54}
+                        left={12}
+                        palette="green"
+                        onClick={() => setShowBuyStars(true)}
+                    />
+                </div>
+                </div>
+                
                 {showWithdraw && (
                     <WithdrawStarsModal 
                         onClose={() => setShowWithdraw(false)} 
@@ -618,8 +661,19 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
                         }}
                     />
                 )}
+                {showBuyStars && (
+                    <BuyStarsModal
+                        onClose={() => setShowBuyStars(false)}
+                        onPurchased={() => {
+                            setShowBuyStars(false);
+                            setNotifyPalette('green');
+                            setNotifyText('Invoice opened. Complete the payment in Telegram.');
+                            setNotifyVisible(true);
+                            window.setTimeout(() => setNotifyVisible(false), 3000);
+                        }}
+                    />
+                )}
 			</div>
-
 			{/* Bottom Navigation */}
 		{onNavigate && (
 			<MainMenuFooter 
