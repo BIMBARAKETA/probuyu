@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement } from 'react'; 
 import { colors } from '../../core/app_colors';
 import currencyIcon1 from '../../assets/main_menu/header/currency_icon_1-7741c0.png';
 import currencyIcon2 from '../../assets/main_menu/header/currency_icon_2-619879.png';

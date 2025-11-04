@@ -4,6 +4,7 @@ import { useNavigation } from '../../contexts/NavigationContext';
 import FactionScreen from './faction/faction_screen';
 import ChestModal from './chest/ChestModal';
 import ChestOpening from './chest/submodals/ChestOpening';
+import ShopModal from './shop/ShopModal';
 import { type NavItemKey } from './faction/widgets/MainMenuFooter';
 
 interface MainMenuScreenProps {
@@ -37,6 +38,11 @@ export default function MainMenuScreen({ onClose }: MainMenuScreenProps): ReactE
 						setShowChestOpening(true);
 						setChestOpeningKey(prev => prev + 1); // Увеличиваем ключ для пересоздания компонента
 					}}
+				/>
+			)}
+			{activeScreen === 'SHOP' && (
+				<ShopModal 
+					onClose={() => setActiveScreen('FACTION')}
 				/>
 			)}
 			

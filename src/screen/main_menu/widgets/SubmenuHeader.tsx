@@ -54,6 +54,7 @@ export default function SubmenuHeader({ title }: SubmenuHeaderProps): ReactEleme
 					color: 'transparent',
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
+					whiteSpace: 'nowrap',
 					zIndex: 1
 				} as React.CSSProperties}>{title}</h3>
 				{/* Заливка (fill) */}
@@ -68,6 +69,7 @@ export default function SubmenuHeader({ title }: SubmenuHeaderProps): ReactEleme
 					textStroke: '0 transparent',
 					textShadow: 'none',
 					color: colors.white,
+					whiteSpace: 'nowrap',
 					zIndex: 2
 				} as React.CSSProperties}>{title}</h3>
 			</div>

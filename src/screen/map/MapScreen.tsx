@@ -43,11 +43,14 @@ import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
 import ChestModal from '../main_menu/chest/ChestModal';
 import ChestOpeningSimple from '../main_menu/chest/submodals/ChestOpeningSimple';
+import ShopModal from '../main_menu/shop/ShopModal';
 import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
 import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
 import ReferalModal from '../main_menu/referal/ReferalModal';
+import SeasonalPrizeModal from '../main_menu/seasonal_prize/SeasonalPrizeModal';
+import Season7Modal from '../main_menu/season7/Season7Modal';
 import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/map/old_map/capitals/orange_capital_hex.svg';
@@ -85,6 +88,8 @@ const [modalType, setModalType] = useState<ModalType>('basic');
 	const [showChat, setShowChat] = useState(false);
 	const [showEconomyModal, setShowEconomyModal] = useState(false);
 	const [showReferalModal, setShowReferalModal] = useState(false);
+	const [showSeasonalPrizeModal, setShowSeasonalPrizeModal] = useState(false);
+	const [showSeason7Modal, setShowSeason7Modal] = useState(false);
 
 	// Armistice override for preview after confirm modals (not persisted)
 	const [armisticeOverride, setArmisticeOverride] = useState<{ status: 'pact' | 'war'; timer: string } | null>(null);
@@ -1341,6 +1346,8 @@ useEffect(() => {
 			onOpenClans={() => { setShowChat(true); }}
 			onOpenEconomy={() => setShowEconomyModal(true)}
 			onOpenReferal={() => setShowReferalModal(true)}
+			onOpenSeasonalPrize={() => setShowSeasonalPrizeModal(true)}
+			onOpenSeason7={() => setShowSeason7Modal(true)}
 			menuRef={menuRef}
 			onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }}
 		/>
@@ -1869,6 +1876,17 @@ useEffect(() => {
 		/>
 	)}
 	
+	{/* ShopModal */}
+	{showMainMenu && activeMenuItem === 'SHOP' && (
+		<ShopModal 
+			onClose={() => {
+				// При закрытии через крестик - закрываем всё меню
+				setShowMainMenu(false);
+				setActiveMenuItem('MAP');
+			}}
+		/>
+	)}
+	
 	{/* ChestOpening Modal */}
 	{showChestOpeningModal && chestPurchaseResult && (
 		<ChestOpeningSimple
@@ -2075,6 +2093,15 @@ useEffect(() => {
 				}
 			}}
 		/>
+	)}
+
+	{/* SeasonalPrizeModal */}
+	{showSeasonalPrizeModal && (
+		<SeasonalPrizeModal onClose={() => setShowSeasonalPrizeModal(false)} />
+	)}
+	{/* Season7Modal */}
+	{showSeason7Modal && (
+		<Season7Modal onClose={() => setShowSeason7Modal(false)} />
 	)}
 	</div>
 );
