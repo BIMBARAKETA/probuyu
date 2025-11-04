@@ -41,9 +41,7 @@ export default function MainMenuScreen({ onClose }: MainMenuScreenProps): ReactE
 				/>
 			)}
 			{activeScreen === 'SHOP' && (
-				<ShopModal 
-					onClose={() => setActiveScreen('FACTION')}
-				/>
+				<ShopModal />
 			)}
 			
 			{/* Модалка открытия сундука */}

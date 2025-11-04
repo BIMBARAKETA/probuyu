@@ -4,10 +4,12 @@ import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
+import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import background from '../../../assets/main_menu/menu_background.png';
+import { fetchUserProfile, type UserProfile } from '../../../api/game';
+import { tokenManager } from '../../../mock/tokens';
 
-interface ShopModalProps {
-    onClose: () => void;
-}
+// ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
 interface ShopCardProps {
 	top: number;
@@ -142,69 +144,108 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick }
 	);
 }
 
-export default function ShopModal({ onClose }: ShopModalProps): ReactElement {
+export default function ShopModal(): ReactElement {
+    const [profile, setProfile] = React.useState<UserProfile | null>(null);
 
+    React.useEffect(() => {
+        const abort = new AbortController();
+        fetchUserProfile(abort.signal)
+            .then(setProfile)
+            .catch(() => setProfile(null));
+        return () => abort.abort();
+    }, []);
 
-	return (
-		<>
-			<style>{`
-				.shop-scroll-panel::-webkit-scrollbar {
-					display: none;
-				}
-			`}</style>
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				width: '100%',
-				height: '100%',
-				zIndex: 39,
-			}} onClick={onClose}>
-				<div style={{
-					position: 'fixed',
-					bottom: 0,
-					left: '50%',
-					transform: 'translateX(-50%)',
-					width: 390,
-					maxWidth: '100vw',
-					height: 'calc(100vh - 0px)',
-					background: colors.blue_dark_container,
-					display: 'flex',
-					flexDirection: 'column',
-					zIndex: 40,
-					overflow: 'hidden',
-				}} onClick={(e) => e.stopPropagation()}>
-					{/* Header */}
-					<SubmenuHeader 
-						title="Shop" 
-					/>
-					
-					{/* Скроллпанель */}
-					<div 
-						className="shop-scroll-panel"
-						style={{
-							position: 'absolute',
-							top: 88,
-							left: 0,
-							right: 0,
-							bottom: 27,
-							overflowY: 'auto',
-							overflowX: 'hidden',
-							scrollbarWidth: 'none', // Firefox
-							msOverflowStyle: 'none', // IE and Edge
-							display: 'flex',
-							flexDirection: 'column',
-							alignItems: 'center',
-							paddingBottom: 24,
-						} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
-					>
-						<div style={{
-							width: 359,
-							background: 'transparent',
-							position: 'relative',
-							minHeight: 'calc(100% - 24px)',
-							paddingBottom: 24,
-						}}>
+    React.useEffect(() => {
+        const unsubscribe = tokenManager.onTokenChange(() => {
+            const abort = new AbortController();
+            fetchUserProfile(abort.signal)
+                .then(setProfile)
+                .catch(() => setProfile(null));
+            return () => abort.abort();
+        });
+        return unsubscribe;
+    }, []);
+
+    // Esc не обрабатываем — Telegram WebApp мобильный сценарий
+
+    return (
+        <>
+            <style>{`
+                .shop-scroll-panel::-webkit-scrollbar { display: none; }
+            `}</style>
+
+            {/* Фон как у Talent/Boosts */}
+            <div style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: colors.blue_dark_container,
+                background: `url(${background}) repeat`,
+                backgroundSize: 'contain',
+                zIndex: 39,
+            }} />
+
+            {/* User Profile Header */}
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61 }}>
+                <UserProfileHeader 
+                    username={profile?.first_name || 'Player'}
+                    level={profile?.level ?? 0}
+                    avatarUrl={undefined}
+                    currencies={[
+                        { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
+                        { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
+                        { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
+                    ]}
+                />
+            </div>
+
+            {/* Основной контейнер на всю ширину */}
+            <div style={{
+                position: 'fixed',
+                top: 84,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                width: '100vw',
+                background: colors.blue_dark_container,
+                display: 'flex',
+                flexDirection: 'column',
+                zIndex: 60,
+                overflow: 'hidden',
+                borderRadius: '10px 10px 0 0',
+            }}>
+                {/* Header внутри контента */}
+                <SubmenuHeader title="SHOP" />
+
+                {/* Скроллпанель содержимого */}
+                <div 
+                    className="shop-scroll-panel"
+                    style={{
+                        position: 'absolute',
+                        top: 64,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        overflowY: 'auto',
+                        overflowX: 'hidden',
+                        scrollbarWidth: 'none',
+                        msOverflowStyle: 'none',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        paddingTop: 24,
+                        paddingBottom: 100,
+                    } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+                >
+                    <div style={{
+                        width: 359,
+                        background: 'transparent',
+                        position: 'relative',
+                        minHeight: 'calc(100% - 24px)',
+                        paddingBottom: 24,
+                    }}>
 							{/* Контейнер "Premium Currency - Stars" */}
 							<div style={{
 								position: 'absolute',
@@ -450,11 +491,10 @@ export default function ShopModal({ onClose }: ShopModalProps): ReactElement {
 									/>
 								</div>
 							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</>
-	);
+                    </div>
+                </div>
+            </div>
+        </>
+    );
 }
 

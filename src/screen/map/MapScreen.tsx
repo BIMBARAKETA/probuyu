@@ -1878,13 +1878,7 @@ useEffect(() => {
 	
 	{/* ShopModal */}
 	{showMainMenu && activeMenuItem === 'SHOP' && (
-		<ShopModal 
-			onClose={() => {
-				// При закрытии через крестик - закрываем всё меню
-				setShowMainMenu(false);
-				setActiveMenuItem('MAP');
-			}}
-		/>
+		<ShopModal />
 	)}
 	
 	{/* ChestOpening Modal */}
