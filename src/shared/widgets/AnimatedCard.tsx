@@ -7,13 +7,15 @@ import attackIcon from '../../assets/tile-info/attack.svg';
 import skillsIcon from '../../assets/chests/book.svg';
 import energyIcon from '../../assets/chests/lightning.svg';
 import miniEnergyIcon from '../../assets/chests/minilightning.svg';
+import gerbIcon from '../../assets/main_menu/faction_screen/gerb.png';
+import starIcon from '../../assets/main_menu/star.svg';
 import { addFontStyles } from '../../core/fonts';
 
 // Добавляем стили шрифтов
 addFontStyles();
 
-type Color = 'red' | 'blue' | 'green';
-type ConfigType = 'coins' | 'attack' | 'defence' | 'skills' | 'energy';
+type Color = 'red' | 'blue' | 'gold' | 'white';
+type ConfigType = 'coins' | 'attack' | 'defence' | 'talent points' | 'xp points' | 'fraction points' | 'stars' | 'attack boost' | 'defence boost' | 'gold production boost' | 'xp production boost';
 
 interface AnimatedCardProps {
 	configType: ConfigType;
@@ -30,7 +32,7 @@ export interface AnimatedCardRef {
 
 // Генерация последовательности из 10 цветов, начиная с финального цвета
 const generateColorSequence = (finalColor: Color): Color[] => {
-	const colors: Color[] = ['red', 'blue', 'green'];
+	const colors: Color[] = ['red', 'blue', 'gold', 'white'];
 	const sequence: Color[] = new Array(10);
 	
 	// Фаза 9 (финальная) - получаем на вход
@@ -38,31 +40,31 @@ const generateColorSequence = (finalColor: Color): Color[] => {
 	
 	// Пара 8-7 - одинаковые, но отличаются от фазы 9
 	const availableFor87 = colors.filter(c => c !== sequence[9]);
-	const colorFor87 = availableFor87[Math.floor(Math.random() * availableFor87.length)];
+	const colorFor87 = availableFor87.length > 0 ? availableFor87[Math.floor(Math.random() * availableFor87.length)] : colors[0];
 	sequence[8] = colorFor87;
 	sequence[7] = colorFor87;
 	
 	// Пара 6-5 - одинаковые, но отличаются от пары 8-7
 	const availableFor65 = colors.filter(c => c !== sequence[8]);
-	const colorFor65 = availableFor65[Math.floor(Math.random() * availableFor65.length)];
+	const colorFor65 = availableFor65.length > 0 ? availableFor65[Math.floor(Math.random() * availableFor65.length)] : colors[0];
 	sequence[6] = colorFor65;
 	sequence[5] = colorFor65;
 	
 	// Пара 4-3 - одинаковые, но отличаются от пары 6-5
 	const availableFor43 = colors.filter(c => c !== sequence[6]);
-	const colorFor43 = availableFor43[Math.floor(Math.random() * availableFor43.length)];
+	const colorFor43 = availableFor43.length > 0 ? availableFor43[Math.floor(Math.random() * availableFor43.length)] : colors[0];
 	sequence[4] = colorFor43;
 	sequence[3] = colorFor43;
 	
 	// Пара 2-1 - одинаковые, но отличаются от пары 4-3
 	const availableFor21 = colors.filter(c => c !== sequence[4]);
-	const colorFor21 = availableFor21[Math.floor(Math.random() * availableFor21.length)];
+	const colorFor21 = availableFor21.length > 0 ? availableFor21[Math.floor(Math.random() * availableFor21.length)] : colors[0];
 	sequence[2] = colorFor21;
 	sequence[1] = colorFor21;
 	
 	// Фаза 0 - одиночная, отличается от пары 2-1
 	const availableFor0 = colors.filter(c => c !== sequence[2]);
-	sequence[0] = availableFor0[Math.floor(Math.random() * availableFor0.length)];
+	sequence[0] = availableFor0.length > 0 ? availableFor0[Math.floor(Math.random() * availableFor0.length)] : colors[0];
 	
 	return sequence;
 };
@@ -95,6 +97,12 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 	const [verticalOffset, setVerticalOffset] = useState(disableVerticalOffset ? 0 : (startImmediatelySkipped ? -250 : 0)); // Если disableVerticalOffset, всегда 0
 
 	useEffect(() => {
+		// Проверяем, что finalColor валиден
+		if (!finalColor || (finalColor !== 'red' && finalColor !== 'blue' && finalColor !== 'gold' && finalColor !== 'white')) {
+			console.error('Invalid finalColor:', finalColor);
+			return;
+		}
+		
 		// Генерируем новую последовательность цветов при монтировании
 		const newSequence = generateColorSequence(finalColor);
 		setColorSequence(newSequence);
@@ -165,8 +173,12 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		colorSequence.length > 0 ? generateOpacityKeyframes(colorSequence, 'blue') : '',
 		[colorSequence]
 	);
-	const greenOpacityKeyframes = useMemo(() => 
-		colorSequence.length > 0 ? generateOpacityKeyframes(colorSequence, 'green') : '',
+	const goldOpacityKeyframes = useMemo(() => 
+		colorSequence.length > 0 ? generateOpacityKeyframes(colorSequence, 'gold') : '',
+		[colorSequence]
+	);
+	const whiteOpacityKeyframes = useMemo(() => 
+		colorSequence.length > 0 ? generateOpacityKeyframes(colorSequence, 'white') : '',
 		[colorSequence]
 	);
 
@@ -190,6 +202,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			color: 'transparent',
 			WebkitTextStroke: `3px ${colors.black}`,
 			textStroke: `3px ${colors.black}`,
+			whiteSpace: 'nowrap' as const,
 		};
 
 		// Стили для fill слоя
@@ -205,6 +218,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			WebkitTextStroke: '0 transparent',
 			textStroke: '0 transparent',
 			textShadow: 'none',
+			whiteSpace: 'nowrap' as const,
 		};
 
 		const containerStyle = {
@@ -217,6 +231,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			transform: !isAnimating && hasAnimated ? 'scale(1)' : 'scale(0)',
 			opacity: !isAnimating && hasAnimated ? 1 : 0,
 			transformOrigin: 'center center',
+			zIndex: 1,
 		};
 
 		if (configType === 'coins') {
@@ -294,12 +309,12 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			);
 		}
 
-		if (configType === 'skills') {
+		if (configType === 'talent points') {
 			return (
 				<div style={containerStyle}>
 					<img 
 						src={skillsIcon} 
-						alt="skills" 
+						alt="talent points" 
 						style={{ 
 							position: 'absolute',
 							width: '100px', 
@@ -316,12 +331,12 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			);
 		}
 
-		if (configType === 'energy') {
+		if (configType === 'xp points') {
 			return (
 				<div style={containerStyle}>
 					<img 
 						src={energyIcon} 
-						alt="energy" 
+						alt="xp points" 
 						style={{ 
 							position: 'absolute',
 							top: '0',
@@ -340,6 +355,156 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 					/>
 					<div style={strokeStyle}>{amount}</div>
 					<div style={fillStyle}>{amount}</div>
+				</div>
+			);
+		}
+
+		if (configType === 'fraction points') {
+			return (
+				<div style={containerStyle}>
+					<img 
+						src={gerbIcon} 
+						alt="fraction points" 
+						style={{ 
+							position: 'absolute',
+							width: '90px', 
+							height: '90px',
+							top: '0',
+							right: '0',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<div style={strokeStyle}>{amount}</div>
+					<div style={fillStyle}>{amount}</div>
+				</div>
+			);
+		}
+
+		if (configType === 'stars') {
+			return (
+				<div style={containerStyle}>
+					<img 
+						src={starIcon} 
+						alt="stars" 
+						style={{ 
+							position: 'absolute',
+							width: '88px', 
+							height: '88px',
+							top: '-10px',
+							left: '30px',
+							transform: 'rotate(-15deg)',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<img 
+						src={starIcon} 
+						alt="stars" 
+						style={{ 
+							position: 'absolute',
+							width: '40px', 
+							height: '40px',
+							top: '39px',
+							left: '-6px',
+							transform: 'rotate(15deg)',
+						}} 
+					/>
+					<div style={strokeStyle}>{amount}</div>
+					<div style={fillStyle}>{amount}</div>
+				</div>
+			);
+		}
+
+		if (configType === 'attack boost') {
+			const displayAmount = amount.includes('%') ? amount.replace('%', ' %') : `${amount} %`;
+			return (
+				<div style={containerStyle}>
+					<img 
+						src={attackIcon} 
+						alt="attack boost" 
+						style={{ 
+							position: 'absolute',
+							width: '93px', 
+							height: '93px',
+							top: '-14px',
+							right: '-8px',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<div style={strokeStyle}>{displayAmount}</div>
+					<div style={fillStyle}>{displayAmount}</div>
+				</div>
+			);
+		}
+
+		if (configType === 'defence boost') {
+			const displayAmount = amount.includes('%') ? amount.replace('%', ' %') : `${amount} %`;
+			return (
+				<div style={containerStyle}>
+					<img 
+						src={defenceIcon} 
+						alt="defence boost" 
+						style={{ 
+							position: 'absolute',
+							width: '90px', 
+							height: '94px',
+							top: '-16px',
+							right: '-8px',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<div style={strokeStyle}>{displayAmount}</div>
+					<div style={fillStyle}>{displayAmount}</div>
+				</div>
+			);
+		}
+
+		if (configType === 'gold production boost') {
+			const displayAmount = amount.includes('%') ? amount.replace('%', ' %') : `${amount} %`;
+			return (
+				<div style={containerStyle}>
+					<img 
+						src={coinIcon} 
+						alt="gold production boost" 
+						style={{ 
+							position: 'absolute',
+							width: '88px', 
+							height: '88px',
+							top: '-9px',
+							right: '-6px',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<div style={strokeStyle}>{displayAmount}</div>
+					<div style={fillStyle}>{displayAmount}</div>
+				</div>
+			);
+		}
+
+		if (configType === 'xp production boost') {
+			const displayAmount = amount.includes('%') ? amount.replace('%', ' %') : `${amount} %`;
+			return (
+				<div style={containerStyle}>
+					<img 
+						src={energyIcon} 
+						alt="xp production boost" 
+						style={{ 
+							position: 'absolute',
+							top: '0',
+							right: '0',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<img 
+						src={miniEnergyIcon} 
+						alt="mini energy" 
+						style={{ 
+							position: 'absolute',
+							top: '36px',
+							right: '65px',
+						}} 
+					/>
+					<div style={strokeStyle}>{displayAmount}</div>
+					<div style={fillStyle}>{displayAmount}</div>
 				</div>
 			);
 		}
@@ -406,9 +571,14 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 					${blueOpacityKeyframes}
 				}
 
-				@keyframes greenOpacity {
-					${greenOpacityKeyframes}
+				@keyframes goldOpacity {
+					${goldOpacityKeyframes}
 				}
+
+				@keyframes whiteOpacity {
+					${whiteOpacityKeyframes}
+				}
+
 
 				@keyframes borderSequenceAnimation {
 					0% {
@@ -544,18 +714,19 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 					style={{
 						width: '110px',
 						height: '130px',
-						background: `linear-gradient(to bottom, ${colors.purple_grad_dark}, ${colors.purple_grad_bright})`,
+						background: 'linear-gradient(30deg, #EC00F0, #600DB5)',
 						marginTop: '0px',
 						marginLeft: '0px',
 						borderRadius: '12px',
 						animation: isAnimating && colorSequence.length > 0 ? 'sequenceSizeAnimation 2s linear forwards, redOpacity 2s step-end forwards' : 'none',
 						position: 'absolute',
-						opacity: hasAnimated && !isAnimating && colorSequence[9] === 'red' ? 1 : (!isAnimating ? 0 : undefined),
+						opacity: hasAnimated && !isAnimating && colorSequence.length > 9 && colorSequence[9] === 'red' ? 1 : (!isAnimating ? 0 : undefined),
 						display: 'flex',
 						alignItems: 'center',
 						justifyContent: 'center',
 						overflow: 'hidden',
 						boxSizing: 'border-box',
+						zIndex: 1,
 					}}>
 					{showImage && (
 						<img 
@@ -569,6 +740,18 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						/>
 					)}
 					{renderCardContent()}
+					{/* Слой с внутренними тенями поверх всего контента */}
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						borderRadius: '12px',
+						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						pointerEvents: 'none',
+						zIndex: 3,
+					}} />
 				</div>
 				
 				{/* Серо-бежевый прямоугольник с градиентом */}
@@ -576,18 +759,19 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 					style={{
 						width: '110px',
 						height: '130px',
-						background: `linear-gradient(to bottom, ${colors.grey_grad_bright}, ${colors.beige_grad_dark})`,
+						background: 'linear-gradient(30deg, #00F5D4 0%, #00F5D4 1%, #0022FF 100%)',
 						marginTop: '0px',
 						marginLeft: '0px',
 						borderRadius: '12px',
 						animation: isAnimating && colorSequence.length > 0 ? 'sequenceSizeAnimation 2s linear forwards, blueOpacity 2s step-end forwards' : 'none',
 						position: 'absolute',
-						opacity: hasAnimated && !isAnimating && colorSequence[9] === 'blue' ? 1 : (!isAnimating ? 0 : undefined),
+						opacity: hasAnimated && !isAnimating && colorSequence.length > 9 && colorSequence[9] === 'blue' ? 1 : (!isAnimating ? 0 : undefined),
 						display: 'flex',
 						alignItems: 'center',
 						justifyContent: 'center',
 						overflow: 'hidden',
 						boxSizing: 'border-box',
+						zIndex: 1,
 					}}>
 					{showImage && (
 						<img 
@@ -601,25 +785,38 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						/>
 					)}
 					{renderCardContent()}
+					{/* Слой с внутренними тенями поверх всего контента */}
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						borderRadius: '12px',
+						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						pointerEvents: 'none',
+						zIndex: 3,
+					}} />
 				</div>
 				
-				{/* Зеленый прямоугольник */}
+				{/* Gold прямоугольник с градиентом */}
 				<div 
 					style={{
 						width: '110px',
 						height: '130px',
-						backgroundColor: 'green',
+						background: 'linear-gradient(30deg, #F2BB16 0%, #F2BB16 1%, #9E2A2B 100%)',
 						marginTop: '0px',
 						marginLeft: '0px',
 						borderRadius: '12px',
-						animation: isAnimating && colorSequence.length > 0 ? 'sequenceSizeAnimation 2s linear forwards, greenOpacity 2s step-end forwards' : 'none',
+						animation: isAnimating && colorSequence.length > 0 ? 'sequenceSizeAnimation 2s linear forwards, goldOpacity 2s step-end forwards' : 'none',
 						position: 'absolute',
-						opacity: hasAnimated && !isAnimating && colorSequence[9] === 'green' ? 1 : (!isAnimating ? 0 : undefined),
+						opacity: hasAnimated && !isAnimating && colorSequence.length > 9 && colorSequence[9] === 'gold' ? 1 : (!isAnimating ? 0 : undefined),
 						display: 'flex',
 						alignItems: 'center',
 						justifyContent: 'center',
 						overflow: 'hidden',
 						boxSizing: 'border-box',
+						zIndex: 1,
 					}}>
 					{showImage && (
 						<img 
@@ -633,6 +830,63 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						/>
 					)}
 					{renderCardContent()}
+					{/* Слой с внутренними тенями поверх всего контента */}
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						borderRadius: '12px',
+						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						pointerEvents: 'none',
+						zIndex: 3,
+					}} />
+				</div>
+				
+				{/* White прямоугольник с градиентом */}
+				<div 
+					style={{
+						width: '110px',
+						height: '130px',
+						background: 'linear-gradient(30deg, #F0E6DA 0%, #F0E6DA 1%, #737C88 100%)',
+						marginTop: '0px',
+						marginLeft: '0px',
+						borderRadius: '12px',
+						animation: isAnimating && colorSequence.length > 0 ? 'sequenceSizeAnimation 2s linear forwards, whiteOpacity 2s step-end forwards' : 'none',
+						position: 'absolute',
+						opacity: hasAnimated && !isAnimating && colorSequence.length > 9 && colorSequence[9] === 'white' ? 1 : (!isAnimating ? 0 : undefined),
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						overflow: 'hidden',
+						boxSizing: 'border-box',
+						zIndex: 1,
+					}}>
+					{showImage && (
+						<img 
+							src={wtfIcon} 
+							alt="wtf" 
+							style={{ 
+								width: '60px', 
+								height: '60px',
+								animation: isAnimating && colorSequence.length > 0 ? 'imageScaleAnimation 2s linear forwards, imageFinalAnimation 1s ease-in-out 2s forwards' : 'none',
+							}} 
+						/>
+					)}
+					{renderCardContent()}
+					{/* Слой с внутренними тенями поверх всего контента */}
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						borderRadius: '12px',
+						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						pointerEvents: 'none',
+						zIndex: 3,
+					}} />
 				</div>
 				
 				{/* Единый контур для всех прямоугольников */}
@@ -653,6 +907,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						position: 'absolute',
 						pointerEvents: 'none',
 						boxSizing: 'border-box',
+						zIndex: 4,
 					}} />
 				)}
 			</div>

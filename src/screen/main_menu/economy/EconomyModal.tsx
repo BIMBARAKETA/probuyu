@@ -14,6 +14,7 @@ import bookIcon from '../../../assets/chests/book.svg?url';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
+import { ContentContainer } from '../../../shared/widgets/containers';
 
 interface EconomyModalProps {
     onClose?: () => void;
@@ -145,53 +146,137 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{/* Currency Balance */}
+				<ContentContainer
+					title="Currency balance"
+					width={358}
+					height={270}
+					variant="type1"
+					position="relative"
+					marginTop={24}
+					marginBottom={24}
+					flexShrink={0}
+				>
+					{/* Пятый прямоугольник на контейнере - 1-я карточка (Gold) */}
 				<div style={{
-					position: 'relative',
-					width: 358,
-					height: 270,
-					background: '#0549C2',
+						position: 'absolute',
+						top: 52,
+						left: 8,
+						width: 167,
+						height: 66,
+						background: colors.blue_container,
 					border: `1px solid ${colors.black}`,
-					borderRadius: 12,
+						borderRadius: 8,
+						boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
 					overflow: 'hidden',
-					marginTop: 24,
-					marginBottom: 24,
-					flexShrink: 0,
-				}}>
-						{/* Светло-синий верхний блок 44px */}
+						zIndex: 25
+					}}>
+						{/* 1-я карточка: coin 26x26 (top:18, left:12) */}
+						<img
+							src={coinIcon}
+							alt="coin"
+							style={{
+								position: 'absolute',
+								top: 18,
+								left: 12,
+								width: 26,
+								height: 26,
+								pointerEvents: 'none'
+							}}
+						/>
+						{/* Тексты для 1-й карточки */}
 						<div style={{
+							...SmallTextStroke(),
 							position: 'absolute',
-							top: 0,
-							left: 0,
-							width: '100%',
-							height: 44,
-							background: colors.blue_light_bright_container,
-							zIndex: 5,
-						}} />
-
-						{/* Текст "Currency balance" - контур */}
+							top: 6,
+							left: 46,
+							fontSize: 12,
+						} as React.CSSProperties}>Gold</div>
+						<div style={{
+							...SmallTextFill(),
+							position: 'absolute',
+							top: 6,
+							left: 46,
+							fontSize: 12,
+							color: colors.blue_font_outline,
+							textShadow: `0px 1px 0px ${colors.blue_font}`
+						} as React.CSSProperties}>Gold</div>
 						<div style={{
 							...MediumValueTextStroke(),
 							position: 'absolute',
-							top: 8,
-							left: 16,
+							top: 24,
+							left: 46,
 							fontSize: 18,
-							zIndex: 20,
-						} as React.CSSProperties}>
-							Currency balance
-						</div>
-						{/* Текст "Currency balance" - заливка */}
+						} as React.CSSProperties}>{profile?.gold_balance ?? 0}</div>
 						<div style={{
 							...MediumValueTextFill(),
 							position: 'absolute',
-							top: 8,
-							left: 16,
+							top: 24,
+							left: 46,
 							fontSize: 18,
-							zIndex: 20,
-						} as React.CSSProperties}>
-							Currency balance
+						} as React.CSSProperties}>{profile?.gold_balance ?? 0}</div>
+					</div>
+
+					{/* Шестой прямоугольник на контейнере - 2-я карточка (Stars) */}
+						<div style={{
+							position: 'absolute',
+						top: 52,
+						left: 183,
+						width: 167,
+						height: 66,
+						background: colors.blue_container,
+						border: `1px solid ${colors.black}`,
+						borderRadius: 8,
+						boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
+						overflow: 'hidden',
+						zIndex: 25
+					}}>
+						{/* 2-я карточка: star.svg 26x26 (top:18, left:12) */}
+						<img
+							src={starIcon}
+							alt="star"
+							style={{
+								position: 'absolute',
+								top: 18,
+								left: 12,
+								width: 26,
+								height: 26,
+								pointerEvents: 'none'
+							}}
+						/>
+						{/* Тексты для 2-й карточки */}
+						<div style={{
+							...SmallTextStroke(),
+							position: 'absolute',
+							top: 6,
+							left: 46,
+							fontSize: 12,
+						} as React.CSSProperties}>Stars</div>
+						<div style={{
+							...SmallTextFill(),
+							position: 'absolute',
+							top: 6,
+							left: 46,
+							fontSize: 12,
+							color: colors.blue_font_outline,
+							textShadow: `0px 1px 0px ${colors.blue_font}`
+						} as React.CSSProperties}>Stars</div>
+						<div style={{
+							...MediumValueTextStroke(),
+							position: 'absolute',
+							top: 24,
+							left: 46,
+							fontSize: 18,
+						} as React.CSSProperties}>{profile?.stars ?? 0}</div>
+						<div style={{
+							...MediumValueTextFill(),
+							position: 'absolute',
+							top: 24,
+							left: 46,
+							fontSize: 18,
+						} as React.CSSProperties}>{profile?.stars ?? 0}</div>
 						</div>
 
-                        {/* Третий прямоугольник на контейнере */}
+					{/* Третий прямоугольник на контейнере - 3-я карточка (Talent Points) */}
 						<div style={{
 							position: 'absolute',
 							top: 114,
@@ -203,7 +288,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 							borderRadius: 8,
 							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
 							overflow: 'hidden',
-							zIndex: 10
+						zIndex: 25
 						}}>
                             {/* 3-я карточка: book.svg 28x28 (top:17, left:12) */}
                             <img
@@ -251,7 +336,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
                             } as React.CSSProperties}>{profile?.talent_points ?? 0}</div>
 						</div>
 
-						{/* Четвертый прямоугольник на контейнере */}
+					{/* Четвертый прямоугольник на контейнере - 4-я карточка (Faction Points) */}
 						<div style={{
 							position: 'absolute',
 							top: 114,
@@ -263,7 +348,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 							borderRadius: 8,
 							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
 							overflow: 'hidden',
-							zIndex: 10
+						zIndex: 25
 						}}>
                             {/* 4-я карточка: gerb.png 23x28 (top:17, left:12) */}
                             <img
@@ -311,127 +396,8 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
                             } as React.CSSProperties}>{profile?.faction_points ?? 0}</div>
 						</div>
 
-					{/* Пятый прямоугольник на контейнере */}
-					<div style={{
-						position: 'absolute',
-						top: 52,
-						left: 8,
-						width: 167,
-						height: 66,
-						background: colors.blue_container,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 8,
-							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-							overflow: 'hidden',
-							zIndex: 10
-						}}>
-                            {/* 1-я карточка: coin 26x26 (top:18, left:12) */}
-                            <img
-                                src={coinIcon}
-                                alt="coin"
-                                style={{
-                                    position: 'absolute',
-                                    top: 18,
-                                    left: 12,
-                                    width: 26,
-                                    height: 26,
-                                    pointerEvents: 'none'
-                                }}
-                            />
-                            {/* Тексты для 1-й карточки */}
-                            <div style={{
-                                ...SmallTextStroke(),
-                                position: 'absolute',
-                                top: 6,
-                                left: 46,
-                                fontSize: 12,
-                            } as React.CSSProperties}>Gold</div>
-                            <div style={{
-                                ...SmallTextFill(),
-                                position: 'absolute',
-                                top: 6,
-                                left: 46,
-                                fontSize: 12,
-                                color: colors.blue_font_outline,
-                                textShadow: `0px 1px 0px ${colors.blue_font}`
-                            } as React.CSSProperties}>Gold</div>
-                            <div style={{
-                                ...MediumValueTextStroke(),
-                                position: 'absolute',
-                                top: 24,
-                                left: 46,
-                                fontSize: 18,
-                            } as React.CSSProperties}>{profile?.gold_balance ?? 0}</div>
-                            <div style={{
-                                ...MediumValueTextFill(),
-                                position: 'absolute',
-                                top: 24,
-                                left: 46,
-                                fontSize: 18,
-                            } as React.CSSProperties}>{profile?.gold_balance ?? 0}</div>
-						</div>
 
-					{/* Шестой прямоугольник на контейнере */}
-					<div style={{
-						position: 'absolute',
-						top: 52,
-						left: 183,
-						width: 167,
-						height: 66,
-						background: colors.blue_container,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 8,
-							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-							overflow: 'hidden',
-							zIndex: 10
-						}}>
-                            {/* 2-я карточка: star.svg 26x26 (top:18, left:12) */}
-                            <img
-                                src={starIcon}
-                                alt="star"
-                                style={{
-                                    position: 'absolute',
-                                    top: 18,
-                                    left: 12,
-                                    width: 26,
-                                    height: 26,
-                                    pointerEvents: 'none'
-                                }}
-                            />
-                            {/* Тексты для 2-й карточки */}
-                            <div style={{
-                                ...SmallTextStroke(),
-                                position: 'absolute',
-                                top: 6,
-                                left: 46,
-                                fontSize: 12,
-                            } as React.CSSProperties}>Stars</div>
-                            <div style={{
-                                ...SmallTextFill(),
-                                position: 'absolute',
-                                top: 6,
-                                left: 46,
-                                fontSize: 12,
-                                color: colors.blue_font_outline,
-                                textShadow: `0px 1px 0px ${colors.blue_font}`
-                            } as React.CSSProperties}>Stars</div>
-                            <div style={{
-                                ...MediumValueTextStroke(),
-                                position: 'absolute',
-                                top: 24,
-                                left: 46,
-                                fontSize: 18,
-                            } as React.CSSProperties}>{profile?.stars ?? 0}</div>
-                            <div style={{
-                                ...MediumValueTextFill(),
-                                position: 'absolute',
-                                top: 24,
-                                left: 46,
-                                fontSize: 18,
-                            } as React.CSSProperties}>{profile?.stars ?? 0}</div>
-						</div>
-
-						{/* Седьмой прямоугольник на контейнере */}
+					{/* Седьмой прямоугольник на контейнере - XP прогресс-бар */}
 						<div style={{
 							position: 'absolute',
 							top: 188,
@@ -443,7 +409,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 							borderRadius: 8,
 							boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
 							overflow: 'hidden',
-							zIndex: 10
+						zIndex: 25
 						}}>
 							{/* Текст "XP" - контур */}
 							<div style={{
@@ -468,8 +434,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 							{/* Прогресс-бар 318x12 (top: 40, left: 12) */}
 							<ProgressBar progress={Math.min(100, ((profile?.experience ?? 0) / 100) * 100)} top={40} left={11} length={320} height={14} zIndex={50} />
 						</div>
-
-					</div>
+				</ContentContainer>
 
 				{/* Withdraw Stars */}
 				<div style={{

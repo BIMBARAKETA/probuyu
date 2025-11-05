@@ -13,6 +13,7 @@ import pactIcon from '../../../assets/main_menu/pact.svg?url';
 import whiteflagIcon from '../../../assets/main_menu/whiteflag.svg?url';
 import InfoBlock from '../../../shared/widgets/info/InfoBlock';
 import RankBadge, { type RankBadgeType } from '../../../shared/widgets/RankBadge';
+import { ContentContainer } from '../../../shared/widgets/containers';
 
 interface Season7ModalProps {
     onClose: () => void;
@@ -256,48 +257,11 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 							</div>
 
 							{/* Контейнер "Top 3 Faction Rewards" */}
-							<div style={{
-								position: 'absolute',
-								top: 175,
-								width: 358,
-								height: 334,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "Top Factions" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Top Factions
-								</div>
-								{/* Текст "Top Factions" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Top Factions
-								</div>
-								{/* Прямоугольник с градиентом */}
-								<div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 288,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
+							<ContentContainer
+								title="Top Factions"
+								width={358}
+								height={334}
+								top={175}
 								>
 									{/* Карточки рефералов */}
 									<div style={{
@@ -416,52 +380,14 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 											</div>
 										))}
 									</div>
-								</div>
-							</div>
+							</ContentContainer>
 
 							{/* Второй контейнер "Top 3 Faction Rewards" */}
-							<div style={{
-								position: 'absolute',
-								top: 533,
-								width: 358,
-								height: 264,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "Top Players" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Top Players
-								</div>
-								{/* Текст "Top Players" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Top Players
-								</div>
-								{/* Прямоугольник с градиентом */}
-								<div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 218,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
+							<ContentContainer
+								title="Top Players"
+								width={358}
+								height={264}
+								top={533}
 								>
 									{/* Карточки рефералов */}
 									<div style={{
@@ -582,52 +508,14 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 											</div>
 										))}
 									</div>
-								</div>
-							</div>
+							</ContentContainer>
 
 							{/* Третий контейнер "Top 3 Faction Rewards" */}
-							<div style={{
-								position: 'absolute',
-								top: 821,
-								width: 358,
-								height: 264,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "History seasson" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									History seasson
-								</div>
-								{/* Текст "History seasson" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									History seasson
-								</div>
-								{/* Прямоугольник с градиентом */}
-								<div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 218,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
+							<ContentContainer
+								title="History seasson"
+								width={358}
+								height={264}
+								top={821}
 								>
 									{/* Карточки рефералов */}
 									<div style={{
@@ -748,8 +636,7 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 											);
 										})}
 									</div>
-								</div>
-							</div>
+							</ContentContainer>
 						</div>
 					</div>
 				</div>

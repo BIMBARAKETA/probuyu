@@ -30,7 +30,7 @@ interface FactionListProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
+	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction') => void;
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
 	userProfile?: UserProfile | null;
@@ -349,7 +349,7 @@ interface FactionListMemberCardProps {
 	defence: number;
 	contribution: number;
 	rank: number;
-	onNavigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction') => void;
+	onNavigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction') => void;
 	topOffset?: number;
 	height?: number;
 }

@@ -32,7 +32,6 @@ import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTile
 import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
 import SignPact from '../cell_info/Diplomacy_modals/SignPact';
-import TileModal_Test from '../cell_info/TileModal_Test';
 import Faction from '../main_menu/faction/Faction';
 import FactionMembersList from '../main_menu/faction/FactionMembersList';
 import RemovePlayer from '../main_menu/faction/submodals/RemovePlayer';
@@ -42,7 +41,7 @@ import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
 import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
 import ChestModal from '../main_menu/chest/ChestModal';
-import ChestOpeningSimple from '../main_menu/chest/submodals/ChestOpeningSimple';
+import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
 import ShopModal from '../main_menu/shop/ShopModal';
 import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
@@ -76,7 +75,7 @@ export default function MapScreen() {
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
-type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
@@ -1613,17 +1612,6 @@ useEffect(() => {
 				/>
 			)}
 
-		{selected.tile && modalType === 'test' && (
-			<TileModal_Test 
-				tile={selected.tile}
-				onClose={() => {
-					setSelected({ tile: null, mineId: undefined });
-					setModalType('basic');
-				}}
-				role={role}
-				navigate={(t) => setModalType(t)}
-			/>
-		)}
 
 	{modalType === 'faction' && (
 		<Faction 
@@ -1869,8 +1857,11 @@ useEffect(() => {
 				}
 			}}
 			onShowChestOpening={(purchaseResult) => {
+				console.log('🎁 Opening chest with result:', purchaseResult);
 				setChestPurchaseResult(purchaseResult);
 				setShowChestOpeningModal(true);
+				// Закрываем главное меню, чтобы ChestOpening был виден поверх всего
+				setShowMainMenu(false);
 			}}
 			userProfile={userProfile}
 		/>
@@ -1883,7 +1874,7 @@ useEffect(() => {
 	
 	{/* ChestOpening Modal */}
 	{showChestOpeningModal && chestPurchaseResult && (
-		<ChestOpeningSimple
+		<ChestOpening
 			onClose={() => {
 				setShowChestOpeningModal(false);
 				setChestPurchaseResult(null);

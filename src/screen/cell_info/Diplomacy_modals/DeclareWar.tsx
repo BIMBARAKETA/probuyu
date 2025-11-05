@@ -26,7 +26,6 @@ interface DeclareWarProps {
       | 'upgrade'
       | 'donation'
       | 'mine_info'
-      | 'test'
       | 'faction'
       | 'faction_members_list'
       | 'remove_player'

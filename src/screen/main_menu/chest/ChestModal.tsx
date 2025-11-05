@@ -53,11 +53,11 @@ export default function ChestModal({
 		
 		fetchLootboxes(abort.signal)
 			.then(data => {
+				console.log('📦 Lootboxes loaded:', data);
 				setLootboxes(data);
 				setIsLoadingLootboxes(false);
 			})
 			.catch(err => {
-				if (abort.signal.aborted) return;
 				console.error('Failed to load lootboxes:', err);
 				setLootboxesError(err.message);
 				setIsLoadingLootboxes(false);
@@ -103,11 +103,11 @@ export default function ChestModal({
 	const handleBuyConfirm = async () => {
 		if (!currentLootbox) return;
 		
+		const abort = new AbortController();
 		try {
 			console.log(`🎁 Purchasing lootbox: ${currentLootbox.code}`);
 			
-			// Отправляем запрос на покупку
-			const result = await purchaseLootbox(currentLootbox.code);
+			const result = await purchaseLootbox(currentLootbox.code, abort.signal);
 			
 			console.log(`✅ Purchase successful:`, result);
 			
@@ -125,23 +125,41 @@ export default function ChestModal({
 	
 	// Форматирование награды для отображения
 	const formatReward = (gift: any): string => {
+		if (!gift) return 'UNKNOWN REWARD';
+		
 		if (gift.kind === 'boost') {
 			if (gift.boost_id === 1) {
 				return 'SMALL BOOST (+10% ATK/DEF 30M)';
 			} else if (gift.boost_id === 2) {
 				return 'SUPER BOOST (+50% ATK/DEF 1H)';
+			} else if (gift.boost_id === 3) {
+				return 'BOOST #3';
+			} else if (gift.boost_id === 4) {
+				return 'BOOST #4';
 			}
-			return `BOOST #${gift.boost_id}`;
+			return `BOOST #${gift.boost_id || '?'}`;
 		} else if (gift.kind === 'drop') {
-			if (gift.drop_type === 'gold') {
-				// Предполагаем что amount это средняя величина, диапазон ±20%
-				const min = Math.floor(gift.amount * 0.8);
-				const max = Math.floor(gift.amount * 1.2);
-				return `${min}-${max} GOLD`;
-			} else if (gift.drop_type === 'essence') {
+			const dropType = gift.drop_type;
+			if (dropType === 'gold') {
+				return 'GOLD';
+			} else if (dropType === 'essence') {
 				return 'RARE ESSENSE';
+			} else if (dropType === 'talent_points') {
+				return 'TALENT POINTS';
+			} else if (dropType === 'experience') {
+				return 'EXPERIENCE';
+			} else if (dropType === 'stars') {
+				return 'STARS';
+			} else if (dropType === 'faction_points') {
+				return 'FACTION POINTS';
+			} else if (dropType === 'attack') {
+				return 'ATTACK';
+			} else if (dropType === 'defense') {
+				return 'DEFENSE';
 			}
-			return `${gift.drop_type.toUpperCase()} x${gift.amount}`;
+			return `${(dropType || 'UNKNOWN').toUpperCase()}`;
+		} else if (gift.kind === 'bundle') {
+			return 'BUNDLE';
 		}
 		return 'UNKNOWN REWARD';
 	};
@@ -244,7 +262,7 @@ export default function ChestModal({
 			}}>
 				Error: {lootboxesError}
 			</div>
-		) : !currentLootbox ? (
+		) : !currentLootbox || !currentLootbox.config ? (
 			<div style={{
 				position: 'absolute',
 				top: '50%',
@@ -284,30 +302,84 @@ export default function ChestModal({
 			overflowY: 'auto',
 		}}>
 			{/* Награды */}
-			{currentLootbox.config.rewards.map((reward, idx) => (
-				<div key={idx} style={{
-					display: 'flex',
-					justifyContent: 'space-between',
-					alignItems: 'center',
-					marginBottom: idx < currentLootbox.config.rewards.length - 1 ? 4 : 0,
-				}}>
-					<div style={{
-						...DonationThinText(),
-						fontSize: 14,
-						color: colors.white,
-						textTransform: 'uppercase',
-					} as React.CSSProperties}>
-						{formatReward(reward.gift)}
+			{(() => {
+				// Безопасная проверка всех уровней вложенности
+				if (!currentLootbox || !currentLootbox.config) {
+					return (
+						<div style={{
+							...DonationThinText(),
+							fontSize: 14,
+							color: colors.white,
+						} as React.CSSProperties}>
+							Config not available
+						</div>
+					);
+				}
+				
+				// Пробуем получить награды из reward_pool (новый формат) или rewards (старый формат)
+				let rewardItems: Array<{ gift: any; probability: number }> = [];
+				
+				if (Array.isArray((currentLootbox.config as any).reward_pool)) {
+					// Новый формат: reward_pool
+					const rewardPool = (currentLootbox.config as any).reward_pool;
+					rewardItems = rewardPool
+						.filter((item: any) => item && item.reward)
+						.map((item: any) => ({
+							gift: item.reward,
+							probability: item.chance || 0
+						}));
+				} else if (Array.isArray(currentLootbox.config.rewards)) {
+					// Старый формат: rewards
+					rewardItems = currentLootbox.config.rewards
+						.filter((reward) => reward && reward.gift)
+						.map((reward) => ({
+							gift: reward.gift,
+							probability: reward.probability || 0
+						}));
+				}
+				
+				console.log('🎁 All rewards:', rewardItems);
+				console.log('🎁 Config keys:', Object.keys(currentLootbox.config));
+				console.log('🎁 Has reward_pool:', !!(currentLootbox.config as any).reward_pool);
+				console.log('🎁 Has rewards:', !!currentLootbox.config.rewards);
+				
+				if (rewardItems.length === 0) {
+					return (
+						<div style={{
+							...DonationThinText(),
+							fontSize: 14,
+							color: colors.white,
+						} as React.CSSProperties}>
+							No rewards configured
+						</div>
+					);
+				}
+				
+				return rewardItems.map((rewardItem, idx) => (
+					<div key={idx} style={{
+						display: 'flex',
+						justifyContent: 'space-between',
+						alignItems: 'center',
+						marginBottom: idx < rewardItems.length - 1 ? 4 : 0,
+					}}>
+						<div style={{
+							...DonationThinText(),
+							fontSize: 14,
+							color: colors.white,
+							textTransform: 'uppercase',
+						} as React.CSSProperties}>
+							{formatReward(rewardItem.gift)}
+						</div>
+						<div style={{
+							...DonationThinText(),
+							fontSize: 14,
+							color: colors.white,
+						} as React.CSSProperties}>
+							{Math.round((rewardItem.probability || 0) * 100)}%
+						</div>
 					</div>
-					<div style={{
-						...DonationThinText(),
-						fontSize: 14,
-						color: colors.white,
-					} as React.CSSProperties}>
-						{Math.round(reward.probability * 100)}%
-					</div>
-				</div>
-			))}
+				));
+			})()}
 		</div>
 		
 		{/* Текст названия сундука - контур */}
@@ -321,7 +393,7 @@ export default function ChestModal({
 			WebkitTextStroke: `2px ${colors.black}`,
 			textStroke: `2px ${colors.black}`,
 		} as React.CSSProperties}>
-			{currentLootbox.config.title.toUpperCase()}
+			{currentLootbox.config.title ? currentLootbox.config.title.toUpperCase() : 'CHEST'}
 		</div>
 		
 		{/* Текст названия сундука - заливка */}
@@ -336,7 +408,7 @@ export default function ChestModal({
 			textStroke: '0 transparent',
 			textShadow: 'none',
 		} as React.CSSProperties}>
-			{currentLootbox.config.title.toUpperCase()}
+			{currentLootbox.config.title ? currentLootbox.config.title.toUpperCase() : 'CHEST'}
 		</div>
 		
 		{/* Прямоугольник с монеткой и цифрами */}
@@ -377,7 +449,7 @@ export default function ChestModal({
 				fontSize: 20,
 				textTransform: 'none'
 			} as React.CSSProperties}>
-				{currentLootbox.config.price}
+				{currentLootbox.config.price ?? 0}
 			</div>
 		</div>
 		
@@ -392,7 +464,11 @@ export default function ChestModal({
 				width={buttonWidth}
 				height={44}
 				palette="green"
-				onClick={() => setShowBuyChestModal(true)}
+				onClick={() => {
+					if (currentLootbox) {
+						setShowBuyChestModal(true);
+					}
+				}}
 			/>
 		</div>
 		</>
@@ -400,7 +476,7 @@ export default function ChestModal({
 	</MemberCardContainer>
 	
 	{/* Сабмодал BuyChest */}
-	{showBuyChestModal && (
+	{showBuyChestModal && currentLootbox && (
 		<BuyChest
 			onClose={() => setShowBuyChestModal(false)}
 			onConfirm={handleBuyConfirm}
