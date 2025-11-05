@@ -16,6 +16,7 @@ import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFoot
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import type { UserProfile } from '../../../api/game';
+import { ContentContainer } from '../../../shared/widgets/containers';
 
 interface ReferalModalProps {
     onClose?: () => void;
@@ -678,69 +679,29 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 						</div>
 
 						{/* Четвертый внутренний контейнер - Your referrals */}
-						<div style={{
-							position: 'relative',
-							width: 358,
-							minHeight: containerHeight,
-							marginBottom: 24,
-							background: colors.blue_light_bright_container,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 12,
-							overflow: 'hidden',
-						}}>
-							{/* Текст "Your referrals" - контур */}
-							<div style={{
-								...MediumValueTextStroke(),
-								position: 'absolute',
-								top: 8,
-								left: 16,
-								fontSize: 18,
-							} as React.CSSProperties}>
-								Your referrals
-							</div>
-							{/* Текст "Your referrals" - заливка */}
-							<div style={{
-								...MediumValueTextFill(),
-								position: 'absolute',
-								top: 8,
-								left: 16,
-								fontSize: 18,
-							} as React.CSSProperties}>
-								Your referrals
-							</div>
-
-							{/* Красный прямоугольник для удаления последней карточки */}
+						<ContentContainer
+							title="Your referrals"
+							width={358}
+							minHeight={containerHeight}
+							position="relative"
+							marginBottom={24}
+							enableScroll={true}
+							headerExtra={
 							<div
 								onClick={handleRemoveLastCard}
 								style={{
 									position: 'absolute',
 									top: 8,
-									left: 200, // рядом с заголовком
+										left: 200,
 									width: 10,
 									height: 10,
 									background: colors.red,
 									border: `1px solid ${colors.black}`,
 									cursor: 'pointer',
-									zIndex: 20,
+										zIndex: 25,
 								}}
 							/>
-
-							{/* Прямоугольник с градиентом */}
-							<div 
-								className="referal-referrals-scroll-panel"
-								style={{
-									position: 'absolute',
-									top: 44,
-									left: 0,
-									right: 0,
-									bottom: 0,
-									background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-									overflowY: 'auto',
-									overflowX: 'hidden',
-									scrollbarWidth: 'none', // Firefox
-									msOverflowStyle: 'none', // IE and Edge
-									padding: '8px',
-								} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+							}
 							>
 								{referralCards.length > 0 ? (
 									/* Карточки рефералов */
@@ -924,9 +885,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 										</div>
 									</>
 								)}
-							</div>
-						</div>
-				</div>
+						</ContentContainer>
 			</div>
 		</div>
 
@@ -937,6 +896,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 					onNavigate={onNavigate}
 				/>
 			)}
+		</div>
 		</>
 	);
 }

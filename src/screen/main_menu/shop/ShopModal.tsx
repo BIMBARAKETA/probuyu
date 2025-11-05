@@ -12,6 +12,7 @@ import { tokenManager } from '../../../mock/tokens';
 import ConfirmBuyStars from './ConfirmBuyStars';
 import { fetchPacks, createInvoice, type Pack } from '../../../api/stars';
 import { fetchCatalog, purchaseItem, type ShopItem } from '../../../api/shop';
+import { ContentContainer } from '../../../shared/widgets/containers';
 
 // ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
@@ -297,100 +298,24 @@ export default function ShopModal(): ReactElement {
                         paddingBottom: 24,
                     }}>
 							{/* Контейнер "Premium Currency - Stars" */}
-							<div style={{
-								position: 'absolute',
-								top: 0,
-								width: 358,
-								height: 262,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "Premium Currency - Stars" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Premium Currency - Stars
-								</div>
-								{/* Текст "Premium Currency - Stars" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Premium Currency - Stars
-								</div>
-								
-								{/* Прямоугольник с градиентом */}
-                                <div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 208,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
-								>
-                                    <ShopCard top={12} left={12} text={packs[0]?.app_stars_amount ? String(packs[0].app_stars_amount) : '—'} priceLabel={packs[0] ? `${packs[0].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[0]) setConfirmPack(packs[0]); }} />
-                                    <ShopCard top={12} left={125.5} text={packs[1]?.app_stars_amount ? String(packs[1].app_stars_amount) : '—'} priceLabel={packs[1] ? `${packs[1].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[1]) setConfirmPack(packs[1]); }} />
-                                    <ShopCard top={12} right={12} text={packs[2]?.app_stars_amount ? String(packs[2].app_stars_amount) : '—'} priceLabel={packs[2] ? `${packs[2].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[2]) setConfirmPack(packs[2]); }} />
-								</div>
-							</div>
+							<ContentContainer
+								title="Premium Currency - Stars"
+								width={358}
+								height={262}
+								top={0}
+							>
+                                <ShopCard top={12} left={12} text={packs[0]?.app_stars_amount ? String(packs[0].app_stars_amount) : '—'} priceLabel={packs[0] ? `${packs[0].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[0]) setConfirmPack(packs[0]); }} />
+                                <ShopCard top={12} left={125.5} text={packs[1]?.app_stars_amount ? String(packs[1].app_stars_amount) : '—'} priceLabel={packs[1] ? `${packs[1].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[1]) setConfirmPack(packs[1]); }} />
+                                <ShopCard top={12} right={12} text={packs[2]?.app_stars_amount ? String(packs[2].app_stars_amount) : '—'} priceLabel={packs[2] ? `${packs[2].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[2]) setConfirmPack(packs[2]); }} />
+							</ContentContainer>
 
 							{/* Контейнер "In Game - Currencies" */}
-							<div style={{
-								position: 'absolute',
-								top: 286,
-								width: 358,
-								height: 744,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "In Game - Currencies" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									In Game - Currencies
-								</div>
-								{/* Текст "In Game - Currencies" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									In Game - Currencies
-								</div>
-								{/* Прямоугольник с градиентом */}
-								<div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 690,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
-								>
+							<ContentContainer
+								title="In Game - Currencies"
+								width={358}
+								height={744}
+								top={286}
+							>
 									{/* Текст "gold" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
@@ -483,53 +408,15 @@ export default function ShopModal(): ReactElement {
                                     <ShopCard top={494} left={12} text={factionTalentItems[0] ? String(factionTalentItems[0].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[0] ? String(factionTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[0]) setConfirmItem(factionTalentItems[0]); }} />
                                     <ShopCard top={494} left={125.5} text={factionTalentItems[1] ? String(factionTalentItems[1].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[1] ? String(factionTalentItems[1].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[1]) setConfirmItem(factionTalentItems[1]); }} />
                                     <ShopCard top={494} right={12} text={factionTalentItems[2] ? String(factionTalentItems[2].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[2] ? String(factionTalentItems[2].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[2]) setConfirmItem(factionTalentItems[2]); }} />
-								</div>
-							</div>
+							</ContentContainer>
 
 							{/* Контейнер "Battle Boosters" */}
-							<div style={{
-								position: 'absolute',
-								top: 1054,
-								width: 358,
-								height: 118,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "Battle Boosters" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Battle Boosters
-								</div>
-								{/* Текст "Battle Boosters" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 10,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Battle Boosters
-								</div>
-								{/* Прямоугольник с градиентом */}
-								<div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 64,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
-								>
+							<ContentContainer
+								title="Battle Boosters"
+								width={358}
+								height={118}
+								top={1054}
+							>
 									<Button
 										text="buy boosts"
 										width={334}
@@ -539,8 +426,7 @@ export default function ShopModal(): ReactElement {
 										palette="green"
 										onClick={() => {}}
 									/>
-								</div>
-							</div>
+							</ContentContainer>
                     </div>
                 </div>
             </div>
@@ -595,4 +481,3 @@ export default function ShopModal(): ReactElement {
         </>
     );
 }
-

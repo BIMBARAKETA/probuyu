@@ -7,14 +7,21 @@ import AnimatedCard, { type AnimatedCardRef } from '../../../../shared/widgets/A
 import LightEffect from '../../../../shared/widgets/LightEffect';
 import basicChestImage from '../../../../assets/chests/basic_chest.png';
 import type { PurchaseLootboxResponse } from '../../../../api/game';
+import coinIcon from '../../../../assets/top-bottom-bar-icons/coin.svg';
+import defenceIcon from '../../../../assets/tile-info/defend.svg';
+import attackIcon from '../../../../assets/tile-info/attack.svg';
+import skillsIcon from '../../../../assets/chests/book.svg';
+import energyIcon from '../../../../assets/chests/lightning.svg';
+import gerbIcon from '../../../../assets/main_menu/faction_screen/gerb.png';
+import starIcon from '../../../../assets/main_menu/star.svg';
 
 interface ChestOpeningProps {
 	onClose?: () => void; // Функция для закрытия модалки
 	purchaseResult?: PurchaseLootboxResponse; // Результат покупки с сервера (опционально для тестов)
 }
 
-type Color = 'red' | 'blue' | 'green';
-type ConfigType = 'coins' | 'attack' | 'defence' | 'skills' | 'energy';
+type Color = 'red' | 'blue' | 'gold' | 'white';
+type ConfigType = 'coins' | 'attack' | 'defence' | 'talent points' | 'xp points' | 'fraction points' | 'stars' | 'attack boost' | 'defence boost' | 'gold production boost' | 'xp production boost';
 
 interface CardState {
 	configType: ConfigType;
@@ -30,33 +37,55 @@ function convertGiftToCardState(gift: PurchaseLootboxResponse['selected_gift']):
 	
 	if (gift.kind === 'boost') {
 		if (gift.boost_id === 1) {
-			configType = 'defence';
-			amount = '+10';
+			configType = 'defence boost';
+			amount = '10%';
 		} else if (gift.boost_id === 2) {
-			configType = 'attack';
-			amount = '+15';
+			configType = 'attack boost';
+			amount = '15%';
 		} else {
-			configType = 'skills';
-			amount = `BOOST #${gift.boost_id}`;
+			// Для других бустов используем соответствующие типы
+			configType = 'gold production boost';
+			amount = '10%';
 		}
 	} else if (gift.kind === 'drop') {
 		if (gift.drop_type === 'gold') {
 			configType = 'coins';
 			amount = `+${gift.amount}`;
 		} else if (gift.drop_type === 'essence') {
-			configType = 'energy';
+			configType = 'xp points';
 			amount = `x${gift.amount}`;
+		} else if (gift.drop_type === 'talent_points') {
+			configType = 'talent points';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'experience') {
+			configType = 'xp points';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'stars') {
+			configType = 'stars';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'faction_points') {
+			configType = 'fraction points';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'attack') {
+			configType = 'attack';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'defense') {
+			configType = 'defence';
+			amount = `+${gift.amount}`;
 		} else {
 			configType = 'coins';
-			amount = `+${gift.amount}`;
+			amount = `+${gift.amount || 0}`;
 		}
+	} else if (gift.kind === 'bundle') {
+		configType = 'coins';
+		amount = 'BUNDLE';
 	} else {
 		configType = 'coins';
 		amount = '+0';
 	}
 	
 	// Случайный цвет
-	const colors: Color[] = ['red', 'blue', 'green'];
+	const colors: Color[] = ['red', 'blue', 'gold', 'white'];
 	const finalColor = colors[Math.floor(Math.random() * colors.length)];
 	
 	return {
@@ -113,9 +142,113 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
 	const animatedCardRef = useRef<AnimatedCardRef>(null); // Ref для AnimatedCard
 
 
+	// Функция для создания карточки с определенным типом контента
+	const createCardWithType = (configType: ConfigType, amount: string): CardState => {
+		const colors: Color[] = ['red', 'blue', 'gold', 'white'];
+		const finalColor = colors[Math.floor(Math.random() * colors.length)];
+		
+		return {
+			configType,
+			finalColor,
+			amount,
+			key: Date.now()
+		};
+	};
+
+	// Типы контента для карточек - разделены на обычные и бусты
+	const regularTypes: ConfigType[] = ['coins', 'attack', 'defence', 'talent points', 'xp points', 'fraction points', 'stars'];
+	const boostTypes: ConfigType[] = ['attack boost', 'defence boost', 'gold production boost', 'xp production boost'];
+	const amounts: { [key in ConfigType]: string } = {
+		coins: '+100',
+		attack: '+50',
+		defence: '+50',
+		'talent points': '+50',
+		'xp points': '+50',
+		'fraction points': '+50',
+		stars: '+50',
+		'attack boost': '10%',
+		'defence boost': '10%',
+		'gold production boost': '10%',
+		'xp production boost': '10%',
+	};
+
 	const handleStartAnimation = () => {
-		// Конвертируем приз с сервера в CardState
-		const newCard = convertGiftToCardState(actualPurchaseResult.selected_gift);
+		// Определяем, какую карточку создать на основе уже собранных
+		const existingTypes = collectedCards.map(card => card.configType);
+		const existingRegularCount = collectedCards.filter(card => regularTypes.includes(card.configType)).length;
+		const existingBoostCount = collectedCards.filter(card => boostTypes.includes(card.configType)).length;
+		
+		let nextType: ConfigType;
+		let availableTypes: ConfigType[];
+		
+		// Сначала показываем 2 буста, потом 2 обычных
+		if (existingBoostCount < 2) {
+			// Если бустов меньше 2, выбираем из бустов
+			availableTypes = boostTypes;
+		} else if (existingRegularCount < 2) {
+			// Если бустов уже 2, переключаемся на обычные
+			availableTypes = regularTypes;
+		} else {
+			// Если уже есть 2 буста и 2 обычных, используем реальную награду из покупки
+			const realCard = convertGiftToCardState(actualPurchaseResult.selected_gift);
+			nextType = realCard.configType;
+			
+			// Создаем карточку с нужным типом
+			const newCard = createCardWithType(nextType, amounts[nextType]);
+			
+			// МОМЕНТАЛЬНО возвращаем карточку в центр БЕЗ анимации
+			setCardTransition('none');
+			setCardMoveLeft(false);
+			setShowCardInfo(false);
+			
+			// Создаем карточку
+			setCardState(newCard);
+			
+			// Добавляем карточку в массив собранных карточек
+			setCollectedCards(prev => [...prev, newCard]);
+			
+			// Включаем transition обратно через небольшую задержку
+			const enableTransitionTimer = window.setTimeout(() => {
+				setCardTransition('transform 500ms ease-in');
+			}, 50);
+			allTimersRef.current.push(enableTransitionTimer);
+			
+			// Запускаем таймер для сдвига карточки влево после появления контента (3.5s)
+			const moveLeftTimer = window.setTimeout(() => {
+				setCardMoveLeft(true);
+			}, 3500);
+			allTimersRef.current.push(moveLeftTimer);
+			
+			// Показываем информацию о карточке после завершения сдвига влево (3.5s + 500ms анимации = 4s)
+			const showInfoTimer = window.setTimeout(() => {
+				setShowCardInfo(true);
+			}, 4000);
+			allTimersRef.current.push(showInfoTimer);
+			return;
+		}
+		
+		// Находим первый тип из доступных, которого еще нет в собранных карточках
+		const missingType = availableTypes.find(type => !existingTypes.includes(type));
+		
+		if (missingType) {
+			// Если есть еще не собранный тип - используем его
+			nextType = missingType;
+		} else {
+			// Если все типы из текущей категории уже собраны, используем другую категорию
+			const otherCategory = availableTypes === regularTypes ? boostTypes : regularTypes;
+			const missingFromOther = otherCategory.find(type => !existingTypes.includes(type));
+			
+			if (missingFromOther) {
+				nextType = missingFromOther;
+			} else {
+				// Если все типы уже собраны - используем реальную награду из покупки
+				const realCard = convertGiftToCardState(actualPurchaseResult.selected_gift);
+				nextType = realCard.configType;
+			}
+		}
+		
+		// Создаем карточку с нужным типом
+		const newCard = createCardWithType(nextType, amounts[nextType]);
 		
 		// МОМЕНТАЛЬНО возвращаем карточку в центр БЕЗ анимации
 		setCardTransition('none');
@@ -715,41 +848,248 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
 							zIndex: 1,
 							pointerEvents: 'none'
 						}}>
-							{/* content-type */}
-							<div style={{
-								position: 'absolute',
-								top: 0,
-								left: 0,
-								...BoldTitle(),
-								fontSize: 24,
-								color: colors.white,
-							} as React.CSSProperties}>
-								{cardState.configType}
-							</div>
-							
-							{/* count */}
-							<div style={{
-								position: 'absolute',
-								top: 28,
-								left: 0,
-								...BoldTitle(),
-								fontSize: 14,
-								color: colors.white,
-							} as React.CSSProperties}>
-								{cardState.amount}
-							</div>
-							
-							{/* your value */}
-							<div style={{
-								position: 'absolute',
-								top: 72,
-								left: 0,
-								...BoldTitle(),
-								fontSize: 12,
-								color: colors.white,
-							} as React.CSSProperties}>
-								your value:
-							</div>
+							{/* Функция для получения названия типа карточки */}
+							{(() => {
+								const getCardTypeLabel = (): string => {
+									switch (cardState.configType) {
+										case 'coins': return 'gold';
+										case 'attack': return 'attack';
+										case 'defence': return 'defend';
+										case 'talent points': return 'talent points';
+										case 'xp points': return 'xp points';
+										case 'fraction points': return 'fraction points';
+										case 'stars': return 'stars';
+										case 'attack boost': return 'attack boost';
+										case 'defence boost': return 'defence boost';
+										case 'gold production boost': return 'gold production boost';
+										case 'xp production boost': return 'xp production boost';
+										default: return '';
+									}
+								};
+
+								const getYourValueLabel = (): string => {
+									switch (cardState.configType) {
+										case 'coins': return 'your gold:';
+										case 'attack': return 'your attack:';
+										case 'defence': return 'your defence:';
+										case 'talent points': return 'your talent points:';
+										case 'xp points': return 'your xp points:';
+										case 'fraction points': return 'your fraction points:';
+										case 'stars': return 'your stars:';
+										case 'attack boost': return 'your attack boost:';
+										case 'defence boost': return 'your defence boost:';
+										case 'gold production boost': return 'your gold production boost:';
+										case 'xp production boost': return 'your xp production boost:';
+										default: return 'your value:';
+									}
+								};
+
+								// Функция для получения иконки в зависимости от типа карточки
+								const getCardIcon = (): string => {
+									switch (cardState.configType) {
+										case 'coins': return coinIcon;
+										case 'attack': return attackIcon;
+										case 'defence': return defenceIcon;
+										case 'talent points': return skillsIcon;
+										case 'xp points': return energyIcon;
+										case 'fraction points': return gerbIcon;
+										case 'stars': return starIcon;
+										case 'attack boost': return attackIcon;
+										case 'defence boost': return defenceIcon;
+										case 'gold production boost': return coinIcon;
+										case 'xp production boost': return energyIcon;
+										default: return coinIcon;
+									}
+								};
+
+								// Функция для получения названия для верхнего текста
+								const getTopTextLabel = (): { main: string; boost?: string } => {
+									switch (cardState.configType) {
+										case 'coins': return { main: 'Gold' };
+										case 'attack': return { main: 'Attack' };
+										case 'defence': return { main: 'Defence' };
+										case 'talent points': return { main: 'Talent points' };
+										case 'xp points': return { main: 'XP points' };
+										case 'fraction points': return { main: 'Fraction points' };
+										case 'stars': return { main: 'Stars' };
+										case 'attack boost': return { main: 'Attack', boost: 'boost' };
+										case 'defence boost': return { main: 'Defence', boost: 'boost' };
+										case 'gold production boost': return { main: 'Gold production', boost: 'boost' };
+										case 'xp production boost': return { main: 'XP production', boost: 'boost' };
+										default: return { main: '' };
+									}
+								};
+
+								const typeLabel = `${cardState.amount} ${getCardTypeLabel()}`;
+								const isBoost = cardState.configType.includes('boost');
+								const topTextLabel = getTopTextLabel();
+								const topTextTop = isBoost ? 0 : 0; // Для не-boost поднят на 8px (было 8)
+								const middleTextTop = isBoost ? 52 : 36; // Для не-boost поднят на 8px (было 44)
+								const bottomTextTop = isBoost ? 74 : 70; // Для не-boost опущен на 4px (было 66)
+								const rectangleTop = isBoost ? (bottomTextTop + 12 + 6) : (bottomTextTop + 12 + 6 + 4); // Для не-boost опущен на 4px
+
+								return (
+									<>
+										{/* Верхний текст - название типа, размер 24px, двуслойный белый */}
+										<div style={{
+											position: 'absolute',
+											top: topTextTop,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 24,
+											letterSpacing: '0px',
+											color: 'transparent',
+											WebkitTextStroke: `3px ${colors.black}`,
+											textStroke: `3px ${colors.black}`,
+											lineHeight: isBoost ? '24px' : 'normal',
+										} as React.CSSProperties}>
+											{topTextLabel.main}
+											{isBoost && topTextLabel.boost && (
+												<>
+													<br />
+													{topTextLabel.boost}
+												</>
+											)}
+										</div>
+										<div style={{
+											position: 'absolute',
+											top: topTextTop,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 24,
+											letterSpacing: '0px',
+											color: colors.white,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: 'none',
+											lineHeight: isBoost ? '24px' : 'normal',
+										} as React.CSSProperties}>
+											{topTextLabel.main}
+											{isBoost && topTextLabel.boost && (
+												<>
+													<br />
+													{topTextLabel.boost}
+												</>
+											)}
+										</div>
+										
+										{/* Первый синий текст - тип карточки, размер 14px, двуслойный синий */}
+										<div style={{
+											position: 'absolute',
+											top: middleTextTop,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 14,
+											letterSpacing: 0,
+											color: 'transparent',
+											WebkitTextStroke: `1.5px ${colors.blue_font}`,
+											textStroke: `1.5px ${colors.blue_font}`,
+											whiteSpace: 'nowrap' as const,
+										} as React.CSSProperties}>
+											{typeLabel}
+										</div>
+										<div style={{
+											position: 'absolute',
+											top: middleTextTop,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 14,
+											letterSpacing: 0,
+											color: colors.blue_font_outline,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: `0px 1px 0px ${colors.blue_font}`,
+											whiteSpace: 'nowrap' as const,
+										} as React.CSSProperties}>
+											{typeLabel}
+										</div>
+										
+										{/* Второй синий текст - "your value", размер 12px, двуслойный синий */}
+										<div style={{
+											position: 'absolute',
+											top: bottomTextTop,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 12,
+											letterSpacing: 0,
+											color: 'transparent',
+											WebkitTextStroke: `1.5px ${colors.blue_font}`,
+											textStroke: `1.5px ${colors.blue_font}`,
+											whiteSpace: 'nowrap' as const,
+										} as React.CSSProperties}>
+											{getYourValueLabel()}
+										</div>
+										<div style={{
+											position: 'absolute',
+											top: bottomTextTop,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 12,
+											letterSpacing: 0,
+											color: colors.blue_font_outline,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: `0px 1px 0px ${colors.blue_font}`,
+											whiteSpace: 'nowrap' as const,
+										} as React.CSSProperties}>
+											{getYourValueLabel()}
+										</div>
+										
+										{/* Прямоугольник под вторым синим текстом - стиль пустого прогрессбара */}
+										<div style={{
+											position: 'absolute',
+											top: rectangleTop,
+											left: 9,
+											width: 123,
+											height: 20,
+											border: `1px solid ${colors.black}`,
+											borderRadius: 10,
+											overflow: 'hidden',
+											zIndex: 1,
+										}}>
+											{/* Основной фон */}
+											<div style={{
+												position: 'absolute',
+												top: 0,
+												left: 0,
+												width: '100%',
+												height: '100%',
+												background: colors.blue_panel,
+												borderRadius: 10,
+											}} />
+											{/* Внутренняя тень - нижняя половина */}
+											<div style={{
+												position: 'absolute',
+												top: '50%',
+												left: 2,
+												width: 'calc(100% - 4px)',
+												height: '50%',
+												background: colors.blue_panel_shadow,
+												borderRadius: '4px 4px 0 0',
+											}} />
+										</div>
+										{/* Картинка - такая же как на карточке (вне прямоугольника, чтобы не обрезалась) */}
+										<img 
+											src={getCardIcon()} 
+											alt="card icon" 
+											style={{ 
+												position: 'absolute',
+												width: '22px', 
+												height: '22px',
+												top: rectangleTop - 1,
+												left: 0,
+												zIndex: 2,
+											}} 
+										/>
+									</>
+								);
+							})()}
 						</div>
 					)}
 					

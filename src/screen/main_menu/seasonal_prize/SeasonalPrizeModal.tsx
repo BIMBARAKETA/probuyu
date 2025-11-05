@@ -3,6 +3,7 @@ import React from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MediumValueTextStroke, MediumValueTextFill, BoldTitle, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
+import { ContentContainer } from '../../../shared/widgets/containers';
 import clockIcon from '../../../assets/main_menu/clock.svg?url';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
@@ -265,44 +266,20 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 							</div>
 
 							{/* Контейнер "Your referrals" */}
-							<div style={{
-								position: 'absolute',
-								top: 252,
-								width: 358,
-								height: 282,
-								background: colors.blue_light_bright_container,
-								border: `1px solid ${colors.black}`,
-								borderRadius: 12,
-								overflow: 'hidden',
-							}}>
-								{/* Текст "Top 3 Faction Rewards" - контур */}
-								<div style={{
-									...MediumValueTextStroke(),
-									position: 'absolute',
-									top: 8,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Top 3 Faction Rewards
-								</div>
-								{/* Текст "Top 3 Faction Rewards" - заливка */}
-								<div style={{
-									...MediumValueTextFill(),
-									position: 'absolute',
-									top: 8,
-									left: 16,
-									fontSize: 18,
-								} as React.CSSProperties}>
-									Top 3 Faction Rewards
-								</div>
-
+							<ContentContainer
+								title="Top 3 Faction Rewards"
+								width={358}
+								height={282}
+								top={252}
+							>
 								{/* Текст "Elite tier distribution" - контур */}
 								<div style={{
 									...SmallTextStroke(),
 									position: 'absolute',
-									top: 28,
+									top: 18, // 28 (от верха внешнего контейнера) - 10 (заголовок) = 18 от внутреннего контейнера
 									left: 16,
 									fontSize: 12,
+									zIndex: 25,
 								} as React.CSSProperties}>
 									Elite tier distribution
 								</div>
@@ -310,26 +287,13 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 								<div style={{
 									...SmallTextFill(),
 									position: 'absolute',
-									top: 28,
+									top: 18,
 									left: 16,
 									fontSize: 12,
+									zIndex: 25,
 								} as React.CSSProperties}>
 									Elite tier distribution
 								</div>
-
-								{/* Прямоугольник с градиентом */}
-								<div 
-									className="referal-referrals-scroll-panel"
-									style={{
-										position: 'absolute',
-										bottom: 0,
-										left: 0,
-										width: 358,
-										height: 218,
-										background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
-										padding: '8px',
-									}}
-								>
 									{/* Карточки рефералов */}
 									<div style={{
 										display: 'flex',
@@ -525,8 +489,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 											</div>
 										))}
 									</div>
-								</div>
-							</div>
+							</ContentContainer>
 
 							{/* Новый контейнер */}
 							<div style={{

@@ -66,11 +66,19 @@ export interface LootboxReward {
     probability: number;
 }
 
+export interface LootboxRewardPoolItem {
+    reward: LootboxRewardGift;
+    chance: number;
+    min_amount?: number | null;
+    max_amount?: number | null;
+}
+
 export interface LootboxConfig {
     title: string;
     description: string;
     price: number;
-    rewards: LootboxReward[];
+    rewards?: LootboxReward[]; // Старый формат (опционально)
+    reward_pool?: LootboxRewardPoolItem[]; // Новый формат (опционально)
 }
 
 export interface Lootbox {
@@ -103,14 +111,15 @@ export async function purchaseLootbox(code: string, signal?: AbortSignal): Promi
 
     const url = `${API_URL}/api/lootboxes/purchase`;
     console.log(`🌐 Making purchase request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 
     const res = await fetch(url, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
         },
         body: JSON.stringify({ 
-            token: currentToken.token,
             code 
         }),
         signal,
@@ -212,6 +221,29 @@ export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
 
     const data: LootboxesResponse = await res.json();
     console.log(`✅ Lootboxes loaded: ${data.length}`, data);
+    
+    // Детальное логирование структуры данных
+    if (data && data.length > 0) {
+        console.log('📋 Detailed lootboxes structure:');
+        data.forEach((lb, idx) => {
+            console.log(`\n📦 Lootbox #${idx + 1} (${lb.code}):`, {
+                id: lb.id,
+                code: lb.code,
+                is_active: lb.is_active,
+                hasConfig: !!lb.config,
+                configStructure: lb.config ? {
+                    hasTitle: !!lb.config.title,
+                    hasDescription: !!lb.config.description,
+                    hasPrice: typeof lb.config.price === 'number',
+                    hasRewards: !!lb.config.rewards,
+                    rewardsType: Array.isArray(lb.config.rewards) ? 'array' : typeof lb.config.rewards,
+                    rewardsLength: Array.isArray(lb.config.rewards) ? lb.config.rewards.length : 'N/A',
+                    fullConfig: lb.config
+                } : 'No config'
+            });
+        });
+    }
+    
     return data;
 }
 

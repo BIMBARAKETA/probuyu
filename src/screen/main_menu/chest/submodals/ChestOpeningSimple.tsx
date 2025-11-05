@@ -13,8 +13,8 @@ interface ChestOpeningSimpleProps {
 	purchaseResult?: PurchaseLootboxResponse;
 }
 
-type Color = 'red' | 'blue' | 'green';
-type ConfigType = 'coins' | 'attack' | 'defence' | 'skills' | 'energy';
+type Color = 'red' | 'blue' | 'gold' | 'white';
+type ConfigType = 'coins' | 'attack' | 'defence' | 'talent points' | 'xp points' | 'fraction points' | 'stars' | 'attack boost' | 'defence boost' | 'gold production boost' | 'xp production boost';
 
 interface CardState {
 	configType: ConfigType;
@@ -30,25 +30,43 @@ function convertGiftToCardState(gift: PurchaseLootboxResponse['selected_gift']):
 	
 	if (gift.kind === 'boost') {
 		if (gift.boost_id === 1) {
-			configType = 'defence';
-			amount = '+10';
+			configType = 'defence boost';
+			amount = '10%';
 		} else if (gift.boost_id === 2) {
-			configType = 'attack';
-			amount = '+15';
+			configType = 'attack boost';
+			amount = '15%';
 		} else {
-			configType = 'skills';
-			amount = `BOOST #${gift.boost_id}`;
+			configType = 'gold production boost';
+			amount = '10%';
 		}
 	} else if (gift.kind === 'drop') {
 		if (gift.drop_type === 'gold') {
 			configType = 'coins';
 			amount = `+${gift.amount}`;
 		} else if (gift.drop_type === 'essence') {
-			configType = 'energy';
+			configType = 'xp points';
 			amount = `x${gift.amount}`;
+		} else if (gift.drop_type === 'talent_points') {
+			configType = 'talent points';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'experience') {
+			configType = 'xp points';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'stars') {
+			configType = 'stars';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'faction_points') {
+			configType = 'fraction points';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'attack') {
+			configType = 'attack';
+			amount = `+${gift.amount}`;
+		} else if (gift.drop_type === 'defense') {
+			configType = 'defence';
+			amount = `+${gift.amount}`;
 		} else {
 			configType = 'coins';
-			amount = `+${gift.amount}`;
+			amount = `+${gift.amount || 0}`;
 		}
 	} else {
 		configType = 'coins';
@@ -56,7 +74,7 @@ function convertGiftToCardState(gift: PurchaseLootboxResponse['selected_gift']):
 	}
 	
 	// Случайный цвет
-	const colors: Color[] = ['red', 'blue', 'green'];
+	const colors: Color[] = ['red', 'blue', 'gold', 'white'];
 	const finalColor = colors[Math.floor(Math.random() * colors.length)];
 	
 	return {
@@ -398,38 +416,140 @@ export default function ChestOpeningSimple({ onClose, purchaseResult }: ChestOpe
 							zIndex: 1,
 							pointerEvents: 'none'
 						}}>
-							<div style={{
-								position: 'absolute',
-								top: 0,
-								left: 0,
-								...BoldTitle(),
-								fontSize: 24,
-								color: colors.white,
-							} as React.CSSProperties}>
-								{cardState.configType}
-							</div>
-							
-							<div style={{
-								position: 'absolute',
-								top: 28,
-								left: 0,
-								...BoldTitle(),
-								fontSize: 14,
-								color: colors.white,
-							} as React.CSSProperties}>
-								{cardState.amount}
-							</div>
-							
-							<div style={{
-								position: 'absolute',
-								top: 72,
-								left: 0,
-								...BoldTitle(),
-								fontSize: 12,
-								color: colors.white,
-							} as React.CSSProperties}>
-								your value:
-							</div>
+							{(() => {
+								const getCardTypeLabel = (): string => {
+									switch (cardState.configType) {
+										case 'coins': return 'gold';
+										case 'attack': return 'attack';
+										case 'defence': return 'defend';
+										case 'talent points': return 'talent points';
+										case 'xp points': return 'xp points';
+										case 'fraction points': return 'fraction points';
+										case 'stars': return 'stars';
+										case 'attack boost': return 'attack boost';
+										case 'defence boost': return 'defence boost';
+										case 'gold production boost': return 'gold production boost';
+										case 'xp production boost': return 'xp production boost';
+										default: return '';
+									}
+								};
+
+								const getYourValueLabel = (): string => {
+									switch (cardState.configType) {
+										case 'coins': return 'your gold:';
+										case 'attack': return 'your attack:';
+										case 'defence': return 'your defence:';
+										case 'talent points': return 'your talent points:';
+										case 'xp points': return 'your xp points:';
+										case 'fraction points': return 'your fraction points:';
+										case 'stars': return 'your stars:';
+										case 'attack boost': return 'your attack boost:';
+										case 'defence boost': return 'your defence boost:';
+										case 'gold production boost': return 'your gold production boost:';
+										case 'xp production boost': return 'your xp production boost:';
+										default: return 'your value:';
+									}
+								};
+
+								const typeLabel = `${cardState.amount} ${getCardTypeLabel()}`;
+
+								return (
+									<>
+										{/* Верхний текст - amount, размер 24px, двуслойный белый */}
+										<div style={{
+											position: 'absolute',
+											top: 0,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 24,
+											letterSpacing: '0px',
+											color: 'transparent',
+											WebkitTextStroke: `3px ${colors.black}`,
+											textStroke: `3px ${colors.black}`,
+										} as React.CSSProperties}>
+											{cardState.amount}
+										</div>
+										<div style={{
+											position: 'absolute',
+											top: 0,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 24,
+											letterSpacing: '0px',
+											color: colors.white,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: 'none',
+										} as React.CSSProperties}>
+											{cardState.amount}
+										</div>
+										
+										{/* Средний текст - тип карточки, размер 14px, двуслойный синий */}
+										<div style={{
+											position: 'absolute',
+											top: 28,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 14,
+											letterSpacing: '0px',
+											color: 'transparent',
+											WebkitTextStroke: `1.5px ${colors.blue_font}`,
+											textStroke: `1.5px ${colors.blue_font}`,
+										} as React.CSSProperties}>
+											{typeLabel}
+										</div>
+										<div style={{
+											position: 'absolute',
+											top: 28,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 14,
+											letterSpacing: '0px',
+											color: colors.blue_font_outline,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: `0px 1px 0px ${colors.blue_font}`,
+										} as React.CSSProperties}>
+											{typeLabel}
+										</div>
+										
+										{/* Нижний текст - "your gold:", размер 12px, двуслойный синий */}
+										<div style={{
+											position: 'absolute',
+											top: 72,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 12,
+											letterSpacing: '0px',
+											color: 'transparent',
+											WebkitTextStroke: `1.5px ${colors.blue_font}`,
+											textStroke: `1.5px ${colors.blue_font}`,
+										} as React.CSSProperties}>
+											{getYourValueLabel()}
+										</div>
+										<div style={{
+											position: 'absolute',
+											top: 72,
+											left: 0,
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontWeight: 400,
+											fontSize: 12,
+											letterSpacing: '0px',
+											color: colors.blue_font_outline,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: `0px 1px 0px ${colors.blue_font}`,
+										} as React.CSSProperties}>
+											{getYourValueLabel()}
+										</div>
+									</>
+								);
+							})()}
 						</div>
 					)}
 					
@@ -531,4 +651,3 @@ export default function ChestOpeningSimple({ onClose, purchaseResult }: ChestOpe
 		</div>
 	);
 }
-
