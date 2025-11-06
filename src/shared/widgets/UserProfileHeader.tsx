@@ -8,6 +8,7 @@ import ProfileModal from './ProfileModal';
 import TalentModal from '../../screen/main_menu/talent/TalentModal';
 import EconomyModal from '../../screen/main_menu/economy/EconomyModal';
 import ReferalModal from '../../screen/main_menu/referal/ReferalModal';
+import { useNavigation } from '../../contexts/NavigationContext';
 
 interface Currency {
 	icon: string;
@@ -47,6 +48,7 @@ export default function UserProfileHeader({
     const [showTalent, setShowTalent] = React.useState(false);
     const [showEconomy, setShowEconomy] = React.useState(false);
     const [showReferal, setShowReferal] = React.useState(false);
+    const { activeItem, setActiveItem } = useNavigation();
 return (
     <>
     <div style={{
@@ -234,20 +236,20 @@ return (
 
 		{showTalent && (
 			<TalentModal 
-				activeMenuItem={"SHOP" as any}
-				onNavigate={() => {}}
+				activeMenuItem={activeItem}
+				onNavigate={(item) => { setActiveItem(item); setShowTalent(false); }}
 			/>
 		)}
 		{showEconomy && (
 			<EconomyModal 
-				activeMenuItem={"SHOP" as any}
-				onNavigate={() => {}}
+				activeMenuItem={activeItem}
+				onNavigate={(item) => { setActiveItem(item); setShowEconomy(false); }}
 			/>
 		)}
 		{showReferal && (
 			<ReferalModal 
-				activeMenuItem={"SHOP" as any}
-				onNavigate={() => {}}
+				activeMenuItem={activeItem}
+				onNavigate={(item) => { setActiveItem(item); setShowReferal(false); }}
 			/>
 		)}
     </>
