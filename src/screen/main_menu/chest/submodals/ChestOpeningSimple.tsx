@@ -6,7 +6,7 @@ import { BoldTitle } from '../../../../core/text_styles';
 import AnimatedCard, { type AnimatedCardRef } from '../../../../shared/widgets/AnimatedCard';
 import LightEffect from '../../../../shared/widgets/LightEffect';
 import basicChestImage from '../../../../assets/chests/basic_chest.png';
-import type { PurchaseLootboxResponse } from '../../../../api/game';
+import type { PurchaseLootboxResponse, LootboxRewardGift } from '../../../../api/game';
 
 interface ChestOpeningSimpleProps {
 	onClose?: () => void;
@@ -23,8 +23,8 @@ interface CardState {
 	key: number;
 }
 
-// Функция для конвертации selected_gift в CardState
-function convertGiftToCardState(gift: PurchaseLootboxResponse['selected_gift']): CardState {
+// Конвертер награды (безопасен к типам дропа/бустов)
+function convertGiftToCardState(gift: LootboxRewardGift): CardState {
 	let configType: ConfigType;
 	let amount: string;
 	
@@ -98,7 +98,13 @@ export default function ChestOpeningSimple({ onClose, purchaseResult }: ChestOpe
 		updated_balance: 1000
 	};
 	
-	const actualPurchaseResult = purchaseResult || defaultPurchaseResult;
+    const actualPurchaseResult = purchaseResult || defaultPurchaseResult;
+    const realGifts = React.useMemo(() => {
+        const arr = actualPurchaseResult?.dropped_rewards && actualPurchaseResult.dropped_rewards.length > 0
+            ? actualPurchaseResult.dropped_rewards
+            : (actualPurchaseResult?.selected_gift ? [actualPurchaseResult.selected_gift] : []);
+        return arr;
+    }, [actualPurchaseResult]);
 	
 	// Состояния
 	const [cardState, setCardState] = useState<CardState | null>(null);
@@ -274,11 +280,14 @@ export default function ChestOpeningSimple({ onClose, purchaseResult }: ChestOpe
 		allTimersRef.current.push(t11);
 		
 		// 7. Увеличение до 130% + показ карточки
-		const t12 = window.setTimeout(() => {
+        const t12 = window.setTimeout(() => {
 			setChestScale(1.3);
 			
-			// Создаем карточку с реальным призом
-			const newCard = convertGiftToCardState(actualPurchaseResult.selected_gift);
+            // Создаем карточку с реальным призом: поддержка массива dropped_rewards
+            const gift = (realGifts[0] as LootboxRewardGift | undefined) || undefined;
+            const newCard = gift 
+                ? convertGiftToCardState(gift)
+                : convertGiftToCardState({ kind: 'drop', drop_type: 'gold', amount: 0 } as any);
 			setCardState(newCard);
 			setCardTransition('transform 500ms ease-in');
 		}, 1400);

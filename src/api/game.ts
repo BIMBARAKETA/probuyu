@@ -101,8 +101,18 @@ export interface PurchaseLootboxRequest {
 export interface PurchaseLootboxResponse {
     code: string;
     charged_price: number;
-    selected_gift: LootboxRewardGift;
-    updated_balance: number;
+    selected_gift?: LootboxRewardGift; // legacy single reward
+    dropped_rewards?: LootboxRewardGift[]; // new multiple rewards
+    updated_balance?: number; // legacy
+    updated_balances?: {
+        gold?: number;
+        stars?: number;
+        talent_points?: number;
+        faction_points?: number;
+        experience?: number;
+        attack?: number;
+        defense?: number;
+    };
 }
 
 export async function purchaseLootbox(code: string, signal?: AbortSignal): Promise<PurchaseLootboxResponse> {
