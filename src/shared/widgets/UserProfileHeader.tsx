@@ -1,8 +1,13 @@
 import type { ReactElement } from 'react'; 
+import React from 'react';
 import { colors } from '../../core/app_colors';
 import currencyIcon1 from '../../assets/main_menu/header/currency_icon_1-7741c0.png';
 import currencyIcon2 from '../../assets/main_menu/header/currency_icon_2-619879.png';
 import currencyIcon3 from '../../assets/main_menu/header/currency_icon_3-f1407a.png';
+import ProfileModal from './ProfileModal';
+import TalentModal from '../../screen/main_menu/talent/TalentModal';
+import EconomyModal from '../../screen/main_menu/economy/EconomyModal';
+import ReferalModal from '../../screen/main_menu/referal/ReferalModal';
 
 interface Currency {
 	icon: string;
@@ -15,6 +20,10 @@ interface UserProfileHeaderProps {
 	level: number;
 	avatarUrl?: string;
 	currencies: Currency[];
+	onOpenTalent?: () => void;
+	onOpenEconomy?: () => void;
+	onOpenReferral?: () => void;
+	onOpenSettings?: () => void;
 }
 
 // Export currency icons for use in other components
@@ -28,10 +37,19 @@ export default function UserProfileHeader({
 	username, 
 	level, 
 	avatarUrl, 
-	currencies 
+	currencies,
+	onOpenTalent,
+	onOpenEconomy,
+	onOpenReferral,
+	onOpenSettings,
 }: UserProfileHeaderProps): ReactElement {
-	return (
-		<div style={{
+    const [showProfile, setShowProfile] = React.useState(false);
+    const [showTalent, setShowTalent] = React.useState(false);
+    const [showEconomy, setShowEconomy] = React.useState(false);
+    const [showReferal, setShowReferal] = React.useState(false);
+return (
+    <>
+    <div style={{
 			display: 'flex',
 			flexDirection: 'row',
 			justifyContent: 'space-between',
@@ -40,7 +58,8 @@ export default function UserProfileHeader({
 			padding: '12px 16px 0px',
 			width: '100%',
 			boxSizing: 'border-box',
-		}}>
+			cursor: 'pointer',
+		}} onClick={() => setShowProfile(true)}>
 			{/* Left: Avatar + Username + Level Block */}
 			<div style={{
 				width: '153px',
@@ -198,6 +217,39 @@ export default function UserProfileHeader({
 					</div>
 				))}
 			</div>
-		</div>
-	);
+    </div>
+        {showProfile && (
+			<ProfileModal 
+				onClose={() => setShowProfile(false)}
+				username={username}
+				level={level}
+                currencies={currencies}
+                avatarUrl={avatarUrl}
+				onOpenTalent={onOpenTalent ?? (() => { setShowTalent(true); setShowProfile(false); })}
+				onOpenEconomy={onOpenEconomy ?? (() => { setShowEconomy(true); setShowProfile(false); })}
+				onOpenReferral={onOpenReferral ?? (() => { setShowReferal(true); setShowProfile(false); })}
+				onOpenSettings={onOpenSettings}
+			/>
+		)}
+
+		{showTalent && (
+			<TalentModal 
+				activeMenuItem={"SHOP" as any}
+				onNavigate={() => {}}
+			/>
+		)}
+		{showEconomy && (
+			<EconomyModal 
+				activeMenuItem={"SHOP" as any}
+				onNavigate={() => {}}
+			/>
+		)}
+		{showReferal && (
+			<ReferalModal 
+				activeMenuItem={"SHOP" as any}
+				onNavigate={() => {}}
+			/>
+		)}
+    </>
+);
 }

@@ -160,14 +160,14 @@ export default function ChestModal({
 		zIndex: 59,
 	}} />
 	
-	{/* User Profile Header */}
-	<div style={{
+    {/* User Profile Header */}
+    <div style={{
 		position: 'fixed',
 		top: 0,
 		left: 0,
 		right: 0,
 		zIndex: 61,
-	}}>
+    }}>
 		<UserProfileHeader 
 			username={userProfile?.first_name || 'Player'}
 			level={userProfile?.level || 1}
