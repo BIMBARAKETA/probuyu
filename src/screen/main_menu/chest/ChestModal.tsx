@@ -216,7 +216,7 @@ export default function ChestModal({
 	</div>
 
     {/* Список карточек */}
-    <div style={{ position: 'absolute', top: 152, left: 0, right: 0, bottom: 0, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: 24 }}>
+    <div style={{ position: 'absolute', top: 152, left: 0, right: 0, bottom: 80, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         {isLoadingLootboxes ? (
 			<div style={{
 				position: 'absolute',
@@ -327,6 +327,8 @@ export default function ChestModal({
                     </div>
                 </MemberCardContainer>
             ))}
+            {/* Спейсер, чтобы последний лутбокс можно было прокрутить над нижним меню */}
+            <div style={{ width: 358, height: 200 }} />
         </>
         )}
     </div>
