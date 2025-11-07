@@ -2,17 +2,25 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import starIcon from '../../../assets/main_menu/star.svg?url';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import background from '../../../assets/main_menu/menu_background.png';
-import { fetchUserProfile, type UserProfile } from '../../../api/game';
+import { fetchUserProfile, fetchBoosts, purchaseBoost, type UserProfile, type Boost } from '../../../api/game';
 import { tokenManager } from '../../../mock/tokens';
 import ConfirmBuyStars from './ConfirmBuyStars';
 import { fetchPacks, createInvoice, type Pack } from '../../../api/stars';
 import { fetchCatalog, purchaseItem, type ShopItem } from '../../../api/shop';
 import { ContentContainer } from '../../../shared/widgets/containers';
+import { TabSwitcher, MemberCardContainer } from '../../../shared/widgets';
+import ConfirmPurchase from '../boosts/submodals/confirm_purchase';
+import NotifyBanner from '../../../shared/widgets/active_elements/NotifyBanner';
+import attackIcon from '../../../assets/tile-info/attack.svg?url';
+import defenceIcon from '../../../assets/tile-info/defend.svg?url';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
+import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
+import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
 
 // ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
@@ -163,11 +171,16 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 }
 
 export default function ShopModal(): ReactElement {
+    const [activeTab, setActiveTab] = React.useState<'shop' | 'boosts'>('shop');
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
     const [packs, setPacks] = React.useState<Pack[]>([]);
     const [confirmPack, setConfirmPack] = React.useState<Pack | null>(null);
     const [catalog, setCatalog] = React.useState<ShopItem[]>([]);
     const [confirmItem, setConfirmItem] = React.useState<ShopItem | null>(null);
+    const [boosts, setBoosts] = React.useState<Boost[]>([]);
+    const [loadingBoosts, setLoadingBoosts] = React.useState<boolean>(true);
+    const [selectedBoost, setSelectedBoost] = React.useState<Boost | null>(null);
+    const [notify, setNotify] = React.useState<{ text: string; palette: 'green' | 'red'; visible: boolean }>({ text: '', palette: 'green', visible: false });
 
     React.useEffect(() => {
         const abort = new AbortController();
@@ -180,6 +193,11 @@ export default function ShopModal(): ReactElement {
         fetchCatalog(abort.signal)
             .then(setCatalog)
             .catch(() => setCatalog([]));
+        setLoadingBoosts(true);
+        fetchBoosts(abort.signal)
+            .then(setBoosts)
+            .catch(() => setBoosts([]))
+            .finally(() => setLoadingBoosts(false));
         return () => abort.abort();
     }, []);
 
@@ -195,6 +213,11 @@ export default function ShopModal(): ReactElement {
             fetchCatalog(abort.signal)
                 .then(setCatalog)
                 .catch(() => setCatalog([]));
+            setLoadingBoosts(true);
+            fetchBoosts(abort.signal)
+                .then(setBoosts)
+                .catch(() => setBoosts([]))
+                .finally(() => setLoadingBoosts(false));
             return () => abort.abort();
         });
         return unsubscribe;
@@ -270,12 +293,32 @@ export default function ShopModal(): ReactElement {
                 {/* Header внутри контента */}
                 <SubmenuHeader title="SHOP" />
 
+                {/* Переключатель SHOP/BOOSTS */}
+                <div style={{
+                    position: 'absolute',
+                    top: 88,
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    zIndex: 10,
+                }}>
+                    <TabSwitcher
+                        width={358}
+                        height={44}
+                        leftLabel="SHOP"
+                        rightLabel="BOOSTS"
+                        leftWidth={175}
+                        rightWidth={175}
+                        activeTab={activeTab === 'shop' ? 'left' : 'right'}
+                        onTabChange={(tab) => setActiveTab(tab === 'left' ? 'shop' : 'boosts')}
+                    />
+                </div>
+
                 {/* Скроллпанель содержимого */}
                 <div 
                     className="shop-scroll-panel"
                     style={{
                         position: 'absolute',
-                        top: 64,
+                        top: 152,
                         left: 0,
                         right: 0,
                         bottom: 0,
@@ -290,6 +333,7 @@ export default function ShopModal(): ReactElement {
                         paddingBottom: 100,
                     } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
                 >
+                    {activeTab === 'shop' ? (
                     <div style={{
                         width: 359,
                         background: 'transparent',
@@ -405,29 +449,70 @@ export default function ShopModal(): ReactElement {
 										Faction Points
 									</div>
 									
-                                    <ShopCard top={494} left={12} text={factionTalentItems[0] ? String(factionTalentItems[0].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[0] ? String(factionTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[0]) setConfirmItem(factionTalentItems[0]); }} />
+									<ShopCard top={494} left={12} text={factionTalentItems[0] ? String(factionTalentItems[0].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[0] ? String(factionTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[0]) setConfirmItem(factionTalentItems[0]); }} />
                                     <ShopCard top={494} left={125.5} text={factionTalentItems[1] ? String(factionTalentItems[1].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[1] ? String(factionTalentItems[1].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[1]) setConfirmItem(factionTalentItems[1]); }} />
                                     <ShopCard top={494} right={12} text={factionTalentItems[2] ? String(factionTalentItems[2].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[2] ? String(factionTalentItems[2].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[2]) setConfirmItem(factionTalentItems[2]); }} />
 							</ContentContainer>
-
-							{/* Контейнер "Battle Boosters" */}
-							<ContentContainer
-								title="Battle Boosters"
-								width={358}
-								height={118}
-								top={1054}
-							>
-									<Button
-										text="buy boosts"
-										width={334}
-										height={36}
-										left={12}
-										top={14}
-										palette="green"
-										onClick={() => {}}
-									/>
-							</ContentContainer>
                     </div>
+                    ) : (
+                        <>
+                            {loadingBoosts && (
+                                <div style={{ ...DonationThinText(), color: colors.white, padding: 16, textAlign: 'center' } as React.CSSProperties}>Loading…</div>
+                            )}
+                            {!loadingBoosts && boosts.length === 0 && (
+                                <div style={{ ...DonationThinText(), color: colors.white, padding: 16, textAlign: 'center' } as React.CSSProperties}>Нет бустов</div>
+                            )}
+                            {!loadingBoosts && boosts.map((boost) => {
+                                const icon = boost.attack_percentage != null
+                                    ? attackIcon
+                                    : boost.defense_percentage != null
+                                        ? defenceIcon
+                                        : boost.gold_percentage != null
+                                            ? coinIcon
+                                            : boost.faction_attack_percentage != null
+                                                ? miniLightningIcon
+                                                : chestIcon;
+                                const subtitle = boost.attack_percentage != null
+                                    ? `+${boost.attack_percentage}% ATTACK`
+                                    : boost.defense_percentage != null
+                                        ? `+${boost.defense_percentage}% DEFENCE`
+                                        : boost.gold_percentage != null
+                                            ? `+${boost.gold_percentage}% GOLD`
+                                            : boost.faction_attack_percentage != null
+                                                ? `+${boost.faction_attack_percentage}% FACTION ATTACK`
+                                                : 'BOOST';
+                                return (
+                                    <div key={boost.id} style={{ position: 'relative', width: 358, height: 64, marginBottom: 12, flexShrink: 0 }}>
+                                        <MemberCardContainer top={0} width={358} height={64}>
+                                            <img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
+                                            <div style={{
+                                                ...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
+                                            } as React.CSSProperties}>
+                                                {boost.title}
+                                            </div>
+                                            <div style={{
+                                                ...SmallCursiveSubTitle(), position: 'absolute', bottom: 10, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.5px ${colors.black}`, letterSpacing: '0.3px',
+                                            } as React.CSSProperties}>
+                                                {subtitle}
+                                            </div>
+                                            <div onClick={() => setSelectedBoost(boost)} style={{
+                                                position: 'absolute', top: 8, right: 12, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap', cursor: 'pointer'
+                                            }}>
+                                                <img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
+                                                <div style={{ ...DonationThinText(), fontSize: 13, textTransform: 'none' } as React.CSSProperties}>
+                                                    {boost.cost}
+                                                </div>
+                                            </div>
+                                            {/* Clickable overlay to open confirm on entire row */}
+                                            <div onClick={() => setSelectedBoost(boost)} style={{ position: 'absolute', inset: 0, cursor: 'pointer', zIndex: 5, background: 'transparent' }} />
+                                        </MemberCardContainer>
+                                    </div>
+                                );
+                            })}
+                            {/* Спейсер, чтобы последний буст можно было прокрутить над нижним меню */}
+                            <div style={{ width: 358, height: 200 }} />
+                        </>
+                    )}
                 </div>
             </div>
             {confirmPack && (
@@ -478,6 +563,51 @@ export default function ShopModal(): ReactElement {
                     }}
                 />
             )}
+
+            {selectedBoost && (
+                <ConfirmPurchase 
+                    title={selectedBoost.title}
+                    iconSrc={(() => {
+                        if (selectedBoost.attack_percentage != null) return attackIcon;
+                        if (selectedBoost.defense_percentage != null) return defenceIcon;
+                        if (selectedBoost.gold_percentage != null) return coinIcon;
+                        if (selectedBoost.faction_attack_percentage != null) return miniLightningIcon;
+                        return chestIcon;
+                    })()}
+                    description={(() => {
+                        if (selectedBoost.attack_percentage != null) return `+${selectedBoost.attack_percentage}% ATTACK`;
+                        if (selectedBoost.defense_percentage != null) return `+${selectedBoost.defense_percentage}% DEFENCE`;
+                        if (selectedBoost.gold_percentage != null) return `+${selectedBoost.gold_percentage}% GOLD`;
+                        if (selectedBoost.faction_attack_percentage != null) return `+${selectedBoost.faction_attack_percentage}% FACTION ATTACK`;
+                        return '';
+                    })()}
+                    cost={selectedBoost.cost}
+                    onCancel={() => setSelectedBoost(null)}
+                    onConfirm={async () => {
+                        const abort = new AbortController();
+                        try {
+                            await purchaseBoost(selectedBoost.id, abort.signal);
+                            setNotify({ text: `${selectedBoost.title} is activated`, palette: 'green', visible: true });
+                            const p = await fetchUserProfile(abort.signal).catch(() => null);
+                            if (p) setProfile(p);
+                        } catch (e: any) {
+                            setNotify({ text: e?.message || 'Purchase failed', palette: 'red', visible: true });
+                        } finally {
+                            setSelectedBoost(null);
+                        }
+                    }}
+                />
+            )}
+
+            <NotifyBanner 
+                text={notify.text}
+                palette={notify.palette}
+                isVisible={notify.visible}
+                offsetPx={35}
+                settleOffsetPx={120}
+                zIndex={1000}
+                onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
+            />
         </>
     );
 }
