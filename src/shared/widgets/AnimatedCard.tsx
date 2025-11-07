@@ -1,9 +1,9 @@
 import { useState, useMemo, useEffect, useImperativeHandle, forwardRef } from 'react';
 import { colors } from '../../core/app_colors';
 import wtfIcon from '../../assets/chests/wtf.svg';
-import coinIcon from '../../assets/top-bottom-bar-icons/coin.svg';
-import defenceIcon from '../../assets/tile-info/defend.svg';
-import attackIcon from '../../assets/tile-info/attack.svg';
+import coinIcon from '../../assets/common/coin.png';
+import defenceIcon from '../../assets/common/defend.png';
+import attackIcon from '../../assets/common/attack.png';
 import skillsIcon from '../../assets/chests/book.svg';
 import energyIcon from '../../assets/chests/lightning.svg';
 import miniEnergyIcon from '../../assets/chests/minilightning.svg';
@@ -237,30 +237,31 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		if (configType === 'coins') {
 			return (
 				<div style={containerStyle}>
-					<img 
-						src={coinIcon} 
-						alt="coin" 
-						style={{ 
-							position: 'absolute',
-							width: '88px', 
-							height: '88px',
-							top: '-9px',
-							right: '-6px',
-							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
-						}} 
-					/>
-					<img 
-						src={coinIcon} 
-						alt="coin" 
-						style={{ 
-							position: 'absolute',
-							width: '40px', 
-							height: '40px',
-							top: '34px',
-							left: '-16px',
-							transform: 'rotate(-45deg)',
-						}} 
-					/>
+				<img 
+					src={coinIcon} 
+					alt="coin" 
+					style={{ 
+						position: 'absolute',
+						width: '88px', 
+						height: '88px',
+						top: '-9px',
+						right: '-6px',
+						filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						transform: 'scaleX(-1)',
+					}} 
+				/>
+				<img 
+					src={coinIcon} 
+					alt="coin" 
+					style={{ 
+						position: 'absolute',
+						width: '40px', 
+						height: '40px',
+						top: '34px',
+						left: '-16px',
+						transform: 'rotate(-45deg) scaleX(-1)',
+					}} 
+				/>
 					<div style={strokeStyle}>{amount}</div>
 					<div style={fillStyle}>{amount}</div>
 				</div>
@@ -280,6 +281,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							top: '-16px',
 							right: '-8px',
 							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+							objectFit: 'contain',
 						}} 
 					/>
 					<div style={strokeStyle}>{amount}</div>
@@ -301,6 +303,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							top: '-14px',
 							right: '-8px',
 							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+							transform: 'scaleX(-1)',
 						}} 
 					/>
 					<div style={strokeStyle}>{amount}</div>
@@ -428,6 +431,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							top: '-14px',
 							right: '-8px',
 							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+							transform: 'scaleX(-1)',
 						}} 
 					/>
 					<div style={strokeStyle}>{displayAmount}</div>
@@ -450,6 +454,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							top: '-16px',
 							right: '-8px',
 							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+							objectFit: 'contain',
 						}} 
 					/>
 					<div style={strokeStyle}>{displayAmount}</div>
@@ -462,18 +467,19 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			const displayAmount = amount.includes('%') ? amount.replace('%', ' %') : `${amount} %`;
 			return (
 				<div style={containerStyle}>
-					<img 
-						src={coinIcon} 
-						alt="gold production boost" 
-						style={{ 
-							position: 'absolute',
-							width: '88px', 
-							height: '88px',
-							top: '-9px',
-							right: '-6px',
-							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
-						}} 
-					/>
+				<img 
+					src={coinIcon} 
+					alt="gold production boost" 
+					style={{ 
+						position: 'absolute',
+						width: '88px', 
+						height: '88px',
+						top: '-9px',
+						right: '-6px',
+						filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						transform: 'scaleX(-1)',
+					}} 
+				/>
 					<div style={strokeStyle}>{displayAmount}</div>
 					<div style={fillStyle}>{displayAmount}</div>
 				</div>

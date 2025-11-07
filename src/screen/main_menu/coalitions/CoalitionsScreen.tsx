@@ -112,7 +112,7 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
         }} />
 
         {/* Header */}
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61 }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61, overflow: 'visible' }}>
             <UserProfileHeader 
                 username={userProfile?.first_name || 'Player'}
                 level={userProfile?.level || 1}

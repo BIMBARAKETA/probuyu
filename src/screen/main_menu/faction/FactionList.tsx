@@ -18,10 +18,10 @@ import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/main_menu/faction_screen/tiles.svg';
 import defaultMineIcon from '../../../assets/map/old_map/mines/default_mine.svg';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../assets/common/coin.png';
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
-import attackIcon from '../../../assets/tile-info/attack.svg';
-import defenceIcon from '../../../assets/tile-info/defend.svg';
+import attackIcon from '../../../assets/common/attack.png';
+import defenceIcon from '../../../assets/common/defend.png';
 import tasksIcon from '../../../assets/main_menu/tasks.svg';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
@@ -241,7 +241,8 @@ function FactionCard({
 			}}>
 				<img src={coinIcon} alt="coin" style={{
 					width: 20,
-					height: 20
+					height: 20,
+					transform: 'scaleX(-1)'
 				}} />
 				<div style={{ position: 'relative' }}>
 					<div style={{
@@ -596,7 +597,8 @@ function FactionListMemberCard({
 			}}>
 				<img src={attackIcon} alt="attack" style={{
 					width: 20,
-					height: 20
+					height: 20,
+					transform: 'scaleX(-1)',
 				}} />
 				{/* Контейнер для текста с обводкой */}
 				<div style={{ position: 'relative' }}>
@@ -637,7 +639,8 @@ function FactionListMemberCard({
 			}}>
 				<img src={defenceIcon} alt="defence" style={{
 					width: 20,
-					height: 20
+					height: 20,
+					objectFit: 'contain',
 				}} />
 				{/* Контейнер для текста с обводкой */}
 				<div style={{ position: 'relative' }}>
@@ -1145,6 +1148,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		left: 0,
 		right: 0,
 		zIndex: 61,
+		overflow: 'visible',
 	}}>
 		<UserProfileHeader 
 			username={userProfile?.first_name || 'Player'}

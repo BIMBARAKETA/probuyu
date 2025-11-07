@@ -7,7 +7,7 @@ import { ModalContainer } from '../../../../shared/widgets/containers';
 import { Button, Selector, ButtonMaskOverlay } from '../../../../shared/widgets';
 import { colors } from '../../../../core/app_colors';
 import { MediumValueTextFill } from '../../../../core/text_styles';
-import coinIcon from '../../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../../assets/common/coin.png';
 
 interface CreateTaskProps {
 	tile: ApiTile;
@@ -71,6 +71,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 							position: 'absolute',
 							top: 12,
 							left: 12,
+							transform: 'scaleX(-1)',
 							width: 20,
 							height: 20,
 						}}

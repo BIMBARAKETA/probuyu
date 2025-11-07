@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../../core/app_colors';
 import { ButtonText, SmallCursiveSubTitle } from '../../../../core/text_styles';
-import coinIcon from '../../../../assets/main_menu/faction_screen/coin26.png';
+import coinIcon from '../../../../assets/common/coin.png';
 import peopleIcon from '../../../../assets/main_menu/faction_screen/people.png';
 // import crestIcon from '../../../../assets/main_menu/faction_screen/faction_crest.svg';
 
@@ -82,7 +82,7 @@ export default function TeamCard({
 				</div>
 				{/* Gold Amount */}
 				<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-					<img src={coinIcon} alt="Gold" style={{ width: 24, height: 24 }} />
+					<img src={coinIcon} alt="Gold" style={{ width: 24, height: 24, transform: 'scaleX(-1)' }} />
 					<span style={{ ...ButtonText(), color: colors.white, fontSize: 14 } as React.CSSProperties}>{goldAmount}</span>
 				</div>
 			</div>

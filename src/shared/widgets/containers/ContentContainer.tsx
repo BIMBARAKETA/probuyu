@@ -18,6 +18,10 @@ interface ContentContainerProps {
 	enableScroll?: boolean;
 	innerContentTop?: number; // Для variant type1, где внутренний контент не занимает весь размер
 	innerContentHeight?: number; // Для variant type1, явная высота внутреннего контента
+	innerRectWidth?: number; // Ширина внутреннего прямоугольника с градиентом
+	innerRectHeight?: number; // Высота внутреннего прямоугольника с градиентом
+	innerRectLeft?: number; // Позиция left для внутреннего прямоугольника (по умолчанию 0)
+	innerRectShadows?: ReactNode; // Внутренние тени для внутреннего прямоугольника
 	flexShrink?: number;
 	headerExtra?: ReactNode; // Дополнительные элементы поверх заголовка
 	children: ReactNode;
@@ -39,6 +43,10 @@ export default function ContentContainer({
 	enableScroll = false,
 	innerContentTop,
 	innerContentHeight,
+	innerRectWidth,
+	innerRectHeight,
+	innerRectLeft = 0,
+	innerRectShadows,
 	flexShrink,
 	headerExtra,
 	children,
@@ -69,12 +77,16 @@ export default function ContentContainer({
 		...(flexShrink !== undefined && { flexShrink }),
 	};
 
+	// Проверяем, переданы ли кастомные размеры внутреннего прямоугольника
+	const hasCustomInnerRect = innerRectWidth !== undefined && innerRectHeight !== undefined;
+
 	// Внутренний контейнер (для type2)
 	// Высота внутреннего контейнера = общая высота - заголовок (примерно 44px с учетом отступов)
 	// Если используется minHeight, то внутренний контейнер должен растягиваться
+	// Если переданы кастомные размеры внутреннего прямоугольника, не создаем автоматический контейнер
 	const innerContainerHeight = height ? Math.max(0, height - 44) : (minHeight ? `calc(100% - 44px)` : undefined);
 	
-	const innerContainerStyle: React.CSSProperties = isType1
+	const innerContainerStyle: React.CSSProperties = isType1 || hasCustomInnerRect
 		? {}
 		: {
 				position: 'absolute',
@@ -152,8 +164,28 @@ export default function ContentContainer({
 				{/* Дополнительные элементы поверх заголовка */}
 				{headerExtra}
 
-				{/* Внутренний контейнер для type2 */}
-				{!isType1 && (
+				{/* Внутренний прямоугольник с кастомными размерами */}
+				{hasCustomInnerRect && (
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 0,
+							left: innerRectLeft,
+							width: innerRectWidth,
+							height: innerRectHeight,
+							background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
+							borderBottomLeftRadius: 12,
+							borderBottomRightRadius: 12,
+							overflow: 'hidden',
+							boxShadow: innerRectShadows ? undefined : `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
+						}}
+					>
+						{innerRectShadows}
+					</div>
+				)}
+
+				{/* Внутренний контейнер для type2 (если не используются кастомные размеры) */}
+				{!isType1 && !hasCustomInnerRect && (
 					<div
 						className={enableScroll ? 'content-container-scroll-panel' : undefined}
 						style={innerContainerStyle}
@@ -168,7 +200,27 @@ export default function ContentContainer({
 						{children}
 					</div>
 				)}
-				{isType1 && !hasType1Wrapper && children}
+				{isType1 && !hasType1Wrapper && !hasCustomInnerRect && children}
+				
+				{/* Контент для кастомного внутреннего прямоугольника (type1 и type2 с кастомными размерами) */}
+				{/* Обертка для children, позиционированная относительно внутреннего прямоугольника */}
+				{hasCustomInnerRect && height && (
+					<div
+						style={{
+							position: 'absolute',
+							top: height - innerRectHeight!,
+							left: innerRectLeft,
+							width: innerRectWidth,
+							height: innerRectHeight,
+							pointerEvents: 'auto',
+							overflow: 'hidden',
+							borderBottomLeftRadius: 12,
+							borderBottomRightRadius: 12,
+						}}
+					>
+						{children}
+					</div>
+				)}
 			</div>
 
 			{/* CSS для скрытия scrollbar */}

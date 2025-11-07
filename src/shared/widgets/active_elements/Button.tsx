@@ -222,7 +222,7 @@ export default function Button({
             position: 'absolute',
             top: `${(isPressed ? 10 : 6) + iconOffsetTop}px`,
             left: '50%',
-            transform: 'translateX(-50%)',
+            transform: iconSrc.includes('coin.png') ? 'translateX(-50%) scaleX(-1)' : 'translateX(-50%)',
             width: iconWidth,
             height: iconHeight,
             zIndex: 2,

@@ -54,11 +54,11 @@ function GoalText({ currentGoal = 100, maxGoal = 1000, isAnimating = false, isCo
 			<div style={{
 				width: 20,
 				height: 20,
-				backgroundImage: 'url(/src/assets/top-bottom-bar-icons/coin.svg)',
+				backgroundImage: 'url(/src/assets/common/coin.png)',
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',
-				transform: 'translateY(0px) translateX(6px)', // Как в тексте с балансом
+				transform: 'translateY(0px) translateX(6px) scaleX(-1)', // Как в тексте с балансом
 				animation: isCoinSpinning ? 'coinSpin 0.1s linear infinite' : 'none',
 			}} />
 		</div>
@@ -310,7 +310,7 @@ function BalanceWithCoin({ balance, isCoinSpinning = false }: { balance: number;
 			<div style={{
 				width: 20,
 				height: 20,
-				backgroundImage: 'url(/src/assets/top-bottom-bar-icons/coin.svg)',
+				backgroundImage: 'url(/src/assets/common/coin.png)',
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',

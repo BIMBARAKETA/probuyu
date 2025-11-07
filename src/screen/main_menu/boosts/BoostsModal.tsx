@@ -9,9 +9,9 @@ import { fetchBoosts, fetchUserProfile, purchaseBoost, type Boost, type UserProf
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import ConfirmPurchase from './submodals/confirm_purchase';
 import NotifyBanner from '../../../shared/widgets/active_elements/NotifyBanner';
-import attackIcon from '../../../assets/tile-info/attack.svg?url';
-import defenceIcon from '../../../assets/tile-info/defend.svg?url';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
+import attackIcon from '../../../assets/common/attack.png?url';
+import defenceIcon from '../../../assets/common/defend.png?url';
+import coinIcon from '../../../assets/common/coin.png?url';
 import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
 import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
 import starIcon from '../../../assets/main_menu/star.svg?url';
@@ -113,6 +113,7 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
 			left: 0,
 			right: 0,
 			zIndex: 61,
+			overflow: 'visible',
 		}}>
 			<UserProfileHeader 
 				username={profile?.first_name || 'Player'}
@@ -193,7 +194,7 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
                 return (
 					<div key={boost.id} style={{ position: 'relative', width: 358, height: 64, marginBottom: 12, flexShrink: 0 }}>
                     <MemberCardContainer top={0} width={358} height={64}>
-						<img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
+						<img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28, transform: boost.attack_percentage != null ? 'scaleX(-1)' : 'none' }} />
 				<div style={{
 							...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
 					} as React.CSSProperties}>

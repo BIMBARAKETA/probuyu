@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { Button } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../assets/common/coin.png';
 
 export default function BottomBar({ onOpenTalents, onOpenBoosts, onOpenClans, onOpenEconomy, onOpenReferal, onOpenSeasonalPrize, onOpenSeason7, menuRef, onToggleMenu }: { onOpenTalents: () => void; onOpenBoosts: () => void; onOpenClans: () => void; onOpenEconomy: () => void; onOpenReferal: () => void; onOpenSeasonalPrize: () => void; onOpenSeason7: () => void; menuRef: RefObject<HTMLDivElement | null>; onToggleMenu: () => void }): ReactElement {
 	

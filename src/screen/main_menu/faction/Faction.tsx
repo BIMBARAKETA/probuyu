@@ -12,7 +12,7 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ScrollPanel, DonorCard, Button, MemberCardContainer } from '../../../shared/widgets';
 import { ProgressBar } from '../../../shared/widgets/progress';
-import coin from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coin from '../../../assets/common/coin.png';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
@@ -334,6 +334,7 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 									style={{
 										width: 20,
 										height: 20,
+										transform: 'scaleX(-1)',
 									}}
 								/>
 							</div>
@@ -695,7 +696,8 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 										bottom: 14,
 										left: 12,
 										width: 18,
-										height: 18
+										height: 18,
+										transform: 'scaleX(-1)',
 									}}
 								/>
 								
