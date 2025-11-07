@@ -1330,21 +1330,7 @@ useEffect(() => {
 
 	{!showMainMenu && !showChat && (
 		<BottomBar 
-			onOpenTalents={() => {
-				// Открываем Talents без выбора тайла, чтобы не всплывал TileInfo при выходе
-				setModalType('talent');
-				setShowMainMenu(true);
-			}}
-			onOpenBoosts={() => {
-				if (!selected.tile) {
-					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
-				}
-				setModalType('boosts');
-				setShowMainMenu(true);
-			}}
 			onOpenClans={() => { setShowChat(true); }}
-			onOpenEconomy={() => setShowEconomyModal(true)}
-			onOpenReferal={() => setShowReferalModal(true)}
 			onOpenSeasonalPrize={() => setShowSeasonalPrizeModal(true)}
 			onOpenSeason7={() => setShowSeason7Modal(true)}
 			menuRef={menuRef}

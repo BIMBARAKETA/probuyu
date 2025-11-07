@@ -292,6 +292,25 @@ export interface UserProfile {
     defense?: number;
     level?: number;
     rank?: string;
+    // Referral fields
+    referrals_count?: number;
+    referral_total_income?: number;
+    referral_pending_income?: number;
+    referral_available_income?: number;
+    referral_percentage?: number;
+    referral_link?: string;
+}
+
+export interface Referral {
+    id: string;
+    name: string;
+    stars: number;
+    referred_at: string; // ISO datetime string
+}
+
+export interface ReferralsResponse {
+    referrals: Referral[];
+    total: number;
 }
 
 export interface LevelProgressionItem {
@@ -777,6 +796,35 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     console.groupEnd();
     
     return profile;
+}
+
+export async function fetchReferrals(signal?: AbortSignal): Promise<ReferralsResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`👥 Fetching referrals with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/user/referrals`;
+    console.log(`🌐 Making referrals request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+
+    console.log(`📡 Referrals response status: ${res.status} ${res.statusText}`);
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Referrals request failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Referrals fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    const data: ReferralsResponse = await res.json();
+    console.log(`✅ Referrals loaded: ${data.referrals.length} (total: ${data.total})`);
+    return data;
 }
 
 export async function fetchLevelProgression(signal?: AbortSignal): Promise<LevelProgressionItem[]> {
