@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../../core/app_colors';
-import coinIcon from '../../../../assets/main_menu/faction_screen/coin22.png';
-import attackIcon from '../../../../assets/main_menu/faction_screen/attack_icon.png';
-import defenseIcon from '../../../../assets/main_menu/faction_screen/defence_icon.png';
+import coinIcon from '../../../../assets/common/coin.png';
+import attackIcon from '../../../../assets/common/attack.png';
+import defenseIcon from '../../../../assets/common/defend.png';
 
 export type RewardType = 'xp' | 'gold' | 'fp' | 'stars' | 'attack' | 'defense' | 'talent';
 
@@ -50,6 +50,7 @@ export default function RewardBadge({ type, amount }: RewardBadgeProps): ReactEl
 					backgroundImage: `url(${icon})`,
 					backgroundSize: 'cover',
 					backgroundPosition: 'center',
+					transform: type === 'attack' ? 'scaleX(-1)' : type === 'gold' ? 'scaleX(-1)' : 'none',
 				}} />
 			)}
 

@@ -8,7 +8,7 @@ import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
 import WithdrawStarsModal from './WithdrawStarsModal';
 import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
+import coinIcon from '../../../assets/common/coin.png?url';
 import starIcon from '../../../assets/main_menu/star.svg?url';
 import bookIcon from '../../../assets/chests/book.svg?url';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
@@ -86,6 +86,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 				left: 0,
 				right: 0,
 				zIndex: 61,
+				overflow: 'visible',
 			}}>
 				<UserProfileHeader 
 					username={userProfile?.first_name || 'Player'}
@@ -178,6 +179,7 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 								position: 'absolute',
 								top: 18,
 								left: 12,
+								transform: 'scaleX(-1)',
 								width: 26,
 								height: 26,
 								pointerEvents: 'none'

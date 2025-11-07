@@ -105,6 +105,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 			left: 0,
 			right: 0,
 			zIndex: 61,
+			overflow: 'visible',
 		}}>
 			<UserProfileHeader 
 				username={userProfile?.first_name || 'Player'}

@@ -3,7 +3,7 @@ import React from 'react';
 import { BoldTitle } from '../../../core/text_styles';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../assets/common/coin.png';
 import Button from '../../../shared/widgets/active_elements/Button';
 
 function TopBarBackground(): ReactElement {
@@ -71,7 +71,8 @@ function CoinIcon(): ReactElement {
 			style={{ 
 				position: 'absolute', 
 				top: 15, 
-				right: 'calc(16px + 79px - 12px)', 
+				right: 'calc(16px + 79px - 12px)',
+				transform: 'scaleX(-1)', 
 				width: 32, 
 				height: 32, 
 				zIndex: 3 

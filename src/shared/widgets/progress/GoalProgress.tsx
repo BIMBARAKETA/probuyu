@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../assets/common/coin.png';
 
 interface GoalProgressProps {
   current?: number;  // Текущее значение цели
@@ -76,7 +76,7 @@ export default function GoalProgress({
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
           backgroundPosition: 'center',
-          transform: 'translateY(0px) translateX(6px)',
+          transform: 'translateY(0px) translateX(6px) scaleX(-1)',
         }} />
       </div>
     </div>

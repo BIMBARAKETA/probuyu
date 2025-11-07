@@ -9,7 +9,7 @@ import type { UserProfile, Lootbox, PurchaseLootboxResponse } from '../../../api
 import { fetchLootboxes, purchaseLootbox } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../assets/common/coin.png';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 
 interface ChestModalProps {
@@ -189,6 +189,7 @@ export default function ChestModal({
 		left: 0,
 		right: 0,
 		zIndex: 61,
+		overflow: 'visible',
 	}}>
 		<UserProfileHeader 
 			username={userProfile?.first_name || 'Player'}
@@ -441,7 +442,7 @@ export default function ChestModal({
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',
-				transform: 'translateY(-50%)'
+				transform: 'translateY(-50%) scaleX(-1)'
 			}} />
 			{/* Текст с цифрами */}
 			<div style={{

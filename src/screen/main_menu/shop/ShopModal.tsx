@@ -239,7 +239,7 @@ export default function ShopModal(): ReactElement {
             }} />
 
             {/* User Profile Header */}
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61 }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61, overflow: 'visible' }}>
                 <UserProfileHeader 
                     username={profile?.first_name || 'Player'}
                     level={profile?.level ?? 0}

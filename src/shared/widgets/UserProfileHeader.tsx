@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'; 
 import { colors } from '../../core/app_colors';
-import currencyIcon1 from '../../assets/main_menu/header/currency_icon_1-7741c0.png';
-import currencyIcon2 from '../../assets/main_menu/header/currency_icon_2-619879.png';
-import currencyIcon3 from '../../assets/main_menu/header/currency_icon_3-f1407a.png';
+import currencyIcon1 from '../../assets/common/attack.png';
+import currencyIcon2 from '../../assets/common/defend.png';
+import currencyIcon3 from '../../assets/common/coin.png';
 
 interface Currency {
 	icon: string;
@@ -40,6 +40,7 @@ export default function UserProfileHeader({
 			padding: '12px 16px 0px',
 			width: '100%',
 			boxSizing: 'border-box',
+			overflow: 'visible',
 		}}>
 			{/* Left: Avatar + Username + Level Block */}
 			<div style={{
@@ -158,6 +159,7 @@ export default function UserProfileHeader({
 				justifyContent: 'flex-end',
 				alignItems: 'center',
 				gap: '12px',
+				overflow: 'visible',
 			}}>
 				{currencies.map((currency, index) => (
 					<div key={index} style={{
@@ -171,7 +173,22 @@ export default function UserProfileHeader({
 						boxShadow: 'inset 0px 8px 0px 0px rgba(255, 255, 255, 0.1)',
 						height: '20px',
 						position: 'relative',
+						overflow: 'visible',
+						clipPath: 'none',
 					}}>
+						{/* Currency icon (absolute positioned to the left, outside the border-radius container) */}
+						<div style={{
+							position: 'absolute',
+							left: index === 0 ? '-9px' : '-9px',
+							top: '-1px',
+							width: '22px',
+							height: '22px',
+							backgroundImage: `url(${currency.icon})`,
+							backgroundSize: 'contain',
+							backgroundPosition: 'center',
+							backgroundRepeat: 'no-repeat',
+							zIndex: 10,
+						}} />
 						<div style={{
 							fontFamily: 'Bowlby One SC, cursive, sans-serif',
 							fontWeight: 400,
@@ -183,18 +200,6 @@ export default function UserProfileHeader({
 						}}>
 							{currency.amount}
 						</div>
-
-						{/* Currency icon (absolute positioned to the left) */}
-						<div style={{
-							position: 'absolute',
-							left: '-9px',
-							top: '-1px',
-							width: '22px',
-							height: '22px',
-							backgroundImage: `url(${currency.icon})`,
-							backgroundSize: 'cover',
-							backgroundPosition: 'center',
-						}} />
 					</div>
 				))}
 			</div>

@@ -8,9 +8,9 @@ import stampIcon from '../../../assets/main_menu/stamp.svg?url';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
-import attackIcon from '../../../assets/tile-info/attack.svg?url';
+import attackIcon from '../../../assets/common/attack.png?url';
 import pactIcon from '../../../assets/main_menu/pact.svg?url';
-import whiteflagIcon from '../../../assets/main_menu/whiteflag.svg?url';
+import whiteflagIcon from '../../../assets/main_menu/whiteflag.png?url';
 import InfoBlock from '../../../shared/widgets/info/InfoBlock';
 import RankBadge, { type RankBadgeType } from '../../../shared/widgets/RankBadge';
 import { ContentContainer } from '../../../shared/widgets/containers';
@@ -388,6 +388,7 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 								width={358}
 								height={264}
 								top={533}
+								enableScroll={true}
 								>
 									{/* Карточки рефералов */}
 									<div style={{
@@ -516,6 +517,7 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 								width={358}
 								height={264}
 								top={821}
+								enableScroll={true}
 								>
 									{/* Карточки рефералов */}
 									<div style={{
@@ -525,11 +527,11 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 										width: '100%',
 										alignItems: 'center',
 									}}>
-										{referralCards.map((card, index) => {
+										{referralCards.slice(0, -1).map((card, index) => {
 											// Определяем какую картинку показать в зависимости от индекса карточки
 											const iconSrc = index === 0 ? attackIcon : index === 1 ? pactIcon : index === 2 ? whiteflagIcon : null;
-											// Для флага (index === 2) top: 8
-											const iconTop = index === 2 ? 8 : 24;
+											// Для флага (index === 2) top: 16
+											const iconTop = index === 2 ? 16 : 24;
 											
 											// Определяем текст в зависимости от индекса карточки
 											const cardText = index === 0 
@@ -545,13 +547,14 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 												? "56 minutes ago"
 												: null;
 											
+											const isWhiteFlagCard = index === 2;
 											return (
 											<div
 												key={`third-${card.rank}`}
 												style={{
 													position: 'relative',
 													width: 342,
-													height: 84,
+													height: isWhiteFlagCard ? 64 : 84,
 													background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
 													borderRadius: 8,
 													boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
@@ -581,6 +584,8 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 															left: 12,
 															width: 28,
 															height: 28,
+															objectFit: 'contain',
+															transform: index === 0 ? 'scaleX(-1)' : 'none',
 														}}
 													/>
 												)}
@@ -629,6 +634,29 @@ export default function Season7Modal({ onClose }: Season7ModalProps): ReactEleme
 															fontSize: 14,
 														} as React.CSSProperties}>
 															{timeText}
+														</div>
+													</>
+												)}
+												{/* Текст "00:49:10 minutes left" для карточки с white flag */}
+												{isWhiteFlagCard && (
+													<>
+														<div style={{
+															...SmallTextStroke(),
+															position: 'absolute',
+															bottom: 8,
+															left: 48,
+															fontSize: 14,
+														} as React.CSSProperties}>
+															00:49:10 minutes left
+														</div>
+														<div style={{
+															...SmallTextFill(),
+															position: 'absolute',
+															bottom: 8,
+															left: 48,
+															fontSize: 14,
+														} as React.CSSProperties}>
+															00:49:10 minutes left
 														</div>
 													</>
 												)}

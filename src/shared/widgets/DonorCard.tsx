@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../core/app_colors';
 import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../core/text_styles';
-import coinIcon from '../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../assets/common/coin.png';
 
 type BadgeType = 'gold' | 'silver' | 'bronze' | 'common';
 
@@ -136,7 +136,7 @@ export default function DonorCard({
 					backgroundSize: 'contain',
 					backgroundRepeat: 'no-repeat',
 					backgroundPosition: 'center',
-					transform: 'translateY(-50%)'
+					transform: amountIconSrc ? 'translateY(-50%)' : 'translateY(-50%) scaleX(-1)'
 				}} />
 				{/* Текст суммы */}
                 <div style={{

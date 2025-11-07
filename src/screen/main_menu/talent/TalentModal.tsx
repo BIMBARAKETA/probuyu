@@ -4,10 +4,10 @@ import { fetchUserProfile, fetchLevelProgression, distributeTalentPoints, type L
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import MemberCardContainer from '../../../shared/widgets/MemberCardContainer';
-import { ModalContainer } from '../../../shared/widgets/containers';
+import { ModalContainer, ContentContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
-import { DonationThinText, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
@@ -51,15 +51,232 @@ function ConfirmDistributeModal({
   );
 }
 
+// Функция для рендеринга группы элементов (3 текста + линия)
+function renderLevelGroup(
+  levelText: string,
+  xpText: string,
+  pointsText: string,
+  groupTop: number,
+  lineTop: number
+): ReactElement {
+  return (
+    <>
+      {/* Текст уровня - контур (черный) */}
+      <div style={{
+        ...MediumValueTextStroke(),
+        position: 'absolute',
+        top: groupTop,
+        left: 8,
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+      } as React.CSSProperties}>
+        {levelText}
+      </div>
+      {/* Текст уровня - заливка (белый) */}
+      <div style={{
+        ...MediumValueTextFill(),
+        position: 'absolute',
+        top: groupTop,
+        left: 8,
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+      } as React.CSSProperties}>
+        {levelText}
+      </div>
+
+      {/* Текст XP - контур (черный) */}
+      <div style={{
+        ...MediumValueTextStroke(),
+        position: 'absolute',
+        top: groupTop,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+      } as React.CSSProperties}>
+        {xpText}
+      </div>
+      {/* Текст XP - заливка (белый) */}
+      <div style={{
+        ...MediumValueTextFill(),
+        position: 'absolute',
+        top: groupTop,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+      } as React.CSSProperties}>
+        {xpText}
+      </div>
+
+      {/* Текст points - контур (черный) */}
+      <div style={{
+        ...MediumValueTextStroke(),
+        position: 'absolute',
+        top: groupTop,
+        right: 8,
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+        textAlign: 'right',
+      } as React.CSSProperties}>
+        {pointsText}
+      </div>
+      {/* Текст points - заливка (белый) */}
+      <div style={{
+        ...MediumValueTextFill(),
+        position: 'absolute',
+        top: groupTop,
+        right: 8,
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+        textAlign: 'right',
+      } as React.CSSProperties}>
+        {pointsText}
+      </div>
+
+      {/* Горизонтальная линия */}
+      <div
+        style={{
+          position: 'absolute',
+          top: lineTop,
+          left: 8,
+          width: 342,
+          height: 0,
+          borderTop: `1px solid ${colors.blue_light_bright_container}`,
+          transform: 'translateZ(0)',
+        }}
+      />
+    </>
+  );
+}
+
 export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
   const [attack, setAttack] = React.useState(50);
   const [defence, setDefence] = React.useState(50);
   const [initialAttack, setInitialAttack] = React.useState(50);
   const [initialDefence, setInitialDefence] = React.useState(50);
-  const [levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
+  const [_levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [showConfirm, setShowConfirm] = React.useState(false);
-  const [levelCardHeight, setLevelCardHeight] = React.useState<number>(300);
+  const [_levelCardHeight, setLevelCardHeight] = React.useState<number>(300);
+  
+  // Позиции кругов на прогрессбарах (в пикселях от начала прогрессбара)
+  const PROGRESS_BAR_LEFT = 12;
+  const PROGRESS_BAR_RIGHT = 12; // позиция текста справа
+  const PROGRESS_BAR_GAP = 8; // отступ между прогрессбаром и текстом
+  const CIRCLE_RADIUS = 9; // половина от 18px
+  const INITIAL_PROGRESS_BAR_WIDTH = 270; // начальная ширина прогрессбара
+  
+  // Refs для измерения ширины текста
+  const attackTextRef = React.useRef<HTMLDivElement>(null);
+  const defenceTextRef = React.useRef<HTMLDivElement>(null);
+  
+  // Динамическая ширина прогрессбаров
+  const [attackProgressBarWidth, setAttackProgressBarWidth] = React.useState(INITIAL_PROGRESS_BAR_WIDTH);
+  const [defenceProgressBarWidth, setDefenceProgressBarWidth] = React.useState(INITIAL_PROGRESS_BAR_WIDTH);
+  
+  const [attackCirclePos, setAttackCirclePos] = React.useState(INITIAL_PROGRESS_BAR_WIDTH / 2); // позиция от начала прогрессбара (по умолчанию 50%)
+  const [defenceCirclePos, setDefenceCirclePos] = React.useState(INITIAL_PROGRESS_BAR_WIDTH / 2); // автоматически синхронизируется с attack (сумма всегда 100%)
+  const [totalPoints] = React.useState(80); // значение из заголовка
+  const [isDraggingAttack, setIsDraggingAttack] = React.useState(false);
+  const [isDraggingDefence, setIsDraggingDefence] = React.useState(false);
+  const [dragStartX, setDragStartX] = React.useState(0);
+  const [dragStartPos, setDragStartPos] = React.useState(0);
+  const [_hasProgressChanged, setHasProgressChanged] = React.useState(false); // флаг изменения прогрессбара
+  const [isSaveDisabled, setIsSaveDisabled] = React.useState(true); // флаг активности кнопки (начальное состояние - неактивна)
+  
+  // Вычисляем значения для текстов (для определения количества символов)
+  const attackRange = attackProgressBarWidth - CIRCLE_RADIUS * 2;
+  const defenceRange = defenceProgressBarWidth - CIRCLE_RADIUS * 2;
+  const attackValue = attackRange > 0 
+    ? Math.round(((attackCirclePos - CIRCLE_RADIUS) / attackRange) * totalPoints)
+    : Math.round((attackCirclePos / attackProgressBarWidth) * totalPoints);
+  const defenceValue = defenceRange > 0
+    ? Math.round(((defenceCirclePos - CIRCLE_RADIUS) / defenceRange) * totalPoints)
+    : Math.round((defenceCirclePos / defenceProgressBarWidth) * totalPoints);
+  
+  // Вычисляем количество символов в текстах
+  const attackTextLength = String(attackValue).length;
+  const defenceTextLength = String(defenceValue).length;
+  
+  // Вычисление динамической ширины прогрессбаров на основе ширины текста
+  React.useEffect(() => {
+    const updateProgressBarWidths = () => {
+      if (attackTextRef.current && defenceTextRef.current) {
+        const attackTextWidth = attackTextRef.current.offsetWidth;
+        const defenceTextWidth = defenceTextRef.current.offsetWidth;
+        const containerWidth = 358; // ширина контейнера
+        
+        // Вычисляем доступную ширину для каждого прогрессбара
+        const attackAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - attackTextWidth;
+        const defenceAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - defenceTextWidth;
+        
+        const newAttackWidth = Math.max(100, attackAvailableWidth);
+        const newDefenceWidth = Math.max(100, defenceAvailableWidth);
+        
+        // Обновляем только если значения изменились
+        if (Math.abs(newAttackWidth - attackProgressBarWidth) > 0.5) {
+          setAttackProgressBarWidth(newAttackWidth);
+        }
+        if (Math.abs(newDefenceWidth - defenceProgressBarWidth) > 0.5) {
+          setDefenceProgressBarWidth(newDefenceWidth);
+        }
+      }
+    };
+    
+    // Используем requestAnimationFrame для более точного измерения после рендера
+    const rafId = requestAnimationFrame(() => {
+      updateProgressBarWidths();
+    });
+    
+    return () => cancelAnimationFrame(rafId);
+  }, [attackTextLength, defenceTextLength, totalPoints]); // Обновляем только при изменении количества символов
+  
+  // Синхронизация позиций кругов при изменении ширины прогрессбаров
+  React.useEffect(() => {
+    // Пропускаем синхронизацию при начальной инициализации или если ширина еще не установлена
+    if (attackProgressBarWidth === INITIAL_PROGRESS_BAR_WIDTH && defenceProgressBarWidth === INITIAL_PROGRESS_BAR_WIDTH) {
+      return;
+    }
+    
+    const attackMinPos = CIRCLE_RADIUS;
+    const attackMaxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+    const defenceMinPos = CIRCLE_RADIUS;
+    const defenceMaxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+    
+    // Проверяем, что диапазоны валидны
+    if (attackMaxPos <= attackMinPos || defenceMaxPos <= defenceMinPos) {
+      return;
+    }
+    
+    // Ограничиваем текущие позиции допустимыми границами
+    const currentAttackPos = Math.max(attackMinPos, Math.min(attackMaxPos, attackCirclePos));
+    const currentDefencePos = Math.max(defenceMinPos, Math.min(defenceMaxPos, defenceCirclePos));
+    
+    // Вычисляем проценты от доступного диапазона
+    const attackRange = attackMaxPos - attackMinPos;
+    const defenceRange = defenceMaxPos - defenceMinPos;
+    const attackPercent = (currentAttackPos - attackMinPos) / attackRange;
+    const defencePercent = (currentDefencePos - defenceMinPos) / defenceRange;
+    
+    // Нормализуем до 100%
+    const totalPercent = attackPercent + defencePercent;
+    if (totalPercent > 0.01) { // избегаем деления на ноль
+      const normalizedAttackPercent = attackPercent / totalPercent;
+      const normalizedDefencePercent = defencePercent / totalPercent;
+      
+      const newAttackPos = attackMinPos + normalizedAttackPercent * attackRange;
+      const newDefencePos = defenceMinPos + normalizedDefencePercent * defenceRange;
+      
+      // Обновляем только если позиции существенно изменились
+      if (Math.abs(newAttackPos - attackCirclePos) > 0.5) {
+        setAttackCirclePos(newAttackPos);
+      }
+      if (Math.abs(newDefencePos - defenceCirclePos) > 0.5) {
+        setDefenceCirclePos(newDefencePos);
+      }
+    }
+  }, [attackProgressBarWidth, defenceProgressBarWidth]);
 
   const loadProfile = React.useCallback((signal: AbortSignal) => {
     fetchUserProfile(signal)
@@ -125,6 +342,80 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
     return () => window.removeEventListener('resize', updateHeight);
   }, []);
 
+  // Обработчики для перетаскивания кругов
+  const handleMouseDown = (e: React.MouseEvent, isAttack: boolean) => {
+    e.preventDefault();
+    if (isAttack) {
+      setIsDraggingAttack(true);
+      setDragStartX(e.clientX);
+      setDragStartPos(attackCirclePos);
+    } else {
+      setIsDraggingDefence(true);
+      setDragStartX(e.clientX);
+      setDragStartPos(defenceCirclePos);
+    }
+  };
+
+  React.useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (isDraggingAttack) {
+        const deltaX = e.clientX - dragStartX;
+        // Ограничиваем движение круга границами прогрессбара (с учетом радиуса)
+        // minPos: центр круга на левом краю (CIRCLE_RADIUS от начала)
+        // maxPos: центр круга на правом краю (CIRCLE_RADIUS от конца, т.е. attackProgressBarWidth - CIRCLE_RADIUS)
+        const minPos = CIRCLE_RADIUS;
+        const maxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+        const newAttackPos = Math.max(minPos, Math.min(maxPos, dragStartPos + deltaX));
+        setAttackCirclePos(newAttackPos);
+        // Второй прогрессбар автоматически обновляется: сумма всегда 100%
+        // Вычисляем процент от максимальной доступной позиции
+        const range = maxPos - minPos;
+        const attackPercent = range > 0 ? (newAttackPos - minPos) / range : 0;
+        const defenceMaxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+        const defenceMinPos = CIRCLE_RADIUS;
+        const defenceRange = defenceMaxPos - defenceMinPos;
+        const newDefencePos = defenceMinPos + (1 - attackPercent) * defenceRange;
+        setDefenceCirclePos(newDefencePos);
+        // Отмечаем, что прогрессбар был изменен
+        setHasProgressChanged(true);
+        setIsSaveDisabled(false);
+      } else if (isDraggingDefence) {
+        const deltaX = e.clientX - dragStartX;
+        // Ограничиваем движение круга границами прогрессбара (с учетом радиуса)
+        const minPos = CIRCLE_RADIUS;
+        const maxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+        const newDefencePos = Math.max(minPos, Math.min(maxPos, dragStartPos + deltaX));
+        setDefenceCirclePos(newDefencePos);
+        // Первый прогрессбар автоматически обновляется: сумма всегда 100%
+        // Вычисляем процент от максимальной доступной позиции
+        const range = maxPos - minPos;
+        const defencePercent = range > 0 ? (newDefencePos - minPos) / range : 0;
+        const attackMaxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+        const attackMinPos = CIRCLE_RADIUS;
+        const attackRange = attackMaxPos - attackMinPos;
+        const newAttackPos = attackMinPos + (1 - defencePercent) * attackRange;
+        setAttackCirclePos(newAttackPos);
+        // Отмечаем, что прогрессбар был изменен
+        setHasProgressChanged(true);
+        setIsSaveDisabled(false);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDraggingAttack(false);
+      setIsDraggingDefence(false);
+    };
+
+    if (isDraggingAttack || isDraggingDefence) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [isDraggingAttack, isDraggingDefence, dragStartX, dragStartPos, attackProgressBarWidth, defenceProgressBarWidth]);
+
 
 
   return (
@@ -149,6 +440,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         left: 0,
         right: 0,
         zIndex: 61,
+        overflow: 'visible',
       }}>
         <UserProfileHeader 
           username={profile?.first_name || 'Player'}
@@ -195,70 +487,474 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
           }}
         >
           {/* Верхняя карточка с Total points и контролами распределения */}
-          <div style={{ position: 'relative', width: 358, height: 237, marginBottom: 12, flexShrink: 0 }}>
-        <MemberCardContainer top={0} width={358} height={237}>
-        </MemberCardContainer>
-          </div>
-
-        {/* Вторая карточка - список прогресса уровней */}
-          <div style={{ position: 'relative', width: 358, height: levelCardHeight, marginBottom: 12, flexShrink: 0 }}>
-        <MemberCardContainer top={0} width={358} height={levelCardHeight}>
-        {/* Фон заголовка */}
-        <div style={{
-          position: 'absolute',
-          top: 8,
-          left: 8,
-          right: 8,
-          height: 32,
-          background: '#215EC9',
-          borderRadius: 6,
-        }} />
-
-        {/* Заголовок */}
-        <div style={{
-          ...DonationThinText(),
-          position: 'absolute',
-          top: 12,
-          left: 18,
-          fontSize: 14,
-          color: colors.white,
-          zIndex: 2,
-        } as React.CSSProperties}>LEVEL PROGRESSION CHART</div>
-
-        {/* Список строк */}
-        <div style={{ position: 'absolute', top: 48, left: 10, right: 10, bottom: 10, overflowY: 'auto', overflowX: 'hidden', background: '#043792', borderRadius: 6, border: `1px solid ${colors.black}`, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-          <style>{`
-            div::-webkit-scrollbar { display: none; }
-          `}</style>
-          {levelItems.map((row, idx) => (
-            <div key={`${row.level}-${idx}`} style={{ position: 'relative', height: 36, borderBottom: `1px solid ${colors.blue_divider}` }}>
-              <div style={{
-                ...DonationThinText(),
-                position: 'absolute',
-                top: 8,
-                left: 6,
-                fontSize: 14,
-              } as React.CSSProperties}>{`${row.level} LVL`}</div>
-              <div style={{
-                ...DonationThinText(),
-                position: 'absolute',
-                top: 8,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                fontSize: 14,
-              } as React.CSSProperties}>{`${row.xp} XP`}</div>
-              <div style={{
-                ...DonationThinText(),
-                position: 'absolute',
-                top: 8,
-                right: 6,
-                fontSize: 14,
-              } as React.CSSProperties}>{`${row.talent_points} POINTS`}</div>
+          <ContentContainer
+            title=""
+            width={358}
+            height={237}
+            top={0}
+            position="relative"
+            marginBottom={12}
+            flexShrink={0}
+            innerRectWidth={358}
+            innerRectHeight={173}
+            innerRectLeft={0}
+            headerExtra={
+              <>
+                {/* Заголовок "Total Points" - контур (синий) */}
+                <div style={{
+                  ...SmallTextStroke(),
+                  position: 'absolute',
+                  top: 8,
+                  left: 16,
+                  fontSize: 14,
+                  WebkitTextStroke: `1.5px ${colors.blue_font}`,
+                  textStroke: `1.5px ${colors.blue_font}`,
+                } as React.CSSProperties}>
+                  Total Points
+                </div>
+                {/* Заголовок "Total Points" - заливка (синий) */}
+                <div style={{
+                  ...SmallTextFill(),
+                  position: 'absolute',
+                  top: 8,
+                  left: 16,
+                  fontSize: 14,
+                } as React.CSSProperties}>
+                  Total Points
+                </div>
+                {/* Текст "80" - контур (черный) */}
+                <div style={{
+                  ...MediumValueTextStroke(),
+                  position: 'absolute',
+                  top: 28,
+                  left: 16,
+                  fontSize: 16,
+                } as React.CSSProperties}>
+                  {totalPoints}
+                </div>
+                {/* Текст "80" - заливка (белый) */}
+                <div style={{
+                  ...MediumValueTextFill(),
+                  position: 'absolute',
+                  top: 28,
+                  left: 16,
+                  fontSize: 16,
+                } as React.CSSProperties}>
+                  {totalPoints}
+                </div>
+                {/* Кнопка "save" */}
+                <div style={{ 
+                  position: 'absolute', 
+                  top: 14, 
+                  right: 16, 
+                  width: 82, 
+                  height: 36,
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                }}>
+                  <Button
+                    text="save"
+                    width={82}
+                    height={36}
+                    top={0}
+                    left={0}
+                    palette="blue"
+                    onClick={() => {
+                      if (!isSaveDisabled) {
+                        // TODO: добавить обработчик сохранения
+                        setIsSaveDisabled(true);
+                        setHasProgressChanged(false);
+                      }
+                    }}
+                  />
+                  {/* Маска-оверлей на кнопку */}
+                  <ButtonMaskOverlay
+                    top={0}
+                    left={0}
+                    width={82}
+                    height={36}
+                    isVisible={isSaveDisabled}
+                    zIndex={100}
+                  />
+                </div>
+              </>
+            }
+          >
+            {/* Текст "attack" - контур */}
+            <div style={{
+              ...MediumValueTextStroke(),
+              position: 'absolute',
+              top: 8,
+              left: 12,
+              fontSize: 16,
+            } as React.CSSProperties}>
+              attack
             </div>
-          ))}
+            {/* Текст "attack" - заливка */}
+            <div style={{
+              ...MediumValueTextFill(),
+              position: 'absolute',
+              top: 8,
+              left: 12,
+              fontSize: 16,
+            } as React.CSSProperties}>
+              attack
+            </div>
+
+            {/* Текст "Defence" - контур */}
+            <div style={{
+              ...MediumValueTextStroke(),
+              position: 'absolute',
+              top: 97,
+              left: 12,
+              fontSize: 16,
+            } as React.CSSProperties}>
+              Defence
+            </div>
+            {/* Текст "Defence" - заливка */}
+            <div style={{
+              ...MediumValueTextFill(),
+              position: 'absolute',
+              top: 97,
+              left: 12,
+              fontSize: 16,
+            } as React.CSSProperties}>
+              Defence
+            </div>
+
+            {/* Горизонтальная линия - top 84 относительно внутреннего прямоугольника */}
+            <div style={{
+              position: 'absolute',
+              top: 84,
+              left: 0,
+              width: 358,
+              height: 1,
+              background: colors.blue_light_bright_container,
+            }} />
+
+            {/* Первый прогрессбар - top 48 */}
+            <div style={{
+              position: 'absolute',
+              top: 48,
+              left: 12,
+              width: attackProgressBarWidth,
+              height: 14,
+              border: `1px solid ${colors.black}`,
+              borderRadius: 10,
+              overflow: 'hidden',
+              zIndex: 1,
+            }}>
+              {/* Основной фон */}
+              <div style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                background: colors.blue_panel,
+                borderRadius: 10,
+              }} />
+              {/* Внутренняя тень - нижняя половина */}
+              <div style={{
+                position: 'absolute',
+                top: '50%',
+                left: 2,
+                width: 'calc(100% - 4px)',
+                height: '50%',
+                background: colors.blue_panel_shadow,
+                borderRadius: '4px 4px 0 0',
+              }} />
+              {/* Заполнение прогрессбара - пропорционально позиции круга */}
+              {attackCirclePos >= CIRCLE_RADIUS && (
+                <div style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: `${Math.min(100, ((attackCirclePos - CIRCLE_RADIUS) / Math.max(1, attackProgressBarWidth - CIRCLE_RADIUS * 2)) * 100)}%`,
+                  height: '100%',
+                  background: colors.green_bright_shadow,
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                }}>
+                  {/* Внутренняя тень заполнения - нижняя половина */}
+                  <div style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: 2,
+                    width: 'calc(100% - 4px)',
+                    height: '50%',
+                    background: colors.green,
+                    borderRadius: '4px 4px 0 0',
+                  }} />
+                </div>
+              )}
+            </div>
+            {/* Круг на первом прогрессбаре - центр в left: 0 прогрессбара */}
+            <div 
+              onMouseDown={(e) => handleMouseDown(e, true)}
+              style={{
+                position: 'absolute',
+                top: 46, // 48 + 7 (центр прогрессбара высотой 14) - 9 (половина круга 18x18)
+                left: PROGRESS_BAR_LEFT + attackCirclePos - CIRCLE_RADIUS, // позиция относительно прогрессбара (центр круга на attackCirclePos)
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                background: colors.green_bright_shadow,
+                border: `1px solid ${colors.black}`,
+                overflow: 'hidden',
+                zIndex: 2,
+                cursor: isDraggingAttack ? 'grabbing' : 'grab',
+                userSelect: 'none',
+              }}
+            >
+              {/* Внутренняя тень - нижняя половина */}
+              <div style={{
+                position: 'absolute',
+                top: '40%',
+                left: 1,
+                width: 'calc(100% - 2px)',
+                height: '60%',
+                background: colors.green,
+                borderRadius: '9px 9px 0 0',
+              }} />
+            </div>
+
+            {/* Второй прогрессбар - bottom 20 */}
+            <div style={{
+              position: 'absolute',
+              bottom: 20,
+              left: 12,
+              width: defenceProgressBarWidth,
+              height: 14,
+              border: `1px solid ${colors.black}`,
+              borderRadius: 10,
+              overflow: 'hidden',
+              zIndex: 1,
+            }}>
+              {/* Основной фон */}
+              <div style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                background: colors.blue_panel,
+                borderRadius: 10,
+              }} />
+              {/* Внутренняя тень - нижняя половина */}
+              <div style={{
+                position: 'absolute',
+                top: '50%',
+                left: 2,
+                width: 'calc(100% - 4px)',
+                height: '50%',
+                background: colors.blue_panel_shadow,
+                borderRadius: '4px 4px 0 0',
+              }} />
+              {/* Заполнение прогрессбара - пропорционально позиции круга */}
+              {defenceCirclePos >= CIRCLE_RADIUS && (
+                <div style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: `${Math.min(100, ((defenceCirclePos - CIRCLE_RADIUS) / Math.max(1, defenceProgressBarWidth - CIRCLE_RADIUS * 2)) * 100)}%`,
+                  height: '100%',
+                  background: colors.green_bright_shadow,
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                }}>
+                  {/* Внутренняя тень заполнения - нижняя половина */}
+        <div style={{
+          position: 'absolute',
+                    top: '50%',
+                    left: 2,
+                    width: 'calc(100% - 4px)',
+                    height: '50%',
+                    background: colors.green,
+                    borderRadius: '4px 4px 0 0',
+        }} />
+                </div>
+              )}
+            </div>
+            {/* Круг на втором прогрессбаре - центр в left: 0 прогрессбара */}
+            <div 
+              onMouseDown={(e) => handleMouseDown(e, false)}
+              style={{
+          position: 'absolute',
+                bottom: 18, // 20 (bottom прогрессбара) + 7 (центр прогрессбара высотой 14) - 9 (половина круга 18x18)
+                left: PROGRESS_BAR_LEFT + defenceCirclePos - CIRCLE_RADIUS, // позиция относительно прогрессбара (центр круга на defenceCirclePos)
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                background: colors.green_bright_shadow,
+                border: `1px solid ${colors.black}`,
+                overflow: 'hidden',
+          zIndex: 2,
+                cursor: isDraggingDefence ? 'grabbing' : 'grab',
+                userSelect: 'none',
+              }}
+            >
+              {/* Внутренняя тень - нижняя половина */}
+              <div style={{
+                position: 'absolute',
+                top: '40%',
+                left: 1,
+                width: 'calc(100% - 2px)',
+                height: '60%',
+                background: colors.green,
+                borderRadius: '9px 9px 0 0',
+              }} />
+            </div>
+            
+            {/* Текст справа от первого прогрессбара - контур */}
+            <div 
+              ref={attackTextRef}
+              style={{
+                ...MediumValueTextStroke(),
+                position: 'absolute',
+                top: 48 + 7 - 8, // позиция прогрессбара (48) + половина высоты (7) - половина высоты текста (8)
+                right: 12,
+                fontSize: 16,
+                lineHeight: '16px',
+                textAlign: 'right',
+                whiteSpace: 'nowrap',
+                visibility: 'hidden', // скрываем для измерения, но оставляем в DOM
+                pointerEvents: 'none',
+              } as React.CSSProperties}
+            >
+              {attackValue}
+            </div>
+            {/* Текст справа от первого прогрессбара - видимый контур */}
+            <div style={{
+              ...MediumValueTextStroke(),
+              position: 'absolute',
+              top: 48 + 7 - 8,
+              right: 12,
+              fontSize: 16,
+              lineHeight: '16px',
+              textAlign: 'right',
+              whiteSpace: 'nowrap',
+            } as React.CSSProperties}>
+              {attackValue}
+            </div>
+            {/* Текст справа от первого прогрессбара - заливка */}
+              <div style={{
+              ...MediumValueTextFill(),
+              position: 'absolute',
+              top: 48 + 7 - 8,
+              right: 12,
+              fontSize: 16,
+              lineHeight: '16px',
+              textAlign: 'right',
+              whiteSpace: 'nowrap',
+            } as React.CSSProperties}>
+              {attackValue}
+            </div>
+            
+            {/* Текст справа от второго прогрессбара - контур для измерения */}
+            <div 
+              ref={defenceTextRef}
+              style={{
+                ...MediumValueTextStroke(),
+                position: 'absolute',
+                top: 173 - 20 - 7 - 8, // высота внутреннего прямоугольника (173) - bottom прогрессбара (20) - половина высоты прогрессбара (7) - половина высоты текста (8)
+                right: 12,
+                fontSize: 16,
+                lineHeight: '16px',
+                textAlign: 'right',
+                whiteSpace: 'nowrap',
+                visibility: 'hidden', // скрываем для измерения, но оставляем в DOM
+                pointerEvents: 'none',
+              } as React.CSSProperties}
+            >
+              {defenceValue}
+            </div>
+            {/* Текст справа от второго прогрессбара - видимый контур */}
+            <div style={{
+              ...MediumValueTextStroke(),
+              position: 'absolute',
+              top: 173 - 20 - 7 - 8,
+              right: 12,
+              fontSize: 16,
+              lineHeight: '16px',
+              textAlign: 'right',
+              whiteSpace: 'nowrap',
+            } as React.CSSProperties}>
+              {defenceValue}
+            </div>
+            {/* Текст справа от второго прогрессбара - заливка */}
+            <div style={{
+              ...MediumValueTextFill(),
+              position: 'absolute',
+              top: 173 - 20 - 7 - 8,
+              right: 12,
+              fontSize: 16,
+              lineHeight: '16px',
+              textAlign: 'right',
+              whiteSpace: 'nowrap',
+            } as React.CSSProperties}>
+              {defenceValue}
+            </div>
+          </ContentContainer>
+
+          {/* Контент-контейнер с скролл панелью */}
+          <ContentContainer
+            title=""
+            width={358}
+            height={302}
+            top={0}
+            position="relative"
+            marginBottom={12}
+            flexShrink={0}
+            enableScroll={true}
+            headerExtra={
+              <>
+                {/* Заголовок "Level progression chart" - контур (черный) */}
+                <div style={{
+                  ...MediumValueTextStroke(),
+                  position: 'absolute',
+                  top: 12,
+                  left: 16,
+                  fontSize: 16,
+                } as React.CSSProperties}>
+                  Level progression chart
         </div>
-      </MemberCardContainer>
+                {/* Заголовок "Level progression chart" - заливка (белый) */}
+                <div style={{
+                  ...MediumValueTextFill(),
+                  position: 'absolute',
+                  top: 12,
+                  left: 16,
+                  fontSize: 16,
+                } as React.CSSProperties}>
+                  Level progression chart
           </div>
+              </>
+            }
+          >
+            {/* Группы текстов и линий */}
+            {[
+              { level: '10 lvl', xp: '2,400 XP', points: '90 points' },
+              { level: '20 lvl', xp: '4,800 XP', points: '180 points' },
+              { level: '30 lvl', xp: '7,200 XP', points: '270 points' },
+              { level: '40 lvl', xp: '9,600 XP', points: '360 points' },
+              { level: '50 lvl', xp: '12,000 XP', points: '450 points' },
+              { level: '60 lvl', xp: '14,400 XP', points: '540 points' },
+              { level: '70 lvl', xp: '16,800 XP', points: '630 points' },
+              { level: '80 lvl', xp: '19,200 XP', points: '720 points' },
+              { level: '90 lvl', xp: '21,600 XP', points: '810 points' },
+              { level: '100 lvl', xp: '24,000 XP', points: '900 points' },
+            ].map((item, index) => {
+              const groupTop = 12 + index * 50;
+              const lineTop = 50 + index * 50;
+              return (
+                <React.Fragment key={index}>
+                  {renderLevelGroup(item.level, item.xp, item.points, groupTop, lineTop)}
+                </React.Fragment>
+              );
+            })}
+          </ContentContainer>
+
         </div>
       </div>
 

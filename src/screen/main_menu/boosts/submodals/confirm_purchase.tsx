@@ -51,7 +51,7 @@ export default function ConfirmPurchase({ title, description, cost, iconSrc, onC
 
         {/* Icon */}
         {iconSrc && (
-          <img src={iconSrc} alt="boost" style={{ position: 'absolute', left: 16, top: 16, width: 28, height: 28 }} />
+          <img src={iconSrc} alt="boost" style={{ position: 'absolute', left: 16, top: 16, width: 28, height: 28, transform: iconSrc.includes('attack.png') ? 'scaleX(-1)' : iconSrc.includes('coin.png') ? 'scaleX(-1)' : 'none' }} />
         )}
 
         {/* Title */}

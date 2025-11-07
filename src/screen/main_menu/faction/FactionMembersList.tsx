@@ -12,9 +12,9 @@ import { Selector, ScrollPanel, Button, MemberCardContainer } from '../../../sha
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import top2Photo from '../../../assets/profile_photos/top2don.jpg';
 import top3Photo from '../../../assets/profile_photos/top3don.jpg';
-import attackIcon from '../../../assets/tile-info/attack.svg';
-import defenceIcon from '../../../assets/tile-info/defend.svg';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import attackIcon from '../../../assets/common/attack.png';
+import defenceIcon from '../../../assets/common/defend.png';
+import coinIcon from '../../../assets/common/coin.png';
 
 interface FactionMembersListProps {
     tile?: ApiTile;
@@ -307,7 +307,8 @@ function MemberCard({
 					left: 6,
 					bottom: 8,
 					width: 20,
-					height: 20
+					height: 20,
+					transform: 'scaleX(-1)',
 				}} />
 				{/* Контур текста */}
 				<div style={{
@@ -346,7 +347,8 @@ function MemberCard({
 					left: 6,
 					bottom: 8,
 					width: 20,
-					height: 20
+					height: 20,
+					objectFit: 'contain',
 				}} />
 				{/* Контур текста */}
 				<div style={{
@@ -383,13 +385,14 @@ function MemberCard({
 				borderTopRightRadius: 8,
 				borderBottomRightRadius: 8
 			}}>
-				<img src={coinIcon} alt="contribution" style={{
-					position: 'absolute',
-					left: 6,
-					bottom: 8,
-					width: 20,
-					height: 20
-				}} />
+			<img src={coinIcon} alt="contribution" style={{
+				position: 'absolute',
+				left: 6,
+				bottom: 8,
+				width: 20,
+				height: 20,
+				transform: 'scaleX(-1)'
+			}} />
 				{/* Контур текста */}
 				<div style={{
 					...MediumValueTextStroke(),

@@ -7,9 +7,9 @@ import AnimatedCard, { type AnimatedCardRef } from '../../../../shared/widgets/A
 import LightEffect from '../../../../shared/widgets/LightEffect';
 import basicChestImage from '../../../../assets/chests/basic_chest.png';
 import type { PurchaseLootboxResponse } from '../../../../api/game';
-import coinIcon from '../../../../assets/top-bottom-bar-icons/coin.svg';
-import defenceIcon from '../../../../assets/tile-info/defend.svg';
-import attackIcon from '../../../../assets/tile-info/attack.svg';
+import coinIcon from '../../../../assets/common/coin.png';
+import defenceIcon from '../../../../assets/common/defend.png';
+import attackIcon from '../../../../assets/common/attack.png';
 import skillsIcon from '../../../../assets/chests/book.svg';
 import energyIcon from '../../../../assets/chests/lightning.svg';
 import gerbIcon from '../../../../assets/main_menu/faction_screen/gerb.png';
@@ -1085,6 +1085,8 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
 												top: rectangleTop - 1,
 												left: 0,
 												zIndex: 2,
+												objectFit: 'contain',
+												transform: (cardState.configType === 'attack' || cardState.configType === 'attack boost') ? 'scaleX(-1)' : (cardState.configType === 'coins' || cardState.configType === 'gold production boost') ? 'scaleX(-1)' : 'none',
 											}} 
 										/>
 									</>

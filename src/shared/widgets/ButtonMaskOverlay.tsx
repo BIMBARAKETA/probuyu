@@ -36,7 +36,7 @@ export default function ButtonMaskOverlay({
         zIndex,
         pointerEvents: isVisible ? 'auto' : 'none',
         transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,
-        transition: `transform ${transitionMs}ms ease-in-out`,
+        transition: `transform ${transitionMs}ms ease-in-out, opacity ${transitionMs}ms ease-in-out`,
         cursor: onClick ? 'pointer' : 'default',
       }} 
     />

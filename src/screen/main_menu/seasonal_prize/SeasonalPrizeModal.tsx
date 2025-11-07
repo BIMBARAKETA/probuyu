@@ -9,7 +9,7 @@ import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png?url';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg?url';
+import coinIcon from '../../../assets/common/coin.png?url';
 
 interface SeasonalPrizeModalProps {
     onClose: () => void;
@@ -271,31 +271,41 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 								width={358}
 								height={282}
 								top={252}
+								innerRectWidth={358}
+								innerRectHeight={218}
+								innerRectLeft={0}
+								innerRectShadows={<></>}
+								headerExtra={
+									<>
+										{/* Текст "Elite tier distribution" - контур */}
+										<div style={{
+											...SmallTextStroke(),
+											position: 'absolute',
+											top: 28,
+											left: 16,
+											fontSize: 12,
+											zIndex: 25,
+										} as React.CSSProperties}>
+											Elite tier distribution
+										</div>
+										{/* Текст "Elite tier distribution" - заливка */}
+										<div style={{
+											...SmallTextFill(),
+											position: 'absolute',
+											top: 28,
+											left: 16,
+											fontSize: 12,
+											zIndex: 25,
+										} as React.CSSProperties}>
+											Elite tier distribution
+										</div>
+									</>
+								}
 							>
-								{/* Текст "Elite tier distribution" - контур */}
-								<div style={{
-									...SmallTextStroke(),
-									position: 'absolute',
-									top: 18, // 28 (от верха внешнего контейнера) - 10 (заголовок) = 18 от внутреннего контейнера
-									left: 16,
-									fontSize: 12,
-									zIndex: 25,
-								} as React.CSSProperties}>
-									Elite tier distribution
-								</div>
-								{/* Текст "Elite tier distribution" - заливка */}
-								<div style={{
-									...SmallTextFill(),
-									position: 'absolute',
-									top: 18,
-									left: 16,
-									fontSize: 12,
-									zIndex: 25,
-								} as React.CSSProperties}>
-									Elite tier distribution
-								</div>
 									{/* Карточки рефералов */}
 									<div style={{
+										position: 'absolute',
+										top: 8,
 										display: 'flex',
 										flexDirection: 'column',
 										gap: 8,
@@ -632,6 +642,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 													position: 'absolute',
 													top: 2,
 													left: 'calc(100% + 4px)',
+													transform: 'scaleX(-1)',
 													width: 20,
 													height: 20,
 												}}

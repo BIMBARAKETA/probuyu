@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
+import coinIcon from '../../../assets/common/coin.png';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
@@ -234,7 +234,7 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',
-				transform: 'translateY(0px) translateX(6px)',
+				transform: 'translateY(0px) translateX(6px) scaleX(-1)',
 			}} />
 		</div>
 	);
@@ -368,7 +368,7 @@ function SecondInnerContainer({
                                     backgroundSize: 'contain',
                                     backgroundRepeat: 'no-repeat',
                                     backgroundPosition: 'center',
-                                    transform: 'translateY(-50%)'
+                                    transform: 'translateY(-50%) scaleX(-1)'
                                 }} />
                                 <div style={{
                                     ...DonationThinText(),
