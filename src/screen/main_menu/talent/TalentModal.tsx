@@ -217,14 +217,15 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   React.useEffect(() => {
     const updateProgressBarWidths = () => {
       if (attackTextRef.current && defenceTextRef.current) {
-        const attackTextWidth = attackTextRef.current.offsetWidth;
-        const defenceTextWidth = defenceTextRef.current.offsetWidth;
+        // const attackTextWidth = attackTextRef.current.offsetWidth;
+        // const defenceTextWidth = defenceTextRef.current.offsetWidth;
         const containerWidth = 358; // ширина контейнера
         
         // Вычисляем доступную ширину для каждого прогрессбара
-        const attackAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - attackTextWidth;
-        const defenceAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - defenceTextWidth;
-        
+        // const attackAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - attackTextWidth;
+        // const defenceAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - defenceTextWidth;
+        const attackAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - 50
+        const defenceAvailableWidth = containerWidth - PROGRESS_BAR_LEFT - PROGRESS_BAR_RIGHT - PROGRESS_BAR_GAP - 50
         const newAttackWidth = Math.max(100, attackAvailableWidth);
         const newDefenceWidth = Math.max(100, defenceAvailableWidth);
         
