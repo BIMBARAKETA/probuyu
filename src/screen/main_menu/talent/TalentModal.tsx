@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { fetchUserProfile, fetchLevelProgression, distributeTalentPoints, type LevelProgressionItem, type UserProfile } from '../../../api/game';
+import { fetchUserProfile, fetchLevelProgression, distributeTalentPoints, fetchTalentPointsStatus, type LevelProgressionItem, type UserProfile } from '../../../api/game';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
@@ -151,14 +151,16 @@ function renderLevelGroup(
 }
 
 export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
-  const [attack, setAttack] = React.useState(50);
-  const [defence, setDefence] = React.useState(50);
-  const [initialAttack, setInitialAttack] = React.useState(50);
-  const [initialDefence, setInitialDefence] = React.useState(50);
-  const [_levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
+  const [attack, setAttack] = React.useState(0);
+  const [defence, setDefence] = React.useState(0);
+  const [initialAttack, setInitialAttack] = React.useState(0);
+  const [initialDefence, setInitialDefence] = React.useState(0);
+  const [levelItems, setLevelItems] = React.useState<LevelProgressionItem[]>([]);
   const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [showConfirm, setShowConfirm] = React.useState(false);
   const [_levelCardHeight, setLevelCardHeight] = React.useState<number>(300);
+  const [nextChangeTimeMs, setNextChangeTimeMs] = React.useState<number | null>(null);
+  const [nowMs, setNowMs] = React.useState<number>(Date.now());
   
   // Позиции кругов на прогрессбарах (в пикселях от начала прогрессбара)
   const PROGRESS_BAR_LEFT = 12;
@@ -177,23 +179,35 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   
   const [attackCirclePos, setAttackCirclePos] = React.useState(INITIAL_PROGRESS_BAR_WIDTH / 2); // позиция от начала прогрессбара (по умолчанию 50%)
   const [defenceCirclePos, setDefenceCirclePos] = React.useState(INITIAL_PROGRESS_BAR_WIDTH / 2); // автоматически синхронизируется с attack (сумма всегда 100%)
-  const [totalPoints] = React.useState(80); // значение из заголовка
+  
+  // Вычисляем totalPoints из профиля: attack + defense + talent_points
+  const totalPoints = React.useMemo(() => {
+    if (!profile) return 0;
+    const attackVal = profile.attack ?? 0;
+    const defenseVal = profile.defense ?? 0;
+    const talentPointsVal = profile.talent_points ?? 0;
+    return attackVal + defenseVal + talentPointsVal;
+  }, [profile]);
+  
   const [isDraggingAttack, setIsDraggingAttack] = React.useState(false);
   const [isDraggingDefence, setIsDraggingDefence] = React.useState(false);
   const [dragStartX, setDragStartX] = React.useState(0);
   const [dragStartPos, setDragStartPos] = React.useState(0);
   const [_hasProgressChanged, setHasProgressChanged] = React.useState(false); // флаг изменения прогрессбара
-  const [isSaveDisabled, setIsSaveDisabled] = React.useState(true); // флаг активности кнопки (начальное состояние - неактивна)
   
-  // Вычисляем значения для текстов (для определения количества символов)
-  const attackRange = attackProgressBarWidth - CIRCLE_RADIUS * 2;
-  const defenceRange = defenceProgressBarWidth - CIRCLE_RADIUS * 2;
-  const attackValue = attackRange > 0 
-    ? Math.round(((attackCirclePos - CIRCLE_RADIUS) / attackRange) * totalPoints)
-    : Math.round((attackCirclePos / attackProgressBarWidth) * totalPoints);
-  const defenceValue = defenceRange > 0
-    ? Math.round(((defenceCirclePos - CIRCLE_RADIUS) / defenceRange) * totalPoints)
-    : Math.round((defenceCirclePos / defenceProgressBarWidth) * totalPoints);
+  // Проверяем, изменились ли значения относительно начальных
+  const isSaveDisabled = React.useMemo(() => {
+    return attack === initialAttack && defence === initialDefence;
+  }, [attack, defence, initialAttack, initialDefence]);
+  const isLocked = React.useMemo(() => {
+    if (!nextChangeTimeMs) return false;
+    return nowMs < nextChangeTimeMs;
+  }, [nowMs, nextChangeTimeMs]);
+  const isSaveButtonDisabled = isSaveDisabled || isLocked;
+  
+  // Используем значения attack и defence напрямую для отображения
+  const attackValue = attack;
+  const defenceValue = defence;
   
   // Вычисляем количество символов в текстах
   const attackTextLength = String(attackValue).length;
@@ -296,12 +310,72 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
       .catch(() => {});
   }, []);
 
+  // Тикер текущего времени для блокировки до next_change_time
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Синхронизация позиций кругов с реальными значениями attack и defense
+  // Выполняется только когда не происходит перетаскивание
+  React.useEffect(() => {
+    if (isDraggingAttack || isDraggingDefence || totalPoints === 0 || attackProgressBarWidth === INITIAL_PROGRESS_BAR_WIDTH) {
+      return;
+    }
+
+    const attackMinPos = CIRCLE_RADIUS;
+    const attackMaxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+    const defenceMinPos = CIRCLE_RADIUS;
+    const defenceMaxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+
+    const attackRange = attackMaxPos - attackMinPos;
+    const defenceRange = defenceMaxPos - defenceMinPos;
+
+    if (attackRange > 0 && totalPoints > 0) {
+      const attackPercent = attack / totalPoints;
+      const newAttackPos = attackMinPos + attackPercent * attackRange;
+      // Обновляем позицию круга
+      setAttackCirclePos(prevPos => {
+        // Обновляем только если позиция существенно изменилась
+        if (Math.abs(newAttackPos - prevPos) > 0.5) {
+          return newAttackPos;
+        }
+        return prevPos;
+      });
+    }
+
+    if (defenceRange > 0 && totalPoints > 0) {
+      const defencePercent = defence / totalPoints;
+      const newDefencePos = defenceMinPos + defencePercent * defenceRange;
+      // Обновляем позицию круга
+      setDefenceCirclePos(prevPos => {
+        // Обновляем только если позиция существенно изменилась
+        if (Math.abs(newDefencePos - prevPos) > 0.5) {
+          return newDefencePos;
+        }
+        return prevPos;
+      });
+    }
+  }, [attack, defence, totalPoints, attackProgressBarWidth, defenceProgressBarWidth, isDraggingAttack, isDraggingDefence]);
+
   React.useEffect(() => {
     const abort = new AbortController();
     loadProfile(abort.signal);
     fetchLevelProgression(abort.signal)
       .then(items => setLevelItems(items))
       .catch(() => setLevelItems([]));
+    // Загружаем статус талантов (total_points и время следующего изменения)
+    fetchTalentPointsStatus(abort.signal)
+      .then(status => {
+        const t = status.next_change_time;
+        if (t === null || t === undefined) {
+          setNextChangeTimeMs(null);
+        } else {
+          // Поддержка секунд/миллисекунд
+          setNextChangeTimeMs(t > 1e12 ? t : t * 1000);
+        }
+      })
+      .catch(() => setNextChangeTimeMs(null));
     return () => abort.abort();
   }, [loadProfile]);
 
@@ -315,6 +389,16 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
       fetchLevelProgression(abort.signal)
         .then(items => setLevelItems(items))
         .catch(() => setLevelItems([]));
+      fetchTalentPointsStatus(abort.signal)
+        .then(status => {
+          const t = status.next_change_time;
+          if (t === null || t === undefined) {
+            setNextChangeTimeMs(null);
+          } else {
+            setNextChangeTimeMs(t > 1e12 ? t : t * 1000);
+          }
+        })
+        .catch(() => setNextChangeTimeMs(null));
       
       return () => abort.abort();
     });
@@ -345,6 +429,9 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   // Обработчики для перетаскивания кругов
   const handleMouseDown = (e: React.MouseEvent, isAttack: boolean) => {
     e.preventDefault();
+    if (isLocked) {
+      return;
+    }
     if (isAttack) {
       setIsDraggingAttack(true);
       setDragStartX(e.clientX);
@@ -358,7 +445,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
 
   React.useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (isDraggingAttack) {
+      if (isDraggingAttack && totalPoints > 0) {
         const deltaX = e.clientX - dragStartX;
         // Ограничиваем движение круга границами прогрессбара (с учетом радиуса)
         // minPos: центр круга на левом краю (CIRCLE_RADIUS от начала)
@@ -367,37 +454,49 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         const maxPos = attackProgressBarWidth - CIRCLE_RADIUS;
         const newAttackPos = Math.max(minPos, Math.min(maxPos, dragStartPos + deltaX));
         setAttackCirclePos(newAttackPos);
-        // Второй прогрессбар автоматически обновляется: сумма всегда 100%
         // Вычисляем процент от максимальной доступной позиции
         const range = maxPos - minPos;
         const attackPercent = range > 0 ? (newAttackPos - minPos) / range : 0;
+        const newAttackValue = Math.round(attackPercent * totalPoints);
+        const newDefenceValue = totalPoints - newAttackValue;
+        setAttack(newAttackValue);
+        setDefence(newDefenceValue);
+        
+        // Второй прогрессбар автоматически обновляется: сумма всегда 100%
         const defenceMaxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
         const defenceMinPos = CIRCLE_RADIUS;
         const defenceRange = defenceMaxPos - defenceMinPos;
-        const newDefencePos = defenceMinPos + (1 - attackPercent) * defenceRange;
+        const defencePercent = newDefenceValue / totalPoints;
+        const newDefencePos = defenceMinPos + defencePercent * defenceRange;
         setDefenceCirclePos(newDefencePos);
+        
         // Отмечаем, что прогрессбар был изменен
         setHasProgressChanged(true);
-        setIsSaveDisabled(false);
-      } else if (isDraggingDefence) {
+      } else if (isDraggingDefence && totalPoints > 0) {
         const deltaX = e.clientX - dragStartX;
         // Ограничиваем движение круга границами прогрессбара (с учетом радиуса)
         const minPos = CIRCLE_RADIUS;
         const maxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
         const newDefencePos = Math.max(minPos, Math.min(maxPos, dragStartPos + deltaX));
         setDefenceCirclePos(newDefencePos);
-        // Первый прогрессбар автоматически обновляется: сумма всегда 100%
         // Вычисляем процент от максимальной доступной позиции
         const range = maxPos - minPos;
         const defencePercent = range > 0 ? (newDefencePos - minPos) / range : 0;
+        const newDefenceValue = Math.round(defencePercent * totalPoints);
+        const newAttackValue = totalPoints - newDefenceValue;
+        setDefence(newDefenceValue);
+        setAttack(newAttackValue);
+        
+        // Первый прогрессбар автоматически обновляется: сумма всегда 100%
         const attackMaxPos = attackProgressBarWidth - CIRCLE_RADIUS;
         const attackMinPos = CIRCLE_RADIUS;
         const attackRange = attackMaxPos - attackMinPos;
-        const newAttackPos = attackMinPos + (1 - defencePercent) * attackRange;
+        const attackPercent = newAttackValue / totalPoints;
+        const newAttackPos = attackMinPos + attackPercent * attackRange;
         setAttackCirclePos(newAttackPos);
+        
         // Отмечаем, что прогрессбар был изменен
         setHasProgressChanged(true);
-        setIsSaveDisabled(false);
       }
     };
 
@@ -414,7 +513,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         window.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isDraggingAttack, isDraggingDefence, dragStartX, dragStartPos, attackProgressBarWidth, defenceProgressBarWidth]);
+  }, [isDraggingAttack, isDraggingDefence, dragStartX, dragStartPos, attackProgressBarWidth, defenceProgressBarWidth, totalPoints]);
 
 
 
@@ -560,10 +659,8 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
                     left={0}
                     palette="blue"
                     onClick={() => {
-                      if (!isSaveDisabled) {
-                        // TODO: добавить обработчик сохранения
-                        setIsSaveDisabled(true);
-                        setHasProgressChanged(false);
+                      if (!isSaveButtonDisabled) {
+                        setShowConfirm(true);
                       }
                     }}
                   />
@@ -573,7 +670,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
                     left={0}
                     width={82}
                     height={36}
-                    isVisible={isSaveDisabled}
+                    isVisible={isSaveButtonDisabled}
                     zIndex={100}
                   />
                 </div>
@@ -933,26 +1030,30 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
             }
           >
             {/* Группы текстов и линий */}
-            {[
-              { level: '10 lvl', xp: '2,400 XP', points: '90 points' },
-              { level: '20 lvl', xp: '4,800 XP', points: '180 points' },
-              { level: '30 lvl', xp: '7,200 XP', points: '270 points' },
-              { level: '40 lvl', xp: '9,600 XP', points: '360 points' },
-              { level: '50 lvl', xp: '12,000 XP', points: '450 points' },
-              { level: '60 lvl', xp: '14,400 XP', points: '540 points' },
-              { level: '70 lvl', xp: '16,800 XP', points: '630 points' },
-              { level: '80 lvl', xp: '19,200 XP', points: '720 points' },
-              { level: '90 lvl', xp: '21,600 XP', points: '810 points' },
-              { level: '100 lvl', xp: '24,000 XP', points: '900 points' },
-            ].map((item, index) => {
+            {levelItems.length > 0 ? levelItems.map((item, index) => {
               const groupTop = 12 + index * 50;
               const lineTop = 50 + index * 50;
+              const levelText = `${item.level} lvl`;
+              const xpText = `${item.xp.toLocaleString('en-US')} XP`;
+              const pointsText = `${item.talent_points} points`;
               return (
-                <React.Fragment key={index}>
-                  {renderLevelGroup(item.level, item.xp, item.points, groupTop, lineTop)}
+                <React.Fragment key={item.level}>
+                  {renderLevelGroup(levelText, xpText, pointsText, groupTop, lineTop)}
                 </React.Fragment>
               );
-            })}
+            }) : (
+              // Fallback если данные еще не загружены
+              <div style={{
+                ...MediumValueTextFill(),
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                fontSize: 14,
+              } as React.CSSProperties}>
+                Loading...
+              </div>
+            )}
           </ContentContainer>
 
         </div>
@@ -961,7 +1062,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         {showConfirm && (
           <ConfirmDistributeModal 
             onClose={() => setShowConfirm(false)}
-            getBody={() => ({ attack: Math.max(0, attack - initialAttack), defense: Math.max(0, defence - initialDefence) })}
+            getBody={() => ({ attack, defense: defence })}
             onConfirm={async (body) => {
               try {
                 const resp = await distributeTalentPoints(body);
@@ -969,6 +1070,21 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
                 setDefence(resp.defense);
                 setInitialAttack(resp.attack);
                 setInitialDefence(resp.defense);
+                setHasProgressChanged(false);
+                // Обновляем профиль после успешного сохранения
+                const abort = new AbortController();
+                loadProfile(abort.signal);
+                // И статус блокировки
+                fetchTalentPointsStatus(abort.signal)
+                  .then(status => {
+                    const t = status.next_change_time;
+                    if (t === null || t === undefined) {
+                      setNextChangeTimeMs(null);
+                    } else {
+                      setNextChangeTimeMs(t > 1e12 ? t : t * 1000);
+                    }
+                  })
+                  .catch(() => {});
               } catch (e) {
                 console.error('Failed to distribute talent points', e);
               } finally {

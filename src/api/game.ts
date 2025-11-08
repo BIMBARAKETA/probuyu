@@ -323,6 +323,11 @@ export interface LevelProgressionResponse {
     items: LevelProgressionItem[];
 }
 
+export interface TalentPointsStatusResponse {
+    total_points: number;
+    next_change_time: number | null;
+}
+
 export interface TalentPointsDistributeRequest {
     attack: number;
     defense: number;
@@ -843,6 +848,23 @@ export async function fetchLevelProgression(signal?: AbortSignal): Promise<Level
     }
     const data: LevelProgressionResponse = await res.json();
     return data.items || [];
+}
+
+export async function fetchTalentPointsStatus(signal?: AbortSignal): Promise<TalentPointsStatusResponse> {
+    const url = `${API_URL}/api/user/talent-points/status`;
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Talent points status fetch failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
 }
 
 export async function distributeTalentPoints(body: TalentPointsDistributeRequest, signal?: AbortSignal): Promise<TalentPointsDistributeResponse> {
