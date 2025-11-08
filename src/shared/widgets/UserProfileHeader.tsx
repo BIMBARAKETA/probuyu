@@ -1,8 +1,14 @@
 import type { ReactElement } from 'react'; 
+import React from 'react';
 import { colors } from '../../core/app_colors';
 import currencyIcon1 from '../../assets/common/attack.png';
 import currencyIcon2 from '../../assets/common/defend.png';
 import currencyIcon3 from '../../assets/common/coin.png';
+import ProfileModal from './ProfileModal';
+import TalentModal from '../../screen/main_menu/talent/TalentModal';
+import EconomyModal from '../../screen/main_menu/economy/EconomyModal';
+import ReferalModal from '../../screen/main_menu/referal/ReferalModal';
+import { useNavigation } from '../../contexts/NavigationContext';
 
 interface Currency {
 	icon: string;
@@ -15,6 +21,10 @@ interface UserProfileHeaderProps {
 	level: number;
 	avatarUrl?: string;
 	currencies: Currency[];
+	onOpenTalent?: () => void;
+	onOpenEconomy?: () => void;
+	onOpenReferral?: () => void;
+	onOpenSettings?: () => void;
 }
 
 // Export currency icons for use in other components
@@ -28,10 +38,20 @@ export default function UserProfileHeader({
 	username, 
 	level, 
 	avatarUrl, 
-	currencies 
+	currencies,
+	onOpenTalent,
+	onOpenEconomy,
+	onOpenReferral,
+	onOpenSettings,
 }: UserProfileHeaderProps): ReactElement {
-	return (
-		<div style={{
+    const [showProfile, setShowProfile] = React.useState(false);
+    const [showTalent, setShowTalent] = React.useState(false);
+    const [showEconomy, setShowEconomy] = React.useState(false);
+    const [showReferal, setShowReferal] = React.useState(false);
+    const { activeItem, setActiveItem } = useNavigation();
+return (
+    <>
+    <div style={{
 			display: 'flex',
 			flexDirection: 'row',
 			justifyContent: 'space-between',
@@ -40,8 +60,8 @@ export default function UserProfileHeader({
 			padding: '12px 16px 0px',
 			width: '100%',
 			boxSizing: 'border-box',
-			overflow: 'visible',
-		}}>
+			cursor: 'pointer',
+		}} onClick={() => setShowProfile(true)}>
 			{/* Left: Avatar + Username + Level Block */}
 			<div style={{
 				width: '153px',
@@ -203,6 +223,39 @@ export default function UserProfileHeader({
 					</div>
 				))}
 			</div>
-		</div>
-	);
+    </div>
+        {showProfile && (
+			<ProfileModal 
+				onClose={() => setShowProfile(false)}
+				username={username}
+				level={level}
+                currencies={currencies}
+                avatarUrl={avatarUrl}
+				onOpenTalent={onOpenTalent ?? (() => { setShowTalent(true); setShowProfile(false); })}
+				onOpenEconomy={onOpenEconomy ?? (() => { setShowEconomy(true); setShowProfile(false); })}
+				onOpenReferral={onOpenReferral ?? (() => { setShowReferal(true); setShowProfile(false); })}
+				onOpenSettings={onOpenSettings}
+			/>
+		)}
+
+		{showTalent && (
+			<TalentModal 
+				activeMenuItem={activeItem}
+				onNavigate={(item) => { setActiveItem(item); setShowTalent(false); }}
+			/>
+		)}
+		{showEconomy && (
+			<EconomyModal 
+				activeMenuItem={activeItem}
+				onNavigate={(item) => { setActiveItem(item); setShowEconomy(false); }}
+			/>
+		)}
+		{showReferal && (
+			<ReferalModal 
+				activeMenuItem={activeItem}
+				onNavigate={(item) => { setActiveItem(item); setShowReferal(false); }}
+			/>
+		)}
+    </>
+);
 }

@@ -15,8 +15,10 @@ import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
-import type { UserProfile } from '../../../api/game';
+import type { UserProfile, Referral } from '../../../api/game';
+import { fetchReferrals, fetchUserProfile } from '../../../api/game';
 import { ContentContainer } from '../../../shared/widgets/containers';
+import { tokenManager } from '../../../mock/tokens';
 
 interface ReferalModalProps {
     onClose?: () => void;
@@ -25,25 +27,88 @@ interface ReferalModalProps {
 	onNavigate?: (item: NavItemKey) => void;
 }
 
-export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onNavigate }: ReferalModalProps): ReactElement {
-	const [inputValue] = useState('refferallink.com/boobs/big12911');
+export default function ReferalModal({ userProfile: initialUserProfile, activeMenuItem = 'SHOP', onNavigate }: ReferalModalProps): ReactElement {
+	const [userProfile, setUserProfile] = React.useState<UserProfile | null>(initialUserProfile || null);
+	const [referrals, setReferrals] = React.useState<Referral[]>([]);
+	const [loadingReferrals, setLoadingReferrals] = React.useState<boolean>(true);
 	const [isCopied, setIsCopied] = useState(false);
 
-	// Данные карточек рефералов (пока тестовые)
-	const [referralCards, setReferralCards] = useState([
-		{ rank: 1, name: "user", owner: "referral", amount: 100, photo: top1don, badgeType: "gold" as const },
-		{ rank: 2, name: "user", owner: "referral", amount: 75, photo: top2don, badgeType: "silver" as const },
-		{ rank: 3, name: "user", owner: "referral", amount: 50, photo: top3don, badgeType: "bronze" as const },
-		{ rank: 4, name: "user", owner: "referral", amount: 40, photo: top1don, badgeType: "common" as const },
-		{ rank: 5, name: "user", owner: "referral", amount: 30, photo: top2don, badgeType: "common" as const },
-	]);
-
-	// Удаление последней карточки
-	const handleRemoveLastCard = () => {
-		if (referralCards.length > 0) {
-			setReferralCards(prev => prev.slice(0, -1));
+	// Загрузка профиля и рефералов
+	React.useEffect(() => {
+		const abort = new AbortController();
+		
+		// Загружаем профиль если не передан
+		if (!initialUserProfile) {
+			fetchUserProfile(abort.signal)
+				.then(setUserProfile)
+				.catch(() => setUserProfile(null));
 		}
-	};
+		
+		// Загружаем рефералов
+		setLoadingReferrals(true);
+		fetchReferrals(abort.signal)
+			.then(data => {
+				setReferrals(data.referrals || []);
+				setLoadingReferrals(false);
+			})
+			.catch(() => {
+				setReferrals([]);
+				setLoadingReferrals(false);
+			});
+		
+		return () => abort.abort();
+	}, [initialUserProfile]);
+
+	// Слушаем изменения токена
+	React.useEffect(() => {
+		const unsubscribe = tokenManager.onTokenChange(() => {
+			const abort = new AbortController();
+			fetchUserProfile(abort.signal)
+				.then(setUserProfile)
+				.catch(() => setUserProfile(null));
+			setLoadingReferrals(true);
+			fetchReferrals(abort.signal)
+				.then(data => {
+					setReferrals(data.referrals || []);
+					setLoadingReferrals(false);
+				})
+				.catch(() => {
+					setReferrals([]);
+					setLoadingReferrals(false);
+				});
+			return () => abort.abort();
+		});
+		return unsubscribe;
+	}, []);
+
+	// Получаем реальную ссылку из профиля
+	const referralLink = userProfile?.referral_link || '';
+
+	// Преобразуем рефералов в формат карточек
+	const referralCards = React.useMemo(() => {
+		return referrals.map((ref, index) => {
+			// Определяем тип бейджа на основе ранга
+			let badgeType: 'gold' | 'silver' | 'bronze' | 'common' = 'common';
+			if (index === 0) badgeType = 'gold';
+			else if (index === 1) badgeType = 'silver';
+			else if (index === 2) badgeType = 'bronze';
+
+			// Используем фото по умолчанию (можно будет заменить на реальные фото из профиля)
+			let photo = top1don;
+			if (index % 3 === 0) photo = top1don;
+			else if (index % 3 === 1) photo = top2don;
+			else photo = top3don;
+
+			return {
+				rank: index + 1,
+				name: ref.name,
+				owner: "referral",
+				amount: ref.stars,
+				photo,
+				badgeType,
+			};
+		});
+	}, [referrals]);
 
 	// Вычисляем высоту контейнера в зависимости от количества карточек
 	const getContainerHeight = (cardCount: number): number => {
@@ -64,11 +129,11 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 
 	const handleCopy = async () => {
 		try {
-			await navigator.clipboard.writeText(inputValue);
+			await navigator.clipboard.writeText(referralLink);
 			setIsCopied(true);
 			setTimeout(() => {
 				setIsCopied(false);
-			}, 2000); // Вернуть исходный текст через 2 секунды
+			}, 2000);
 		} catch (err) {
 			console.error('Failed to copy text: ', err);
 		}
@@ -275,7 +340,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 										textOverflow: 'ellipsis',
 										paddingRight: '32px', // Место для иконки
 									} as React.CSSProperties}>
-										{isCopied ? 'the link is copied' : inputValue}
+										{isCopied ? 'the link is copied' : (referralLink || 'Loading...')}
 									</div>
 									<img
 										src={copyIcon}
@@ -335,14 +400,14 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 							top: 30,
 							left: 16,
 							fontSize: 24,
-						} as React.CSSProperties}>0</div>
+						} as React.CSSProperties}>{userProfile?.referrals_count ?? 0}</div>
 						<div style={{
 							...MediumValueTextFill(),
 							position: 'absolute',
 							top: 30,
 							left: 16,
 							fontSize: 24,
-						} as React.CSSProperties}>0</div>
+						} as React.CSSProperties}>{userProfile?.referrals_count ?? 0}</div>
 							</div>
 
 							{/* Карточка 2 - правая верхняя */}
@@ -376,14 +441,14 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 								top: 30,
 								left: 16,
 								fontSize: 24,
-							} as React.CSSProperties}>0</div>
+							} as React.CSSProperties}>{userProfile?.referral_total_income ?? 0}</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
 								fontSize: 24,
-							} as React.CSSProperties}>0</div>
+							} as React.CSSProperties}>{userProfile?.referral_total_income ?? 0}</div>
 							</div>
 
 							{/* Карточка 3 - левая нижняя */}
@@ -417,14 +482,14 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 								top: 30,
 								left: 16,
 								fontSize: 24,
-							} as React.CSSProperties}>0</div>
+							} as React.CSSProperties}>{userProfile?.referral_available_income ?? 0}</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
 								fontSize: 24,
-							} as React.CSSProperties}>0</div>
+							} as React.CSSProperties}>{userProfile?.referral_available_income ?? 0}</div>
 							</div>
 
 							{/* Карточка 4 - правая нижняя */}
@@ -458,14 +523,14 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 								top: 30,
 								left: 16,
 								fontSize: 24,
-							} as React.CSSProperties}>0</div>
+							} as React.CSSProperties}>{userProfile?.referral_pending_income ?? 0}</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
 								fontSize: 24,
-							} as React.CSSProperties}>0</div>
+							} as React.CSSProperties}>{userProfile?.referral_pending_income ?? 0}</div>
 							</div>
 						</div>
 
@@ -542,7 +607,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 
 							{/* Прогресс-бар */}
 							<ProgressBar
-								progress={40}
+								progress={userProfile?.referral_percentage ? ((userProfile.referral_percentage - 10) / 15 * 100) : 0}
 								top={52}
 								left={(359 - 238) / 2}
 								length={238}
@@ -550,7 +615,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 								zIndex={10}
 							/>
 
-							{/* Текст "Your current rate: 10%." слева */}
+							{/* Текст "Your current rate: X%." слева */}
 							<div style={{
 								...SmallTextStroke(),
 								position: 'absolute',
@@ -560,7 +625,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 								WebkitTextStroke: `2px ${colors.black}`,
 								textStroke: `2px ${colors.black}`,
 							} as React.CSSProperties}>
-								Your current rate: 10%.
+								Your current rate: {userProfile?.referral_percentage ?? 10}%.
 							</div>
 							<div style={{
 								...SmallTextFill(),
@@ -571,7 +636,7 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 								color: colors.white,
 								textShadow: 'none',
 							} as React.CSSProperties}>
-								Your current rate: 10%.
+								Your current rate: {userProfile?.referral_percentage ?? 10}%.
 							</div>
 
 							{/* Текст "Earn more as you level up! Referral rewards grow from 10% to 25%." слева, синий */}
@@ -687,24 +752,20 @@ export default function ReferalModal({ userProfile, activeMenuItem = 'SHOP', onN
 							position="relative"
 							marginBottom={24}
 							enableScroll={true}
-							headerExtra={
-							<div
-								onClick={handleRemoveLastCard}
-								style={{
-									position: 'absolute',
-									top: 8,
-										left: 200,
-									width: 10,
-									height: 10,
-									background: colors.red,
-									border: `1px solid ${colors.black}`,
-									cursor: 'pointer',
-										zIndex: 25,
-								}}
-							/>
-							}
 							>
-								{referralCards.length > 0 ? (
+								{loadingReferrals ? (
+									<div style={{
+										...MediumValueTextFill(),
+										position: 'absolute',
+										top: '50%',
+										left: '50%',
+										transform: 'translate(-50%, -50%)',
+										fontSize: 18,
+										color: colors.white,
+									} as React.CSSProperties}>
+										Loading...
+									</div>
+								) : referralCards.length > 0 ? (
 									/* Карточки рефералов */
 									<div style={{
 										display: 'flex',
