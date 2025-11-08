@@ -4,6 +4,10 @@ import { ModalContainer } from './containers';
 import { colors } from '../../core/app_colors';
 import { BoldTitle, ButtonText } from '../../core/text_styles';
 import Button from './active_elements/Button';
+import iconTalent from '../../assets/main_menu/profile_menu/talent.svg';
+import iconEconomy from '../../assets/main_menu/profile_menu/economy.svg';
+import iconReferral from '../../assets/main_menu/profile_menu/referral.svg';
+import iconSettings from '../../assets/main_menu/profile_menu/settings.svg';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };
 
@@ -26,6 +30,12 @@ interface ProfileModalProps {
 export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings }: ProfileModalProps): ReactElement {
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
   const rows = [ 'Talent', 'Economy', 'Referral', 'Settings' ];
+  const icons: Record<string, string> = {
+    Talent: iconTalent,
+    Economy: iconEconomy,
+    Referral: iconReferral,
+    Settings: iconSettings,
+  };
   return (
     <ModalContainer onClose={onClose} width={358} height={470} title="Profile">
       {/* Avatar circle centered */}
@@ -77,10 +87,25 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                   position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
                   display: 'flex', alignItems: 'center', paddingLeft: 12, zIndex: 12,
                 }}>
+                  {/* Left icon */}
+                  <img 
+                    src={icons[label]}
+                    alt={`${label} icon`}
+                    style={{
+                      position: 'absolute',
+                      top: '35%',
+                      left: 12,
+                      width: 24,
+                      height: 24,
+                      transform: 'translateY(-50%)',
+                      zIndex: 13,
+                      pointerEvents: 'none',
+                    }}
+                  />
                   {/* Outline text */}
                   <div style={{
                     ...ButtonText(), color: 'transparent', position: 'absolute',
-                    top: '50%', left: 12,
+                    top: '50%', left: 44,
                     transform: isPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
                     transition: 'transform 0.35s ease-in-out',
                   } as React.CSSProperties}>
@@ -89,7 +114,7 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                   {/* Fill text */}
                   <div style={{
                     ...ButtonText(), color: '#ffffff', WebkitTextStroke: '0 transparent', textStroke: '0 transparent', textShadow: 'none',
-                    position: 'absolute', top: '50%', left: 12,
+                    position: 'absolute', top: '50%', left: 44,
                     transform: isPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
                     transition: 'transform 0.15s ease-in-out',
                   } as React.CSSProperties}>
