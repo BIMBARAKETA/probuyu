@@ -29,10 +29,11 @@ function ConfirmDistributeModal({
   getBody: () => { attack: number; defense: number };
 }): ReactElement {
   const lines = [
-    'This action cannot be undone.',
+    'You can redistribute points once every',
+    '2 hours.',
   ];
   return (
-    <ModalContainer width={358} height={154} title="distribute points" onClose={onClose} showCloseButton={false} animateAppear>
+    <ModalContainer width={358} height={174} title="distribute points" onClose={onClose} showCloseButton={false} animateAppear>
       <div style={{ position: 'absolute', top: 60, left: 16 }}>
         {lines.map((t, i) => (
           <div key={i} style={{ position: 'relative', height: 24, marginBottom: -6 }}>
