@@ -8,6 +8,7 @@ import ProfileModal from './ProfileModal';
 import TalentModal from '../../screen/main_menu/talent/TalentModal';
 import EconomyModal from '../../screen/main_menu/economy/EconomyModal';
 import ReferalModal from '../../screen/main_menu/referal/ReferalModal';
+import SettingsModal from '../../screen/main_menu/settings/SettingsModal';
 import { useNavigation } from '../../contexts/NavigationContext';
 
 interface Currency {
@@ -48,6 +49,7 @@ export default function UserProfileHeader({
     const [showTalent, setShowTalent] = React.useState(false);
     const [showEconomy, setShowEconomy] = React.useState(false);
     const [showReferal, setShowReferal] = React.useState(false);
+    const [showSettings, setShowSettings] = React.useState(false);
     const { activeItem, setActiveItem } = useNavigation();
 return (
     <>
@@ -234,7 +236,7 @@ return (
 				onOpenTalent={onOpenTalent ?? (() => { setShowTalent(true); setShowProfile(false); })}
 				onOpenEconomy={onOpenEconomy ?? (() => { setShowEconomy(true); setShowProfile(false); })}
 				onOpenReferral={onOpenReferral ?? (() => { setShowReferal(true); setShowProfile(false); })}
-				onOpenSettings={onOpenSettings}
+                onOpenSettings={onOpenSettings ?? (() => { setShowSettings(true); setShowProfile(false); })}
 			/>
 		)}
 
@@ -256,6 +258,12 @@ return (
 				onNavigate={(item) => { setActiveItem(item); setShowReferal(false); }}
 			/>
 		)}
+        {showSettings && (
+            <SettingsModal
+                activeMenuItem={activeItem}
+                onNavigate={(item) => { setActiveItem(item); setShowSettings(false); }}
+            />
+        )}
     </>
 );
 }

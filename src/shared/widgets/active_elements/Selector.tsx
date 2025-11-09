@@ -82,7 +82,7 @@ export default function Selector({
 			return { top: 0, left: 0 };
 		}
 		
-		const dropdownWidth = 199; // Ширина выпадающего окна
+		const dropdownWidth = width; // Ширина выпадающего окна = ширине селектора
 		const minMargin = 16; // Минимальный отступ от краёв
 		const modalWidth = 358; // Ширина модального окна
 		
@@ -118,7 +118,7 @@ export default function Selector({
 	// Вычисляем позицию выпадающего окна относительно viewport (для портала в document.body)
 	const calculateViewportDropdownPosition = (): { top: number; left: number } => {
 		if (!selectorRef.current) return { top: 0, left: 0 };
-		const dropdownWidth = 199;
+		const dropdownWidth = width;
 		const minMargin = 16;
 		const rect = selectorRef.current.getBoundingClientRect();
 		let leftPx = rect.left;
@@ -275,6 +275,10 @@ export default function Selector({
 				? calculateViewportDropdownPosition()
 				: calculateDropdownPosition();
 			
+			const optionHeight = 42;
+			const gap = 1;
+			const dropdownWidthPx = width;
+			const dropdownHeightPx = options.length * optionHeight + Math.max(0, options.length - 1) * gap;
 			const dropdown = (
 				<div 
 					ref={dropdownRef}
@@ -282,8 +286,8 @@ export default function Selector({
 						position: (portalTarget && typeof document !== 'undefined' && portalTarget === document.body) ? 'fixed' : 'absolute',
 						top: dropdownPosition.top,
 						left: dropdownPosition.left,
-						width: 199,
-						height: 171,
+						width: dropdownWidthPx,
+						height: dropdownHeightPx,
 						background: colors.blue_outline,
 						border: `1px solid ${colors.black}`,
 						borderRadius: 12,
@@ -292,10 +296,10 @@ export default function Selector({
 						pointerEvents: 'auto',
 					}}
 				>
-				{/* Четыре прямоугольника с промежутками в 1px */}
+				{/* Прямоугольники с промежутками в 1px */}
 				{options.map((option, index) => {
 					const isSelected = normalizeText(selectedText) === normalizeText(option);
-					const topPosition = index * 43; // 0, 43, 86, 129 (42px высота + 1px промежуток)
+					const topPosition = index * (optionHeight + gap); // 42px высота + 1px промежуток
 					
 					return (
 						<div 
@@ -306,7 +310,7 @@ export default function Selector({
 								top: topPosition,
 								left: 0,
 								width: '100%',
-								height: 42,
+								height: optionHeight,
 								background: colors.blue_grad_medium,
 								cursor: 'pointer',
 							}}
