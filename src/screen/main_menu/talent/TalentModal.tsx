@@ -173,6 +173,8 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   // Refs для измерения ширины текста
   const attackTextRef = React.useRef<HTMLDivElement>(null);
   const defenceTextRef = React.useRef<HTMLDivElement>(null);
+  const attackBarRef = React.useRef<HTMLDivElement>(null);
+  const defenceBarRef = React.useRef<HTMLDivElement>(null);
   
   // Динамическая ширина прогрессбаров
   const [attackProgressBarWidth, setAttackProgressBarWidth] = React.useState(INITIAL_PROGRESS_BAR_WIDTH);
@@ -428,7 +430,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
     return () => window.removeEventListener('resize', updateHeight);
   }, []);
 
-  // Обработчики для перетаскивания кругов
+  // Обработчики для перетаскивания кругов (мышь и тач)
   const handleMouseDown = (e: React.MouseEvent, isAttack: boolean) => {
     e.preventDefault();
     if (isLocked) {
@@ -441,6 +443,103 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
     } else {
       setIsDraggingDefence(true);
       setDragStartX(e.clientX);
+      setDragStartPos(defenceCirclePos);
+    }
+  };
+
+  // Установка значений по клику/тапу по прогрессбару
+  const setFromClientX = (clientX: number, isAttack: boolean): number | null => {
+    if (totalPoints <= 0) return null;
+    const ref = isAttack ? attackBarRef : defenceBarRef;
+    const width = isAttack ? attackProgressBarWidth : defenceProgressBarWidth;
+    const rect = ref.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const relativeX = clientX - rect.left;
+    const minPos = CIRCLE_RADIUS;
+    const maxPos = width - CIRCLE_RADIUS;
+    const newPos = Math.max(minPos, Math.min(maxPos, relativeX));
+    if (isAttack) {
+      setAttackCirclePos(newPos);
+      const range = maxPos - minPos;
+      const attackPercent = range > 0 ? (newPos - minPos) / range : 0;
+      const newAttackValue = Math.round(attackPercent * totalPoints);
+      const newDefenceValue = totalPoints - newAttackValue;
+      setAttack(newAttackValue);
+      setDefence(newDefenceValue);
+      // Синхронизация второго прогрессбара
+      const defenceMaxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+      const defenceMinPos = CIRCLE_RADIUS;
+      const defenceRange = defenceMaxPos - defenceMinPos;
+      const defencePercent = newDefenceValue / totalPoints;
+      const newDefencePos = defenceMinPos + defencePercent * defenceRange;
+      setDefenceCirclePos(newDefencePos);
+    } else {
+      setDefenceCirclePos(newPos);
+      const range = maxPos - minPos;
+      const defencePercent = range > 0 ? (newPos - minPos) / range : 0;
+      const newDefenceValue = Math.round(defencePercent * totalPoints);
+      const newAttackValue = totalPoints - newDefenceValue;
+      setDefence(newDefenceValue);
+      setAttack(newAttackValue);
+      // Синхронизация первого прогрессбара
+      const attackMaxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+      const attackMinPos = CIRCLE_RADIUS;
+      const attackRange = attackMaxPos - attackMinPos;
+      const attackPercent = newAttackValue / totalPoints;
+      const newAttackPos = attackMinPos + attackPercent * attackRange;
+      setAttackCirclePos(newAttackPos);
+    }
+    setHasProgressChanged(true);
+    return newPos;
+  };
+
+  const handleBarMouseDown = (e: React.MouseEvent, isAttack: boolean) => {
+    if (isLocked) return;
+    e.preventDefault();
+    const newPos = setFromClientX(e.clientX, isAttack);
+    if (newPos !== null) {
+      if (isAttack) {
+        setIsDraggingAttack(true);
+      } else {
+        setIsDraggingDefence(true);
+      }
+      setDragStartX(e.clientX);
+      setDragStartPos(newPos);
+    }
+  };
+
+  const handleBarTouchStart = (e: React.TouchEvent, isAttack: boolean) => {
+    if (isLocked) return;
+    e.preventDefault();
+    const touch = e.touches && e.touches[0];
+    if (!touch) return;
+    const newPos = setFromClientX(touch.clientX, isAttack);
+    if (newPos !== null) {
+      if (isAttack) {
+        setIsDraggingAttack(true);
+      } else {
+        setIsDraggingDefence(true);
+      }
+      setDragStartX(touch.clientX);
+      setDragStartPos(newPos);
+    }
+  };
+
+  const handleTouchStart = (e: React.TouchEvent, isAttack: boolean) => {
+    if (isLocked) {
+      return;
+    }
+    // Отключаем прокрутку во время начала жеста перетаскивания
+    e.preventDefault();
+    const touch = e.touches && e.touches[0];
+    const clientX = touch ? touch.clientX : 0;
+    if (isAttack) {
+      setIsDraggingAttack(true);
+      setDragStartX(clientX);
+      setDragStartPos(attackCirclePos);
+    } else {
+      setIsDraggingDefence(true);
+      setDragStartX(clientX);
       setDragStartPos(defenceCirclePos);
     }
   };
@@ -507,12 +606,71 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
       setIsDraggingDefence(false);
     };
 
+    const handleTouchMove = (e: TouchEvent) => {
+      // предотвращаем прокрутку страницы во время перетаскивания
+      e.preventDefault();
+      const touch = e.touches && e.touches[0];
+      if (!touch) return;
+      const clientX = touch.clientX;
+      if (isDraggingAttack && totalPoints > 0) {
+        const deltaX = clientX - dragStartX;
+        const minPos = CIRCLE_RADIUS;
+        const maxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+        const newAttackPos = Math.max(minPos, Math.min(maxPos, dragStartPos + deltaX));
+        setAttackCirclePos(newAttackPos);
+        const range = maxPos - minPos;
+        const attackPercent = range > 0 ? (newAttackPos - minPos) / range : 0;
+        const newAttackValue = Math.round(attackPercent * totalPoints);
+        const newDefenceValue = totalPoints - newAttackValue;
+        setAttack(newAttackValue);
+        setDefence(newDefenceValue);
+        const defenceMaxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+        const defenceMinPos = CIRCLE_RADIUS;
+        const defenceRange = defenceMaxPos - defenceMinPos;
+        const defencePercent = newDefenceValue / totalPoints;
+        const newDefencePos = defenceMinPos + defencePercent * defenceRange;
+        setDefenceCirclePos(newDefencePos);
+        setHasProgressChanged(true);
+      } else if (isDraggingDefence && totalPoints > 0) {
+        const deltaX = clientX - dragStartX;
+        const minPos = CIRCLE_RADIUS;
+        const maxPos = defenceProgressBarWidth - CIRCLE_RADIUS;
+        const newDefencePos = Math.max(minPos, Math.min(maxPos, dragStartPos + deltaX));
+        setDefenceCirclePos(newDefencePos);
+        const range = maxPos - minPos;
+        const defencePercent = range > 0 ? (newDefencePos - minPos) / range : 0;
+        const newDefenceValue = Math.round(defencePercent * totalPoints);
+        const newAttackValue = totalPoints - newDefenceValue;
+        setDefence(newDefenceValue);
+        setAttack(newAttackValue);
+        const attackMaxPos = attackProgressBarWidth - CIRCLE_RADIUS;
+        const attackMinPos = CIRCLE_RADIUS;
+        const attackRange = attackMaxPos - attackMinPos;
+        const attackPercent = newAttackValue / totalPoints;
+        const newAttackPos = attackMinPos + attackPercent * attackRange;
+        setAttackCirclePos(newAttackPos);
+        setHasProgressChanged(true);
+      }
+    };
+
+    const handleTouchEnd = () => {
+      setIsDraggingAttack(false);
+      setIsDraggingDefence(false);
+    };
+
     if (isDraggingAttack || isDraggingDefence) {
       window.addEventListener('mousemove', handleMouseMove);
       window.addEventListener('mouseup', handleMouseUp);
+      // use passive: false чтобы preventDefault в обработчике работал
+      window.addEventListener('touchmove', handleTouchMove, { passive: false });
+      window.addEventListener('touchend', handleTouchEnd);
+      window.addEventListener('touchcancel', handleTouchEnd);
       return () => {
         window.removeEventListener('mousemove', handleMouseMove);
         window.removeEventListener('mouseup', handleMouseUp);
+        window.removeEventListener('touchmove', handleTouchMove as EventListener);
+        window.removeEventListener('touchend', handleTouchEnd);
+        window.removeEventListener('touchcancel', handleTouchEnd);
       };
     }
   }, [isDraggingAttack, isDraggingDefence, dragStartX, dragStartPos, attackProgressBarWidth, defenceProgressBarWidth, totalPoints]);
@@ -732,7 +890,11 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
             }} />
 
             {/* Первый прогрессбар - top 48 */}
-            <div style={{
+            <div
+              ref={attackBarRef}
+              onMouseDown={(e) => handleBarMouseDown(e, true)}
+              onTouchStart={(e) => handleBarTouchStart(e, true)}
+              style={{
               position: 'absolute',
               top: 48,
               left: 12,
@@ -742,6 +904,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
               borderRadius: 10,
               overflow: 'hidden',
               zIndex: 1,
+              touchAction: 'none',
             }}>
               {/* Основной фон */}
               <div style={{
@@ -791,6 +954,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
             {/* Круг на первом прогрессбаре - центр в left: 0 прогрессбара */}
             <div 
               onMouseDown={(e) => handleMouseDown(e, true)}
+              onTouchStart={(e) => handleTouchStart(e, true)}
               style={{
                 position: 'absolute',
                 top: 46, // 48 + 7 (центр прогрессбара высотой 14) - 9 (половина круга 18x18)
@@ -804,6 +968,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
                 zIndex: 2,
                 cursor: isDraggingAttack ? 'grabbing' : 'grab',
                 userSelect: 'none',
+                touchAction: 'none',
               }}
             >
               {/* Внутренняя тень - нижняя половина */}
@@ -819,7 +984,11 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
             </div>
 
             {/* Второй прогрессбар - bottom 20 */}
-            <div style={{
+            <div
+              ref={defenceBarRef}
+              onMouseDown={(e) => handleBarMouseDown(e, false)}
+              onTouchStart={(e) => handleBarTouchStart(e, false)}
+              style={{
               position: 'absolute',
               bottom: 20,
               left: 12,
@@ -829,6 +998,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
               borderRadius: 10,
               overflow: 'hidden',
               zIndex: 1,
+              touchAction: 'none',
             }}>
               {/* Основной фон */}
               <div style={{
@@ -878,6 +1048,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
             {/* Круг на втором прогрессбаре - центр в left: 0 прогрессбара */}
             <div 
               onMouseDown={(e) => handleMouseDown(e, false)}
+              onTouchStart={(e) => handleTouchStart(e, false)}
               style={{
           position: 'absolute',
                 bottom: 18, // 20 (bottom прогрессбара) + 7 (центр прогрессбара высотой 14) - 9 (половина круга 18x18)
@@ -891,6 +1062,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
           zIndex: 2,
                 cursor: isDraggingDefence ? 'grabbing' : 'grab',
                 userSelect: 'none',
+                touchAction: 'none',
               }}
             >
               {/* Внутренняя тень - нижняя половина */}
