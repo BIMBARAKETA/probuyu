@@ -704,7 +704,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         <UserProfileHeader 
           username={profile?.first_name || 'Player'}
           level={profile?.level ?? 0}
-          avatarUrl={undefined}
+          avatarUrl={profile?.photo_url}
           currencies={[
             { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
             { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },

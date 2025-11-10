@@ -277,28 +277,36 @@ export async function purchaseBoost(boostId: string, signal?: AbortSignal): Prom
 }
 
 export interface UserProfile {
-    id: string;
-    first_name: string;
-    gold_balance: number;
-    is_streamer: boolean;
-    telegram_id?: number;
+    // Main info
+    id?: string; // not present in new backend response
     username?: string;
-    // Optional fields returned by backend profile API
+    first_name: string;
+    last_name?: string;
+    is_streamer: boolean;
+    photo_url?: string;
+    // Game info
+    level?: number;
+    rank?: string;
+    gold_balance: number;
     stars?: number;
     talent_points?: number;
     faction_points?: number;
     experience?: number;
     attack?: number;
     defense?: number;
-    level?: number;
-    rank?: string;
-    // Referral fields
+    // Referral info
     referrals_count?: number;
     referral_total_income?: number;
     referral_pending_income?: number;
     referral_available_income?: number;
     referral_percentage?: number;
     referral_link?: string;
+    // Service info
+    sound?: boolean;
+    language?: string; // e.g. 'EN' | 'RU'
+    created_at?: string; // ISO datetime
+    // Legacy optional
+    telegram_id?: number;
 }
 
 export interface Referral {
@@ -801,6 +809,55 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     console.groupEnd();
     
     return profile;
+}
+
+export interface UpdateUserProfileBody {
+    username: string;
+    sound: boolean;
+    language: string; // backend enum value, 'ENGLISH' | 'RUSSIAN'
+}
+
+export async function updateUserProfile(body: UpdateUserProfileBody, signal?: AbortSignal): Promise<void> {
+    const currentToken = getCurrentToken();
+    console.log(`🛠️ Updating user profile with token: ${currentToken.name} (${currentToken.description})`);
+    const url = `${API_URL}/api/user/profile`;
+    const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify(body),
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Profile update failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Profile update failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    console.log('✅ Profile updated successfully');
+}
+
+export async function uploadUserAvatar(file: File, signal?: AbortSignal): Promise<void> {
+    const currentToken = getCurrentToken();
+    console.log(`🖼️ Uploading avatar (${file.name}, ${file.type}, ${file.size}b) with token: ${currentToken.name} (${currentToken.description})`);
+    const url = `${API_URL}/api/user/profile/avatar`;
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+            Authorization: getAuthHeader(),
+        },
+        body: form,
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Avatar upload failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Avatar upload failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    console.log('✅ Avatar uploaded successfully');
 }
 
 export async function fetchReferrals(signal?: AbortSignal): Promise<ReferralsResponse> {

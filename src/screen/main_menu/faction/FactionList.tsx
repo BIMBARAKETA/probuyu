@@ -1153,6 +1153,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		<UserProfileHeader 
 			username={userProfile?.first_name || 'Player'}
 			level={userProfile?.level || 1}
+			avatarUrl={userProfile?.photo_url}
 			currencies={[
 				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
 				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },

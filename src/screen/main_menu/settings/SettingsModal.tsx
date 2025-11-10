@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 import React from 'react';
-import { fetchUserProfile, type UserProfile } from '../../../api/game';
+import { fetchUserProfile, type UserProfile, updateUserProfile, uploadUserAvatar } from '../../../api/game';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import Selector from '../../../shared/widgets/active_elements/Selector';
+import Button from '../../../shared/widgets/active_elements/Button';
 import background from '../../../assets/main_menu/menu_background.png';
 import AdditionalBluePanel from '../../../shared/widgets/containers/AdditionalBluePanel';
 import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_styles';
@@ -26,10 +27,20 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 		fetchUserProfile().then(setProfile).catch(() => {});
 	}, []);
 	React.useEffect(() => {
-		if (profile?.first_name) {
-			setName(profile.first_name);
+		if (profile?.username || profile?.first_name) {
+			setName(profile.username ?? profile.first_name);
 		}
 	}, [profile?.first_name]);
+	React.useEffect(() => {
+		if (profile?.photo_url) {
+			setAvatarPreviewUrl(profile.photo_url);
+		}
+	}, [profile?.photo_url]);
+	React.useEffect(() => {
+		if (profile?.language) {
+			setLanguage(profile.language === 'RUSSIAN' ? 'Russian' : 'English');
+		}
+	}, [profile?.language]);
 
 	return (
 		<>
@@ -56,9 +67,9 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 				overflow: 'visible',
 			}}>
 				<UserProfileHeader
-					username={profile?.first_name || 'Player'}
+					username={profile?.username || profile?.first_name || 'Player'}
 					level={profile?.level ?? 0}
-					avatarUrl={avatarPreviewUrl ?? undefined}
+					avatarUrl={avatarPreviewUrl ?? profile?.photo_url ?? undefined}
 					currencies={[
 						{ icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
 						{ icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
@@ -119,7 +130,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							type="file"
 							accept="image/*"
 							style={{ display: 'none' }}
-							onChange={(e) => {
+							onChange={async (e) => {
 								const file = e.target.files?.[0];
 								if (!file) return;
 								const reader = new FileReader();
@@ -129,6 +140,11 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 									}
 								};
 								reader.readAsDataURL(file);
+								try {
+									await uploadUserAvatar(file);
+								} catch (err) {
+									console.error(err);
+								}
 							}}
 						/>
 						{/* Avatar */}
@@ -144,7 +160,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							borderRadius: '50%',
 							backgroundColor: colors.blue_panel,
 							border: `2px solid ${colors.black}`,
-							backgroundImage: avatarPreviewUrl ? `url(${avatarPreviewUrl})` : 'none',
+							backgroundImage: (avatarPreviewUrl ?? profile?.photo_url) ? `url(${avatarPreviewUrl ?? profile?.photo_url})` : 'none',
 							backgroundSize: 'cover',
 							backgroundPosition: 'center',
 							zIndex: 1,
@@ -220,6 +236,30 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							options={['English', 'Russian']}
 							onChange={(v) => setLanguage(v as 'English' | 'Russian')}
 						/>
+					</div>
+					<div style={{ position: 'relative', width: 358, height: 48}}>
+					{/* Save button */}
+						<Button
+							top={0}
+							left={0}
+							width={358}
+							height={48}
+							onClick={async () => {
+								try {
+									const lang = language === 'Russian' ? 'RUSSIAN' : 'ENGLISH';
+									await updateUserProfile({
+										username: name,
+										language: lang,
+										sound: true, // поле на бэке обязательно; UI для звука не отображается
+									});
+									console.log('Profile saved');
+								} catch (err) {
+									console.error(err);
+								}
+							}}
+						>
+							SAVE
+						</Button>
 					</div>
 				</div>
 			</div>

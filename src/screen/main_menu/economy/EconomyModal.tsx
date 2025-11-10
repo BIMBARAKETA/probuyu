@@ -23,7 +23,7 @@ interface EconomyModalProps {
     onNavigate?: (item: NavItemKey) => void;
 }
 
-export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onNavigate }: EconomyModalProps): ReactElement {
+export default function EconomyModal({ userProfile: _userProfile, activeMenuItem = 'SHOP', onNavigate }: EconomyModalProps): ReactElement {
     const [showWithdraw, setShowWithdraw] = useState(false);
     const [showWithdrawOverlay, setShowWithdrawOverlay] = useState(false);
     const [notifyVisible, setNotifyVisible] = useState(false);
@@ -89,12 +89,13 @@ export default function EconomyModal({ userProfile, activeMenuItem = 'SHOP', onN
 				overflow: 'visible',
 			}}>
 				<UserProfileHeader 
-					username={userProfile?.first_name || 'Player'}
-					level={userProfile?.level || 1}
+					username={profile?.username || profile?.first_name || 'Player'}
+					level={profile?.level ?? 0}
+					avatarUrl={profile?.photo_url}
 					currencies={[
-						{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
-						{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
-						{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
+						{ icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'other' },
+						{ icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'other' },
+						{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
 					]}
 				/>
 			</div>
