@@ -3,9 +3,9 @@ import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvas';
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
-import defaultMine from '../../assets/map/old_map/mines/default_mine.svg';
-import improvedMine from '../../assets/map/old_map/mines/improved_mine.svg';
-import epicMine from '../../assets/map/old_map/mines/epic_mine.svg';
+import defaultMine from '../../assets/map/mines_webp/default_mine.webp';
+import improvedMine from '../../assets/map/mines_webp/improved_mine.webp';
+import epicMine from '../../assets/map/mines_webp/epic_mine.webp';
 import { createFraction, getMyFaction } from '../../api/fractions';
 import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, type TileCombatStatus } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
@@ -28,6 +28,7 @@ import TileModal_Defence from '../cell_info/Defence_modals/Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
 import TileModal_Donation from '../cell_info/Upgrade_modals/Donation';
 import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
+import { SetCapitalModal } from '../cell_info/SetCapital_modals';
 import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTileInfo';
 import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
@@ -76,6 +77,7 @@ export default function MapScreen() {
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
 type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions';
+type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'test' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions' | 'set_capital';
 const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
@@ -374,6 +376,26 @@ useEffect(() => {
 				console.log('  ✅ No events on map - tiles should show clean with only faction icons');
 			}
 			console.log(`  🏰 Factions: ${factionsData.factions?.length || 0}`);
+			
+			// DEBUG: Check faction data
+			const tilesWithFactions = updatedTiles.filter(t => t.faction_id);
+			console.log(`  🏰 Tiles with faction_id: ${tilesWithFactions.length}/${updatedTiles.length}`);
+			if (tilesWithFactions.length > 0) {
+				console.log('  📋 Sample tiles with factions:', tilesWithFactions.slice(0, 3).map(t => ({
+					id: t.id,
+					x: t.x,
+					y: t.y,
+					faction_id: t.faction_id,
+					texture: t.texture
+				})));
+			}
+			if (factionsData.factions?.length > 0) {
+				console.log('  📋 Factions list:', factionsData.factions.map(f => ({
+					id: f.id,
+					name: f.name,
+					tiles_count: f.tiles?.length || 0
+				})));
+			}
 				
 				// TEMPORARY: Add test tiles for testing upgrade modal logic
 				if (mapData.tiles.length === 0) {
@@ -387,7 +409,7 @@ useEffect(() => {
 							hp: 800,
 							defense: 10,
 							faction_id: 'd1d8a59b-b82b-4124-85e0-ebe596f63e14', // Streamer faction
-							texture: false
+							texture: 0
 						},
 						{
 							id: 'test-tile-2',
@@ -398,7 +420,7 @@ useEffect(() => {
 							hp: 1000,
 							defense: 15,
 							faction_id: null, // Neutral tile
-							texture: false
+							texture: 0
 						},
 						{
 							id: 'test-tile-3',
@@ -409,7 +431,7 @@ useEffect(() => {
 							hp: 900,
 							defense: 12,
 							faction_id: 'de4e0430-26af-4ad2-b883-6bd01dba815b', // Admin faction (regular tile)
-							texture: false
+							texture: 0
 						},
 						{
 							id: 'test-capital-enemy',
@@ -420,7 +442,7 @@ useEffect(() => {
 							hp: 1000,
 							defense: 20,
 							faction_id: 'de4e0430-26af-4ad2-b883-6bd01dba815b', // Admin faction (capital)
-							texture: false
+							texture: 0
 						}
 					];
 					// console.log('🧪 Adding test tiles for upgrade modal testing');
@@ -442,15 +464,15 @@ useEffect(() => {
 					setFactions(testFactions);
 				}
 				
-				// console.log('🏰 Factions loaded in MapScreen:', factionsData.factions.length);
-				factionsData.factions.forEach(faction => {
-					if (faction.capital_tile_id) {
-						const capitalTile = mapData.tiles.find(t => t.id === faction.capital_tile_id);
-						console.log(`  - ${faction.name}: capital at (${capitalTile?.x}, ${capitalTile?.y}) zone: ${capitalTile?.zone}`);
-					} else {
-						console.log(`  - ${faction.name}: no capital`);
-					}
-				});
+			console.log('🏰 Factions loaded in MapScreen:', factionsData.factions.length);
+			factionsData.factions.forEach(faction => {
+				if (faction.capital_tile_id) {
+					const capitalTile = mapData.tiles.find(t => t.id === faction.capital_tile_id);
+					console.log(`  ✅ ${faction.name}: capital at (${capitalTile?.x}, ${capitalTile?.y}) zone: ${capitalTile?.zone}, tile_id: ${faction.capital_tile_id}`);
+				} else {
+					console.log(`  - ${faction.name}: no capital`);
+				}
+			});
 				
 				const readyTime = performance.now();
 				console.log(`⏱️ [PERF] Total loading time: ${((readyTime - startTime) / 1000).toFixed(2)}s`);
@@ -794,6 +816,34 @@ useEffect(() => {
 			// Remove upgrade UI (green border, progress bar, timer) - same as TILE_UPGRADE_FUNDED
 			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'UPGRADE')));
 			console.log('  - Removed upgrade event UI');
+		},
+		onCapitalSet: (data: { tile_id: string; tile_x: number; tile_y: number; faction_id: string; faction_name: string }) => {
+			console.log('🎮 [MapScreen] Handling CAPITAL_SET', data);
+			console.log(`  - Capital set on tile ${data.tile_id} at (${data.tile_x}, ${data.tile_y})`);
+			console.log(`  - Faction: ${data.faction_name} (${data.faction_id})`);
+			
+			// Обновить информацию о фракции с новой столицей
+			setFactions(prevFactions => {
+				console.log(`  - Updating factions (before):`, prevFactions.map(f => `${f.name}: ${f.capital_tile_id || 'null'}`));
+				const updated = prevFactions.map(f =>
+					f.id === data.faction_id
+						? { ...f, capital_tile_id: data.tile_id }
+						: f
+				);
+				console.log(`  - Updating factions (after):`, updated.map(f => `${f.name}: ${f.capital_tile_id || 'null'}`));
+				return updated;
+			});
+			
+			// Обновить faction_id тайла если нужно (на случай если тайл еще не принадлежит фракции)
+			setTiles(prevTiles =>
+				prevTiles.map(t =>
+					t.id === data.tile_id && t.faction_id !== data.faction_id
+						? { ...t, faction_id: data.faction_id }
+						: t
+				)
+			);
+			
+			console.log('  - Capital faction updated, map will re-render');
 		}
 		});
 		
@@ -968,6 +1018,21 @@ useEffect(() => {
 			// console.log(`  Faction ID: ${tile.faction_id}`);
 			// console.log(`  Client Faction ID: ${clientFactionId}`);
 
+			// Проверяем, является ли пользователь стримером без столицы
+			if (userProfile?.is_streamer) {
+				// Проверяем, есть ли у пользователя фракция с столицей
+				const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
+				const hasCapital = myFaction?.capital_tile_id;
+				
+				// Если стример и нет столицы (или нет фракции) - открываем SetCapitalModal при клике на любую ячейку
+				if (!hasCapital) {
+					console.log('  -> Streamer without capital clicked tile, opening SET CAPITAL modal.');
+					setSelected({ tile, mineId: undefined });
+					setModalType('set_capital');
+					return;
+				}
+			}
+
 			// Проверяем, есть ли активное событие BATTLE (атаки) на этот тайл
 			const battleEvent = getBattleEventForTile(tile.id);
 			if (battleEvent && battleEvent.type === 'BATTLE') {
@@ -1070,10 +1135,10 @@ useEffect(() => {
 			zone: mine.zone,
 			level: 1,
 			hp: mine.hp,
-			defense: mine.defense,
-			faction_id: mine.faction_id,
-			texture: false,
-		};
+		defense: mine.defense,
+		faction_id: mine.faction_id,
+		texture: 0,
+	};
 		
 		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
 		const battleEvent = getBattleEventForTile(pseudoTile.id);
@@ -1538,6 +1603,26 @@ useEffect(() => {
 				}}
 				role={role}
 				navigate={(t) => setModalType(t)}
+			/>
+		)}
+
+		{selected.tile && modalType === 'set_capital' && (
+			<SetCapitalModal
+				tile={selected.tile}
+				onClose={() => {
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
+					setNotification(null);
+				}}
+				role={role}
+				onConfirm={() => {
+					console.log('✅ Capital set for tile:', selected.tile?.id);
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
+				}}
+				notification={notification}
+				onCloseNotification={() => setNotification(null)}
+				onSetNotification={setNotification}
 			/>
 		)}
 

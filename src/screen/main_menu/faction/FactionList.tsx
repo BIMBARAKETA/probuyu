@@ -19,6 +19,8 @@ import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/main_menu/faction_screen/tiles.svg';
 import defaultMineIcon from '../../../assets/map/old_map/mines/default_mine.svg';
 import coinIcon from '../../../assets/common/coin.png';
+import defaultMineIcon from '../../../assets/map/mines_webp/default_mine.webp';
+import coinIcon from '../../../assets/top-bottom-bar-icons/coin.svg';
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';

@@ -63,35 +63,66 @@ export function drawFactionIcon(
 }
 
 /**
- * Получает цвет фракции по ID фракции
- * Возвращает фиолетовый для 'Test Faction' (🎮) и розовый для 'Admin Test Faction' (👑)
+ * Конвертирует HSL в HEX
+ */
+function hslToHex(h: number, s: number, l: number): string {
+	s /= 100;
+	l /= 100;
+
+	const c = (1 - Math.abs(2 * l - 1)) * s;
+	const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+	const m = l - c / 2;
+
+	let r = 0, g = 0, b = 0;
+
+	if (h >= 0 && h < 60) {
+		r = c; g = x; b = 0;
+	} else if (h >= 60 && h < 120) {
+		r = x; g = c; b = 0;
+	} else if (h >= 120 && h < 180) {
+		r = 0; g = c; b = x;
+	} else if (h >= 180 && h < 240) {
+		r = 0; g = x; b = c;
+	} else if (h >= 240 && h < 300) {
+		r = x; g = 0; b = c;
+	} else {
+		r = c; g = 0; b = x;
+	}
+
+	const toHex = (val: number) => {
+		const hex = Math.round((val + m) * 255).toString(16);
+		return hex.length === 1 ? '0' + hex : hex;
+	};
+
+	return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+/**
+ * Получает цвет фракции по ID фракции с масштабируемым HSL-генератором
+ * Возвращает визуально различимые цвета для любого количества фракций
  */
 export function getFactionIcon(factionId: string, factionName?: string): string {
-	// Простая логика для определения цвета по имени фракции или ID
+	// Специальные фракции (для обратной совместимости)
 	if (factionName) {
 		const name = factionName.toLowerCase();
 		
 		// Сначала проверяем более специфичные названия
 		if (name === 'test faction') return '#9A82A2'; // Фиолетовый (для 🎮)
 		if (name === 'admin test faction') return '#E84A8D'; // Розовый (для 👑)
-		
-		// Затем общие паттерны
-		if (name.includes('admin')) return '#E84A8D'; // Розовый
-		if (name.includes('test')) return '#9A82A2'; // Фиолетовый
-		if (name.includes('стрим') || name.includes('stream')) return '#9A82A2'; // Фиолетовый
-		if (name.includes('война') || name.includes('war')) return '#FC2F27'; // Красный
-		if (name.includes('мир') || name.includes('peace')) return '#84CB41'; // Зеленый
-		if (name.includes('дракон') || name.includes('dragon')) return '#EB7B32'; // Оранжевый
-		if (name.includes('лев') || name.includes('lion')) return '#F1C943'; // Желтый
-		if (name.includes('орел') || name.includes('eagle')) return '#5AA09E'; // Бирюзовый
-		if (name.includes('волк') || name.includes('wolf')) return '#666666'; // Серый
 	}
 
-	// Fallback: используем хеш от ID для консистентного цвета
-	const colors = ['#9A82A2', '#E84A8D', '#FC2F27', '#84CB41', '#EB7B32', '#F1C943', '#5AA09E', '#70B1F9', '#666666', '#FFD700'];
+	// HSL-генератор для масштабируемой генерации цветов
+	// Генерация хеша из ID
 	let hash = 0;
 	for (let i = 0; i < factionId.length; i++) {
 		hash = ((hash << 5) - hash + factionId.charCodeAt(i)) & 0xffffffff;
 	}
-	return colors[Math.abs(hash) % colors.length];
+	hash = Math.abs(hash);
+
+	// HSL параметры для генерации красивых, визуально различимых цветов
+	const hue = (hash % 360); // 0-360 градусов, равномерное распределение по спектру
+	const saturation = 65 + (hash % 20); // 65-85% насыщенность (не слишком бледные)
+	const lightness = 50 + (hash % 15); // 50-65% яркость (хорошо видны на карте)
+
+	return hslToHex(hue, saturation, lightness);
 }

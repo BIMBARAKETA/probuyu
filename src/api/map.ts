@@ -7,7 +7,7 @@ export interface ApiTile {
 	hp: number;
 	defense: number;
 	faction_id: string | null;
-	texture: boolean;
+	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
 }
 
 // Вычисляет максимальное HP тайла на основе его уровня
@@ -77,7 +77,7 @@ export interface FactionTileInfo {
 	hp: number;
 	defense: number;
 	faction_id: string;
-	texture: boolean;
+	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
 }
 
 export interface FactionMineInfo {
@@ -161,6 +161,12 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 		
 		return data;
 	} catch (error) {
+		// Ignore AbortError - это нормальное поведение при размонтировании компонента
+		if (error instanceof Error && error.name === 'AbortError') {
+			// console.log('ℹ️ Map fetch aborted (component unmounted)');
+			throw error;
+		}
+		
 		console.error('💥 Fetch error details:', error);
 		console.error('🔍 Error type:', typeof error);
 		console.error('🔍 Error message:', error instanceof Error ? error.message : String(error));
@@ -310,6 +316,12 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 		
 		return data;
 	} catch (error) {
+		// Ignore AbortError - это нормальное поведение при размонтировании компонента
+		if (error instanceof Error && error.name === 'AbortError') {
+			// console.log('ℹ️ Events fetch aborted (component unmounted)');
+			throw error;
+		}
+		
 		console.error('💥 Fetch events error details:', error);
 		console.error('🔍 Error type:', typeof error);
 		console.error('🔍 Error message:', error instanceof Error ? error.message : String(error));
@@ -344,16 +356,30 @@ export async function fetchFactionsList(signal?: AbortSignal): Promise<FactionsL
 		console.log('✅ Factions data received');
 		console.log('🏰 Factions count:', data.factions?.length || 0);
 		
-		// DEBUG: Show first few factions
+		// TRANSFORM: Сервер возвращает "capital: { id, x, y, ... }", но нам нужен "capital_tile_id"
 		if (data.factions?.length > 0) {
-			console.log('🔍 First 3 factions from server:');
+			data.factions = data.factions.map((faction: any) => ({
+				...faction,
+				capital_tile_id: faction.capital?.id || null
+			}));
+		}
+		
+		// DEBUG: Show first few factions WITH capital_tile_id
+		if (data.factions?.length > 0) {
+			console.log('🔍 First 3 factions from server (after transform):');
 			data.factions.slice(0, 3).forEach((faction: any, i: number) => {
-				console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, owner_id=${faction.owner_id}`);
+				console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, owner_id=${faction.owner_id}, capital_tile_id=${faction.capital_tile_id || 'null'}`);
 			});
 		}
 		
 		return data;
 	} catch (error) {
+		// Ignore AbortError - это нормальное поведение при размонтировании компонента
+		if (error instanceof Error && error.name === 'AbortError') {
+			// console.log('ℹ️ Factions fetch aborted (component unmounted)');
+			throw error;
+		}
+		
 		console.error('💥 Fetch factions error details:', error);
 		console.error('🔍 Error type:', typeof error);
 		console.error('🔍 Error message:', error instanceof Error ? error.message : String(error));
@@ -522,6 +548,12 @@ export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 		
 		return { mapData, eventsData, factionsData, allFactionTiles };
 	} catch (error) {
+		// Ignore AbortError - это нормальное поведение при размонтировании компонента
+		if (error instanceof Error && error.name === 'AbortError') {
+			// console.log('ℹ️ Game data fetch aborted (component unmounted)');
+			throw error;
+		}
+		
 		console.error('💥 Failed to fetch all game data:', error);
 		throw error;
 	}

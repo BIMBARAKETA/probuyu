@@ -18,7 +18,8 @@ export type WSMessageType =
   | 'TILE_UPGRADE_FUNDED'
   | 'TILE_UPGRADE_COMPLETED'
   | 'TILE_UPGRADE_FAILED'
-  | 'BALANCE_UPDATED';
+  | 'BALANCE_UPDATED'
+  | 'CAPITAL_SET';
 
 // WebSocket message interfaces
 export interface TileCaptureInitiatedData {
@@ -156,6 +157,14 @@ export interface BalanceUpdatedData {
   new_balance: number;
 }
 
+export interface CapitalSetData {
+  tile_id: string;
+  tile_x: number;
+  tile_y: number;
+  faction_id: string;
+  faction_name: string;
+}
+
 export interface WSMessage<T = any> {
   type: WSMessageType;
   user_id: string | null;
@@ -182,6 +191,7 @@ export interface WSEventHandlers {
   onTileUpgradeCompleted?: (data: TileUpgradeCompletedData, message: WSMessage<TileUpgradeCompletedData>) => void;
   onTileUpgradeFailed?: (data: TileUpgradeFailedData, message: WSMessage<TileUpgradeFailedData>) => void;
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
+  onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
   onError?: (error: Event) => void;
@@ -507,6 +517,16 @@ export class GameWebSocket {
         console.log(`  - New balance: ${message.data.new_balance}`);
         console.log(`  - 🎬 Action: Calling handler onBalanceUpdated`);
         this.handlers.onBalanceUpdated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'CAPITAL_SET':
+        console.log('🏰 [WebSocket] CAPITAL_SET');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.tile_x}, ${message.data.tile_y})`);
+        console.log(`  - Faction: ${message.data.faction_name} (${message.data.faction_id})`);
+        console.log(`  - 🎬 Action: Calling handler onCapitalSet`);
+        this.handlers.onCapitalSet?.(message.data, message);
         console.log('  - ✅ Handler executed');
         break;
 
