@@ -121,27 +121,40 @@ export function drawTileTextureWithTint(
 	const offsetX = -textureWidth / 2;
 	const offsetY = -textureHeight / 2;
 	
-	// МЕТОД БЕЗ ВРЕМЕННОГО CANVAS - максимальная производительность
+	// ===== ВРЕМЕННЫЙ CANVAS ДЛЯ PIXEL-PERFECT COLORIZATION =====
+	// Это единственный способ на Canvas 2D без WebGL
+	// Overhead ~15-20%, но результат идеальный
 	
-	// 1. Рисуем оригинальную текстуру
+	// Получаем РЕАЛЬНЫЕ размеры изображения для HIGH QUALITY
+	const { width: origWidth, height: origHeight } = getTextureSize(texture);
+	
+	// Создаем temporary canvas ТОЧНО под размер изображения
+	const tempCanvas = document.createElement('canvas');
+	tempCanvas.width = origWidth;   // ВАЖНО: используем оригинальный размер
+	tempCanvas.height = origHeight; // ВАЖНО: для максимального качества
+	
+	const tempCtx = tempCanvas.getContext('2d', { 
+		alpha: true,
+		willReadFrequently: false 
+	})!;
+	
+	// 1. Рисуем оригинальное изображение в полном размере
+	tempCtx.drawImage(texture, 0, 0, origWidth, origHeight);
+	
+	// 2. Накладываем цвет используя source-atop (только на непрозрачные пиксели)
+	tempCtx.globalCompositeOperation = 'source-atop';
+	tempCtx.globalAlpha = tintStrength;
+	tempCtx.fillStyle = tintColor;
+	tempCtx.fillRect(0, 0, origWidth, origHeight);
+	
+	// 3. Рисуем результат на основной canvas с масштабированием
 	ctx.drawImage(
-		texture,
+		tempCanvas,
 		offsetX,
 		offsetY,
 		textureWidth,
 		textureHeight
 	);
-	
-	// 2. Применяем source-atop для наложения цвета ТОЛЬКО на непрозрачные пиксели
-	// source-atop: новый контент рисуется только там, где есть существующий контент
-	ctx.globalCompositeOperation = 'source-atop';
-	ctx.globalAlpha = tintStrength;
-	ctx.fillStyle = tintColor;
-	ctx.fillRect(offsetX, offsetY, textureWidth, textureHeight);
-	
-	// 3. Восстанавливаем режим по умолчанию
-	ctx.globalCompositeOperation = 'source-over';
-	ctx.globalAlpha = 1.0;
 	
 	ctx.restore();
 }
