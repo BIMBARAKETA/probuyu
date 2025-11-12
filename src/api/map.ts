@@ -33,11 +33,11 @@ export interface ApiEvent {
 	tile_id: string;
 	x: number;
 	y: number;
-	type: "BATTLE" | "UPGRADE";
+	type: "BATTLE" | "TILE_UPGRADE" | "MINE_UPGRADE";
 	initiator_faction_id: string;
 	end_time: number; // Unix timestamp (сервер отдает в секундах, мы конвертируем в миллисекунды при загрузке)
-	goal: number; // Для BATTLE: максимальное HP тайла, для UPGRADE: необходимое количество золота
-	progress: number; // Для BATTLE: нанесенный урон, для UPGRADE: собранное золото
+	goal: number; // Для BATTLE: максимальное HP тайла, для TILE_UPGRADE/MINE_UPGRADE: необходимое количество золота
+	progress: number; // Для BATTLE: нанесенный урон, для TILE_UPGRADE/MINE_UPGRADE: собранное золото
 }
 
 export interface MapResponse {

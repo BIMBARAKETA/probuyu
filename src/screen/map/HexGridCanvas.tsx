@@ -1,17 +1,17 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../../api/map';
-import { drawHex } from './components/HexDraw';
-import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
-// import { drawGrass } from './components/GrassDraw'; // DISABLED: Grass rendering disabled
-import { drawMine } from './components/MinesDraw';
-import { drawCapital } from './components/CapitalDraw';
-import { drawTileTexture, drawTileTextureWithTint } from './components/TileDraw';
-import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './components/EventsDraw';
-import { getFactionIcon } from './components/FactionIconDraw';
-import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
-import { CompiledPaths } from './optimization/CompiledPaths';
-import { TileTextureManager } from './optimization/TileTextureManager';
+import { drawHex } from './canvas2d_outdated/components/HexDraw';
+import { drawHexesBatched, drawHexesUltraBatched } from './canvas2d_outdated/components/HexDrawBatched';
+// import { drawGrass } from './canvas2d_outdated/components/GrassDraw'; // DISABLED: Grass rendering disabled
+import { drawMine } from './canvas2d_outdated/components/MinesDraw';
+import { drawCapital } from './canvas2d_outdated/components/CapitalDraw';
+import { drawTileTexture, drawTileTextureWithTint } from './canvas2d_outdated/components/TileDraw';
+import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './canvas2d_outdated/components/EventsDraw';
+import { getFactionIcon } from './canvas2d_outdated/components/FactionIconDraw';
+import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './canvas2d_outdated/optimization/MemoryPool';
+import { CompiledPaths } from './canvas2d_outdated/optimization/CompiledPaths';
+import { TileTextureManager } from './canvas2d_outdated/optimization/TileTextureManager';
 import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
 import PerformanceOverlay from '../../components/PerformanceOverlay';
 
@@ -170,7 +170,7 @@ export default function HexGridCanvas({
 	const mapBoundaries = useMemo(() => {
 	const minScaleMapWidth = mapDimensions.mapWidth * minScale;
 	const minScaleMapHeight = mapDimensions.mapHeight * minScale;
-	const idealCenterX = (minScaleMapWidth - width) / 2 - width * 0.09; // Сдвиг на 12% вправо для центрирования
+	const idealCenterX = (minScaleMapWidth - width) / 2; // Центрируем точно по центру
 	const idealCenterY = (minScaleMapHeight - height) / 2;
 		
 		return {
@@ -206,11 +206,11 @@ export default function HexGridCanvas({
 	const initialView = useMemo(() => {
 		const scale = minScale;
 		
-	// Center the map on screen with slight right offset
+	// Center the map on screen
 	const scaledMapWidth = mapDimensions.mapWidth * scale;
 	const scaledMapHeight = mapDimensions.mapHeight * scale;
 	
-	const centerX = (scaledMapWidth - width) / 2 - width * 0.09; // Сдвиг на 12% вправо для центрирования
+	const centerX = (scaledMapWidth - width) / 2; // Центрируем точно по центру
 	const centerY = (scaledMapHeight - height) / 2;
 		
 		return constrainView({ x: centerX, y: centerY, scale });

@@ -1,0 +1,84 @@
+import type { ApiMine, ApiTile, ApiEvent, FactionListItem } from '../../api/map';
+
+/**
+ * Данные для рендеринга карты
+ */
+export interface RenderData {
+	tiles: ApiTile[];
+	mines: ApiMine[];
+	events: ApiEvent[];
+	factions: FactionListItem[];
+	clientFactionId?: string | null;
+	
+	// Viewport state
+	viewX: number;
+	viewY: number;
+	viewScale: number;
+	
+	// Canvas size
+	width: number;
+	height: number;
+	
+	// Configuration
+	tileWidth: number;
+	tileHeight: number;
+	cols: number;
+	rows: number;
+}
+
+/**
+ * Интерфейс рендерера карты
+ * Может быть реализован как WebGL (PixiJS) или Canvas 2D
+ */
+export interface IMapRenderer {
+	/**
+	 * Инициализировать рендерер с canvas элементом
+	 * @returns true если инициализация успешна, false если рендерер недоступен
+	 */
+	initialize(canvas: HTMLCanvasElement): Promise<boolean>;
+	
+	/**
+	 * Отрисовать карту с текущими данными (может быть асинхронным для загрузки текстур)
+	 */
+	render(data: RenderData): void | Promise<void>;
+	
+	/**
+	 * Очистить ресурсы рендерера
+	 */
+	destroy(): void;
+	
+	/**
+	 * Проверить валидность контекста рендеринга
+	 */
+	isContextValid(): boolean;
+	
+	/**
+	 * Получить тип рендерера
+	 */
+	getType(): 'webgl' | 'canvas2d';
+	
+	/**
+	 * Установить callback для события потери контекста
+	 */
+	setContextLostCallback(callback: () => void): void;
+	
+	/**
+	 * Получить позицию тайла по координатам экрана
+	 */
+	getTileAtScreenPosition(screenX: number, screenY: number): { x: number; y: number } | null;
+	
+	/**
+	 * Изменить размер canvas
+	 */
+	resize(width: number, height: number): void;
+}
+
+/**
+ * Результат инициализации рендерера
+ */
+export interface RendererInitResult {
+	success: boolean;
+	renderer: IMapRenderer | null;
+	error?: string;
+}
+

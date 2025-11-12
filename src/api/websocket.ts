@@ -13,11 +13,17 @@ export type WSMessageType =
   | 'MINE_DEFENDED'
   | 'MINE_CAPTURED'
   | 'MINE_LOST'
+  | 'MINE_CAPTURE_FAILED'
   | 'TILE_UPGRADE_INITIATED'
   | 'TILE_UPGRADE_CONTRIBUTION'
   | 'TILE_UPGRADE_FUNDED'
-  | 'TILE_UPGRADE_COMPLETED'
+  | 'TILE_UPGRADE_FINISH'
   | 'TILE_UPGRADE_FAILED'
+  | 'MINE_UPGRADE_INITIATED'
+  | 'MINE_UPGRADE_CONTRIBUTION'
+  | 'MINE_UPGRADE_FUNDED'
+  | 'MINE_UPGRADE_FINISH'
+  | 'MINE_UPGRADE_FAILED'
   | 'BALANCE_UPDATED'
   | 'CAPITAL_SET';
 
@@ -28,6 +34,9 @@ export interface TileCaptureInitiatedData {
   defending_faction_id: string | null;
   x: number;
   y: number;
+  end_time: number;
+  full_hp: number;
+  dealed_damage: number;
 }
 
 export interface MineCaptureInitiatedData {
@@ -36,6 +45,9 @@ export interface MineCaptureInitiatedData {
   defending_faction_id: string | null;
   x: number;
   y: number;
+  end_time: number;
+  full_hp: number;
+  dealed_damage: number;
 }
 
 export interface MineAttackedData {
@@ -50,7 +62,7 @@ export interface MineAttackedData {
 
 export interface MineDefendedData {
   mine_id: string;
-  attacking_faction_id: string;
+  attacking_faction_ids: string[];
   defending_faction_id: string;
   heal_amount: number;
   current_hp: number;
@@ -69,6 +81,54 @@ export interface MineLostData {
   x: number;
   y: number;
   new_owner_faction_id: string;
+}
+
+export interface MineCaptureFailedData {
+  mine_id: string;
+  x: number;
+  y: number;
+  total_damage: number;
+  required_hp: number;
+}
+
+export interface MineUpgradeInitiatedData {
+  mine_id: string;
+  target_type: string;
+  x: number;
+  y: number;
+  end_time: number;
+  gold_cost: number;
+  gold_collected: number;
+}
+
+export interface MineUpgradeContributionData {
+  mine_id: string;
+  user_id: string;
+  gold_attached: number;
+  x: number;
+  y: number;
+}
+
+export interface MineUpgradeFundedData {
+  mine_id: string;
+  target_type: string;
+  x: number;
+  y: number;
+}
+
+export interface MineUpgradeFinishData {
+  mine_id: string;
+  target_type: string;
+  x: number;
+  y: number;
+  faction_id: string;
+}
+
+export interface MineUpgradeFailedData {
+  mine_id: string;
+  target_type: string;
+  x: number;
+  y: number;
 }
 
 export interface TileUpgradeInitiatedData {
@@ -97,11 +157,12 @@ export interface TileUpgradeFundedData {
   y: number;
 }
 
-export interface TileUpgradeCompletedData {
+export interface TileUpgradeFinishData {
   tile_id: string;
-  new_level: number;
+  target_level: number;
   x: number;
   y: number;
+  faction_id: string;
 }
 
 export interface TileUpgradeFailedData {
@@ -123,7 +184,7 @@ export interface TileAttackedData {
 
 export interface TileDefendedData {
   tile_id: string;
-  attacking_faction_id: string;
+  attacking_faction_ids: string[];
   defending_faction_id: string;
   heal_amount: number;
   current_hp: number;
@@ -185,10 +246,16 @@ export interface WSEventHandlers {
   onMineDefended?: (data: MineDefendedData, message: WSMessage<MineDefendedData>) => void;
   onMineCaptured?: (data: MineCapturedData, message: WSMessage<MineCapturedData>) => void;
   onMineLost?: (data: MineLostData, message: WSMessage<MineLostData>) => void;
+  onMineCaptureFailed?: (data: MineCaptureFailedData, message: WSMessage<MineCaptureFailedData>) => void;
+  onMineUpgradeInitiated?: (data: MineUpgradeInitiatedData, message: WSMessage<MineUpgradeInitiatedData>) => void;
+  onMineUpgradeContribution?: (data: MineUpgradeContributionData, message: WSMessage<MineUpgradeContributionData>) => void;
+  onMineUpgradeFunded?: (data: MineUpgradeFundedData, message: WSMessage<MineUpgradeFundedData>) => void;
+  onMineUpgradeFinish?: (data: MineUpgradeFinishData, message: WSMessage<MineUpgradeFinishData>) => void;
+  onMineUpgradeFailed?: (data: MineUpgradeFailedData, message: WSMessage<MineUpgradeFailedData>) => void;
   onTileUpgradeInitiated?: (data: TileUpgradeInitiatedData, message: WSMessage<TileUpgradeInitiatedData>) => void;
   onTileUpgradeContribution?: (data: TileUpgradeContributionData, message: WSMessage<TileUpgradeContributionData>) => void;
   onTileUpgradeFunded?: (data: TileUpgradeFundedData, message: WSMessage<TileUpgradeFundedData>) => void;
-  onTileUpgradeCompleted?: (data: TileUpgradeCompletedData, message: WSMessage<TileUpgradeCompletedData>) => void;
+  onTileUpgradeFinish?: (data: TileUpgradeFinishData, message: WSMessage<TileUpgradeFinishData>) => void;
   onTileUpgradeFailed?: (data: TileUpgradeFailedData, message: WSMessage<TileUpgradeFailedData>) => void;
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
@@ -343,6 +410,10 @@ export class GameWebSocket {
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
         console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
         console.log(`  - Defender: ${message.data.defending_faction_id}`);
+        console.log(`  - End time: ${message.data.end_time}`);
+        console.log(`  - Full HP: ${message.data.full_hp}`);
+        console.log(`  - Dealed damage: ${message.data.dealed_damage}`);
+        console.log(`  - HP Bar: ${message.data.dealed_damage}/${message.data.full_hp} (${Math.round(message.data.dealed_damage / message.data.full_hp * 100)}%)`);
         console.log(`  - 🎬 Action: Calling handler onTileCaptureInitiated`);
         this.handlers.onTileCaptureInitiated?.(message.data, message);
         console.log('  - ✅ Handler executed');
@@ -367,7 +438,7 @@ export class GameWebSocket {
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
         console.log(`  - Heal amount: ${message.data.heal_amount}`);
         console.log(`  - Current HP: ${message.data.current_hp}`);
-        console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
+        console.log(`  - Attackers: [${message.data.attacking_faction_ids.join(', ')}]`);
         console.log(`  - Defender: ${message.data.defending_faction_id}`);
         console.log(`  - 🎬 Action: Calling handler onTileDefended`);
         this.handlers.onTileDefended?.(message.data, message);
@@ -412,6 +483,10 @@ export class GameWebSocket {
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
         console.log(`  - Attacker: ${message.data.attacking_faction_id}`);
         console.log(`  - Defender: ${message.data.defending_faction_id}`);
+        console.log(`  - End time: ${message.data.end_time}`);
+        console.log(`  - Full HP: ${message.data.full_hp}`);
+        console.log(`  - Dealed damage: ${message.data.dealed_damage}`);
+        console.log(`  - HP Bar: ${message.data.dealed_damage}/${message.data.full_hp} (${Math.round(message.data.dealed_damage / message.data.full_hp * 100)}%)`);
         console.log(`  - 🎬 Action: Calling handler onMineCaptureInitiated`);
         this.handlers.onMineCaptureInitiated?.(message.data, message);
         console.log('  - ✅ Handler executed');
@@ -434,6 +509,8 @@ export class GameWebSocket {
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
         console.log(`  - Heal amount: ${message.data.heal_amount}`);
         console.log(`  - Current HP: ${message.data.current_hp}`);
+        console.log(`  - Attackers: [${message.data.attacking_faction_ids.join(', ')}]`);
+        console.log(`  - Defender: ${message.data.defending_faction_id}`);
         console.log(`  - 🎬 Action: Calling handler onMineDefended`);
         this.handlers.onMineDefended?.(message.data, message);
         console.log('  - ✅ Handler executed');
@@ -457,6 +534,72 @@ export class GameWebSocket {
         console.log(`  - Loser Faction: ${message.faction_id}`);
         console.log(`  - 🎬 Action: Calling handler onMineLost`);
         this.handlers.onMineLost?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_CAPTURE_FAILED':
+        console.log('⛏️❌ [WebSocket] MINE_CAPTURE_FAILED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Total damage: ${message.data.total_damage}`);
+        console.log(`  - Required HP: ${message.data.required_hp}`);
+        console.log(`  - Attacking Faction: ${message.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineCaptureFailed`);
+        this.handlers.onMineCaptureFailed?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_UPGRADE_INITIATED':
+        console.log('⛏️🔧⚡ [WebSocket] MINE_UPGRADE_INITIATED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Target Type: ${message.data.target_type}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - End time: ${message.data.end_time}`);
+        console.log(`  - Gold: ${message.data.gold_collected}/${message.data.gold_cost}`);
+        console.log(`  - 🎬 Action: Calling handler onMineUpgradeInitiated`);
+        this.handlers.onMineUpgradeInitiated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_UPGRADE_CONTRIBUTION':
+        console.log('⛏️💰 [WebSocket] MINE_UPGRADE_CONTRIBUTION');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - User ID: ${message.data.user_id}`);
+        console.log(`  - Gold attached: ${message.data.gold_attached}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onMineUpgradeContribution`);
+        this.handlers.onMineUpgradeContribution?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_UPGRADE_FUNDED':
+        console.log('⛏️💰✅ [WebSocket] MINE_UPGRADE_FUNDED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Target Type: ${message.data.target_type}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onMineUpgradeFunded`);
+        this.handlers.onMineUpgradeFunded?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_UPGRADE_FINISH':
+        console.log('⛏️🔧✅ [WebSocket] MINE_UPGRADE_FINISH');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Target Type: ${message.data.target_type}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Faction ID: ${message.data.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineUpgradeFinish`);
+        this.handlers.onMineUpgradeFinish?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_UPGRADE_FAILED':
+        console.log('⛏️🔧❌ [WebSocket] MINE_UPGRADE_FAILED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Target Type: ${message.data.target_type}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - 🎬 Action: Calling handler onMineUpgradeFailed`);
+        this.handlers.onMineUpgradeFailed?.(message.data, message);
         console.log('  - ✅ Handler executed');
         break;
 
@@ -491,13 +634,14 @@ export class GameWebSocket {
         console.log('  - ✅ Handler executed');
         break;
 
-      case 'TILE_UPGRADE_COMPLETED':
-        console.log('🔧✅ [WebSocket] TILE_UPGRADE_COMPLETED');
+      case 'TILE_UPGRADE_FINISH':
+        console.log('🔧✅ [WebSocket] TILE_UPGRADE_FINISH');
         console.log(`  - Tile ID: ${message.data.tile_id}`);
-        console.log(`  - New Level: ${message.data.new_level}`);
+        console.log(`  - Target Level: ${message.data.target_level}`);
         console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
-        console.log(`  - 🎬 Action: Calling handler onTileUpgradeCompleted`);
-        this.handlers.onTileUpgradeCompleted?.(message.data, message);
+        console.log(`  - Faction ID: ${message.data.faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileUpgradeFinish`);
+        this.handlers.onTileUpgradeFinish?.(message.data, message);
         console.log('  - ✅ Handler executed');
         break;
 

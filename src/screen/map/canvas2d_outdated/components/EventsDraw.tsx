@@ -1,7 +1,7 @@
-import type { ApiTile, ApiEvent } from '../../../api/map';
+import type { ApiTile, ApiEvent } from '../../../../api/map';
 import { drawHPBar, drawHexBorder } from './HpBarDraw';
-import { colors } from '../../../core/app_colors';
-import { HPBarText } from '../../../core/text_styles';
+import { colors } from '../../../../core/app_colors';
+import { HPBarText } from '../../../../core/text_styles';
 
 export type BattleInteractionType = 'our_attack' | 'enemy_attack_our_tile' | 'other_battle' | null;
 
@@ -175,9 +175,9 @@ export function drawUpgradeEvent(props: EventRenderProps): boolean {
 		return false;
 	}
 
-	// Ищем событие UPGRADE для этого тайла
+	// Ищем событие TILE_UPGRADE для этого тайла
 	const upgradeEvent = getBattleEventForTile(tile.apiTile.id);
-	if (!upgradeEvent || upgradeEvent.type !== 'UPGRADE') {
+	if (!upgradeEvent || upgradeEvent.type !== 'TILE_UPGRADE') {
 		return false;
 	}
 
