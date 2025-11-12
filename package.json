@@ -9,10 +9,13 @@
     "type-check": "tsc -b",
     "lint": "eslint .",
     "preview": "vite preview",
-    "gen": "swagger-typescript-api generate -p https://pxl-api.ru.tuna.am/openapi.json -o ./src/api -n api.ts --clean-output"
+    "gen": "swagger-typescript-api generate -p https://pxl-api.ru.tuna.am/openapi.json -o ./src/api -n api.ts --clean-output",
+    "convert:mines": "node scripts/convert-mines-to-webp.cjs",
+    "convert:tiles": "node scripts/convert-tiles-to-webp.cjs"
   },
   "dependencies": {
     "@telegram-apps/sdk": "^3.11.4",
+    "pixi.js": "^8.14.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "ws": "^8.18.3"
@@ -27,6 +30,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
     "prettier": "^3.6.2",
+    "sharp": "^0.34.4",
     "swagger-typescript-api": "^13.2.8",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.39.1",

@@ -17,7 +17,7 @@ import defenceIcon from '../../../../assets/common/defend.png';
 import attackIcon from '../../../../assets/common/attack.png';
 import skillsIcon from '../../../../assets/chests/book.svg';
 import energyIcon from '../../../../assets/chests/lightning.svg';
-import gerbIcon from '../../../../assets/chests/gerb.svg';
+import gerbIcon from '../../../../assets/tile-info/gerb.svg';
 import starIcon from '../../../../assets/main_menu/star.svg';
 
 interface ChestOpeningProps {

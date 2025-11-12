@@ -5,6 +5,7 @@ import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../../core
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import coinIcon from '../../../assets/common/coin.png';
+import { NotifyBanner } from '../../../shared/widgets';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
@@ -35,6 +36,8 @@ interface TileModalDonationProps {
 	isActiveUpgrade?: boolean; // Флаг, что это активное улучшение (для изменения текста кнопки)
 	onOpenGoldContribution?: () => void;
 	contributors?: TileUpgradeContributor[]; // Список топ донатеров
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 // Контейнер с уровнями и прогресс-баром
@@ -459,7 +462,7 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [] }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [], notification, onCloseNotification }: TileModalDonationProps): ReactElement {
 	const [isPressed, setIsPressed] = React.useState(false);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(false);
@@ -598,9 +601,9 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					transform: 'translate(-50%, -50%)',
 					whiteSpace: 'nowrap',
 					transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-				} as React.CSSProperties}>
-					{isActiveUpgrade ? 'upgrade' : 'start funding'}
-				</div>
+			} as React.CSSProperties}>
+				{isActiveUpgrade ? 'donate' : 'start funding'}
+			</div>
 				{/* Новый текст: базово top:-50 (выше кнопки), затем в центр */}
 				<div style={{
 					...DonationThinText(),
@@ -615,6 +618,16 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 				</div>
 				</div>
 			</button>
+			
+			{/* Уведомление */}
+			{notification && (
+				<NotifyBanner
+					text={notification.text}
+					palette={notification.palette}
+					isVisible={true}
+					onClose={onCloseNotification}
+				/>
+			)}
 		</ModalContainer>
 	);
 }

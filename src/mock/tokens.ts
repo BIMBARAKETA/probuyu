@@ -86,7 +86,15 @@ export class TokenManager {
     if (savedIndex !== null) {
       const index = parseInt(savedIndex, 10);
       if (index >= 0 && index < MOCK_TOKENS.length) {
-        this.currentTokenIndex = index;
+        // Проверяем что токен не "neutral_mock" (он не работает на сервере)
+        if (MOCK_TOKENS[index].token !== 'neutral_mock') {
+          this.currentTokenIndex = index;
+        } else {
+          // Если был neutral_mock, переключаемся на Стример (index 0)
+          console.warn('⚠️ neutral_mock токен не работает на сервере, переключаюсь на Стример');
+          this.currentTokenIndex = 0;
+          localStorage.setItem(ACTIVE_TOKEN_KEY, '0');
+        }
       }
     }
     // Load active mode

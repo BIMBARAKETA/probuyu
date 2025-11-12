@@ -1,0 +1,553 @@
+import React, { useRef, useState, useCallback, useEffect } from 'react';
+import type { ReactElement } from 'react';
+import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../../api/map';
+import { RendererManager } from './RendererManager';
+import type { RenderData } from './IMapRenderer';
+
+// Import BattleInteractionType from old implementation
+type BattleInteractionType = 'our_attack' | 'enemy_attack_our_tile' | 'other_battle' | null;
+
+interface HexGridCanvasProps {
+	cols?: number;
+	rows?: number;
+	tileWidth?: number;
+	tileHeight?: number;
+	apiTiles?: ApiTile[];
+	mines?: ApiMine[];
+	events?: ApiEvent[];
+	capitals?: { x: number; y: number }[];
+	onTileClick?: (x: number, y: number) => void;
+	mineIconByType?: Record<MineType, string>;
+	capitalIconByZone?: Record<'NORTH' | 'EAST' | 'SOUTH' | 'WEST', string>;
+	className?: string;
+	clientFactionId?: string | null;
+	getBattleInteractionType?: (tile: ApiTile, event: ApiEvent | null) => BattleInteractionType;
+	getBattleEventForTile?: (tileId: string) => ApiEvent | null;
+	getBattleTimeRemaining?: (event: ApiEvent) => number;
+	factions?: FactionListItem[];
+}
+
+/**
+ * HexGridCanvas с поддержкой WebGL и Canvas 2D рендеринга
+ * Автоматически выбирает оптимальный рендерер с fallback
+ */
+export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElement {
+	const {
+		cols = 100,
+		rows = 50,
+		tileWidth = 50,
+		tileHeight = 50,
+		apiTiles = [],
+		mines = [],
+		events = [],
+		factions = [],
+		clientFactionId = null,
+		onTileClick,
+	} = props;
+	
+	// Canvas reference
+	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const containerRef = useRef<HTMLDivElement>(null);
+	
+	// Renderer manager
+	const rendererManagerRef = useRef<RendererManager | null>(null);
+	const [rendererType, setRendererType] = useState<'webgl' | 'canvas2d' | null>(null);
+	const [rendererStatus, setRendererStatus] = useState<'initializing' | 'ready' | 'error'>('initializing');
+	
+	// Canvas size
+	const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+	
+	// Calculate map dimensions
+	const mapDimensions = React.useMemo(() => {
+		const hexWidth = tileWidth;
+		const hexHeight = tileHeight;
+		const ROW_SHIFT_X = -hexWidth * 1.35;
+		const ROW_SHIFT_Y = -hexHeight / 1.5;
+		const ORIGIN_X = (rows - 1) * Math.abs(ROW_SHIFT_X);
+		const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
+		
+		// Hex grid константы (должны совпадать с PixiHexGrid.ts)
+		const DIAG_DX = 79.06;
+		const DIAG_DY = 12.19;
+		const LINE_DX = 22.61;
+		const LINE_DY = 67.0;
+		
+		// Реальные размеры карты (включая ORIGIN)
+		const mapWidth = ORIGIN_X + cols * DIAG_DX + (rows - 1) * Math.abs(LINE_DX + ROW_SHIFT_X) + hexWidth * 2;
+		const mapHeight = ORIGIN_Y + cols * DIAG_DY + (rows - 1) * (LINE_DY + ROW_SHIFT_Y) + hexHeight * 2;
+		
+		return { mapWidth, mapHeight };
+	}, [cols, rows, tileWidth, tileHeight]);
+	
+	// Maximum scale constant
+	const MAX_SCALE = 2.0;
+	
+	// Calculate minimum scale
+	const minScale = React.useMemo(() => {
+		if (canvasSize.width === 0 || canvasSize.height === 0) return 1.0;
+		
+		const scaleX = canvasSize.width / mapDimensions.mapWidth;
+		const scaleY = canvasSize.height / mapDimensions.mapHeight;
+		const baseScale = Math.max(scaleX, scaleY);
+		return baseScale * 1.4; // Минимальный масштаб: карта хорошо заполняет экран
+	}, [canvasSize.width, canvasSize.height, mapDimensions]);
+	
+	// Смещение для правильного позиционирования карты (вынесено наружу для использования в разных местах)
+	const mapOffset = React.useMemo(() => ({
+		x: canvasSize.width * 0.15,  // Смещение вправо (увеличьте для большего сдвига)
+		y: canvasSize.height * -0.18  // Смещение вверх (увеличьте для большего сдвига)
+	}), [canvasSize.width, canvasSize.height]);
+	
+	// Кэшируем границы карты (границы = края экрана при минимальном зуме с учетом смещения)
+	const mapBoundaries = React.useMemo(() => {
+		const minScaleMapWidth = mapDimensions.mapWidth * minScale;
+		const minScaleMapHeight = mapDimensions.mapHeight * minScale;
+		
+		// Базовое центрирование
+		const baseCenterX = (minScaleMapWidth - canvasSize.width) / 2;
+		const baseCenterY = (minScaleMapHeight - canvasSize.height) / 2;
+		
+		// Применяем смещение к центру
+		const offsetCenterX = baseCenterX - mapOffset.x;
+		const offsetCenterY = baseCenterY - mapOffset.y;
+		
+		// Границы: при минимальном зуме карта точно вписана в экран
+		// minWorldX/Y - левый верхний угол видимой области
+		// maxWorldX/Y - правый нижний угол видимой области
+		return {
+			minWorldX: offsetCenterX / minScale,
+			maxWorldX: (offsetCenterX + canvasSize.width) / minScale,
+			minWorldY: offsetCenterY / minScale,
+			maxWorldY: (offsetCenterY + canvasSize.height) / minScale
+		};
+	}, [minScale, mapDimensions, canvasSize.width, canvasSize.height, mapOffset]);
+	
+	// Function to constrain view within map bounds (эталонная реализация из Canvas2D)
+	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
+		// Constrain scale
+		const constrainedScale = Math.max(minScale, Math.min(MAX_SCALE, view.scale));
+		
+		// Используем закэшированные границы
+		const minX = mapBoundaries.minWorldX * constrainedScale;
+		const maxX = mapBoundaries.maxWorldX * constrainedScale - canvasSize.width;
+		const constrainedX = Math.max(minX, Math.min(maxX, view.x));
+		
+		const minY = mapBoundaries.minWorldY * constrainedScale;
+		const maxY = mapBoundaries.maxWorldY * constrainedScale - canvasSize.height;
+		const constrainedY = Math.max(minY, Math.min(maxY, view.y));
+		
+		return {
+			x: constrainedX,
+			y: constrainedY,
+			scale: constrainedScale
+		};
+	}, [minScale, mapBoundaries, canvasSize.width, canvasSize.height]);
+	
+	// Calculate initial view (centered map)
+	const initialView = React.useMemo(() => {
+		if (canvasSize.width === 0 || canvasSize.height === 0) {
+			return { x: 0, y: 0, scale: 1.0 };
+		}
+		
+		const scale = minScale;
+		const scaledMapWidth = mapDimensions.mapWidth * scale;
+		const scaledMapHeight = mapDimensions.mapHeight * scale;
+		
+		// Центрируем карту с учетом смещения
+		const centerX = (scaledMapWidth - canvasSize.width) / 2 - mapOffset.x;
+		const centerY = (scaledMapHeight - canvasSize.height) / 2 - mapOffset.y;
+		
+		return constrainView({ x: centerX, y: centerY, scale });
+	}, [minScale, mapDimensions, canvasSize, mapOffset, constrainView]);
+	
+	// View state (initialize with calculated initial view)
+	const [view, setView] = useState(initialView);
+	
+	// Update view when initial view changes
+	React.useEffect(() => {
+		if (canvasSize.width > 0 && canvasSize.height > 0) {
+			setView(initialView);
+		}
+	}, [initialView, canvasSize.width, canvasSize.height]);
+	
+	// Инициализация рендерера
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		
+		const initRenderer = async () => {
+			console.log('🎨 [HexGridCanvas] Initializing renderer...');
+			setRendererStatus('initializing');
+			
+			// Создаем renderer manager
+			const manager = new RendererManager();
+			rendererManagerRef.current = manager;
+			
+			// Инициализируем рендерер
+			const result = await manager.initializeRenderer(canvas);
+			
+			if (result.success && result.renderer) {
+				setRendererType(result.renderer.getType());
+				setRendererStatus('ready');
+				console.log(`✅ [HexGridCanvas] Renderer initialized: ${result.renderer.getType()}`);
+			} else {
+				setRendererStatus('error');
+				console.error(`❌ [HexGridCanvas] Failed to initialize renderer: ${result.error}`);
+			}
+		};
+		
+		initRenderer();
+		
+		// Cleanup
+		return () => {
+			if (rendererManagerRef.current) {
+				rendererManagerRef.current.destroy();
+				rendererManagerRef.current = null;
+			}
+		};
+	}, []);
+	
+	// Обновление размера canvas
+	useEffect(() => {
+		const container = containerRef.current;
+		if (!container) return;
+		
+		const updateSize = () => {
+			const width = container.clientWidth;
+			const height = container.clientHeight;
+			setCanvasSize({ width, height });
+			
+			// Обновляем размер рендерера
+			const renderer = rendererManagerRef.current?.getRenderer();
+			if (renderer) {
+				renderer.resize(width, height);
+			}
+		};
+		
+		updateSize();
+		
+		const resizeObserver = new ResizeObserver(updateSize);
+		resizeObserver.observe(container);
+		
+		return () => resizeObserver.disconnect();
+	}, []);
+	
+	// Рендеринг карты
+	useEffect(() => {
+		if (rendererStatus !== 'ready') return;
+		
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) return;
+		
+		// Подготовка данных для рендеринга
+		const renderData: RenderData = {
+			tiles: apiTiles,
+			mines: mines,
+			events: events,
+			factions: factions,
+			clientFactionId: clientFactionId,
+			viewX: view.x,
+			viewY: view.y,
+			viewScale: view.scale,
+			width: canvasSize.width,
+			height: canvasSize.height,
+			tileWidth: tileWidth,
+			tileHeight: tileHeight,
+			cols: cols,
+			rows: rows,
+		};
+		
+		// Рендерим (WebGL рендерер может быть асинхронным)
+		const result = renderer.render(renderData);
+		if (result instanceof Promise) {
+			result.catch((error) => {
+				console.error('❌ [HexGridCanvas] Render error:', error);
+			});
+		}
+	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, view, canvasSize, tileWidth, tileHeight, cols, rows]);
+	
+	// Обработка zoom (колесо мыши) с учетом позиции курсора
+	const handleWheel = useCallback((e: React.WheelEvent<HTMLCanvasElement>) => {
+		e.preventDefault();
+		
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		
+		const rect = canvas.getBoundingClientRect();
+		const mouseX = e.clientX - rect.left;
+		const mouseY = e.clientY - rect.top;
+		
+		const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+		
+		setView(prev => {
+			// Ограничиваем масштаб (максимум 2x)
+			const newScale = Math.max(minScale, Math.min(MAX_SCALE, prev.scale * zoomFactor));
+			
+			// Вычисляем world координаты под курсором
+			const worldX = (mouseX + prev.x) / prev.scale;
+			const worldY = (mouseY + prev.y) / prev.scale;
+			
+			// Вычисляем новую позицию view чтобы world точка осталась под курсором
+			const newX = worldX * newScale - mouseX;
+			const newY = worldY * newScale - mouseY;
+			
+			// Применяем ограничения границ
+			return constrainView({
+				x: newX,
+				y: newY,
+				scale: newScale,
+			});
+		});
+	}, [minScale, constrainView]);
+	
+	// Обработка перетаскивания (pan)
+	const [isDragging, setIsDragging] = useState(false);
+	const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+	const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+	
+	// Touch state для pinch-zoom
+	const touchStateRef = useRef<{
+		initialDistance: number;
+		initialScale: number;
+		initialCenter: { x: number; y: number };
+		initialView: { x: number; y: number; scale: number };
+	} | null>(null);
+	
+	const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		// Запоминаем начальную позицию для определения клика vs drag
+		pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+		setDragStart({ x: e.clientX, y: e.clientY });
+		e.currentTarget.setPointerCapture(e.pointerId);
+	}, []);
+	
+	const handlePointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		// Начинаем drag только если сдвинулись более чем на 5px
+		if (!isDragging && pointerDownPosRef.current) {
+			const dx = e.clientX - pointerDownPosRef.current.x;
+			const dy = e.clientY - pointerDownPosRef.current.y;
+			const distance = Math.sqrt(dx * dx + dy * dy);
+			
+			if (distance > 5) {
+				setIsDragging(true);
+			}
+		}
+		
+		if (!isDragging) return;
+		
+		const dx = e.clientX - dragStart.x;
+		const dy = e.clientY - dragStart.y;
+		
+		// Движение одинаковое при любом масштабе (не делим на scale)
+		setView(prev => constrainView({
+			...prev,
+			x: prev.x - dx,
+			y: prev.y - dy,
+		}));
+		
+		setDragStart({ x: e.clientX, y: e.clientY });
+	}, [isDragging, dragStart, constrainView]);
+	
+	const handlePointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		// Если не было перетаскивания - это клик
+		if (!isDragging && pointerDownPosRef.current && onTileClick) {
+			const dx = e.clientX - pointerDownPosRef.current.x;
+			const dy = e.clientY - pointerDownPosRef.current.y;
+			const distance = Math.sqrt(dx * dx + dy * dy);
+			
+			// Клик только если сдвиг меньше 5px
+			if (distance < 5) {
+				const renderer = rendererManagerRef.current?.getRenderer();
+				if (renderer) {
+					const rect = e.currentTarget.getBoundingClientRect();
+					const screenX = e.clientX - rect.left;
+					const screenY = e.clientY - rect.top;
+					
+					const tile = renderer.getTileAtScreenPosition(screenX, screenY);
+					if (tile) {
+						onTileClick(tile.x, tile.y);
+					}
+				}
+			}
+		}
+		
+		setIsDragging(false);
+		pointerDownPosRef.current = null;
+		e.currentTarget.releasePointerCapture(e.pointerId);
+	}, [isDragging, onTileClick]);
+	
+	// Pinch-zoom для мобильных (touch events)
+	const getTouchDistance = useCallback((touch1: Touch, touch2: Touch) => {
+		const dx = touch1.clientX - touch2.clientX;
+		const dy = touch1.clientY - touch2.clientY;
+		return Math.sqrt(dx * dx + dy * dy);
+	}, []);
+	
+	const getTouchCenter = useCallback((touch1: Touch, touch2: Touch, rect: DOMRect) => {
+		return {
+			x: (touch1.clientX + touch2.clientX) / 2 - rect.left,
+			y: (touch1.clientY + touch2.clientY) / 2 - rect.top,
+		};
+	}, []);
+	
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		
+		const onTouchStart = (e: TouchEvent) => {
+			if (e.touches.length === 2) {
+				e.preventDefault();
+				const rect = canvas.getBoundingClientRect();
+				const distance = getTouchDistance(e.touches[0], e.touches[1]);
+				const center = getTouchCenter(e.touches[0], e.touches[1], rect);
+				
+				touchStateRef.current = {
+					initialDistance: distance,
+					initialScale: view.scale,
+					initialCenter: center,
+					initialView: { ...view },
+				};
+			}
+		};
+		
+		const onTouchMove = (e: TouchEvent) => {
+			if (e.touches.length === 2 && touchStateRef.current) {
+				e.preventDefault();
+				const rect = canvas.getBoundingClientRect();
+				const currentDistance = getTouchDistance(e.touches[0], e.touches[1]);
+				const currentCenter = getTouchCenter(e.touches[0], e.touches[1], rect);
+				
+			// Вычисляем изменение масштаба
+			const scaleChange = currentDistance / touchStateRef.current.initialDistance;
+			let newScale = touchStateRef.current.initialScale * scaleChange;
+			newScale = Math.max(minScale, Math.min(MAX_SCALE, newScale));
+			
+			// Вычисляем world координаты центра pinch
+			const worldCenterX = (touchStateRef.current.initialCenter.x + touchStateRef.current.initialView.x) / touchStateRef.current.initialView.scale;
+			const worldCenterY = (touchStateRef.current.initialCenter.y + touchStateRef.current.initialView.y) / touchStateRef.current.initialView.scale;
+			
+			// Вычисляем смещение центра
+			const centerDeltaX = currentCenter.x - touchStateRef.current.initialCenter.x;
+			const centerDeltaY = currentCenter.y - touchStateRef.current.initialCenter.y;
+			
+			// Новая позиция view чтобы сохранить world точку под центром pinch
+			const newX = worldCenterX * newScale - (touchStateRef.current.initialCenter.x + centerDeltaX);
+			const newY = worldCenterY * newScale - (touchStateRef.current.initialCenter.y + centerDeltaY);
+			
+			// Применяем ограничения границ
+			setView(constrainView({
+				x: newX,
+				y: newY,
+				scale: newScale,
+			}));
+			}
+		};
+		
+		const onTouchEnd = (e: TouchEvent) => {
+			if (e.touches.length < 2) {
+				touchStateRef.current = null;
+			}
+		};
+		
+		canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+		canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+		canvas.addEventListener('touchend', onTouchEnd);
+		
+		return () => {
+			canvas.removeEventListener('touchstart', onTouchStart);
+			canvas.removeEventListener('touchmove', onTouchMove);
+			canvas.removeEventListener('touchend', onTouchEnd);
+		};
+	}, [view, minScale, getTouchDistance, getTouchCenter, constrainView]);
+	
+	return (
+		<div 
+			ref={containerRef}
+			style={{ 
+				width: '100%', 
+				height: '100%', 
+				position: 'relative',
+				overflow: 'hidden',
+			}}
+		>
+			<canvas
+				ref={canvasRef}
+				width={canvasSize.width}
+				height={canvasSize.height}
+				onWheel={handleWheel}
+				onPointerDown={handlePointerDown}
+				onPointerMove={handlePointerMove}
+				onPointerUp={handlePointerUp}
+				style={{
+					display: 'block',
+					touchAction: 'none',
+					cursor: isDragging ? 'grabbing' : 'pointer',
+				}}
+			/>
+			
+			{/* Статус рендерера */}
+			{rendererStatus === 'initializing' && (
+				<div style={{
+					position: 'absolute',
+					top: '50%',
+					left: '50%',
+					transform: 'translate(-50%, -50%)',
+					background: 'rgba(0,0,0,0.8)',
+					color: 'white',
+					padding: '20px',
+					borderRadius: '10px',
+				}}>
+					🎮 Инициализация рендерера...
+				</div>
+			)}
+			
+			{rendererStatus === 'error' && (
+				<div style={{
+					position: 'absolute',
+					top: '50%',
+					left: '50%',
+					transform: 'translate(-50%, -50%)',
+					background: 'rgba(255,0,0,0.9)',
+					color: 'white',
+					padding: '20px',
+					borderRadius: '10px',
+				}}>
+					❌ Ошибка инициализации рендерера
+				</div>
+			)}
+			
+			{/* Индикатор типа рендерера */}
+			{rendererType === 'canvas2d' && rendererStatus === 'ready' && (
+				<div style={{
+					position: 'absolute',
+					top: 10,
+					left: 10,
+					background: 'rgba(255,165,0,0.8)',
+					color: 'white',
+					padding: '5px 10px',
+					borderRadius: '5px',
+					fontSize: '12px',
+					fontWeight: 'bold',
+				}}>
+					⚠️ Canvas 2D Mode (WebGL недоступен)
+				</div>
+			)}
+			
+			{rendererType === 'webgl' && rendererStatus === 'ready' && (
+				<div style={{
+					position: 'absolute',
+					top: 10,
+					left: 10,
+					background: 'rgba(0,255,0,0.6)',
+					color: 'white',
+					padding: '5px 10px',
+					borderRadius: '5px',
+					fontSize: '12px',
+					fontWeight: 'bold',
+				}}>
+					✅ WebGL Mode
+				</div>
+			)}
+		</div>
+	);
+}
+

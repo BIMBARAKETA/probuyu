@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { useEffect, useState } from 'react';
 import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary, type FactionMember } from '../../../api/fractions';
+import { upgradeCapital } from '../../../api/game';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import { tokenManager } from '../../../mock/tokens';
@@ -10,7 +11,7 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ScrollPanel, DonorCard, Button, MemberCardContainer } from '../../../shared/widgets';
+import { ScrollPanel, DonorCard, Button, MemberCardContainer, NotifyBanner } from '../../../shared/widgets';
 import { ProgressBar } from '../../../shared/widgets/progress';
 import coin from '../../../assets/common/coin.png';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
@@ -25,13 +26,17 @@ interface FactionProps {
 	role: Role;
     navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'coalitions') => void;
 	tasksCount: number;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
+	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 }
 
-export default function Faction({ onClose, navigate, tasksCount }: FactionProps): ReactElement {
+export default function Faction({ onClose, navigate, tasksCount, notification, onCloseNotification, onSetNotification }: FactionProps): ReactElement {
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
     const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
     const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
+	const [isUpgradeCapitalButtonPressed, setIsUpgradeCapitalButtonPressed] = React.useState(false);
 	const [data, setData] = useState<FactionSummary | null>(null);
 	const [membersTotal, setMembersTotal] = useState<number>(0);
 	const [members, setMembers] = useState<FactionMember[]>([]);
@@ -80,6 +85,17 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
 		load();
 		return () => { abort = true; };
 	}, []);
+	
+	const handleUpgradeCapital = async () => {
+		try {
+			await upgradeCapital();
+			onSetNotification?.({ text: 'capital successful upgraded', palette: 'green' });
+		} catch (error: any) {
+			const errorMessage = error?.detail || 'Failed to upgrade capital';
+			onSetNotification?.({ text: errorMessage, palette: 'red' });
+		}
+	};
+	
 	const shortTeamName = data?.faction.name?.length && data?.faction.name.length > 12 ? data?.faction.name.substring(0, 12) : data?.faction.name;
 
 	const teamName = shortTeamName || 'Team Name';
@@ -1161,10 +1177,125 @@ export default function Faction({ onClose, navigate, tasksCount }: FactionProps)
                 </div>
             )}
 
+			{/* Кнопка Upgrade Capital (зеленая, последняя) */}
+			<div 
+				style={{ position: 'absolute', top: tasksCount === 0 ? (isOwner ? 1078 : 1018) : (isOwner ? 1142 : 1082), left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
+				onMouseUp={() => setIsUpgradeCapitalButtonPressed(false)}
+				onMouseLeave={() => setIsUpgradeCapitalButtonPressed(false)}
+				onTouchStart={() => setIsUpgradeCapitalButtonPressed(true)}
+				onTouchEnd={() => setIsUpgradeCapitalButtonPressed(false)}
+			>
+				<Button
+					palette="green"
+					width={326}
+					height={52}
+					onClick={handleUpgradeCapital}
+				>
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						display: 'flex',
+						alignItems: 'center',
+						paddingLeft: 12,
+						zIndex: 12,
+					}}>
+						{/* Контур текста */}
+						<div style={{ 
+							...ButtonText(),
+							color: 'transparent',
+							position: 'absolute',
+							top: '50%',
+							left: 12,
+							transform: isUpgradeCapitalButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+							transition: 'transform 0.35s ease-in-out',
+						} as React.CSSProperties}>
+							UPGRADE CAPITAL
+						</div>
+						{/* Заливка текста */}
+						<div style={{ 
+							...ButtonText(),
+							color: '#ffffff',
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
+							position: 'absolute',
+							top: '50%',
+							left: 12,
+							transform: isUpgradeCapitalButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+							transition: 'transform 0.15s ease-in-out',
+						} as React.CSSProperties}>
+							UPGRADE CAPITAL
+						</div>
+					</div>
+					
+					{/* Треугольник - черный контур (больший) */}
+					<svg
+						width="15"
+						height="21"
+						viewBox="0 0 15 21"
+						style={{
+							position: 'absolute',
+							top: 'calc(50% - 4px)',
+							right: isUpgradeCapitalButtonPressed ? 9 : 15,
+							transform: 'translateY(-50%)',
+							transition: 'right 0.4s ease-in-out',
+							zIndex: 11,
+						}}
+					>
+						<polygon
+							points="2,2 13,10.5 2,19"
+							fill={colors.black}
+							stroke={colors.black}
+							strokeWidth="3"
+							strokeLinejoin="round"
+							strokeLinecap="round"
+						/>
+					</svg>
+					
+					{/* Треугольник - белая заливка (меньший) */}
+					<svg
+						width="11"
+						height="17"
+						viewBox="0 0 11 17"
+						style={{
+							position: 'absolute',
+							top: 'calc(50% - 4px)',
+							right: isUpgradeCapitalButtonPressed ? 11 : 17,
+							transform: 'translateY(-50%)',
+							transition: 'right 0.3s ease-in-out',
+							zIndex: 12,
+						}}
+					>
+						<polygon
+							points="2,2 10,8.5 2,15"
+							fill="#ffffff"
+							stroke="#ffffff"
+							strokeWidth="2"
+							strokeLinejoin="round"
+							strokeLinecap="round"
+						/>
+					</svg>
+				</Button>
+			</div>
+
             {/* Пустой блок для возможности прокрутки ниже последней кнопки */}
-            <div style={{ height: 16, position: 'relative', top: tasksCount === 0 ? (isOwner ? 1070 : 1010) : (isOwner ? 1134 : 1074), transition: 'top 0.3s ease-in-out 0.5s' }} />
+            <div style={{ height: 16, position: 'relative', top: tasksCount === 0 ? (isOwner ? 1130 : 1070) : (isOwner ? 1194 : 1134), transition: 'top 0.3s ease-in-out 0.5s' }} />
 			
 			</div>
+			
+			{/* Уведомление (используем готовый NotifyBanner) */}
+			{notification && (
+				<NotifyBanner 
+					text={notification.text}
+					palette={notification.palette}
+					isVisible={true}
+					onClose={onCloseNotification}
+				/>
+			)}
 			
 		</ModalContainer>
 	);

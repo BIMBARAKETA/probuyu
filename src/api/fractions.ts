@@ -432,3 +432,73 @@ export async function joinFaction(factionId: string, signal?: AbortSignal): Prom
 	
 	return response;
 }
+
+// -------------------- Set Capital --------------------
+
+export interface SetCapitalRequest {
+	tile_id: string;
+}
+
+export interface SetCapitalResponse {
+	success: boolean;
+	message?: string;
+}
+
+export async function setCapital(tileId: string, signal?: AbortSignal): Promise<SetCapitalResponse> {
+	const currentToken = getCurrentToken();
+	console.log(`🏰 Setting capital on tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+	
+	const url = `${API_URL}/api/factions/set-capital`;
+	console.log(`🌐 Making set capital request to: ${url}`);
+	
+	const res = await fetch(url, {
+		method: 'POST',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		body: JSON.stringify({ tile_id: tileId }),
+		signal,
+	});
+	
+	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		console.error(`❌ Set capital request failed:`, {
+			status: res.status,
+			statusText: res.statusText,
+			response: text,
+			url: url,
+			tileId: tileId
+		});
+		
+		// Попробовать распарсить JSON ответ
+		try {
+			const errorData = JSON.parse(text);
+			// Приоритет: detail > message > statusText
+			const errorMessage = errorData.detail || errorData.message || `Set capital failed: ${res.status} ${res.statusText}`;
+			throw new Error(errorMessage);
+		} catch (e) {
+			// Если это ошибка которую мы только что бросили, пробросить её дальше
+			if (e instanceof Error && !e.message.includes('JSON')) {
+				throw e;
+			}
+			// Иначе использовать сырой текст ответа
+			throw new Error(text || `Set capital failed: ${res.status} ${res.statusText}`);
+		}
+	}
+	
+	// Успешный ответ
+	const data = await res.json().catch(() => ({}));
+	
+	console.group('📊 SET CAPITAL API RESPONSE');
+	console.log(`🎯 Tile ID: ${tileId}`);
+	console.log(`📦 Server response:`, data);
+	console.groupEnd();
+	
+	return {
+		success: true,
+		message: 'Capital set successfully'
+	};
+}

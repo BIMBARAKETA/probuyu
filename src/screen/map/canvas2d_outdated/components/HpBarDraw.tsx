@@ -1,5 +1,5 @@
-import { HPBarText } from '../../../core/text_styles';
-import { colors } from '../../../core/app_colors';
+import { HPBarText } from '../../../../core/text_styles';
+import { colors } from '../../../../core/app_colors';
 
 // Transform matrix for 0° rotation (no rotation)
 const TRANSFORM_MATRIX = {

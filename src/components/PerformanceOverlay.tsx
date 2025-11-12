@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../utils/performance';
-import { MemoryPools } from '../screen/map/optimization/MemoryPool';
+import { MemoryPools } from '../screen/map/canvas2d_outdated/optimization/MemoryPool';
 
 interface PerformanceOverlayProps {
   show?: boolean;

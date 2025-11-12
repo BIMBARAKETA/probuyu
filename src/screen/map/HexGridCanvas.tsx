@@ -1,15 +1,17 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../../api/map';
-import { drawHex } from './components/HexDraw';
-import { drawHexesBatched, drawHexesUltraBatched } from './components/HexDrawBatched';
-import { drawGrass } from './components/GrassDraw';
-import { drawMine } from './components/MinesDraw';
-import { drawCapital } from './components/CapitalDraw';
-import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './components/EventsDraw';
-import { getFactionIcon } from './components/FactionIconDraw';
-import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './optimization/MemoryPool';
-import { CompiledPaths } from './optimization/CompiledPaths';
+import { drawHex } from './canvas2d_outdated/components/HexDraw';
+import { drawHexesBatched, drawHexesUltraBatched } from './canvas2d_outdated/components/HexDrawBatched';
+// import { drawGrass } from './canvas2d_outdated/components/GrassDraw'; // DISABLED: Grass rendering disabled
+import { drawMine } from './canvas2d_outdated/components/MinesDraw';
+import { drawCapital } from './canvas2d_outdated/components/CapitalDraw';
+import { drawTileTexture, drawTileTextureWithTint } from './canvas2d_outdated/components/TileDraw';
+import { drawBattleEvent, drawUpgradeEvent, type BattleInteractionType } from './canvas2d_outdated/components/EventsDraw';
+import { getFactionIcon } from './canvas2d_outdated/components/FactionIconDraw';
+import { MemoryPools, PooledVisibleTile, PooledVisibleMine } from './canvas2d_outdated/optimization/MemoryPool';
+import { CompiledPaths } from './canvas2d_outdated/optimization/CompiledPaths';
+import { TileTextureManager } from './canvas2d_outdated/optimization/TileTextureManager';
 import { PerformanceProfiler, FPSMonitor, MemoryMonitor } from '../../utils/performance';
 import PerformanceOverlay from '../../components/PerformanceOverlay';
 
@@ -33,7 +35,6 @@ interface HexGridCanvasProps {
 	factions?: FactionListItem[];
 }
 
-const MIN_SCALE = 0.1;
 const MAX_SCALE = 100;
 
 // Hex colors by zone
@@ -114,6 +115,19 @@ export default function HexGridCanvas({
 		initialView: { x: number; y: number; scale: number };
 	} | null>(null);
 
+	// Flag to block panning during zoom animation
+	const isZoomingRef = useRef<boolean>(false);
+	
+	// Flag for simplified rendering during active zoom
+	const isActivelyZooming = useRef<boolean>(false);
+	const zoomDebounceTimer = useRef<number | null>(null);
+	
+	// Reset zoom flag on mount
+	useEffect(() => {
+		isActivelyZooming.current = false;
+		isZoomingRef.current = false;
+	}, []);
+
 	// Calculate canvas dimensions with high DPI support
 	const pixelRatio = window.devicePixelRatio || 1;
 	const width = window.innerWidth || 1200;
@@ -121,8 +135,8 @@ export default function HexGridCanvas({
 	const canvasWidth = width * pixelRatio;
 	const canvasHeight = height * pixelRatio;
 
-	// Calculate initial view to center the map and fit to screen
-	const initialView = (() => {
+	// Calculate map dimensions and bounds
+	const mapDimensions = useMemo(() => {
 		const hexWidth = tileWidth;
 		const hexHeight = tileHeight;
 		const ROW_SHIFT_X = -hexWidth * 1.35;
@@ -140,28 +154,67 @@ export default function HexGridCanvas({
 		const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
 		const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
 		
-		// Calculate scale to fit map to screen (use more of the screen)
-		const scaleX = width / mapWidth;
-		const scaleY = height / mapHeight;
-		const scale = Math.min(scaleX, scaleY) * 0.95; // Use 95% of available space
+		return { mapWidth, mapHeight };
+	}, [cols, rows, tileWidth, tileHeight]);
+
+	// Calculate minimum scale to fill screen completely (no side borders)
+	const minScale = useMemo(() => {
+		const scaleX = width / mapDimensions.mapWidth;
+		const scaleY = height / mapDimensions.mapHeight;
+		// Используем МАКСИМУМ из scaleX и scaleY, чтобы карта заполняла весь экран
+		const baseScale = Math.max(scaleX, scaleY);
+		return baseScale * 1.7; // Увеличенный минимальный масштаб (70% больше)
+	}, [width, height, mapDimensions]);
+
+	// Кэшируем границы карты (вычисляются один раз, а не на каждом кадре зума)
+	const mapBoundaries = useMemo(() => {
+	const minScaleMapWidth = mapDimensions.mapWidth * minScale;
+	const minScaleMapHeight = mapDimensions.mapHeight * minScale;
+	const idealCenterX = (minScaleMapWidth - width) / 2; // Центрируем точно по центру
+	const idealCenterY = (minScaleMapHeight - height) / 2;
 		
-		// Center the map on screen
-		const scaledMapWidth = mapWidth * scale;
-		const scaledMapHeight = mapHeight * scale;
+		return {
+			minWorldX: idealCenterX / minScale,
+			maxWorldX: (idealCenterX + width) / minScale,
+			minWorldY: idealCenterY / minScale,
+			maxWorldY: (idealCenterY + height) / minScale
+		};
+	}, [minScale, mapDimensions, width, height]);
+
+	// Function to constrain view within map bounds (оптимизировано)
+	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
+		// Constrain scale
+		const constrainedScale = Math.max(minScale, Math.min(MAX_SCALE, view.scale));
 		
-		const centerX = (scaledMapWidth - width) / 2;
-		const centerY = (scaledMapHeight - height) / 2;
+		// Используем закэшированные границы
+		const minX = mapBoundaries.minWorldX * constrainedScale;
+		const maxX = mapBoundaries.maxWorldX * constrainedScale - width;
+		const constrainedX = Math.max(minX, Math.min(maxX, view.x));
 		
-		/*
-		console.log(`🗺️ Initial map view:`, {
-			mapDimensions: `${mapWidth.toFixed(0)}x${mapHeight.toFixed(0)}`,
-			screenDimensions: `${width}x${height}`,
-			scale: scale.toFixed(3),
-			position: `(${centerX.toFixed(0)}, ${centerY.toFixed(0)})`
-		});
-		*/
-		return { x: centerX, y: centerY, scale };
-	})();
+		const minY = mapBoundaries.minWorldY * constrainedScale;
+		const maxY = mapBoundaries.maxWorldY * constrainedScale - height;
+		const constrainedY = Math.max(minY, Math.min(maxY, view.y));
+		
+		return {
+			x: constrainedX,
+			y: constrainedY,
+			scale: constrainedScale
+		};
+	}, [minScale, mapBoundaries, width, height]);
+
+	// Calculate initial view to center the map and fit to screen
+	const initialView = useMemo(() => {
+		const scale = minScale;
+		
+	// Center the map on screen
+	const scaledMapWidth = mapDimensions.mapWidth * scale;
+	const scaledMapHeight = mapDimensions.mapHeight * scale;
+	
+	const centerX = (scaledMapWidth - width) / 2; // Центрируем точно по центру
+	const centerY = (scaledMapHeight - height) / 2;
+		
+		return constrainView({ x: centerX, y: centerY, scale });
+	}, [minScale, mapDimensions, width, height, constrainView]);
 
 	const [view, setView] = useState(initialView);
 	const [forceUpdate, setForceUpdate] = useState(0); // Для принудительного обновления таймеров
@@ -214,28 +267,31 @@ export default function HexGridCanvas({
 			const LINE_DX = 45.61;
 			const LINE_DY = 50.5;
 			
-			const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
-			const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
-			
-			const scaleX = newWidth / mapWidth;
-			const scaleY = newHeight / mapHeight;
-			const newScale = Math.min(scaleX, scaleY) * 0.95;
-			
-			const scaledMapWidth = mapWidth * newScale;
-			const scaledMapHeight = mapHeight * newScale;
-			
-			const newCenterX = (scaledMapWidth - newWidth) / 2;
-			const newCenterY = (scaledMapHeight - newHeight) / 2;
-			
-			setView({ x: newCenterX, y: newCenterY, scale: newScale });
+	const mapWidth = ORIGIN_X + (cols + 50) * DIAG_DX + rows * Math.abs(LINE_DX) + hexWidth;
+	const mapHeight = ORIGIN_Y + (cols + 50) * DIAG_DY + rows * LINE_DY + hexHeight;
+	
+	// Use max of scaleX and scaleY to fill screen completely (no side borders)
+	const scaleX = newWidth / mapWidth;
+	const scaleY = newHeight / mapHeight;
+	const baseScale = Math.max(scaleX, scaleY);
+	const newScale = baseScale * 1.7; // Увеличенный минимальный масштаб (70% больше)
+	
+	const scaledMapWidth = mapWidth * newScale;
+	const scaledMapHeight = mapHeight * newScale;
+	
+	const newCenterX = (scaledMapWidth - newWidth) / 2 - newWidth * 0.09; // Сдвиг на 12% вправо для центрирования
+	const newCenterY = (scaledMapHeight - newHeight) / 2; // Center vertically
+	
+	setView(constrainView({ x: newCenterX, y: newCenterY, scale: newScale }));
 		};
 
-		window.addEventListener('resize', handleResize);
-		return () => window.removeEventListener('resize', handleResize);
-	}, [cols, rows, tileWidth, tileHeight]);
+	window.addEventListener('resize', handleResize);
+	return () => window.removeEventListener('resize', handleResize);
+}, [cols, rows, tileWidth, tileHeight, constrainView]);
 
 	// Random seed for grass generation (generated once per page load)
-	const grassSeed = useRef<number>(Math.random() * 10000);
+	// DISABLED: Grass rendering disabled
+	// const grassSeed = useRef<number>(Math.random() * 10000);
 
 	// PERFORMANCE: Create fast lookup map for mines - CRITICAL OPTIMIZATION
 	const minesByPositionMap = useMemo(() => {
@@ -249,6 +305,7 @@ export default function HexGridCanvas({
 	// PERFORMANCE: Get cache and memory pool instances
 	const memoryPools = useMemo(() => MemoryPools.getInstance(), []);
 	const compiledPaths = useMemo(() => CompiledPaths.getInstance(), []);
+	const textureManager = useMemo(() => TileTextureManager.getInstance(), []);
 	
 	// PERFORMANCE: Initialize profiling tools
 	const profiler = useMemo(() => PerformanceProfiler.getInstance(), []);
@@ -298,10 +355,10 @@ export default function HexGridCanvas({
 
 	// Common layout constants (avoid duplication)
 	const LAYOUT_CONSTANTS = useMemo(() => ({
-		DIAG_DX: 49.96,
-		DIAG_DY: 8.69,
-		LINE_DX: 44.7,
-		LINE_DY: 52.5, // Увеличил на 1 пиксель для устранения наложения
+		DIAG_DX: 78.96,
+		DIAG_DY: 7.69,
+		LINE_DX: 23.61,
+		LINE_DY: 65.0, // Увеличено для предотвращения наложения PNG тайлов с сохранением пропорций
 		ROW_SHIFT_X: -tileWidth * 1.35,
 		ROW_SHIFT_Y: -tileHeight / 1.5,
 		ORIGIN_X: (rows - 1) * Math.abs(-tileWidth * 1.35),
@@ -309,11 +366,12 @@ export default function HexGridCanvas({
 	}), [tileWidth, tileHeight, rows]);
 
 	// Simple pseudo-random function based on position and seed
-	const getGrassRandom = useCallback((x: number, y: number): number => {
-		const seed = grassSeed.current;
-		const hash = ((x * 1000 + y * 7 + seed) * 9301 + 49297) % 233280;
-		return hash / 233280; // Returns value between 0 and 1
-	}, []);
+	// DISABLED: Grass rendering disabled
+	// const getGrassRandom = useCallback((x: number, y: number): number => {
+	// 	const seed = grassSeed.current;
+	// 	const hash = ((x * 1000 + y * 7 + seed) * 9301 + 49297) % 233280;
+	// 	return hash / 233280; // Returns value between 0 and 1
+	// }, []);
 
 	// Common function to calculate row boundaries (avoid duplication)
 	const getRowBoundaries = useCallback((row: number) => {
@@ -357,6 +415,10 @@ export default function HexGridCanvas({
 	
 	// Cache for loaded capital images
 	const capitalImages = useRef<Record<string, HTMLImageElement>>({});
+	
+	// Cache for loaded tile textures (key format: "NORTH_0" or "CAPITAL_NORTH")
+	// Используем TextureImage для GPU-ускоренной отрисовки (HTMLImageElement или ImageBitmap)
+	const tileTextures = useRef<Record<string, (HTMLImageElement | ImageBitmap) | null>>({});
 
 	// Function to load SVG as image
 		const loadSvgAsImage = useCallback((svgUrl: string, cache: 'mine' | 'capital' = 'mine'): Promise<HTMLImageElement> => {
@@ -437,11 +499,14 @@ export default function HexGridCanvas({
 			return;
 		}
 
-		const ctx = canvas.getContext('2d');
-		if (!ctx) {
-			profiler.end('total_render');
-			return;
-		}
+	const ctx = canvas.getContext('2d', { 
+		alpha: false, // Отключаем прозрачность для производительности
+		desynchronized: true // Улучшает производительность анимаций
+	});
+	if (!ctx) {
+		profiler.end('total_render');
+		return;
+	}
 
 		// Set up high DPI rendering
 		canvas.width = canvasWidth;
@@ -450,9 +515,13 @@ export default function HexGridCanvas({
 		canvas.style.height = height + 'px';
 		ctx.scale(pixelRatio, pixelRatio);
 
-		// Enable anti-aliasing for smooth edges
+	// Dynamic quality: ВЫКЛЮЧЕНО во время зума для максимальной скорости
+	if (isActivelyZooming.current) {
+		ctx.imageSmoothingEnabled = false; // Полностью выключаем во время зума
+	} else {
 		ctx.imageSmoothingEnabled = true;
-		ctx.imageSmoothingQuality = 'high';
+		ctx.imageSmoothingQuality = 'low'; // 'low' для баланса качества/скорости
+	}
 
 		// Clear canvas
 		ctx.clearRect(0, 0, width, height);
@@ -503,13 +572,13 @@ export default function HexGridCanvas({
 				}
 			}
 			
-			// Determine if this tile is a capital
-			const isCapital = factions.some(faction => faction.capital_tile_id === apiTile.id);
-			
-			// PERFORMANCE: Use memory pool to avoid object creation
-			const pooledTile = memoryPools.visibleTilePool.get();
-			pooledTile.set(x, y, apiTile.x, apiTile.y, apiTile, zone, colors, isCapital);
-			visibleTiles.push(pooledTile);
+		// Determine if this tile is a capital
+		const isCapital = factions.some(faction => faction.capital_tile_id === apiTile.id);
+		
+		// PERFORMANCE: Use memory pool to avoid object creation
+		const pooledTile = memoryPools.visibleTilePool.get();
+		pooledTile.set(x, y, apiTile.x, apiTile.y, apiTile, zone, colors, isCapital);
+		visibleTiles.push(pooledTile);
 		});
 		
 		// Add hexes under mines that don't have corresponding API tiles
@@ -534,41 +603,123 @@ export default function HexGridCanvas({
 			const colors = HEX_COLORS[zone as keyof typeof HEX_COLORS] || HEX_COLORS.NORTH;
 			const isCapital = false;
 			
+			// Create apiTile with texture: 0 (which maps to _1 variant) for mine tiles
+			const mineApiTile = {
+				id: `mine-tile-${mine.id}`,
+				x: mine.x,
+				y: mine.y,
+				zone: zone as 'NORTH' | 'EAST' | 'SOUTH' | 'WEST',
+				level: 1,
+				hp: 100,
+				defense: 0,
+				faction_id: null,
+				texture: 0 // Use texture variant _1 for mine tiles
+			};
+			
 			// PERFORMANCE: Use memory pool to avoid object creation
 			const pooledTile = memoryPools.visibleTilePool.get();
-			pooledTile.set(x, y, mine.x, mine.y, null, zone, colors, isCapital); // apiTile = null for mine-only positions
+			pooledTile.set(x, y, mine.x, mine.y, mineApiTile, zone, colors, isCapital);
 			visibleTiles.push(pooledTile);
 		});
 		
-		profiler.end('collect_visible_tiles');
+	profiler.end('collect_visible_tiles');
+	
+	// DEBUG: Log visible tiles count periodically
+	if (visibleTiles.length > 0 && Math.random() < 0.02) { // 2% chance to avoid spam
+		console.log(`🎯 Rendering: ${visibleTiles.length} tiles (${apiTiles.length} total in map)`);
+	}
 
-		// PERFORMANCE: Level of Detail - упрощенный рендеринг при отдалении
-		const isLowDetail = currentView.scale < 0.3; // При сильном отдалении
-		const isMediumDetail = currentView.scale < 0.8; // При среднем отдалении
+	// PERFORMANCE: Sort tiles by depth for proper Z-ordering (painter's algorithm)
+		// Sort by API coordinates for correct layering in hexagonal grid
+		// Primary: by row (apiY), Secondary: by column (apiX)
+		visibleTiles.sort((a, b) => {
+			// Sort by row first (Y coordinate in grid)
+			const rowDiff = a.row - b.row;
+			if (rowDiff !== 0) return rowDiff;
+			// Then by column (X coordinate in grid)
+			return a.apiCol - b.apiCol;
+		});
+
+	// PERFORMANCE: Level of Detail - упрощенный рендеринг при отдалении
+	const isLowDetail = currentView.scale < 0.3; // При сильном отдалении
+	const isMediumDetail = currentView.scale < 0.8; // При среднем отдалении
+	const isZooming = isActivelyZooming.current; // Активный зум - максимальное упрощение
 		
 		// PERFORMANCE: Render all visible tiles in layers (much faster than separate loops)
 		
-		// LAYER 0: Hexes + Grass
-		profiler.start('layer0_hexes');
-		// PERFORMANCE: Batch hexes by color for fewer draw calls
-		const hexesByColor = new Map<string, Array<{x: number, y: number}>>();
-		
-		visibleTiles.forEach(tile => {
+	// LAYER 0: Hexes + Grass (with PNG textures)
+	profiler.start('layer0_hexes');
+	// PERFORMANCE: Batch hexes by color for fewer draw calls (fallback for tiles without textures)
+	const hexesByColor = new Map<string, Array<{x: number, y: number}>>();
+	
+	// DEBUG: Count rendering methods
+	let textureDrawCount = 0;
+	let skippedCount = 0;
+	let fallbackCount = 0;
+	
+	visibleTiles.forEach(tile => {
 			if (!tile.isCapital) {
-				// Group hexes by color
-				const colorKey = `${tile.colors.bg}-${tile.colors.border}`;
-				if (!hexesByColor.has(colorKey)) {
-					hexesByColor.set(colorKey, []);
+				// Check if we should use texture
+				const hasFaction = tile.apiTile && tile.apiTile.faction_id;
+				const hasTexture = tile.apiTile && typeof tile.apiTile.texture === 'number';
+				
+				// Try to use PNG texture first (if available and loaded)
+				if (hasTexture) {
+					const textureKey = `${tile.zone}_${tile.apiTile.texture}`;
+					const texture = tileTextures.current[textureKey];
+					
+			if (texture) {
+				// Texture loaded - draw it
+				if (hasFaction) {
+					// FACTION TILE: Draw with color tint
+					const faction = factions.find(f => f.id === tile.apiTile.faction_id);
+					if (faction) {
+						const factionColor = getFactionIcon(faction.id, faction.name);
+						drawTileTextureWithTint(
+							ctx, 
+							tile.x, 
+							tile.y, 
+							tileWidth, 
+							tileHeight, 
+							texture,
+							factionColor,
+							0.4 // Tint strength (0.3-0.5 optimal)
+						);
+					} else {
+						// Faction not found, draw without tint
+						drawTileTexture(ctx, tile.x, tile.y, tileWidth, tileHeight, texture);
+					}
+				} else {
+					// NON-FACTION TILE: Draw normal texture
+					drawTileTexture(ctx, tile.x, tile.y, tileWidth, tileHeight, texture);
 				}
-				hexesByColor.get(colorKey)!.push({x: tile.x, y: tile.y});
-			} else {
-				// For capital tiles, draw base hex individually
-				drawHex(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.colors.bg, tile.colors.border);
+				textureDrawCount++;
+				return; // Skip color batching - texture drawn
 			}
-		});
+			// Texture not loaded yet - fall through to color batching
+			skippedCount++;
+		}
 		
-		// PERFORMANCE: TRUE BATCHING - Draw all hexes of same color with minimal draw calls
-		profiler.start('hex_batching');
+		// Tiles without texture or texture not loaded - use color batching (fallback)
+		fallbackCount++;
+		const colorKey = `${tile.colors.bg}-${tile.colors.border}`;
+		if (!hexesByColor.has(colorKey)) {
+			hexesByColor.set(colorKey, []);
+		}
+		hexesByColor.get(colorKey)!.push({x: tile.x, y: tile.y});
+			} else {
+				// For capital tiles, draw base hex individually (will be drawn with texture in LAYER 2)
+				drawHex(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.colors.bg, tile.colors.border);
+		}
+	});
+	
+	// DEBUG: Log rendering stats periodically
+	if (Math.random() < 0.02) { // 2% chance
+		console.log(`🎨 Rendering: Textures=${textureDrawCount}, Skipped=${skippedCount}, Fallback=${fallbackCount}, Zooming=${isZooming}`);
+	}
+	
+	// PERFORMANCE: TRUE BATCHING - Draw all hexes of same color with minimal draw calls
+	profiler.start('hex_batching');
 		let totalHexes = 0;
 		let totalBatches = 0;
 		let ultraBatches = 0;
@@ -604,16 +755,27 @@ export default function HexGridCanvas({
 		if (Math.random() < 0.01) { // 1% chance
 			// console.log(`🎨 Hex Batching Stats: ${totalHexes} hexes in ${totalBatches} batches (Ultra: ${ultraBatches}, Standard: ${standardBatches}, Individual: ${individualHexes})`);
 		}
+		
+		// DEBUG: Log faction tiles info (remove after debugging)
+		if (Math.random() < 0.05) { // 5% chance
+			const factionTiles = visibleTiles.filter(t => t.apiTile?.faction_id);
+			console.log(`🏰 Faction tiles visible: ${factionTiles.length}/${visibleTiles.length}`);
+			if (factionTiles.length > 0) {
+				const sample = factionTiles[0];
+				console.log(`   Sample tile: faction_id=${sample.apiTile?.faction_id}, texture=${sample.apiTile?.texture}, colors=${JSON.stringify(sample.colors)}`);
+			}
+			console.log(`🎨 Color batches: ${hexesByColor.size} unique colors`);
+		}
 
 		// LAYER 0 (continued): Draw grass after hexes but still on bottom layer
-		// PERFORMANCE: Skip grass only at low detail level
-		visibleTiles.forEach(tile => {
-			// Don't draw grass on capital tiles, faction tiles, or at low detail
-			const hasFaction = tile.apiTile && tile.apiTile.faction_id;
-			if (!tile.isCapital && !hasFaction && !isLowDetail && getGrassRandom(tile.apiCol, tile.row) < 0.1) {
-				drawGrass(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.zone);
-			}
-		});
+		// DISABLED: Grass rendering disabled
+		// visibleTiles.forEach(tile => {
+		// 	// Don't draw grass on capital tiles, faction tiles, or at low detail
+		// 	const hasFaction = tile.apiTile && tile.apiTile.faction_id;
+		// 	if (!tile.isCapital && !hasFaction && !isLowDetail && getGrassRandom(tile.apiCol, tile.row) < 0.1) {
+		// 		drawGrass(ctx, tile.x, tile.y, tileWidth, tileHeight, tile.zone);
+		// 	}
+		// });
 		profiler.end('layer0_hexes');
 
 	// LAYER 1: Hex borders/outlines
@@ -622,92 +784,42 @@ export default function HexGridCanvas({
 	profiler.start('layer1_outlines');
 	profiler.end('layer1_outlines');
 
-		// LAYER 2: Capitals
-		profiler.start('layer2_capitals');
-		// console.log('🏰 Drawing capitals layer, checking tiles:', visibleTiles.filter(t => t.isCapital).length);
-		visibleTiles.forEach(tile => {
-			if (tile.isCapital) {
-				// Найти фракцию, которой принадлежит эта столица
-				const faction = factions.find(f => f.capital_tile_id === tile.apiTile?.id);
-				
-				if (faction && capitalIconByZone) {
-					// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, faction: ${faction.name}`);
-					
-					// Используем иконку на основе фракции, с fallback на зону
-					let capitalIconUrl: string | undefined;
-					
-					if (faction.name === 'Test Faction') {
-						// Для Test Faction используем зеленую иконку
-						capitalIconUrl = capitalIconByZone['EAST'];
-					} else if (faction.name === 'Admin Test Faction') {
-						// Для Admin Test Faction используем голубую иконку
-						capitalIconUrl = capitalIconByZone['NORTH'];
-					} else {
-						// Fallback: используем иконку по зоне для неизвестных фракций
-						capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
-					}
-					
-					if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
-						// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, iconUrl: ${capitalIconUrl}`);
-						drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
-					} else {
-						// console.warn(`❌ Capital icon not loaded for faction ${faction.name}, iconUrl: ${capitalIconUrl}`);
-					}
-				}
-			}
-		});
-		profiler.end('layer2_capitals');
-
-		// PERFORMANCE: Pre-filter visible mines using object pooling
-		profiler.start('layer3_mines');
-		const visibleMines: PooledVisibleMine[] = [];
+	// SKIP DETAILS DURING ACTIVE ZOOM for maximum performance
+	// Collect visible mines ALWAYS (needed for rendering)
+	const visibleMines: PooledVisibleMine[] = [];
+	
+	// PERFORMANCE: Pre-filter visible mines using object pooling
+	profiler.start('layer3_mines_collect');
+	mines.forEach(mine => {
+		// Use mine coordinates directly from API
+		const { x, y } = getHexPosition(mine.x, mine.y);
 		
-		mines.forEach(mine => {
-			// Use mine coordinates directly from API
-			const { x, y } = getHexPosition(mine.x, mine.y);
+		// PERFORMANCE: Viewport culling
+		if (x + tileWidth >= viewportLeft && x - tileWidth <= viewportRight &&
+			y + tileHeight >= viewportTop && y - tileHeight <= viewportBottom) {
 			
-			// PERFORMANCE: Viewport culling
-			if (x + tileWidth >= viewportLeft && x - tileWidth <= viewportRight &&
-				y + tileHeight >= viewportTop && y - tileHeight <= viewportBottom) {
-				
-				// PERFORMANCE: Use object pool to avoid creating new objects
-				const pooledMine = memoryPools.visibleMinePool.get();
-				pooledMine.set(mine, x, y);
-				visibleMines.push(pooledMine);
-			}
-		});
+			// PERFORMANCE: Use object pool to avoid creating new objects
+			const pooledMine = memoryPools.visibleMinePool.get();
+			pooledMine.set(mine, x, y);
+			visibleMines.push(pooledMine);
+		}
+	});
 
-		// LAYER 3: Mines (already viewport culled)
-		visibleMines.forEach((pooledMine) => {
-			const { mine, x, y } = pooledMine;
-			
-			if (isLowDetail) {
-				// PERFORMANCE: Draw simple squares at low detail
-				const squareSize = Math.min(tileWidth, tileHeight) * 0.3;
-				const squareX = x - squareSize / 2;
-				const squareY = y - squareSize / 2;
-				
-				ctx.save();
-				// Color based on mine type
-				if (mine.type === 'EPIC') {
-					ctx.fillStyle = '#FF6B35'; // Orange for epic
-				} else if (mine.type === 'IMPROVED') {
-					ctx.fillStyle = '#4ECDC4'; // Teal for improved
-				} else {
-					ctx.fillStyle = '#95A5A6'; // Gray for default
-				}
-				ctx.fillRect(squareX, squareY, squareSize, squareSize);
-				ctx.restore();
-			} else {
-				// Full SVG mine rendering at medium/high detail
-				const mineIconUrl = mineIconByType?.[mine.type as MineType];
-				if (mineIconUrl && mineImages.current[mineIconUrl]) {
-					drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
-				}
-			}
-		});
-		profiler.end('layer3_mines');
-
+	// PERFORMANCE: Sort mines by depth for proper Z-ordering (painter's algorithm)
+	visibleMines.sort((a, b) => {
+		const rowDiff = a.mine.y - b.mine.y;
+		if (rowDiff !== 0) return rowDiff;
+		return a.mine.x - b.mine.x;
+	});
+	profiler.end('layer3_mines_collect');
+	
+	// DEBUG: Log zooming state periodically
+	if (Math.random() < 0.05) {
+		console.log(`⚡ isZooming=${isZooming}, visibleMines=${visibleMines.length}`);
+	}
+	
+	if (!isZooming) {
+	
 		// LAYER 4: Battle events and Upgrade events (HP bars, borders, timers)
 		profiler.start('layer4_hpbars');
 		// PERFORMANCE: Skip at LOW DETAIL
@@ -755,22 +867,22 @@ export default function HexGridCanvas({
 					const battleEvent = getBattleEventForTile?.(pseudoTileId);
 					
 					if (battleEvent) {
-						// Convert mine to tile-like structure for drawing
-						const mineTileAdapter = {
-							x: pooledMine.x,
-							y: pooledMine.y,
-							apiTile: {
-								id: pseudoTileId,
-								x: pooledMine.mine.x,
-								y: pooledMine.mine.y,
-								zone: pooledMine.mine.zone,
-								level: 1, // Mines don't have level
-								hp: pooledMine.mine.hp,
-								defense: pooledMine.mine.defense,
-								faction_id: pooledMine.mine.faction_id,
-								texture: false
-							}
-						};
+					// Convert mine to tile-like structure for drawing
+					const mineTileAdapter = {
+						x: pooledMine.x,
+						y: pooledMine.y,
+						apiTile: {
+							id: pseudoTileId,
+							x: pooledMine.mine.x,
+							y: pooledMine.mine.y,
+							zone: pooledMine.mine.zone,
+							level: 1, // Mines don't have level
+							hp: pooledMine.mine.hp,
+							defense: pooledMine.mine.defense,
+							faction_id: pooledMine.mine.faction_id,
+							texture: 0 // Use texture variant _1 for mine tiles
+						}
+					};
 						
 						drawBattleEvent({
 							ctx,
@@ -787,11 +899,112 @@ export default function HexGridCanvas({
 					}
 				}
 			});
+	}
+	profiler.end('layer4_hpbars');
+	
+	} // END: Skip details during active zoom (Events only)
+	
+	// LAYER 2: Capitals - ВСЕГДА рисуем (важные игровые объекты)
+	profiler.start('layer2_capitals');
+	const capitalTiles = visibleTiles.filter(t => t.isCapital);
+	
+	// DEBUG: Log if capitals are found
+	if (capitalTiles.length > 0 && Math.random() < 0.05) { // 5% chance when capitals present
+		console.log(`🏰 Drawing ${capitalTiles.length} capital(s), isZooming=${isZooming}`);
+	}
+	visibleTiles.forEach(tile => {
+		if (tile.isCapital) {
+			// Найти фракцию, которой принадлежит эта столица
+			const faction = factions.find(f => f.capital_tile_id === tile.apiTile?.id);
+			
+			if (faction) {
+				// Try to use new PNG texture
+				const capitalTextureKey = `CAPITAL_${tile.zone}`;
+				const capitalTexture = tileTextures.current[capitalTextureKey];
+				
+				if (capitalTexture) {
+					// Draw with new PNG texture with faction color tint
+					const factionColor = getFactionIcon(faction.id, faction.name);
+					drawTileTextureWithTint(
+						ctx, 
+						tile.x, 
+						tile.y, 
+						tileWidth, 
+						tileHeight, 
+						capitalTexture,
+						factionColor,
+						0.4 // Tint strength (0.3-0.5 optimal)
+					);
+				} else if (capitalIconByZone) {
+					// Fallback to old SVG icons
+					// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, faction: ${faction.name}`);
+					
+					// Используем иконку на основе фракции, с fallback на зону
+					let capitalIconUrl: string | undefined;
+					
+					if (faction.name === 'Test Faction') {
+						// Для Test Faction используем зеленую иконку
+						capitalIconUrl = capitalIconByZone['EAST'];
+					} else if (faction.name === 'Admin Test Faction') {
+						// Для Admin Test Faction используем голубую иконку
+						capitalIconUrl = capitalIconByZone['NORTH'];
+					} else {
+						// Fallback: используем иконку по зоне для неизвестных фракций
+						capitalIconUrl = capitalIconByZone[tile.zone as keyof typeof capitalIconByZone];
+					}
+					
+					if (capitalIconUrl && capitalImages.current[capitalIconUrl]) {
+						// console.log(`🏰 Drawing capital at (${tile.x}, ${tile.y}), zone: ${tile.zone}, iconUrl: ${capitalIconUrl}`);
+						drawCapital(ctx, tile.x, tile.y, tileWidth, tileHeight, capitalImages.current[capitalIconUrl]);
+					} else {
+						// console.warn(`❌ Capital icon not loaded for faction ${faction.name}, iconUrl: ${capitalIconUrl}`);
+					}
+				}
+			}
 		}
-		profiler.end('layer4_hpbars');
+	});
+	profiler.end('layer2_capitals');
+	
+	// LAYER 3: Mines - ВСЕГДА рисуем (важные игровые объекты)
+	profiler.start('layer3_mines_render');
+	
+	// DEBUG: Log mines rendering
+	if (visibleMines.length > 0 && Math.random() < 0.05) {
+		console.log(`⛏️ Drawing ${visibleMines.length} mines (isZooming=${isZooming})`);
+	}
+	
+	visibleMines.forEach((pooledMine) => {
+		const { mine, x, y } = pooledMine;
+		
+		if (isLowDetail) {
+			// PERFORMANCE: Draw simple squares at low detail
+			const squareSize = Math.min(tileWidth, tileHeight) * 0.3;
+			const squareX = x - squareSize / 2;
+			const squareY = y - squareSize / 2;
+			
+			ctx.save();
+			// Color based on mine type
+			if (mine.type === 'EPIC') {
+				ctx.fillStyle = '#FF6B35'; // Orange for epic
+			} else if (mine.type === 'IMPROVED') {
+				ctx.fillStyle = '#4ECDC4'; // Teal for improved
+			} else {
+				ctx.fillStyle = '#95A5A6'; // Gray for default
+			}
+			ctx.fillRect(squareX, squareY, squareSize, squareSize);
+			ctx.restore();
+		} else {
+			// Full mine rendering at medium/high detail
+			const mineIconUrl = mineIconByType?.[mine.type as MineType];
+			if (mineIconUrl && mineImages.current[mineIconUrl]) {
+				drawMine(ctx, x, y, tileWidth, tileHeight, mineImages.current[mineIconUrl]);
+			}
+		}
+	});
+	profiler.end('layer3_mines_render');
 
-		// LAYER 5: Faction icons (DISABLED - now tiles are colored by faction)
-		profiler.start('layer5_faction_icons');
+	// LAYER 5: Faction icons (DISABLED - now tiles are colored by faction)
+	profiler.start('layer5_faction_icons');
 		// Faction colors are now applied to the hexes themselves, not as separate icons
 		profiler.end('layer5_faction_icons');
 
@@ -856,6 +1069,63 @@ export default function HexGridCanvas({
 		}
 	}, [capitalIconByZone, loadSvgAsImage, render]);
 
+	// Preload tile textures for visible tiles
+	useEffect(() => {
+		const loadTextures = async () => {
+			// Collect unique tile textures needed
+			const textureKeys = new Set<string>();
+			
+		apiTiles.forEach(tile => {
+			// Check if this is a capital
+			const isCapital = factions.some(f => f.capital_tile_id === tile.id);
+			
+			if (isCapital) {
+				const capitalKey = `CAPITAL_${tile.zone}`;
+				textureKeys.add(capitalKey);
+			} else if (typeof tile.texture === 'number') {
+					// Only load texture if tile doesn't have a faction (faction tiles use color)
+					if (!tile.faction_id) {
+						const tileKey = `${tile.zone}_${tile.texture}`;
+						textureKeys.add(tileKey);
+					}
+				}
+			});
+			
+			// Load all textures
+			const promises = Array.from(textureKeys).map(async (key) => {
+				if (tileTextures.current[key]) {
+					return; // Already loaded
+				}
+				
+			try {
+				let texture: HTMLImageElement | ImageBitmap;
+				if (key.startsWith('CAPITAL_')) {
+					const zone = key.replace('CAPITAL_', '') as 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
+					texture = await textureManager.loadCapitalTexture(zone);
+					console.log(`✅ Capital texture loaded: ${key}`);
+				} else {
+					const [zone, textureNum] = key.split('_');
+					texture = await textureManager.loadTileTexture(
+						zone as 'NORTH' | 'EAST' | 'SOUTH' | 'WEST',
+						parseInt(textureNum)
+					);
+				}
+				tileTextures.current[key] = texture;
+			} catch (err) {
+				console.warn('❌ Failed to load tile texture:', key, err);
+				tileTextures.current[key] = null; // Mark as failed
+			}
+			});
+			
+			await Promise.all(promises);
+			render(); // Re-render after textures are loaded
+		};
+
+		if (apiTiles.length > 0) {
+			loadTextures();
+		}
+	}, [apiTiles, factions, textureManager, render]);
+
 	// Render on changes
 	useEffect(() => {
 		render();
@@ -911,7 +1181,7 @@ export default function HexGridCanvas({
 	const pendingViewUpdate = useRef<any>(null);
 	
 	const scheduleViewUpdate = useCallback((newView: any) => {
-		pendingViewUpdate.current = newView;
+		pendingViewUpdate.current = constrainView(newView);
 		
 		if (!animationFrameRef.current) {
 			animationFrameRef.current = requestAnimationFrame(() => {
@@ -922,7 +1192,7 @@ export default function HexGridCanvas({
 				animationFrameRef.current = undefined;
 			});
 		}
-	}, []);
+	}, [constrainView]);
 
 	// Helper functions for touch handling
 	const getTouchDistance = useCallback((touch1: { x: number; y: number }, touch2: { x: number; y: number }) => {
@@ -979,8 +1249,11 @@ export default function HexGridCanvas({
 	const onTouchMove = useCallback((e: TouchEvent) => {
 		e.preventDefault();
 		
-		const canvas = canvasRef.current;
-		if (!canvas) return;
+	const canvas = canvasRef.current;
+	if (!canvas) return;
+	
+	// Block panning during zoom animation
+	if (isZoomingRef.current) return;
 
 		const rect = canvas.getBoundingClientRect();
 		const touches = Array.from(e.touches).map(touch => ({
@@ -1007,15 +1280,19 @@ export default function HexGridCanvas({
 				};
 				scheduleViewUpdate(newView);
 			}
-		} else if (touches.length === 2 && touchState.current) {
-			// Two touch pinch-to-zoom
-			const currentDistance = getTouchDistance(touches[0], touches[1]);
-			const currentCenter = getTouchCenter(touches[0], touches[1]);
-			
-			// Calculate scale change
-			const scaleChange = currentDistance / touchState.current.initialDistance;
-			let newScale = touchState.current.initialScale * scaleChange;
-			newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, newScale));
+	} else if (touches.length === 2 && touchState.current) {
+	// Two touch pinch-to-zoom
+	// Block clicks during pinch zoom to prevent misclicks
+	isZoomingRef.current = true;
+	isActivelyZooming.current = true;
+	
+	const currentDistance = getTouchDistance(touches[0], touches[1]);
+	const currentCenter = getTouchCenter(touches[0], touches[1]);
+	
+	// Calculate scale change
+	const scaleChange = currentDistance / touchState.current.initialDistance;
+	let newScale = touchState.current.initialScale * scaleChange;
+	newScale = Math.max(minScale, Math.min(MAX_SCALE, newScale));
 			
 			// Calculate pan to keep zoom centered on pinch point
 			const centerDeltaX = currentCenter.x - touchState.current.initialCenter.x;
@@ -1044,46 +1321,59 @@ export default function HexGridCanvas({
 		
 		const touches = Array.from(e.touches);
 		
-		if (touches.length === 0) {
-			// All touches ended
-			if (panState.current && !panState.current.isPanning) {
-				// Handle tap (click)
-				const canvas = canvasRef.current;
-				if (canvas && onTileClick) {
-					const tapX = panState.current.startPos.x;
-					const tapY = panState.current.startPos.y;
-					
-					// Convert screen coordinates to world coordinates
-					const worldX = (tapX + view.x) / view.scale;
-					const worldY = (tapY + view.y) / view.scale;
-					
-					// Find which hex was clicked
-					const clickedHex = findHexAtPosition(worldX, worldY);
-					if (clickedHex) {
-						onTileClick(clickedHex.apiCol, clickedHex.row);
-					}
+	if (touches.length === 0) {
+		// All touches ended
+		
+		// Reset zoom flags if we were zooming (check isZoomingRef instead of touchState)
+		if (isZoomingRef.current) {
+			if (zoomDebounceTimer.current !== null) {
+				clearTimeout(zoomDebounceTimer.current);
+			}
+			zoomDebounceTimer.current = window.setTimeout(() => {
+				isActivelyZooming.current = false;
+				isZoomingRef.current = false;
+				render(); // Финальный рендер с деталями после зума
+			}, 150);
+		}
+		
+		// Handle tap (click) - ONLY if not zooming
+		if (panState.current && !panState.current.isPanning && !isZoomingRef.current) {
+			const canvas = canvasRef.current;
+			if (canvas && onTileClick) {
+				const tapX = panState.current.startPos.x;
+				const tapY = panState.current.startPos.y;
+				
+				// Convert screen coordinates to world coordinates
+				const worldX = (tapX + view.x) / view.scale;
+				const worldY = (tapY + view.y) / view.scale;
+				
+				// Find which hex was clicked
+				const clickedHex = findHexAtPosition(worldX, worldY);
+				if (clickedHex) {
+					onTileClick(clickedHex.apiCol, clickedHex.row);
 				}
 			}
-			
-			panState.current = null;
-			touchState.current = null;
-		} else if (touches.length === 1 && touchState.current) {
-			// Went from 2 touches to 1 - restart single touch panning
-			const canvas = canvasRef.current;
-			if (canvas) {
-				const rect = canvas.getBoundingClientRect();
-				panState.current = {
-					isPanning: false,
-					startPos: { 
-						x: touches[0].clientX - rect.left, 
-						y: touches[0].clientY - rect.top 
-					},
-					startView: { x: view.x, y: view.y }
-				};
-			}
-			touchState.current = null;
 		}
-	}, [view, onTileClick, findHexAtPosition]);
+		
+		panState.current = null;
+		touchState.current = null;
+	} else if (touches.length === 1 && touchState.current) {
+		// Went from 2 touches to 1 - restart single touch panning
+		const canvas = canvasRef.current;
+		if (canvas) {
+			const rect = canvas.getBoundingClientRect();
+			panState.current = {
+				isPanning: false,
+				startPos: { 
+					x: touches[0].clientX - rect.left, 
+					y: touches[0].clientY - rect.top 
+				},
+				startView: { x: view.x, y: view.y }
+			};
+		}
+		touchState.current = null;
+		}
+	}, [view, onTileClick, findHexAtPosition, render]);
 
 	// Setup touch event listeners
 	useEffect(() => {
@@ -1107,6 +1397,9 @@ export default function HexGridCanvas({
 	const onPointerMove = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
 		const currentPanState = panState.current;
 		if (!currentPanState) return;
+		
+		// Block panning during zoom animation
+		if (isZoomingRef.current) return;
 
 		const dx = e.clientX - currentPanState.startPos.x;
 		const dy = e.clientY - currentPanState.startPos.y;
@@ -1129,8 +1422,8 @@ export default function HexGridCanvas({
 	const onPointerUp = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
 		const currentPanState = panState.current;
 		
-		// If we were panning, don't trigger click
-		if (currentPanState?.isPanning) {
+		// If we were panning or zooming, don't trigger click
+		if (currentPanState?.isPanning || isZoomingRef.current) {
 			panState.current = null;
 			return;
 		}
@@ -1162,48 +1455,71 @@ export default function HexGridCanvas({
 		panState.current = null;
 	}, [onTileClick, view]);
 
-	// PERFORMANCE: Throttled zoom handler
+	// PERFORMANCE: Smooth zoom handler with interpolation
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
 
-		const handleWheel = (e: WheelEvent) => {
-			e.preventDefault();
-			
-			const rect = canvas.getBoundingClientRect();
-			const mouseX = e.clientX - rect.left;
-			const mouseY = e.clientY - rect.top;
-			
-			const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-			
-			// PERFORMANCE: Use requestAnimationFrame for smooth zoom
-			setView(prev => {
-				const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * zoomFactor));
-				
-				// Calculate world position of mouse cursor
-				const worldX = (mouseX + prev.x) / prev.scale;
-				const worldY = (mouseY + prev.y) / prev.scale;
-				
-				// Calculate new view position to keep mouse cursor at same world position
-				const newX = worldX * newScale - mouseX;
-				const newY = worldY * newScale - mouseY;
-				
-				const newView = {
-					x: newX,
-					y: newY,
-					scale: newScale
-				};
-				
-				scheduleViewUpdate(newView);
-				return newView;
-			});
-		};
+	const ZOOM_DEBOUNCE = 150; // 150ms после последнего зума для финального рендера
 
-		canvas.addEventListener('wheel', handleWheel, { passive: false });
+	const handleWheel = (e: WheelEvent) => {
+		e.preventDefault();
+		
+		const rect = canvas.getBoundingClientRect();
+		const mouseX = e.clientX - rect.left;
+		const mouseY = e.clientY - rect.top;
+		const zoomFactor = e.deltaY > 0 ? 0.95 : 1.05; // Уменьшенная чувствительность
+		
+		// Включаем упрощенный рендеринг во время активного зума
+		isActivelyZooming.current = true;
+		
+		// Block panning during zoom
+		isZoomingRef.current = true;
+		
+		// Debounce: отключаем упрощенный рендеринг после паузы
+		if (zoomDebounceTimer.current !== null) {
+			clearTimeout(zoomDebounceTimer.current);
+		}
+		zoomDebounceTimer.current = window.setTimeout(() => {
+			isActivelyZooming.current = false;
+			isZoomingRef.current = false;
+			render(); // Финальный рендер с деталями
+		}, ZOOM_DEBOUNCE);
+		
+		// INSTANT ZOOM: применяем сразу без задержек
+		setView(prev => {
+			const newScale = Math.max(minScale, Math.min(MAX_SCALE, prev.scale * zoomFactor));
+			
+			// Пересчитываем позицию с учетом курсора
+			const worldX = (mouseX + prev.x) / prev.scale;
+			const worldY = (mouseY + prev.y) / prev.scale;
+			const newX = worldX * newScale - mouseX;
+			const newY = worldY * newScale - mouseY;
+			
+			return constrainView({
+				x: newX,
+				y: newY,
+				scale: newScale
+			});
+		});
+	};
+
+	canvas.addEventListener('wheel', handleWheel, { passive: false });
+	return () => {
+		canvas.removeEventListener('wheel', handleWheel);
+		// НЕ очищаем zoomDebounceTimer здесь - пусть завершится естественно
+	};
+	}, [minScale, constrainView, render]);
+
+	// Cleanup zoom debounce timer on unmount
+	useEffect(() => {
 		return () => {
-			canvas.removeEventListener('wheel', handleWheel);
+			if (zoomDebounceTimer.current !== null) {
+				clearTimeout(zoomDebounceTimer.current);
+				zoomDebounceTimer.current = null;
+			}
 		};
-	}, []);
+	}, []); // Пустой массив зависимостей - выполнится только при размонтировании
 
 	return (
 		<>
@@ -1216,20 +1532,20 @@ export default function HexGridCanvas({
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerUp}
 				onPointerCancel={onPointerUp}
-				style={{
-					touchAction: 'none',
-					cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
-					width: '100%',
-					height: '100%',
-					// Mobile optimizations
-					WebkitTouchCallout: 'none',
-					WebkitUserSelect: 'none',
-					userSelect: 'none',
-					// Prevent scrolling on mobile
-					overscrollBehavior: 'none',
-					// Better touch response
-					WebkitTapHighlightColor: 'transparent',
-				}}
+			style={{
+				touchAction: 'none',
+				cursor: panState.current?.isPanning ? 'grabbing' : 'grab',
+				width: '100%',
+				height: '100%',
+				// Mobile optimizations
+				WebkitTouchCallout: 'none',
+				WebkitUserSelect: 'none',
+				userSelect: 'none',
+			// Prevent scrolling on mobile
+			overscrollBehavior: 'none',
+			// Better touch response
+			WebkitTapHighlightColor: 'transparent',
+		}}
 			/>
 			
 			{/* Performance Overlay */}

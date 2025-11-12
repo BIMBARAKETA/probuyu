@@ -405,6 +405,17 @@ export interface TileUpgradeStatus {
     contributions: TileUpgradeContributor[];
 }
 
+export interface MineUpgradeStatus {
+    mine_id: string;
+    target_type: string;
+    gold_cost: number;
+    gold_collected: number;
+    duration: number;
+    time_left: number;
+    status: string;
+    contributions: TileUpgradeContributor[];
+}
+
 export interface TileCombatDamage {
     faction_id: string;
     total_damage: number;
@@ -765,6 +776,55 @@ export async function contributeTileUpgrade(tileId: string, gold: number, signal
     return response;
 }
 
+export async function contributeMineUpgrade(mineId: string, gold: number, signal?: AbortSignal): Promise<ContributeResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`💰 Contributing ${gold} gold to mine upgrade for ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/game/upgrade/mine/${encodeURIComponent(mineId)}/contribute`;
+    
+    console.log(`🌐 Making contribute request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    console.log(`💰 Gold amount: ${gold}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        body: JSON.stringify({ gold }),
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Contribute request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            mineId: mineId,
+            gold: gold
+        });
+        throw new Error(`Contribute failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const response: ContributeResponse = await res.json();
+    
+    console.group('📊 CONTRIBUTE API RESPONSE');
+    console.log(`🎯 Target mine: ${mineId}`);
+    console.log(`💰 Gold contributed: ${gold}`);
+    console.log(`✅ Success: ${response.success}`);
+    console.log(`📝 Message: ${response.message}`);
+    console.log(`💰 Confirmed contributed gold: ${response.contributed_gold}`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
+}
+
 export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfile> {
     const currentToken = getCurrentToken();
     console.log(`👤 Fetching user profile with token: ${currentToken.name} (${currentToken.description})`);
@@ -1014,6 +1074,55 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
     return status;
 }
 
+export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal): Promise<MineUpgradeStatus> {
+    const currentToken = getCurrentToken();
+    console.log(`🔍 Checking upgrade status for mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/game/upgrade/mine/${encodeURIComponent(mineId)}`;
+    
+    console.log(`🌐 Making upgrade status request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Upgrade status request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            mineId: mineId
+        });
+        
+        throw new Error(`Upgrade status check failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const status: MineUpgradeStatus = await res.json();
+    
+    console.group('📊 MINE UPGRADE STATUS API RESPONSE');
+    console.log(`🎯 Mine ID: ${status.mine_id}`);
+    console.log(`🔧 Target type: ${status.target_type}`);
+    console.log(`💰 Gold collected: ${status.gold_collected}/${status.gold_cost}`);
+    console.log(`⏱️ Duration: ${status.duration}s`);
+    console.log(`⏳ Time left: ${status.time_left}s`);
+    console.log(`📊 Status: ${status.status}`);
+    console.log(`👥 Contributors: ${status.contributions?.length || 0}`);
+    console.log(`📦 Full status:`, status);
+    console.groupEnd();
+    
+    return status;
+}
+
 export async function getTileCombatStatus(tileId: string, signal?: AbortSignal): Promise<TileCombatStatus> {
     const currentToken = getCurrentToken();
     console.log(`⚔️ Checking combat status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
@@ -1064,4 +1173,98 @@ export async function getTileCombatStatus(tileId: string, signal?: AbortSignal):
     console.groupEnd();
     
     return combatStatus;
+}
+
+export interface UpgradeCapitalResponse {
+    detail?: string;
+}
+
+export async function upgradeCapital(signal?: AbortSignal): Promise<UpgradeCapitalResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`🏛️ Upgrading capital with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/game/upgrade/capital`;
+    
+    console.log(`🌐 Making upgrade capital request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ detail: `${res.status} ${res.statusText}` }));
+        console.error(`❌ Upgrade capital request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: errorData,
+            url: url
+        });
+        
+        throw errorData;
+    }
+    
+    const response: UpgradeCapitalResponse = await res.json();
+    
+    console.group('🏛️ UPGRADE CAPITAL API RESPONSE');
+    console.log(`✅ Capital upgraded successfully`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
+}
+
+export interface InitiateMineUpgradeResponse {
+    detail?: string;
+}
+
+export async function initiateMineUpgrade(mineId: string, signal?: AbortSignal): Promise<InitiateMineUpgradeResponse> {
+    const currentToken = getCurrentToken();
+    console.log(`⛏️ Initiating mine upgrade for ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/game/upgrade/mine/${encodeURIComponent(mineId)}/initiate`;
+    
+    console.log(`🌐 Making mine upgrade request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ detail: `${res.status} ${res.statusText}` }));
+        console.error(`❌ Mine upgrade request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: errorData,
+            url: url,
+            mineId: mineId
+        });
+        
+        throw errorData;
+    }
+    
+    const response: InitiateMineUpgradeResponse = await res.json();
+    
+    console.group('⛏️ MINE UPGRADE API RESPONSE');
+    console.log(`🎯 Target mine: ${mineId}`);
+    console.log(`✅ Mine upgrade initiated successfully`);
+    console.log(`📦 Full response:`, response);
+    console.groupEnd();
+    
+    return response;
 }
