@@ -92,35 +92,40 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		return baseScale * 1.4; // Минимальный масштаб: карта хорошо заполняет экран
 	}, [canvasSize.width, canvasSize.height, mapDimensions]);
 	
-	// Смещение для правильного позиционирования карты (вынесено наружу для использования в разных местах)
-	const mapOffset = React.useMemo(() => ({
-		x: canvasSize.width * 0.15,  // Смещение вправо (увеличьте для большего сдвига)
-		y: canvasSize.height * -0.18  // Смещение вверх (увеличьте для большего сдвига)
-	}), [canvasSize.width, canvasSize.height]);
+	// Эталонный размер viewport (ноутбук, где настроены идеальные границы)
+	const REFERENCE_VIEWPORT = React.useMemo(() => ({
+		width: 1470,   // Ваш размер ноутбука
+		height: 839    // Ваш размер ноутбука
+	}), []);
 	
-	// Кэшируем границы карты (границы = края экрана при минимальном зуме с учетом смещения)
+	// Смещение для правильного позиционирования (в процентах от эталонного экрана)
+	const mapOffset = React.useMemo(() => ({
+		x: REFERENCE_VIEWPORT.width * 0.15,   // Абсолютное смещение в пикселях (эталонное)
+		y: REFERENCE_VIEWPORT.height * -0.18  // Абсолютное смещение в пикселях (эталонное)
+	}), [REFERENCE_VIEWPORT]);
+	
+	// Кэшируем границы карты (фиксированные, основаны на эталонном viewport)
 	const mapBoundaries = React.useMemo(() => {
 		const minScaleMapWidth = mapDimensions.mapWidth * minScale;
 		const minScaleMapHeight = mapDimensions.mapHeight * minScale;
 		
-		// Базовое центрирование
-		const baseCenterX = (minScaleMapWidth - canvasSize.width) / 2;
-		const baseCenterY = (minScaleMapHeight - canvasSize.height) / 2;
+		// Базовое центрирование используя ЭТАЛОННЫЙ размер viewport
+		const baseCenterX = (minScaleMapWidth - REFERENCE_VIEWPORT.width) / 2;
+		const baseCenterY = (minScaleMapHeight - REFERENCE_VIEWPORT.height) / 2;
 		
-		// Применяем смещение к центру
+		// Применяем абсолютное смещение к центру
 		const offsetCenterX = baseCenterX - mapOffset.x;
 		const offsetCenterY = baseCenterY - mapOffset.y;
 		
-		// Границы: при минимальном зуме карта точно вписана в экран
-		// minWorldX/Y - левый верхний угол видимой области
-		// maxWorldX/Y - правый нижний угол видимой области
+		// Границы: используем ЭТАЛОННЫЙ размер viewport
+		// Эти границы ОДИНАКОВЫ на всех устройствах (и ноутбук, и мобильный)
 		return {
 			minWorldX: offsetCenterX / minScale,
-			maxWorldX: (offsetCenterX + canvasSize.width) / minScale,
+			maxWorldX: (offsetCenterX + REFERENCE_VIEWPORT.width) / minScale,
 			minWorldY: offsetCenterY / minScale,
-			maxWorldY: (offsetCenterY + canvasSize.height) / minScale
+			maxWorldY: (offsetCenterY + REFERENCE_VIEWPORT.height) / minScale
 		};
-	}, [minScale, mapDimensions, canvasSize.width, canvasSize.height, mapOffset]);
+	}, [minScale, mapDimensions, REFERENCE_VIEWPORT, mapOffset]);
 	
 	// Function to constrain view within map bounds (эталонная реализация из Canvas2D)
 	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
@@ -153,7 +158,8 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const scaledMapWidth = mapDimensions.mapWidth * scale;
 		const scaledMapHeight = mapDimensions.mapHeight * scale;
 		
-		// Центрируем карту с учетом смещения
+		// Центрируем карту для ТЕКУЩЕГО экрана, но с учетом абсолютного смещения
+		// Это даст правильное начальное положение на любом устройстве
 		const centerX = (scaledMapWidth - canvasSize.width) / 2 - mapOffset.x;
 		const centerY = (scaledMapHeight - canvasSize.height) / 2 - mapOffset.y;
 		
