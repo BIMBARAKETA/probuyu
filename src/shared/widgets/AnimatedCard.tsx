@@ -7,7 +7,7 @@ import attackIcon from '../../assets/common/attack.png';
 import skillsIcon from '../../assets/chests/book.svg';
 import energyIcon from '../../assets/chests/lightning.svg';
 import miniEnergyIcon from '../../assets/chests/minilightning.svg';
-import gerbIcon from '../../assets/main_menu/faction_screen/gerb.png';
+import gerbIcon from '../../assets/chests/gerb.svg';
 import starIcon from '../../assets/main_menu/star.svg';
 import { addFontStyles } from '../../core/fonts';
 
@@ -24,6 +24,7 @@ interface AnimatedCardProps {
 	onAnimationComplete?: () => void;
 	startImmediatelySkipped?: boolean; // Если true, карточка сразу показывается в финальном состоянии
 	disableVerticalOffset?: boolean; // Если true, отключает вертикальное смещение
+	hideContent?: boolean; // Если true, контент карточки скрыт, показывается только wtf иконка
 }
 
 export interface AnimatedCardRef {
@@ -88,12 +89,13 @@ const generateOpacityKeyframes = (sequence: Color[], targetColor: Color): string
 	return keyframes;
 };
 
-const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configType, finalColor, amount, onAnimationComplete, startImmediatelySkipped = false, disableVerticalOffset = false }, ref) => {
-	const [isAnimating, setIsAnimating] = useState(!startImmediatelySkipped); // Если skip, не анимируем
+const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configType, finalColor, amount, onAnimationComplete, startImmediatelySkipped = false, disableVerticalOffset = false, hideContent = false }, ref) => {
+	const [isAnimating, setIsAnimating] = useState(!startImmediatelySkipped && !hideContent); // Если skip или hideContent, не анимируем
 	const [hasAnimated] = useState(true); // Нужно для отображения контента и границы
-	const [showImage, setShowImage] = useState(!startImmediatelySkipped); // Если skip, не показываем wtf иконку
+	const [showImage, setShowImage] = useState(!startImmediatelySkipped || hideContent); // Если skip, не показываем wtf иконку, если hideContent - показываем
 	const [animationTimers, setAnimationTimers] = useState<number[]>([]);
 	const [colorSequence, setColorSequence] = useState<Color[]>([]);
+	const [transitionDisabled, setTransitionDisabled] = useState(startImmediatelySkipped); // Отключаем transition при скипе
 	const [verticalOffset, setVerticalOffset] = useState(disableVerticalOffset ? 0 : (startImmediatelySkipped ? -250 : 0)); // Если disableVerticalOffset, всегда 0
 
 	useEffect(() => {
@@ -107,9 +109,9 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		const newSequence = generateColorSequence(finalColor);
 		setColorSequence(newSequence);
 		
-		if (startImmediatelySkipped) {
-			// Если нужно сразу показать в финальном состоянии - вызываем callback
-			if (onAnimationComplete) {
+		if (startImmediatelySkipped || hideContent) {
+			// Если нужно сразу показать в финальном состоянии или скрыть контент - вызываем callback
+			if (onAnimationComplete && !hideContent) {
 				onAnimationComplete();
 			}
 			
@@ -140,13 +142,16 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		return () => {
 			[riseTimer, timer1, timer2].forEach(timer => clearTimeout(timer));
 		};
-	}, [finalColor, onAnimationComplete, startImmediatelySkipped, disableVerticalOffset]);
+	}, [finalColor, onAnimationComplete, startImmediatelySkipped, disableVerticalOffset, hideContent]);
 
 	const skipAnimation = () => {
 		if (!isAnimating) return;
 		
 		animationTimers.forEach(timer => clearTimeout(timer));
 		setAnimationTimers([]);
+		
+		// Отключаем transition для мгновенного перемещения
+		setTransitionDisabled(true);
 		
 		setIsAnimating(false);
 		setShowImage(false);
@@ -221,15 +226,16 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			whiteSpace: 'nowrap' as const,
 		};
 
+		// Если hideContent, контент всегда скрыт
 		const containerStyle = {
 			position: 'absolute' as const,
 			top: 0,
 			left: 0,
 			width: '100%',
 			height: '100%',
-			animation: isAnimating && colorSequence.length > 0 ? 'cardContentAppear 0.75s ease-out 2.75s forwards' : 'none',
-			transform: !isAnimating && hasAnimated ? 'scale(1)' : 'scale(0)',
-			opacity: !isAnimating && hasAnimated ? 1 : 0,
+			animation: isAnimating && colorSequence.length > 0 && !hideContent ? 'cardContentAppear 0.75s ease-out 2.75s forwards' : 'none',
+			transform: !isAnimating && hasAnimated && !hideContent ? 'scale(1)' : 'scale(0)',
+			opacity: !isAnimating && hasAnimated && !hideContent ? 1 : 0,
 			transformOrigin: 'center center',
 			zIndex: 1,
 		};
@@ -370,10 +376,24 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						alt="fraction points" 
 						style={{ 
 							position: 'absolute',
-							width: '90px', 
+							width: '72px', 
 							height: '90px',
 							top: '0',
 							right: '0',
+							transform: 'rotate(-15deg)',
+							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
+						}} 
+					/>
+					<img 
+						src={gerbIcon} 
+						alt="fraction points small" 
+						style={{ 
+							position: 'absolute',
+							width: '32px', 
+							height: '40px',
+							top: '34px',
+							left: '0',
+							transform: 'rotate(15deg)',
 							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
 						}} 
 					/>
@@ -713,14 +733,14 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 				width: '110px', 
 				height: '130px',
 				transform: `translateY(${verticalOffset}px)`,
-				transition: 'transform 500ms ease-out',
+				transition: transitionDisabled ? 'none' : 'transform 500ms ease-out',
 			}}>
 				{/* Фиолетовый прямоугольник с градиентом */}
 				<div 
 					style={{
 						width: '110px',
 						height: '130px',
-						background: 'linear-gradient(30deg, #EC00F0, #600DB5)',
+						background: 'linear-gradient(30deg, #E1C3FF 0%, #E1C3FF 1%, #694CD0 100%)',
 						marginTop: '0px',
 						marginLeft: '0px',
 						borderRadius: '12px',
@@ -754,7 +774,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						width: '100%',
 						height: '100%',
 						borderRadius: '12px',
-						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						boxShadow: 'inset 6px 0 4px rgba(255, 255, 255, 0.5), inset 0 -6px 4px rgba(255, 255, 255, 0.5), inset 5px 0 4px rgba(255, 255, 255, 0.5), inset 0 -5px 4px rgba(255, 255, 255, 0.5)',
 						pointerEvents: 'none',
 						zIndex: 3,
 					}} />
@@ -765,7 +785,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 					style={{
 						width: '110px',
 						height: '130px',
-						background: 'linear-gradient(30deg, #00F5D4 0%, #00F5D4 1%, #0022FF 100%)',
+						background: 'linear-gradient(30deg, #00B4D8 0%, #00B4D8 20%, #90E0EF 100%)',
 						marginTop: '0px',
 						marginLeft: '0px',
 						borderRadius: '12px',
@@ -799,7 +819,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						width: '100%',
 						height: '100%',
 						borderRadius: '12px',
-						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						boxShadow: 'inset 6px 0 4px rgba(255, 255, 255, 0.5), inset 0 -6px 4px rgba(255, 255, 255, 0.5), inset 5px 0 4px rgba(255, 255, 255, 0.5), inset 0 -5px 4px rgba(255, 255, 255, 0.5)',
 						pointerEvents: 'none',
 						zIndex: 3,
 					}} />
@@ -844,7 +864,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						width: '100%',
 						height: '100%',
 						borderRadius: '12px',
-						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						boxShadow: 'inset 6px 0 4px rgba(255, 255, 255, 0.5), inset 0 -6px 4px rgba(255, 255, 255, 0.5), inset 5px 0 4px rgba(255, 255, 255, 0.5), inset 0 -5px 4px rgba(255, 255, 255, 0.5)',
 						pointerEvents: 'none',
 						zIndex: 3,
 					}} />
@@ -889,7 +909,7 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 						width: '100%',
 						height: '100%',
 						borderRadius: '12px',
-						boxShadow: 'inset 8px 0 4px rgba(255, 255, 255, 0.5), inset 0 -8px 4px rgba(255, 255, 255, 0.5), inset 7px 0 4px rgba(255, 255, 255, 0.5), inset 0 -7px 4px rgba(255, 255, 255, 0.5)',
+						boxShadow: 'inset 6px 0 4px rgba(255, 255, 255, 0.5), inset 0 -6px 4px rgba(255, 255, 255, 0.5), inset 5px 0 4px rgba(255, 255, 255, 0.5), inset 0 -5px 4px rgba(255, 255, 255, 0.5)',
 						pointerEvents: 'none',
 						zIndex: 3,
 					}} />

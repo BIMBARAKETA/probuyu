@@ -50,17 +50,29 @@ export default function ChestModal({
 	useEffect(() => {
 		const abort = new AbortController();
 		setIsLoadingLootboxes(true);
+		setLootboxesError(null);
 		
 		fetchLootboxes(abort.signal)
 			.then(data => {
-				console.log('📦 Lootboxes loaded:', data);
-				setLootboxes(data);
-				setIsLoadingLootboxes(false);
+				// Проверяем, не был ли запрос отменен
+				if (!abort.signal.aborted) {
+					console.log('📦 Lootboxes loaded:', data);
+					setLootboxes(data);
+					setIsLoadingLootboxes(false);
+				}
 			})
 			.catch(err => {
-				console.error('Failed to load lootboxes:', err);
-				setLootboxesError(err.message);
-				setIsLoadingLootboxes(false);
+				// Игнорируем AbortError - это нормальное поведение при cleanup
+				if (err.name === 'AbortError') {
+					console.log('📦 Lootboxes fetch aborted (component unmounted)');
+					return;
+				}
+				// Обрабатываем только реальные ошибки
+				if (!abort.signal.aborted) {
+					console.error('Failed to load lootboxes:', err);
+					setLootboxesError(err.message);
+					setIsLoadingLootboxes(false);
+				}
 			});
 		
 		return () => abort.abort();
