@@ -68,12 +68,17 @@ export const MOCK_TOKENS: MockToken[] = [
 
 // Current active token storage key
 const ACTIVE_TOKEN_KEY = 'pxl_active_token';
+const ACTIVE_MODE_KEY = 'pxl_active_mode';
+type ActiveMode = 'mock' | 'telegram';
+const TELEGRAM_JWT_KEY = 'jwt';
 
 // Token management class
 export class TokenManager {
   private static instance: TokenManager;
   private currentTokenIndex: number = 0;
   private listeners: Array<(token: MockToken) => void> = [];
+  private activeMode: ActiveMode = 'mock';
+  private telegramToken: MockToken | null = null;
 
   private constructor() {
     // Load saved token index from localStorage
@@ -82,6 +87,26 @@ export class TokenManager {
       const index = parseInt(savedIndex, 10);
       if (index >= 0 && index < MOCK_TOKENS.length) {
         this.currentTokenIndex = index;
+      }
+    }
+    // Load active mode
+    const savedMode = localStorage.getItem(ACTIVE_MODE_KEY) as ActiveMode | null;
+    if (savedMode === 'telegram') {
+      const jwt = localStorage.getItem(TELEGRAM_JWT_KEY);
+      if (jwt && jwt.trim() !== '') {
+        this.telegramToken = {
+          id: 'telegram',
+          name: 'Telegram',
+          token: jwt,
+          description: 'Реальный пользователь из Telegram WebApp',
+          icon: '📲',
+          factionColor: 'neutral',
+          factionName: 'Telegram'
+        };
+        this.activeMode = 'telegram';
+      } else {
+        // Fallback to mock if no JWT saved
+        this.activeMode = 'mock';
       }
     }
     
@@ -100,11 +125,19 @@ export class TokenManager {
 
   // Get current active token
   public getCurrentToken(): MockToken {
+    if (this.activeMode === 'telegram' && this.telegramToken) {
+      return this.telegramToken;
+    }
     return MOCK_TOKENS[this.currentTokenIndex];
   }
 
   // Switch to next token
   public switchToNextToken(): MockToken {
+    // If currently in Telegram mode, first switch back to mock mode
+    if (this.activeMode === 'telegram') {
+      this.activeMode = 'mock';
+      localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
+    }
     const oldToken = this.getCurrentToken();
     this.currentTokenIndex = (this.currentTokenIndex + 1) % MOCK_TOKENS.length;
     
@@ -126,6 +159,23 @@ export class TokenManager {
 
   // Set specific token by ID
   public setTokenById(tokenId: string): MockToken | null {
+    if (tokenId === 'telegram') {
+      // Switch to Telegram mode if token is available
+      if (this.telegramToken) {
+        const oldToken = this.getCurrentToken();
+        this.activeMode = 'telegram';
+        localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
+        const newToken = this.getCurrentToken();
+        this.listeners.forEach(listener => listener(newToken));
+        console.log(`🎯 Token set by ID:`);
+        console.log(`  From: ${oldToken.name} (${oldToken.description})`);
+        console.log(`  To: ${newToken.name} (${newToken.description})`);
+        console.log(`  New Authorization: ${this.getAuthHeader()}`);
+        return newToken;
+      }
+      console.error('❌ Telegram token is not initialized');
+      return null;
+    }
     const oldToken = this.getCurrentToken();
     const index = MOCK_TOKENS.findIndex(token => token.id === tokenId);
     if (index === -1) {
@@ -133,6 +183,8 @@ export class TokenManager {
       return null;
     }
 
+    this.activeMode = 'mock';
+    localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
     this.currentTokenIndex = index;
     localStorage.setItem(ACTIVE_TOKEN_KEY, this.currentTokenIndex.toString());
     
@@ -145,6 +197,42 @@ export class TokenManager {
     console.log(`  New Authorization: ${this.getAuthHeader()}`);
     
     return newToken;
+  }
+
+  // Activate Telegram token and switch to it
+  public activateTelegramToken(accessToken: string, opts?: { name?: string; description?: string; icon?: string; factionColor?: 'green' | 'red' | 'neutral'; factionName?: string; }): MockToken {
+    this.telegramToken = {
+      id: 'telegram',
+      name: opts?.name || 'Telegram',
+      token: accessToken,
+      description: opts?.description || 'Реальный пользователь из Telegram WebApp',
+      icon: opts?.icon || '📲',
+      factionColor: opts?.factionColor || 'neutral',
+      factionName: opts?.factionName || 'Telegram',
+    };
+    // Persist JWT for reloads
+    localStorage.setItem(TELEGRAM_JWT_KEY, accessToken);
+    this.activeMode = 'telegram';
+    localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
+    const newToken = this.getCurrentToken();
+    this.listeners.forEach(listener => listener(newToken));
+    console.log('✅ Activated Telegram token mode');
+    console.log(`  Authorization: ${this.getAuthHeader()}`);
+    return newToken;
+  }
+
+  // Switch back to mock tokens
+  public activateMockTokens(): MockToken {
+    this.activeMode = 'mock';
+    localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
+    const newToken = this.getCurrentToken();
+    this.listeners.forEach(listener => listener(newToken));
+    console.log('↩️ Switched back to mock tokens');
+    return newToken;
+  }
+
+  public isTelegramActive(): boolean {
+    return this.activeMode === 'telegram';
   }
 
   // Subscribe to token changes
@@ -162,7 +250,8 @@ export class TokenManager {
 
   // Get all available tokens
   public getAllTokens(): MockToken[] {
-    return [...MOCK_TOKENS];
+    // Include telegram token if available
+    return this.telegramToken ? [this.telegramToken, ...MOCK_TOKENS] : [...MOCK_TOKENS];
   }
 
   // Get token for API requests
@@ -178,3 +267,6 @@ export const tokenManager = TokenManager.getInstance();
 export const getCurrentToken = () => tokenManager.getCurrentToken();
 export const switchToken = () => tokenManager.switchToNextToken();
 export const getAuthHeader = () => tokenManager.getAuthHeader();
+export const activateTelegramToken = (jwt: string, opts?: { name?: string; description?: string; icon?: string; factionColor?: 'green' | 'red' | 'neutral'; factionName?: string; }) => tokenManager.activateTelegramToken(jwt, opts);
+export const activateMockTokens = () => tokenManager.activateMockTokens();
+export const isTelegramActive = () => tokenManager.isTelegramActive();

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { tokenManager, type MockToken } from '../mock/tokens';
+import { tokenManager, type MockToken, activateTelegramToken, activateMockTokens, isTelegramActive } from '../mock/tokens';
+import { getTelegramInitData, login } from '../api/auth';
 
 interface TokenSwitcherProps {
   className?: string;
@@ -9,6 +10,7 @@ interface TokenSwitcherProps {
 export default function TokenSwitcher({ className, onTokenChange }: TokenSwitcherProps) {
   const [currentToken, setCurrentToken] = useState<MockToken>(tokenManager.getCurrentToken());
   const [showTooltip, setShowTooltip] = useState(false);
+  const [tgLoading, setTgLoading] = useState(false);
 
   useEffect(() => {
     // Subscribe to token changes
@@ -30,6 +32,35 @@ export default function TokenSwitcher({ className, onTokenChange }: TokenSwitche
     
     // Notify parent about token change
     onTokenChange?.();
+  };
+
+  const handleTelegramClick = async () => {
+    try {
+      if (isTelegramActive()) {
+        const newToken = activateMockTokens();
+        setCurrentToken(newToken);
+        onTokenChange?.();
+        return;
+      }
+      setTgLoading(true);
+      const initData = getTelegramInitData();
+      const res = await login(initData);
+      const newToken = activateTelegramToken(res.access_token, {
+        name: 'Telegram',
+        icon: '📲',
+        description: 'Реальный пользователь из Telegram WebApp',
+        factionColor: 'neutral',
+        factionName: 'Telegram',
+      });
+      setCurrentToken(newToken);
+      onTokenChange?.();
+    } catch (e) {
+      // Небольшой алерт, чтобы не молчать
+      window.alert('Telegram login failed. Check console for details.');
+      console.error(e);
+    } finally {
+      setTgLoading(false);
+    }
   };
 
   // Определяем цвета фона на основе фракции
@@ -92,6 +123,33 @@ export default function TokenSwitcher({ className, onTokenChange }: TokenSwitche
         <span style={{ fontSize: '24px' }}>
           {currentToken.icon}
         </span>
+        {/* TG toggle button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); handleTelegramClick(); }}
+          disabled={tgLoading}
+          style={{
+            position: 'absolute',
+            right: '-8px',
+            bottom: '-8px',
+            width: '28px',
+            height: '28px',
+            borderRadius: '14px',
+            border: `2px solid ${getFactionBorderColor(currentToken.factionColor)}`,
+            background: isTelegramActive() ? 'linear-gradient(135deg, #2AABEE 0%, #229ED9 100%)' : 'linear-gradient(135deg, #666666 0%, #888888 100%)',
+            color: 'white',
+            fontSize: '12px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: tgLoading ? 0.7 : 1,
+          }}
+          title={isTelegramActive() ? 'Using Telegram auth (click to switch to mocks)' : 'Login with Telegram WebApp'}
+        >
+          {tgLoading ? '…' : 'TG'}
+        </button>
         
         {/* Tooltip */}
         {showTooltip && (
