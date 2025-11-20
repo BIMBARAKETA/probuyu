@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
@@ -9,6 +9,8 @@ import type { UserProfile, Lootbox, PurchaseLootboxResponse } from '../../../api
 import { fetchLootboxes, purchaseLootbox } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
+import warChestIcon from '../../../assets/chests/war_chest.png';
+import eliteChestIcon from '../../../assets/chests/elite_chest.svg';
 import coinIcon from '../../../assets/common/coin.png';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 
@@ -34,12 +36,10 @@ export default function ChestModal({
 	
 	// Состояние для сабмодала BuyChest
 	const [showBuyChestModal, setShowBuyChestModal] = useState(false);
+	const [selectedLootbox, setSelectedLootbox] = useState<Lootbox | null>(null);
 	
-	// Реф для квадрата с монеткой
-	const priceBoxRef = useRef<HTMLDivElement>(null);
-	
-	// Состояние для ширины кнопки
-	const [buttonWidth, setButtonWidth] = useState(206);
+	// Фиксированная ширина кнопки (для списка карточек)
+	const BUTTON_WIDTH = 206;
 	
 	// Состояние для лутбоксов
 	const [lootboxes, setLootboxes] = useState<Lootbox[]>([]);
@@ -78,53 +78,30 @@ export default function ChestModal({
 		return () => abort.abort();
 	}, []);
 	
-	// Вычисляем ширину кнопки на основе ширины квадрата
-	useEffect(() => {
-		const updateButtonWidth = () => {
-			if (priceBoxRef.current) {
-				const priceBoxWidth = priceBoxRef.current.offsetWidth;
-				// Ширина контейнера 358, квадрат слева на 24px, отступ между квадратом и кнопкой 12px, кнопка справа с отступом 12px
-				// Ширина кнопки = 358 - 12 (право) - 12 (отступ) - 24 (лево квадрата) - priceBoxWidth
-				const newButtonWidth = 358 - 12 - 12 - 24 - priceBoxWidth;
-				console.log('Price box width:', priceBoxWidth, 'Button width:', newButtonWidth);
-				setButtonWidth(newButtonWidth);
-			}
-		};
-
-		// Вызываем сразу
-		updateButtonWidth();
-
-		// Создаем ResizeObserver для отслеживания изменений размера
-		const resizeObserver = new ResizeObserver(() => {
-			updateButtonWidth();
-		});
-
-		if (priceBoxRef.current) {
-			resizeObserver.observe(priceBoxRef.current);
-		}
-
-		// Дополнительно вызываем через небольшую задержку, чтобы убедиться
-		const timeoutId = setTimeout(updateButtonWidth, 0);
-
-		return () => {
-			resizeObserver.disconnect();
-			clearTimeout(timeoutId);
-		};
-	}, []);
+	// Подбор изображения по коду лутбокса
+	const getChestImage = (code?: string): string => {
+		if (!code) return basicChestIcon;
+		const lc = code.toLowerCase();
+		if (lc.includes('war')) return warChestIcon;
+		if (lc.includes('elite')) return eliteChestIcon as unknown as string;
+		return basicChestIcon;
+	};
 	
 	const handleBuyConfirm = async () => {
-		if (!currentLootbox) return;
+		const target = selectedLootbox || currentLootbox;
+		if (!target) return;
 		
 		const abort = new AbortController();
 		try {
-			console.log(`🎁 Purchasing lootbox: ${currentLootbox.code}`);
+			console.log(`🎁 Purchasing lootbox: ${target.code}`);
 			
-			const result = await purchaseLootbox(currentLootbox.code, abort.signal);
+			const result = await purchaseLootbox(target.code, abort.signal);
 			
 			console.log(`✅ Purchase successful:`, result);
 			
 			// Закрываем модалку подтверждения
 			setShowBuyChestModal(false);
+			setSelectedLootbox(null);
 			
 			// Открываем модалку открытия сундука через колбэк, передавая результат
 			onShowChestOpening(result);
@@ -132,6 +109,7 @@ export default function ChestModal({
 			console.error('❌ Failed to purchase lootbox:', error);
 			// TODO: Показать уведомление об ошибке
 			setShowBuyChestModal(false);
+			setSelectedLootbox(null);
 		}
 	};
 	
@@ -251,8 +229,8 @@ export default function ChestModal({
 		/>
 	</div>
 
-	{/* Карточка */}
-	<MemberCardContainer top={152} width={358} height={288}>
+	{/* Список карточек */}
+	<div style={{ position: 'absolute', top: 152, left: 0, right: 0, bottom: 80, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
 		{isLoadingLootboxes ? (
 			<div style={{
 				position: 'absolute',
@@ -276,7 +254,7 @@ export default function ChestModal({
 			}}>
 				Error: {lootboxesError}
 			</div>
-		) : !currentLootbox || !currentLootbox.config ? (
+		) : !lootboxes || lootboxes.length === 0 ? (
 			<div style={{
 				position: 'absolute',
 				top: '50%',
@@ -289,208 +267,88 @@ export default function ChestModal({
 			</div>
 		) : (
 			<>
-		{/* Изображение сундука */}
-		<img 
-			src={basicChestIcon} 
-			alt="basic chest" 
-			style={{
-				position: 'absolute',
-				top: 8,
-				left: 12,
-				width: 84,
-				height: 84
-			}} 
-		/>
-		
-		{/* Прямоугольник для описания */}
-		<div style={{
-			position: 'absolute',
-			top: 104,
-			left: 12,
-			width: 334,
-			height: 112,
-			background: colors.blue_dark_container,
-			borderRadius: 8,
-			boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)',
-			padding: '8px 12px',
-			overflowY: 'auto',
-		}}>
-			{/* Награды */}
-			{(() => {
-				// Безопасная проверка всех уровней вложенности
-				if (!currentLootbox || !currentLootbox.config) {
-					return (
-						<div style={{
-							...DonationThinText(),
-							fontSize: 14,
-							color: colors.white,
-						} as React.CSSProperties}>
-							Config not available
+				{lootboxes.map((lb, idx) => (
+					<MemberCardContainer key={lb.id} top={152 + idx * (288 + 12) - 152} width={358} height={288}>
+						{/* Изображение сундука */}
+						<img 
+							src={getChestImage(lb.code)} 
+							alt="chest" 
+							style={{ position: 'absolute', top: 8, left: 12, width: 84, height: 84 }} 
+						/>
+
+						{/* Описание и вероятности */}
+						<div style={{ position: 'absolute', top: 104, left: 12, width: 334, height: 112, background: colors.blue_dark_container, borderRadius: 8, boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)', padding: '8px 12px', overflowY: 'auto' }}>
+							{(() => {
+								if (!lb || !lb.config) {
+									return (
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>Config not available</div>
+									);
+								}
+								let rewardItems: Array<{ gift: any; probability: number }> = [];
+								if (Array.isArray((lb.config as any).reward_pool)) {
+									const rewardPool = (lb.config as any).reward_pool;
+									rewardItems = rewardPool
+										.filter((item: any) => item && item.reward)
+										.map((item: any) => ({ gift: item.reward, probability: item.chance || 0 }));
+								} else if (Array.isArray(lb.config.rewards)) {
+									rewardItems = lb.config.rewards
+										.filter((reward) => reward && reward.gift)
+										.map((reward) => ({ gift: reward.gift, probability: reward.probability || 0 }));
+								}
+								if (rewardItems.length === 0) {
+									return (
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>No rewards configured</div>
+									);
+								}
+								return rewardItems.map((rewardItem, i2) => (
+									<div key={i2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: i2 < rewardItems.length - 1 ? 4 : 0 }}>
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, textTransform: 'uppercase' } as React.CSSProperties}>
+											{formatReward(rewardItem.gift)}
+										</div>
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>
+											{Math.round((rewardItem.probability || 0) * 100)}%
+										</div>
+									</div>
+								));
+							})()}
 						</div>
-					);
-				}
-				
-				// Пробуем получить награды из reward_pool (новый формат) или rewards (старый формат)
-				let rewardItems: Array<{ gift: any; probability: number }> = [];
-				
-				if (Array.isArray((currentLootbox.config as any).reward_pool)) {
-					// Новый формат: reward_pool
-					const rewardPool = (currentLootbox.config as any).reward_pool;
-					rewardItems = rewardPool
-						.filter((item: any) => item && item.reward)
-						.map((item: any) => ({
-							gift: item.reward,
-							probability: item.chance || 0
-						}));
-				} else if (Array.isArray(currentLootbox.config.rewards)) {
-					// Старый формат: rewards
-					rewardItems = currentLootbox.config.rewards
-						.filter((reward) => reward && reward.gift)
-						.map((reward) => ({
-							gift: reward.gift,
-							probability: reward.probability || 0
-						}));
-				}
-				
-				console.log('🎁 All rewards:', rewardItems);
-				console.log('🎁 Config keys:', Object.keys(currentLootbox.config));
-				console.log('🎁 Has reward_pool:', !!(currentLootbox.config as any).reward_pool);
-				console.log('🎁 Has rewards:', !!currentLootbox.config.rewards);
-				
-				if (rewardItems.length === 0) {
-					return (
-						<div style={{
-							...DonationThinText(),
-							fontSize: 14,
-							color: colors.white,
-						} as React.CSSProperties}>
-							No rewards configured
+
+						{/* Название сундука */}
+						<div style={{ ...BoldTitle(), position: 'absolute', top: 26, left: 112, fontSize: 20, color: 'transparent', WebkitTextStroke: `2px ${colors.black}`, textStroke: `2px ${colors.black}` } as React.CSSProperties}>
+							{lb.config.title ? lb.config.title.toUpperCase() : 'CHEST'}
 						</div>
-					);
-				}
-				
-				return rewardItems.map((rewardItem, idx) => (
-					<div key={idx} style={{
-						display: 'flex',
-						justifyContent: 'space-between',
-						alignItems: 'center',
-						marginBottom: idx < rewardItems.length - 1 ? 4 : 0,
-					}}>
-						<div style={{
-							...DonationThinText(),
-							fontSize: 14,
-							color: colors.white,
-							textTransform: 'uppercase',
-						} as React.CSSProperties}>
-							{formatReward(rewardItem.gift)}
+						<div style={{ ...BoldTitle(), position: 'absolute', top: 26, left: 112, fontSize: 20, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent', textShadow: 'none' } as React.CSSProperties}>
+							{lb.config.title ? lb.config.title.toUpperCase() : 'CHEST'}
 						</div>
-						<div style={{
-							...DonationThinText(),
-							fontSize: 14,
-							color: colors.white,
-						} as React.CSSProperties}>
-							{Math.round((rewardItem.probability || 0) * 100)}%
+
+						{/* Цена */}
+						<div style={{ position: 'absolute', left: 24, bottom: 16, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap' }}>
+							<div style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, backgroundImage: `url(${coinIcon})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', transform: 'translateY(-50%) scaleX(-1)' }} />
+							<div style={{ ...DonationThinText(), fontSize: 20, textTransform: 'none' } as React.CSSProperties}>
+								{lb.config.price ?? 0}
+							</div>
 						</div>
-					</div>
-				));
-			})()}
-		</div>
-		
-		{/* Текст названия сундука - контур */}
-		<div style={{
-			...BoldTitle(),
-			position: 'absolute',
-			top: 26,
-			left: 112,
-			fontSize: 20,
-			color: 'transparent',
-			WebkitTextStroke: `2px ${colors.black}`,
-			textStroke: `2px ${colors.black}`,
-		} as React.CSSProperties}>
-			{currentLootbox.config.title ? currentLootbox.config.title.toUpperCase() : 'CHEST'}
-		</div>
-		
-		{/* Текст названия сундука - заливка */}
-		<div style={{
-			...BoldTitle(),
-			position: 'absolute',
-			top: 26,
-			left: 112,
-			fontSize: 20,
-			color: colors.white,
-			WebkitTextStroke: '0 transparent',
-			textStroke: '0 transparent',
-			textShadow: 'none',
-		} as React.CSSProperties}>
-			{currentLootbox.config.title ? currentLootbox.config.title.toUpperCase() : 'CHEST'}
-		</div>
-		
-		{/* Прямоугольник с монеткой и цифрами */}
-		<div 
-			ref={priceBoxRef}
-			style={{
-				position: 'absolute',
-				left: 24,
-				bottom: 16,
-				width: 'auto',
-				height: 44,
-				background: colors.blue_shadow,
-				boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
-				borderRadius: 8,
-				display: 'inline-flex',
-				alignItems: 'center',
-				justifyContent: 'flex-end',
-				paddingRight: 8,
-				paddingLeft: 16,
-				whiteSpace: 'nowrap'
-			}}>
-			{/* Монетка */}
-			<div style={{
-				position: 'absolute',
-				top: '50%',
-				left: -13,
-				width: 26,
-				height: 26,
-				backgroundImage: `url(${coinIcon})`,
-				backgroundSize: 'contain',
-				backgroundRepeat: 'no-repeat',
-				backgroundPosition: 'center',
-				transform: 'translateY(-50%) scaleX(-1)'
-			}} />
-			{/* Текст с цифрами */}
-			<div style={{
-				...DonationThinText(),
-				fontSize: 20,
-				textTransform: 'none'
-			} as React.CSSProperties}>
-				{currentLootbox.config.price ?? 0}
-			</div>
-		</div>
-		
-		{/* Кнопка Buy */}
-		<div style={{
-			position: 'absolute',
-			right: 12,
-			bottom: 16,
-		}}>
-			<Button 
-				text="buy"
-				width={buttonWidth}
-				height={44}
-				palette="green"
-				onClick={() => {
-					if (currentLootbox) {
-						setShowBuyChestModal(true);
-					}
-				}}
-			/>
-		</div>
-		</>
+
+						{/* Кнопка Buy */}
+						<div style={{ position: 'absolute', right: 12, bottom: 16 }}>
+							<Button 
+								text="buy"
+								width={BUTTON_WIDTH}
+								height={44}
+								palette="green"
+								onClick={() => { setSelectedLootbox(lb); setShowBuyChestModal(true); }}
+							/>
+						</div>
+					</MemberCardContainer>
+				))}
+				{/* Спейсер, чтобы последний лутбокс можно было прокрутить над нижним меню */}
+				<div style={{ width: 358, height: 200 }} />
+			</>
 		)}
-	</MemberCardContainer>
+	</div>
 	
 	{/* Сабмодал BuyChest */}
-	{showBuyChestModal && currentLootbox && (
+	{showBuyChestModal && (selectedLootbox || currentLootbox) && (
 		<BuyChest
 			onClose={() => setShowBuyChestModal(false)}
 			onConfirm={handleBuyConfirm}

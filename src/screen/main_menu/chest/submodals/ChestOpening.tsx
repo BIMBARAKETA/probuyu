@@ -5,6 +5,7 @@ import { colors } from '../../../../core/app_colors';
 import { BoldTitle } from '../../../../core/text_styles';
 import AnimatedCard, { type AnimatedCardRef } from '../../../../shared/widgets/AnimatedCard';
 import LightEffect from '../../../../shared/widgets/LightEffect';
+import BundleCards, { type BundleCardState } from './BundleCards';
 import basicChestImage from '../../../../assets/chests/basic_chest.png';
 import warChestImage from '../../../../assets/chests/war_chest.png';
 import eliteChestIcon from '../../../../assets/chests/elite_chest.svg';
@@ -33,7 +34,8 @@ interface CardState {
 	finalColor: Color;
 	amount: string;
 	key: number;
-	isBundle?: boolean; // Флаг, что это bundle карточка (для bundle внутри bundle)
+	isBundleLevel1?: boolean; // Флаг, что это bundle карточка 1 уровня (попадается в сундуке)
+	isBundleLevel2?: boolean; // Флаг, что это bundle карточка 2 уровня (попадается в bundle карточке 1 уровня)
 }
 
 // Функция для конвертации selected_gift в CardState
@@ -102,6 +104,18 @@ function convertGiftToCardState(gift: LootboxRewardGift): CardState {
 	};
 }
 
+// Функция для конвертации CardState в BundleCardState
+function convertCardStateToBundleCardState(card: CardState): BundleCardState {
+	return {
+		configType: card.configType,
+		finalColor: card.finalColor,
+		amount: card.amount,
+		key: card.key,
+		isBundleLevel1: card.isBundleLevel1,
+		isBundleLevel2: card.isBundleLevel2,
+	};
+}
+
 export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningProps): ReactElement {
 	// Дефолтный результат для тестирования, если не передан
 	const defaultPurchaseResult: PurchaseLootboxResponse = {
@@ -128,7 +142,6 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
             try {
                 const userProfile = await fetchUserProfile(controller.signal);
                 setProfile(userProfile);
-                console.log('📊 ChestOpening: Profile loaded', userProfile);
             } catch (error) {
                 if (error instanceof Error && error.name !== 'AbortError') {
                     console.error('❌ ChestOpening: Failed to load profile', error);
@@ -142,7 +155,7 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
             controller.abort();
         };
     }, []);
-    // ТЕСТОВАЯ ЛОГИКА: Гарантируем, что bundle всегда будет первой карточкой
+    // ЛОГИКА: Bundle добавляется только для элитного сундука
     // ВАЖНО: Индексы идут в обратном порядке! realGiftIndex начинается с length и уменьшается
     // Первая отображаемая карточка = последний элемент массива (индекс length - 1)
     const realGifts = React.useMemo(() => {
@@ -150,8 +163,16 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
             ? actualPurchaseResult.dropped_rewards
             : (actualPurchaseResult?.selected_gift ? [actualPurchaseResult.selected_gift] : []);
         
-        // ТЕСТОВАЯ ЛОГИКА: Гарантируем, что bundle всегда будет первой карточкой
-        // Проверяем, есть ли bundle в массиве
+        // Проверяем, является ли сундук элитным
+        const isEliteChest = actualPurchaseResult?.code?.toLowerCase().includes('elite') || false;
+        
+        // Bundle добавляется только для элитного сундука
+        if (!isEliteChest) {
+            // Для неэлитных сундуков просто возвращаем массив как есть
+            return arr;
+        }
+        
+        // Для элитного сундука: проверяем, есть ли bundle в массиве
         const bundleIndex = arr.findIndex(gift => (gift as any).kind === 'bundle');
         
         if (bundleIndex === -1) {
@@ -187,7 +208,7 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
         return basicChestImage;
     };
 	const [cardState, setCardState] = useState<CardState | null>(null);
-	const [collectedCards, setCollectedCards] = useState<CardState[]>([]); // Массив всех собранных карточек
+	const [collectedCards, setCollectedCards] = useState<CardState[]>([]); // Массив всех собранных карточек (только реальные карточки)
 	const [chestOffset, setChestOffset] = useState(-250); // Начинаем выше на 250px
 	const [chestRotation, setChestRotation] = useState(0);
 	const [chestScale, setChestScale] = useState(1);
@@ -229,16 +250,15 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 	const animatedCardRef = useRef<AnimatedCardRef>(null); // Ref для AnimatedCard
 	// Состояния для bundle анимации
 	const [isBundleCard, setIsBundleCard] = useState(false); // Флаг, что текущая карточка - bundle
-	const [_showBundleCards, setShowBundleCards] = useState(false); // Показывать дополнительные карточки bundle
 	const [bundleCards, setBundleCards] = useState<CardState[]>([]); // Массив из 4 карточек для bundle
-	const [_bundleCardsPosition, setBundleCardsPosition] = useState(0); // Позиция bundle карточек (0px отступ между ними)
-	const [bundleAnimationStage, setBundleAnimationStage] = useState<'first-only' | 'all-together' | 'shaking' | 'final'>('first-only'); // Этап анимации bundle
-	const [_bundleFirstCardComplete, setBundleFirstCardComplete] = useState(false); // Флаг, что первая карточка завершила анимацию
-	const [bundleFirstCardRotation, setBundleFirstCardRotation] = useState(0); // Наклон первой карточки для анимации покачивания
-	const bundleFirstCardRef = useRef<AnimatedCardRef>(null); // Ref для первой bundle карточки
-	const [bundleTitleScale, setBundleTitleScale] = useState(0); // Масштаб заголовка "Lucky Bundle"
-	const [bundleExtraCardsScale, setBundleExtraCardsScale] = useState(0); // Масштаб текста "4 extra cards"
-	const [bundleCardScales, setBundleCardScales] = useState<number[]>([0, 0, 0, 0]); // Масштабы синих текстов карточек
+	const [bundleLevel2Cards, setBundleLevel2Cards] = useState<CardState[]>([]); // Массив из 4 карточек для bundle карточки 2 уровня
+	const moveBundleLevel2CardRef = useRef<(() => void) | null>(null); // Ref для функции перемещения bundle карточки 2 уровня
+	const hasBundleLevel2CardNotMovedRef = useRef<(() => boolean) | null>(null); // Ref для функции проверки, есть ли bundle карточка 2 уровня и не перемещена ли она
+	const bundleLevel2CardMovedRef = useRef(false); // Флаг, что bundle карточка 2 уровня была перемещена
+	const skipBundleAnimationRef = useRef<(() => void) | null>(null); // Ref для функции скипа bundle анимации
+	const isBundleLevel2AnimatingRef = useRef<(() => boolean) | null>(null); // Ref для функции проверки, идет ли анимация bundle 2 уровня
+	const bundleCardsClearedRef = useRef(false); // Флаг, что bundle карточки были очищены (для синхронной проверки)
+	const shouldStartAnimationAfterBundleClearRef = useRef(false); // Флаг, что нужно запустить анимацию после очистки bundle карточек
 
 	// Вспомогательная функция для установки z-index карточек
 	// ВАЖНО: Карточка с наклоном (rotate(-15deg)) должна иметь МЕНЬШИЙ z-index
@@ -270,22 +290,6 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 		};
 	};
 
-	// Типы контента для карточек - разделены на обычные и бусты
-	const regularTypes: ConfigType[] = ['coins', 'attack', 'defence', 'talent points', 'xp points', 'fraction points', 'stars'];
-	const boostTypes: ConfigType[] = ['attack boost', 'defence boost', 'gold production boost', 'xp production boost'];
-	const amounts: { [key in ConfigType]: string } = {
-    coins: '+0',
-    attack: '+0',
-    defence: '+0',
-    'talent points': '+0',
-    'xp points': '+0',
-    'fraction points': '+0',
-    stars: '+0',
-    'attack boost': '0%',
-    'defence boost': '0%',
-    'gold production boost': '0%',
-    'xp production boost': '0%',
-	};
 
 	const handleStartAnimation = () => {
 		// Если сервер прислал реальные дропы — показываем ИХ и только их
@@ -304,34 +308,117 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 
 		// Проверяем, является ли карточка bundle
 		const isBundle = (gift as any).kind === 'bundle';
+		
+		// Очищаем bundle состояния перед открытием новой карточки (как у обычных карточек)
+		// Это работает и для перехода от bundle к обычной, и от bundle к bundle
+		// Проверяем isBundleCard, так как bundleCards может быть уже очищен в handleModalClick
+		if (isBundleCard || bundleCards.length > 0) {
+			setIsBundleCard(false);
+			setBundleCards([]);
+			setBundleLevel2Cards([]);
+			setShowCardInfo(false);
+			// НЕ устанавливаем cardState в null здесь - он будет установлен ниже при создании новой карточки
+		}
+		
 		setIsBundleCard(isBundle);
 
 		setCardTransition('none');
 		setCardMoveLeft(false);
 		setShowCardInfo(false);
 		setShouldSkipCardAnimation(false); // Убеждаемся, что карточка будет анимироваться
+		setHideCards(false); // Показываем карточки для новой анимации
 		setCardState(newCard);
-		setCollectedCards(prev => [...prev, newCard]);
+		// Карточки добавляются в collectedCards только при клике, который запускает анимацию (в handleChestClick)
 
-		// Если это bundle, создаем 4 дополнительные карточки
+		// Если это bundle карточка 1 уровня, создаем 4 дополнительные карточки
 		if (isBundle) {
-			// Одна из карточек может быть bundle (случайно выбираем индекс)
-			const bundleIndex = Math.floor(Math.random() * 4);
-			const bundleCard1 = bundleIndex === 0 
-				? { ...createCardWithType('coins', '+100'), isBundle: true }
-				: createCardWithType('coins', '+100');
-			const bundleCard2 = bundleIndex === 1 
-				? { ...createCardWithType('attack', '+50'), isBundle: true }
-				: createCardWithType('attack', '+50');
-			const bundleCard3 = bundleIndex === 2 
-				? { ...createCardWithType('defence', '+50'), isBundle: true }
-				: createCardWithType('defence', '+50');
-			const bundleCard4 = bundleIndex === 3 
-				? { ...createCardWithType('stars', '+25'), isBundle: true }
-				: createCardWithType('stars', '+25');
+			// Заранее определяем, какая из карточек будет bundle карточкой 2 уровня
+			// ВАЖНО: Логика готова к переносу на гибкую подборку карточек с сервера
+			// Пока используем фиксированный индекс (в будущем будет приходить с сервера в составе bundle конфига)
+			// bundleLevel2Index может быть 0, 1, 2 или 3 - индекс карточки, которая является bundle карточкой 2 уровня
+			const bundleLevel2Index: number = 0; // Фиксированная позиция для bundle карточки 2 уровня (временно)
+			
+			// Создаем 4 карточки для bundle карточки 1 уровня
+			// В будущем содержимое карточек будет приходить с сервера (как содержимое сундуков)
+			// Для bundle карточки 2 уровня используем пустой amount, чтобы показывался только wtf иконка
+			// Используем разные ключи для каждой карточки, чтобы они правильно анимировались
+			// Одна из карточек (не на позиции bundleLevel2Index) будет бустом
+			const bundleBoostIndex: number = bundleLevel2Index === 0 ? 1 : 0; // Индекс для буста (не совпадает с bundleLevel2Index)
+			const baseTime = Date.now();
+			const bundleCard1 = bundleLevel2Index === 0 
+				? { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + 1 }
+				: bundleBoostIndex === 0
+					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 1 }
+					: { ...createCardWithType('coins', '+100'), key: baseTime + 1 };
+			const bundleCard2 = bundleLevel2Index === 1 
+				? { ...createCardWithType('attack', ''), isBundleLevel2: true, key: baseTime + 2 }
+				: bundleBoostIndex === 1
+					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 2 }
+					: { ...createCardWithType('attack', '+50'), key: baseTime + 2 };
+			const bundleCard3 = bundleLevel2Index === 2 
+				? { ...createCardWithType('defence', ''), isBundleLevel2: true, key: baseTime + 3 }
+				: bundleBoostIndex === 2
+					? { ...createCardWithType('defence boost', '10%'), key: baseTime + 3 }
+					: { ...createCardWithType('defence', '+50'), key: baseTime + 3 };
+			const bundleCard4 = bundleLevel2Index === 3 
+				? { ...createCardWithType('stars', ''), isBundleLevel2: true, key: baseTime + 4 }
+				: bundleBoostIndex === 3
+					? { ...createCardWithType('gold production boost', '10%'), key: baseTime + 4 }
+					: { ...createCardWithType('stars', '+25'), key: baseTime + 4 };
 			setBundleCards([bundleCard1, bundleCard2, bundleCard3, bundleCard4]);
-			setBundleAnimationStage('first-only'); // Начинаем с показа только первой карточки
-			setBundleFirstCardComplete(false);
+			
+			// Добавляем содержимое bundle карточки 1 уровня в collectedCards
+			// (кроме bundle карточки 2 уровня, которая будет заменена на bundleLevel2Cards)
+			const bundleCardsToAdd = [bundleCard1, bundleCard2, bundleCard3, bundleCard4]
+				.filter((_, index) => index !== bundleLevel2Index);
+			// Проверяем, что bundle карточки еще не добавлены (чтобы избежать дублирования)
+			const bundleCardsExist = bundleCardsToAdd.every(card => 
+				collectedCards.some(collected => 
+					collected.configType === card.configType && collected.amount === card.amount
+				)
+			);
+			if (!bundleCardsExist) {
+				setCollectedCards(prev => [...prev, ...bundleCardsToAdd]);
+				console.log('-> Добавлены bundle карточки 1 уровня в финальный список:', bundleCardsToAdd.map(card => ({ configType: card.configType, amount: card.amount })));
+			}
+			
+			// Создаем 4 карточки для bundle карточки 2 уровня
+			// В будущем содержимое карточек будет приходить с сервера
+			// Пока используем фиксированные карточки
+			// Одна из карточек будет бустом
+			const bundleLevel2BoostIndex: number = 1; // Индекс для буста в bundle 2 уровня
+			const bundleLevel2BaseTime = Date.now() + 10000; // Уникальные ключи
+			const bundleLevel2Card1 = bundleLevel2BoostIndex === 0
+				? createCardWithType('attack boost', '20%')
+				: createCardWithType('coins', '+200');
+			const bundleLevel2Card2 = bundleLevel2BoostIndex === 1
+				? createCardWithType('attack boost', '20%')
+				: createCardWithType('attack', '+100');
+			const bundleLevel2Card3 = bundleLevel2BoostIndex === 2
+				? createCardWithType('defence boost', '15%')
+				: createCardWithType('defence', '+100');
+			const bundleLevel2Card4 = bundleLevel2BoostIndex === 3
+				? createCardWithType('gold production boost', '15%')
+				: createCardWithType('stars', '+50');
+			const bundleLevel2CardsArray = [
+				{ ...bundleLevel2Card1, key: bundleLevel2BaseTime + 1 },
+				{ ...bundleLevel2Card2, key: bundleLevel2BaseTime + 2 },
+				{ ...bundleLevel2Card3, key: bundleLevel2BaseTime + 3 },
+				{ ...bundleLevel2Card4, key: bundleLevel2BaseTime + 4 },
+			];
+			setBundleLevel2Cards(bundleLevel2CardsArray);
+			
+			// Добавляем содержимое bundle карточки 2 уровня в collectedCards
+			// Проверяем, что bundle карточки 2 уровня еще не добавлены (чтобы избежать дублирования)
+			const bundleLevel2CardsExist = bundleLevel2CardsArray.every(card => 
+				collectedCards.some(collected => 
+					collected.configType === card.configType && collected.amount === card.amount
+				)
+			);
+			if (!bundleLevel2CardsExist) {
+				setCollectedCards(prev => [...prev, ...bundleLevel2CardsArray]);
+				console.log('-> Добавлены bundle карточки 2 уровня в финальный список:', bundleLevel2CardsArray.map(card => ({ configType: card.configType, amount: card.amount })));
+			}
 		}
 
             const enableTransitionTimer = window.setTimeout(() => {
@@ -339,52 +426,7 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
             }, 50);
 			allTimersRef.current.push(enableTransitionTimer);
 
-			// Для bundle карточки: после появления контента на первой карточке (через 3750ms = 3000ms анимация + 750ms появление контента)
-			if (isBundle) {
-				// Показываем остальные 3 карточки после появления контента на первой
-				const showOtherBundleCardsTimer = window.setTimeout(() => {
-					setBundleFirstCardComplete(true);
-					setShowBundleCards(true);
-					setBundleAnimationStage('all-together'); // Все карточки вместе в начальной позиции
-					setBundleFirstCardRotation(0); // Сбрасываем наклон
-				}, 3750); // 3000ms анимация + 750ms появление контента
-				allTimersRef.current.push(showOtherBundleCardsTimer);
-
-				// Анимация покачивания всех карточек: 15, -15, 15, -15 градусов
-				// Начинаем через небольшую задержку после появления всех карточек
-				const shakeStartDelay = 100; // Задержка перед началом покачивания (было 250ms, теперь 100ms)
-				const shakeStartTimer = window.setTimeout(() => {
-					setBundleAnimationStage('shaking'); // Этап покачивания
-					// Первый наклон: 15 градусов
-					setBundleFirstCardRotation(15);
-				}, 3750 + shakeStartDelay); // 3750ms появление всех карточек + задержка
-				allTimersRef.current.push(shakeStartTimer);
-
-				// Второй наклон: -15 градусов
-				const shake2Timer = window.setTimeout(() => {
-					setBundleFirstCardRotation(-15);
-				}, 3750 + shakeStartDelay + 200); // + 200ms
-				allTimersRef.current.push(shake2Timer);
-
-				// Третий наклон: 15 градусов
-				const shake3Timer = window.setTimeout(() => {
-					setBundleFirstCardRotation(15);
-				}, 3750 + shakeStartDelay + 400); // + 400ms
-				allTimersRef.current.push(shake3Timer);
-
-				// Четвертый наклон: -15 градусов
-				const shake4Timer = window.setTimeout(() => {
-					setBundleFirstCardRotation(-15);
-				}, 3750 + shakeStartDelay + 600); // + 600ms
-				allTimersRef.current.push(shake4Timer);
-
-				// Возвращаем в 0 и перемещаем все карточки в финальные позиции
-				const moveToFinalPositionsTimer = window.setTimeout(() => {
-					setBundleFirstCardRotation(0); // Возвращаем в исходное положение
-					setBundleAnimationStage('final'); // Перемещаем в финальные позиции
-				}, 3750 + shakeStartDelay + 800); // + 800ms
-				allTimersRef.current.push(moveToFinalPositionsTimer);
-			}
+			// Логика анимации bundle карточек теперь в компоненте BundleCards
 
             // НЕ меняем isTopBadgeOnTop здесь - это должно происходить только в конце анимации (в playFinalAnimation)
             // z-index меняются только во второй фазе анимации (в playFinalAnimation, таймер t6)
@@ -399,108 +441,26 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 
             const showInfoTimer = window.setTimeout(() => {
                 setShowCardInfo(true);
-                // Теперь, когда шаг визуально завершён, уменьшаем индекс для следующей карточки
-                setRealGiftIndex(prev => Math.max(prev - 1, 0));
+                // Для bundle карточек НЕ уменьшаем индекс здесь - это будет сделано только после завершения bundle 2 уровня
+                // Для обычных карточек уменьшаем индекс для следующей карточки
+                if (!isBundle) {
+                    setRealGiftIndex(prev => Math.max(prev - 1, 0));
+                }
             }, 4000);
 			allTimersRef.current.push(showInfoTimer);
 			return;
 		}
-		// Определяем, какую карточку создать на основе уже собранных
-		const existingTypes = collectedCards.map(card => card.configType);
-		const existingRegularCount = collectedCards.filter(card => regularTypes.includes(card.configType)).length;
-		const existingBoostCount = collectedCards.filter(card => boostTypes.includes(card.configType)).length;
+		// Используем реальные карточки из ответа сервера
+		// Используем индекс realGiftIndex - 1 для получения текущей карточки
+		const currentIndex = realGiftIndex - 1;
+		const gift = (realGifts[currentIndex] as LootboxRewardGift | undefined) || undefined;
+		const realCard = gift 
+			? convertGiftToCardState(gift) 
+			: convertGiftToCardState({ kind: 'drop', drop_type: 'gold', amount: 0 } as any);
+		const nextType = realCard.configType;
 		
-		let nextType: ConfigType;
-		let availableTypes: ConfigType[];
-		
-		// Сначала показываем 2 буста, потом 2 обычных
-		if (existingBoostCount < 2) {
-			// Если бустов меньше 2, выбираем из бустов
-			availableTypes = boostTypes;
-		} else if (existingRegularCount < 2) {
-			// Если бустов уже 2, переключаемся на обычные
-			availableTypes = regularTypes;
-        } else {
-            // Если уже есть 2 буста и 2 обычных, используем реальную(ые) награду(ы) из покупки
-            // Используем индекс realGiftIndex - 1 для получения текущей карточки
-            const currentIndex = realGiftIndex - 1;
-            const gift = (realGifts[currentIndex] as LootboxRewardGift | undefined) || undefined;
-            const realCard = gift 
-                ? convertGiftToCardState(gift) 
-                : convertGiftToCardState({ kind: 'drop', drop_type: 'gold', amount: 0 } as any);
-            nextType = realCard.configType;
-            
-            // Создаем карточку с реальным количеством из ответа
-            const newCard = createCardWithType(nextType, realCard.amount);
-			
-			// МОМЕНТАЛЬНО возвращаем карточку в центр БЕЗ анимации
-			setCardTransition('none');
-			setCardMoveLeft(false);
-			setShowCardInfo(false);
-			setShouldSkipCardAnimation(false); // Убеждаемся, что карточка будет анимироваться
-			
-            // Создаем карточку
-			setCardState(newCard);
-			
-			// Добавляем карточку в массив собранных карточек
-			setCollectedCards(prev => [...prev, newCard]);
-            // Уменьшаем индекс для следующей карточки
-            setRealGiftIndex(prev => Math.max(prev - 1, 0));
-			
-			// Включаем transition обратно через небольшую задержку
-			const enableTransitionTimer = window.setTimeout(() => {
-				setCardTransition('transform 500ms ease-in');
-			}, 50);
-			allTimersRef.current.push(enableTransitionTimer);
-			
-			// Запускаем таймер для сдвига карточки влево после появления контента (3.5s)
-			const moveLeftTimer = window.setTimeout(() => {
-				setCardMoveLeft(true);
-			}, 3500);
-			allTimersRef.current.push(moveLeftTimer);
-			
-			// Показываем информацию о карточке после завершения сдвига влево (3.5s + 500ms анимации = 4s)
-			const showInfoTimer = window.setTimeout(() => {
-				setShowCardInfo(true);
-			}, 4000);
-			allTimersRef.current.push(showInfoTimer);
-			return;
-		}
-		
-		// Находим первый тип из доступных, которого еще нет в собранных карточках
-		const missingType = availableTypes.find(type => !existingTypes.includes(type));
-		
-		if (missingType) {
-			// Если есть еще не собранный тип - используем его
-			nextType = missingType;
-		} else {
-			// Если все типы из текущей категории уже собраны, используем другую категорию
-			const otherCategory = availableTypes === regularTypes ? boostTypes : regularTypes;
-			const missingFromOther = otherCategory.find(type => !existingTypes.includes(type));
-			
-			if (missingFromOther) {
-				nextType = missingFromOther;
-            } else {
-                // Если все типы уже собраны - используем реальную(ые) награды из покупки
-                const gift = (realGifts[realGiftIndex] as LootboxRewardGift | undefined) || undefined;
-                const realCard = gift 
-                    ? convertGiftToCardState(gift) 
-                    : convertGiftToCardState({ kind: 'drop', drop_type: 'gold', amount: 0 } as any);
-                nextType = realCard.configType;
-            }
-		}
-		
-        // Создаем карточку с реальным количеством, если дошли до реального дропа
-        let newCard: CardState;
-        if (realGifts.length > 0 && (existingBoostCount >= 2 && existingRegularCount >= 2)) {
-            const gift = (realGifts[realGiftIndex] as LootboxRewardGift | undefined) || undefined;
-            const realCard = gift 
-                ? convertGiftToCardState(gift) 
-                : convertGiftToCardState({ kind: 'drop', drop_type: 'gold', amount: 0 } as any);
-            newCard = createCardWithType(nextType, realCard.amount);
-        } else {
-            newCard = createCardWithType(nextType, amounts[nextType]);
-        }
+		// Создаем карточку с реальным количеством из ответа
+		const newCard = createCardWithType(nextType, realCard.amount);
 		
 		// МОМЕНТАЛЬНО возвращаем карточку в центр БЕЗ анимации
 		setCardTransition('none');
@@ -511,11 +471,9 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 		// Создаем карточку
 		setCardState(newCard);
 		
-        // Добавляем карточку в массив собранных карточек
-        setCollectedCards(prev => [...prev, newCard]);
-        if (realGifts.length > 0 && (existingBoostCount >= 2 && existingRegularCount >= 2)) {
-            setRealGiftIndex(prev => Math.min(prev + 1, Math.max(0, realGifts.length - 1)));
-        }
+		// Карточки добавляются в collectedCards только при клике, который запускает анимацию (в handleChestClick)
+		// Уменьшаем индекс для следующей карточки
+		setRealGiftIndex(prev => Math.max(prev - 1, 0));
 		
 		// Включаем transition обратно через небольшую задержку
 		const enableTransitionTimer = window.setTimeout(() => {
@@ -569,8 +527,173 @@ useEffect(() => {
 // no-op: считаем цифры из realGiftIndex
 
 	const skipAllAnimations = () => {
-		console.log('*** SKIP ALL ANIMATIONS ***');
-		console.log('Таймеров для очистки:', allTimersRef.current.length);
+		
+		// Проверяем, является ли текущий gift bundle карточкой
+		const currentIndex = realGiftIndex - 1;
+		const currentGift = (realGifts[currentIndex] as LootboxRewardGift | undefined);
+		const isCurrentGiftBundle = currentGift && (currentGift as any).kind === 'bundle';
+		
+		// Если текущий gift - bundle, но карточки еще не созданы, создаем их
+		if (isCurrentGiftBundle && bundleCards.length !== 4) {
+			setIsBundleCard(true);
+			
+			// Создаем bundle карточки (та же логика, что и в handleStartAnimation)
+			const bundleLevel2Index: number = 0;
+			const bundleBoostIndex: number = bundleLevel2Index === 0 ? 1 : 0;
+			const baseTime = Date.now();
+			const bundleCard1 = bundleLevel2Index === 0 
+				? { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + 1 }
+				: bundleBoostIndex === 0
+					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 1 }
+					: { ...createCardWithType('coins', '+100'), key: baseTime + 1 };
+			const bundleCard2 = bundleLevel2Index === 1 
+				? { ...createCardWithType('attack', ''), isBundleLevel2: true, key: baseTime + 2 }
+				: bundleBoostIndex === 1
+					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 2 }
+					: { ...createCardWithType('attack', '+50'), key: baseTime + 2 };
+			const bundleCard3 = bundleLevel2Index === 2 
+				? { ...createCardWithType('defence', ''), isBundleLevel2: true, key: baseTime + 3 }
+				: bundleBoostIndex === 2
+					? { ...createCardWithType('defence boost', '10%'), key: baseTime + 3 }
+					: { ...createCardWithType('defence', '+50'), key: baseTime + 3 };
+			const bundleCard4 = bundleLevel2Index === 3 
+				? { ...createCardWithType('stars', ''), isBundleLevel2: true, key: baseTime + 4 }
+				: bundleBoostIndex === 3
+					? { ...createCardWithType('gold production boost', '10%'), key: baseTime + 4 }
+					: { ...createCardWithType('stars', '+25'), key: baseTime + 4 };
+			setBundleCards([bundleCard1, bundleCard2, bundleCard3, bundleCard4]);
+			
+			// Создаем 4 карточки для bundle карточки 2 уровня
+			const bundleLevel2BoostIndex: number = 1;
+			const bundleLevel2BaseTime = Date.now() + 10000;
+			const bundleLevel2Card1 = bundleLevel2BoostIndex === 0
+				? createCardWithType('attack boost', '20%')
+				: createCardWithType('coins', '+200');
+			const bundleLevel2Card2 = bundleLevel2BoostIndex === 1
+				? createCardWithType('attack boost', '20%')
+				: createCardWithType('attack', '+100');
+			const bundleLevel2Card3 = bundleLevel2BoostIndex === 2
+				? createCardWithType('defence boost', '15%')
+				: createCardWithType('defence', '+100');
+			const bundleLevel2Card4 = bundleLevel2BoostIndex === 3
+				? createCardWithType('gold production boost', '15%')
+				: createCardWithType('stars', '+50');
+			setBundleLevel2Cards([
+				{ ...bundleLevel2Card1, key: bundleLevel2BaseTime + 1 },
+				{ ...bundleLevel2Card2, key: bundleLevel2BaseTime + 2 },
+				{ ...bundleLevel2Card3, key: bundleLevel2BaseTime + 3 },
+				{ ...bundleLevel2Card4, key: bundleLevel2BaseTime + 4 },
+			]);
+			
+			// Используем setTimeout, чтобы дать время React обновить состояние bundleCards
+			setTimeout(() => {
+				if (skipBundleAnimationRef.current) {
+					// Сбрасываем состояние сундука в финальное положение (как у обычных карточек)
+					setChestScale(1.0);
+					setChestRotation(0);
+					setChestOffset(0);
+					setChestTransition('none'); // Отключаем transition для мгновенного перемещения
+					skipBundleAnimationRef.current();
+					// Включаем transition обратно после небольшой задержки
+					setTimeout(() => {
+						setChestTransition('transform 200ms ease-in-out');
+					}, 0);
+					setShowCardInfo(true);
+					setIsAnimating(false);
+					// Блокируем клики на 200ms после скипа (как у обычных карточек)
+					setSkipClickBlocked(true);
+					setTimeout(() => {
+						setSkipClickBlocked(false);
+					}, 200);
+				}
+			}, 0);
+			return;
+		}
+		
+		// Если идет анимация bundle карточек - скипаем её
+		if (isBundleCard && bundleCards.length === 4 && skipBundleAnimationRef.current) {
+			// Проверяем, идет ли анимация bundle 2 уровня
+			const isBundleLevel2Animating = isBundleLevel2AnimatingRef.current && isBundleLevel2AnimatingRef.current();
+			if (isBundleLevel2Animating) {
+				// Скипаем bundle 2 уровня - callback сам сбросит все состояния
+				// Сбрасываем состояние сундука в финальное положение (как у обычных карточек)
+				setChestScale(1.0);
+				setChestRotation(0);
+				setChestOffset(0);
+				setChestTransition('none'); // Отключаем transition для мгновенного перемещения
+				skipBundleAnimationRef.current();
+				// Включаем transition обратно после небольшой задержки
+				setTimeout(() => {
+					setChestTransition('transform 200ms ease-in-out');
+				}, 0);
+				setIsAnimating(false);
+				// Блокируем клики на 200ms после скипа (как у обычных карточек)
+				setSkipClickBlocked(true);
+				setTimeout(() => {
+					setSkipClickBlocked(false);
+				}, 200);
+				return;
+			}
+			// Скипаем bundle 1 уровня
+			// Сбрасываем состояние сундука в финальное положение (как у обычных карточек)
+			setChestScale(1.0);
+			setChestRotation(0);
+			setChestOffset(0);
+			setChestTransition('none'); // Отключаем transition для мгновенного перемещения
+			skipBundleAnimationRef.current();
+			// Включаем transition обратно после небольшой задержки
+			setTimeout(() => {
+				setChestTransition('transform 200ms ease-in-out');
+			}, 0);
+			// Устанавливаем showCardInfo для отображения описаний bundle карточек
+			setShowCardInfo(true);
+			
+			// Перемещаем badges в финальное положение (как у обычных карточек)
+			// Сохраняем начальное состояние isTopBadgeOnTop для правильного расчета финальных позиций
+			initialIsTopBadgeOnTopRef.current = isTopBadgeOnTop;
+			
+			// Определяем, какая карточка должна быть сверху после анимации
+			let newIsTopBadgeOnTop: boolean;
+			if (initialIsTopBadgeOnTopRef.current) {
+				// topBadge была сверху, bottomBadge была снизу и двигалась бы вправо
+				// После анимации: bottomBadge становится сверху (без наклона, z-index 5)
+				// topBadge становится снизу (с наклоном, z-index 4)
+				setBadgeZIndices(false); // bottomBadge сверху
+				newIsTopBadgeOnTop = false; // bottomBadge сверху
+			} else {
+				// topBadge была снизу и двигалась бы вправо, bottomBadge была сверху
+				// После анимации: topBadge становится сверху (без наклона, z-index 5)
+				// bottomBadge становится снизу (с наклоном, z-index 4)
+				setBadgeZIndices(true); // topBadge сверху
+				newIsTopBadgeOnTop = true; // topBadge сверху
+			}
+			
+			// Сохраняем финальное значение для использования в позиционировании при скипе
+			setSkipFinalIsTopBadgeOnTop(newIsTopBadgeOnTop);
+			
+			// Устанавливаем isTopBadgeOnTop в соответствии с тем, какая карточка теперь сверху
+			setIsTopBadgeOnTop(newIsTopBadgeOnTop);
+			
+			// Устанавливаем финальный шаг анимации (3 = конец анимации)
+			// Это переместит карточки с цифрами в финальные позиции
+			setBadgeTransitionDisabled(true); // Отключаем transition для мгновенного перемещения
+			setAnimationStep(3);
+			
+			// Включаем transition обратно после небольшой задержки
+			setTimeout(() => {
+				setBadgeTransitionDisabled(false);
+			}, 0);
+			
+			// Сбрасываем isAnimating, чтобы следующий клик мог обработаться правильно
+			setIsAnimating(false);
+			// Блокируем клики на 200ms после скипа (как у обычных карточек)
+			setSkipClickBlocked(true);
+			setTimeout(() => {
+				setSkipClickBlocked(false);
+			}, 200);
+			// После скипа bundle анимации не продолжаем дальше, так как bundle анимация сама управляет состояниями
+			return;
+		}
 		
 		// Очищаем все таймеры
 		allTimersRef.current.forEach(timer => clearTimeout(timer));
@@ -582,27 +705,32 @@ useEffect(() => {
 		}
 		
 		// При skip: мгновенно показываем текущий реальный дроп в финальном виде
-		// Если карточка еще не создана, создаем её
+		// Если карточка еще не создана, создаем её (только если это не bundle)
 		if (!cardState) {
 			// Используем индекс realGiftIndex - 1 для получения текущей карточки
 			const currentIndex = realGiftIndex - 1;
 			const gift = (realGifts[currentIndex] as LootboxRewardGift | undefined) || undefined;
 			if (gift) {
-				const realCard = convertGiftToCardState(gift);
-				const newCard = createCardWithType(realCard.configType, realCard.amount);
-				// Для новой карточки устанавливаем skip, чтобы она сразу показалась с контентом
-				setShouldSkipCardAnimation(true);
-				// Устанавливаем все состояния синхронно
-				setCardTransition('none');
-				setCardMoveLeft(false);
-				setShowCardInfo(false);
-				// Устанавливаем карточку
-				setCardState(newCard);
-				setCollectedCards(prev => [...prev, newCard]);
-				// Устанавливаем флаг для установки финального состояния в useLayoutEffect
-				setSkipCardNeedsFinalState(true);
-				// Шаг завершён мгновенно — уменьшаем индекс для следующей карточки
-				setRealGiftIndex(prev => Math.max(prev - 1, 0));
+				// Проверяем, является ли это bundle карточкой
+				const isGiftBundle = (gift as any).kind === 'bundle';
+				// Если это bundle, не создаем обычную карточку (bundle карточки уже созданы выше)
+				if (!isGiftBundle) {
+					const realCard = convertGiftToCardState(gift);
+					const newCard = createCardWithType(realCard.configType, realCard.amount);
+					// Для новой карточки устанавливаем skip, чтобы она сразу показалась с контентом
+					setShouldSkipCardAnimation(true);
+					// Устанавливаем все состояния синхронно
+					setCardTransition('none');
+					setCardMoveLeft(false);
+					setShowCardInfo(false);
+					// Устанавливаем карточку
+					setCardState(newCard);
+					// Карточки добавляются в collectedCards только при клике, который запускает анимацию (в handleChestClick)
+					// Устанавливаем флаг для установки финального состояния в useLayoutEffect
+					setSkipCardNeedsFinalState(true);
+					// Шаг завершён мгновенно — уменьшаем индекс для следующей карточки
+					setRealGiftIndex(prev => Math.max(prev - 1, 0));
+				}
 			}
 		} else {
 			// Если карточка уже существует, убеждаемся, что она добавлена в collectedCards
@@ -610,16 +738,7 @@ useEffect(() => {
 			const currentIndex = realGiftIndex - 1;
 			const gift = (realGifts[currentIndex] as LootboxRewardGift | undefined) || undefined;
 			if (gift) {
-				const realCard = convertGiftToCardState(gift);
-				// Проверяем, есть ли уже эта карточка в collectedCards
-				const cardExists = collectedCards.some(card => 
-					card.configType === realCard.configType && card.amount === realCard.amount
-				);
-				if (!cardExists) {
-					// Если карточки нет в collectedCards, добавляем её
-					const newCard = createCardWithType(realCard.configType, realCard.amount);
-					setCollectedCards(prev => [...prev, newCard]);
-				}
+				// Карточки добавляются в collectedCards только при клике, который запускает анимацию (в handleChestClick)
 			}
 			// Уменьшаем индекс для следующей карточки
 			const newIndex = Math.max(realGiftIndex - 1, 0);
@@ -632,7 +751,7 @@ useEffect(() => {
 				if (nextGift) {
 					const nextRealCard = convertGiftToCardState(nextGift);
 					newCardState = createCardWithType(nextRealCard.configType, nextRealCard.amount);
-					setCollectedCards(prev => [...prev, newCardState!]);
+					// Карточки добавляются в collectedCards только при клике, который запускает анимацию (в handleChestClick)
 				}
 			} else if (newIndex === 0) {
 				// Если это последняя карточка (newIndex === 0), показываем текущую карточку
@@ -733,13 +852,53 @@ useEffect(() => {
 			setAnimationStep(0); // Сбрасываем в 0, чтобы позиции рассчитывались на основе текущего isTopBadgeOnTop
 		}, 0);
 		
-		console.log('*** SKIP ЗАВЕРШЕН ***');
 	};
 
 	// Функция для шагов 7-9 (повторяемая часть)
 	const playFinalAnimation = () => {
-		console.log('>>> PLAY FINAL ANIMATION <<<');
-		console.log('isTopBadgeOnTop:', isTopBadgeOnTop);
+		
+		// Проверяем, идет ли анимация bundle карточек - если да, не запускаем анимацию badges
+		// НО: если bundleCards.length === 0, значит bundle карточки уже очищены, продолжаем анимацию
+		// Также проверяем isBundleCard - если false, значит bundle карточки уже очищены
+		// ВАЖНО: проверяем isBundleCard и bundleCards.length ПЕРЕД проверкой isBundleLevel2Animating,
+		// так как после очистки bundle карточек состояния в BundleCards могут все еще быть активными
+		// Если bundle карточки уже очищены (isBundleCard === false или bundleCards.length !== 4),
+		// то НЕ проверяем isBundleLevel2Animating, так как это может дать неправильный результат
+		// Также проверяем bundleCardsClearedRef для синхронной проверки очистки bundle карточек
+		if (isBundleCard && bundleCards.length === 4 && !bundleCardsClearedRef.current) {
+			// Проверяем, идет ли анимация bundle 2 уровня
+			// НО: только если bundle карточки действительно активны (isBundleCard === true и bundleCards.length === 4)
+			const isBundleLevel2Animating = isBundleLevel2AnimatingRef.current && isBundleLevel2AnimatingRef.current();
+			if (isBundleLevel2Animating) {
+				// Во время анимации bundle 2 уровня не анимируем badges
+				return;
+			}
+			// Для bundle 1 уровня: если showCardInfo еще false, значит анимация еще идет
+			// Если showCardInfo уже true, значит bundle 1 уровня завершен
+			if (!showCardInfo) {
+				// Анимация bundle 1 уровня еще идет, не анимируем badges
+				return;
+			}
+			// Если bundle 2 уровня завершен (анимация не идет, но карточки еще видимы)
+			// НЕ запускаем анимацию badges - пользователь должен кликнуть, чтобы очистить bundle карточки
+			// Проверяем, что bundleLevel2CardMovedRef.current === false (значит bundle 2 уровня завершен)
+			// НО: если bundleLevel2CardMovedRef.current === true, значит анимация bundle 2 уровня еще идет или только началась
+			if (!isBundleLevel2Animating && showCardInfo) {
+				// Bundle карточки завершены, но еще видимы - не анимируем badges
+				// Проверяем bundleLevel2CardMovedRef только если bundle 2 уровня действительно завершен
+				if (!bundleLevel2CardMovedRef.current) {
+					return;
+				}
+			}
+		}
+		
+		// Если bundle карточки уже очищены (isBundleCard === false или bundleCards.length === 0), продолжаем анимацию
+		
+		// Проверяем, была ли перемещена bundle карточка 2 уровня - если да, не запускаем следующую анимацию
+		// НО: если bundle карточки уже очищены (bundleCards.length === 0), значит это уже не bundle, продолжаем
+		if (bundleLevel2CardMovedRef.current && bundleCards.length > 0) {
+			return;
+		}
 		
 		// Сохраняем начальное состояние isTopBadgeOnTop
 		initialIsTopBadgeOnTopRef.current = isTopBadgeOnTop;
@@ -762,6 +921,11 @@ useEffect(() => {
 		
 		// 9. Увеличивается до 130% + запуск анимации карточки
 		const t2 = window.setTimeout(() => {
+			// Проверяем еще раз перед запуском следующей анимации
+			// НО: если bundle карточки уже очищены (bundleCards.length === 0), значит это уже не bundle, продолжаем
+			if (bundleLevel2CardMovedRef.current && bundleCards.length > 0) {
+				return;
+			}
 			setChestScale(1.3);
 			handleStartAnimation();
 		}, 400); // 200 + 200 = 400
@@ -814,7 +978,6 @@ useEffect(() => {
 		
 		// В конце анимации: меняем цифру на карточке, которая оказалась снизу
 		const t8 = window.setTimeout(() => {
-			console.log('=== КОНЕЦ АНИМАЦИИ ===');
 			// Уменьшаем цифру на 2 у карточки, которая оказалась снизу
 			// Если topBadge была сверху, то после анимации она стала снизу
 			// Если topBadge была снизу, то после анимации bottomBadge стала снизу
@@ -839,8 +1002,6 @@ useEffect(() => {
 			// Сбрасываем animationStep в 0
 			setAnimationStep(0);
 			setIsAnimating(false);
-			console.log('Установлен isAnimating = false');
-			console.log('=== АНИМАЦИЯ ЗАВЕРШЕНА ===');
 		}, 2500); // 2000 + 500 = 2500 (после завершения всей анимации)
 		allTimersRef.current.push(t8);
 	};
@@ -929,45 +1090,28 @@ useEffect(() => {
 		
 		// Сбрасываем состояния bundle
 		setIsBundleCard(false);
-		setShowBundleCards(false);
 		setBundleCards([]);
-		setBundleCardsPosition(0);
-		setBundleAnimationStage('first-only');
-		setBundleFirstCardComplete(false);
-		setBundleFirstCardRotation(0);
-		setBundleTitleScale(0);
-		setBundleExtraCardsScale(0);
-		setBundleCardScales([0, 0, 0, 0]);
+		setBundleLevel2Cards([]);
+		moveBundleLevel2CardRef.current = null;
+		hasBundleLevel2CardNotMovedRef.current = null;
+		bundleLevel2CardMovedRef.current = false;
+		// Состояния bundle карточек теперь управляются в компоненте BundleCards
 		
 		// Сбрасываем refs
 		clickAnimationRef.current = false;
 		isShakingRef.current = true;
 		
-		console.log('Все состояния сброшены');
 	};
 
 	// Обработчик клика по модалке
 	const handleModalClick = () => {
-		console.log('=== КЛИК ПО МОДАЛКЕ ===');
-		console.log('isFinalStage:', isFinalStage);
-		console.log('isAnimating:', isAnimating);
-		console.log('clickAnimationRef.current:', clickAnimationRef.current);
-		console.log('isShakingRef.current:', isShakingRef.current);
-		console.log('isTopBadgeOnTop:', isTopBadgeOnTop);
-		console.log('topBadgeNumber:', topBadgeNumber);
-		console.log('bottomBadgeNumber:', bottomBadgeNumber);
-		console.log('cardState:', cardState ? 'существует' : 'null');
-		console.log('skipClickBlocked:', skipClickBlocked);
-		
 		// Если клик заблокирован - игнорируем (проверяем ПЕРЕД всеми остальными проверками)
 		if (skipClickBlocked) {
-			console.log('-> Клик заблокирован');
 			return;
 		}
 		
 		// Если финальная стадия - закрываем модалку
 		if (isFinalStage) {
-			console.log('-> Закрываем модалку');
 			
 			// Сбрасываем все состояния перед закрытием
 			resetAllStates();
@@ -979,52 +1123,129 @@ useEffect(() => {
 			return;
 		}
 		
-		// Если идет анимация - скипаем её
+		// Если идет анимация - скипаем её (включая bundle 2 уровня)
 		if (isAnimating) {
-			console.log('-> Скипаем анимацию');
 			skipAllAnimations();
 			return; // После skip НЕ запускаем новую анимацию в этом клике
 		}
 		
+		// Проверяем, идет ли анимация bundle 2 уровня - если да, скипаем её
+		// НО: проверяем только если bundleLevel2CardMovedRef.current === true (значит анимация действительно идет)
+		// Если bundleLevel2CardMovedRef.current === false, значит bundle 2 уровня уже завершен
+		if (isBundleCard && bundleCards.length === 4 && bundleLevel2CardMovedRef.current && isBundleLevel2AnimatingRef.current && isBundleLevel2AnimatingRef.current()) {
+			skipAllAnimations();
+			return; // После skip НЕ запускаем новую анимацию в этом клике
+		}
+		
+		// Проверяем, есть ли bundle карточка 2 уровня, которую нужно переместить
+		// Проверяем только если isBundleCard все еще true (не был сброшен после завершения bundle 2 уровня)
+		if (isBundleCard && bundleCards.length === 4 && hasBundleLevel2CardNotMovedRef.current && hasBundleLevel2CardNotMovedRef.current()) {
+			if (moveBundleLevel2CardRef.current) {
+				moveBundleLevel2CardRef.current();
+				bundleLevel2CardMovedRef.current = true; // Отмечаем, что карточка была перемещена
+				// Устанавливаем clickAnimationRef в true, чтобы следующий клик не запускал автоматически анимацию
+				clickAnimationRef.current = true;
+				return; // Не открываем следующую карточку
+			}
+		}
+		
+		// Если bundle карточка 2 уровня была перемещена, сбрасываем флаг и разрешаем открытие следующей карточки
+		// Это нужно только если isBundleCard все еще true (если false, значит bundle 2 уровня уже завершен)
+		// НО: если анимация bundle 2 уровня завершена (isBundleLevel2AnimatingRef возвращает false), то не сбрасываем здесь
+		// так как это уже сделано в onBundleLevel2AnimationComplete
+		if (bundleLevel2CardMovedRef.current && isBundleCard) {
+			// Проверяем, идет ли еще анимация bundle 2 уровня
+			const isStillAnimating = isBundleLevel2AnimatingRef.current && isBundleLevel2AnimatingRef.current();
+			if (!isStillAnimating) {
+				// Анимация завершена, флаги уже сброшены в callback
+				// Сбрасываем bundleLevel2CardMovedRef, чтобы следующий клик мог обработаться
+				bundleLevel2CardMovedRef.current = false;
+			}
+		}
+		
+		// Если bundle карточки завершены (карточки остаются видимыми), но пользователь кликает для перехода к следующей карточке
+		// Очищаем bundle карточки и сразу открываем следующую карточку одним кликом
+		// Логика как у обычных карточек: если showCardInfo === true, значит bundle завершен
+		// НО: не очищаем, если bundleLevel2CardMovedRef.current === true (значит идет анимация bundle 2 уровня)
+		if (isBundleCard && bundleCards.length === 4 && showCardInfo && !bundleLevel2CardMovedRef.current) {
+			// Bundle завершен (showCardInfo === true), очищаем bundle карточки перед открытием следующей
+			// Очищаем bundle состояния и cardState, чтобы не показывалась старая bundle карточка
+			setIsBundleCard(false);
+			setBundleCards([]);
+			setBundleLevel2Cards([]);
+			setShowCardInfo(false);
+			setCardState(null); // Очищаем cardState, чтобы не показывалась старая bundle карточка
+			setCardMoveLeft(false); // Сбрасываем движение карточки
+			setCardTransition('none'); // Сбрасываем transition
+			setHideCards(true); // Скрываем карточки перед запуском новой анимации
+			// Устанавливаем флаг очистки bundle карточек для синхронной проверки
+			bundleCardsClearedRef.current = true;
+			// Устанавливаем флаг, что нужно запустить анимацию после обновления состояния
+			shouldStartAnimationAfterBundleClearRef.current = true;
+			// Сбрасываем флаги, чтобы следующая анимация могла запуститься
+			setIsAnimating(false);
+			clickAnimationRef.current = false;
+			// Сбрасываем bundleLevel2CardMovedRef, чтобы playFinalAnimation не блокировал вызов handleStartAnimation
+			bundleLevel2CardMovedRef.current = false;
+			// НЕ уменьшаем realGiftIndex здесь - он уже должен быть уменьшен в onBundleLevel2AnimationStageComplete
+			// (который вызывается сразу после установки финального состояния bundle 2 уровня)
+			// Анимация будет запущена в useEffect после обновления состояния
+			return; // Выходим из функции, обработка клика продолжится в useEffect
+		}
+		
 		// Определяем видимую цифру (та, что сверху)
 		const visibleNumber = isTopBadgeOnTop ? topBadgeNumber : bottomBadgeNumber;
-		console.log('Видимая цифра:', visibleNumber);
 		
 		// Если видимая цифра = 0, запускаем финальную анимацию
 		if (visibleNumber === 0) {
-			console.log('-> Запускаем финальную анимацию (поднятие сундука)');
 			handleFinalRise();
 			return;
 		}
 		
 		// Если ещё не было клика - запускаем анимацию
 		if (!clickAnimationRef.current) {
-			console.log('-> Запускаем анимацию сундука');
 			handleChestClick();
-		} else {
-			console.log('-> Клик игнорируется (clickAnimationRef.current = true)');
 		}
 	};
 
 	// Обработчик клика на сундук
 	const handleChestClick = () => {
-		console.log('+++ HANDLE CHEST CLICK +++');
-		console.log('skipClickBlocked:', skipClickBlocked);
-		
 		// Если клик заблокирован после скипа - игнорируем
 		if (skipClickBlocked) {
-			console.log('-> Клик заблокирован после скипа (в handleChestClick)');
 			return;
 		}
 		
 		if (clickAnimationRef.current) {
-			console.log('Клик игнорируется в handleChestClick (clickAnimationRef.current = true)');
 			return; // Предотвращаем повторные клики
+		}
+		
+		// Добавляем текущую карточку в список перед запуском анимации (если она еще не добавлена)
+		if (realGifts.length > 0 && realGiftIndex > 0) {
+			const currentIndex = realGiftIndex - 1;
+			const gift = (realGifts[currentIndex] as LootboxRewardGift | undefined) || undefined;
+			if (gift) {
+				const realCard = convertGiftToCardState(gift);
+				const isBundle = (gift as any).kind === 'bundle';
+				
+				if (!isBundle) {
+					// Для обычных карточек - проверяем, что карточка еще не добавлена
+					const cardExists = collectedCards.some(card => 
+						card.configType === realCard.configType && card.amount === realCard.amount
+					);
+					if (!cardExists) {
+						const newCard = createCardWithType(realCard.configType, realCard.amount);
+						setCollectedCards(prev => [...prev, newCard]);
+						console.log('-> Добавлена карточка в финальный список:', { configType: newCard.configType, amount: newCard.amount });
+					}
+				} else {
+					// Для bundle карточек - добавляем содержимое bundle карточек в handleStartAnimation
+					// Здесь только отмечаем, что нужно добавить bundle карточки
+				}
+			}
 		}
 		
 		clickAnimationRef.current = true;
 		setIsAnimating(true); // Устанавливаем сразу, чтобы skip мог работать на любом этапе
-		console.log('Установлен clickAnimationRef.current = true и isAnimating = true');
 		
         // Если это первый клик (сундук еще качается)
         stepTokenRef.current = (stepTokenRef.current || 0) + 1;
@@ -1113,7 +1334,57 @@ useEffect(() => {
 			allTimersRef.current.push(t11);
 		} else {
 			// Если это повторный клик - играем только финальную часть
-			playFinalAnimation();
+			// НО: если мы только что очистили bundle карточки, это не повторный клик, а первый клик для новой карточки
+			// Поэтому проверяем, не был ли это переход от bundle к обычной карточке
+			// Если isAnimating === false и clickAnimationRef.current === false, значит это новый клик после очистки bundle
+			if (!isAnimating && !clickAnimationRef.current) {
+				// Это новый клик после очистки bundle - запускаем полную анимацию
+				// Устанавливаем isShakingRef в true, чтобы запустилась полная анимация
+				isShakingRef.current = true;
+				// Запускаем полную анимацию сундука (как при первом клике)
+				stepTokenRef.current = (stepTokenRef.current || 0) + 1;
+				const myToken = stepTokenRef.current;
+				isShakingRef.current = false;
+				setTriggerFade(true);
+				setChestRotation(0);
+				setChestTransition('transform 100ms ease-in-out');
+				
+				// Последовательность анимаций (упрощенная версия для повторного клика)
+				const t1 = window.setTimeout(() => {
+					if (stepTokenRef.current !== myToken) return;
+					setChestTransition('transform 200ms ease-in-out');
+					setChestScale(1.1);
+				}, 100);
+				allTimersRef.current.push(t1);
+				
+				const t2 = window.setTimeout(() => {
+					if (stepTokenRef.current !== myToken) return;
+					setChestScale(0.9);
+				}, 300);
+				allTimersRef.current.push(t2);
+				
+				const t3 = window.setTimeout(() => {
+					if (stepTokenRef.current !== myToken) return;
+					setChestScale(1.2);
+				}, 500);
+				allTimersRef.current.push(t3);
+				
+				const t4 = window.setTimeout(() => {
+					if (stepTokenRef.current !== myToken) return;
+					setChestScale(1.0);
+				}, 700);
+				allTimersRef.current.push(t4);
+				
+				// Финальная часть анимации
+				const t5 = window.setTimeout(() => {
+					if (stepTokenRef.current !== myToken) return;
+					playFinalAnimation();
+				}, 1200);
+				allTimersRef.current.push(t5);
+			} else {
+				// Это действительно повторный клик - играем только финальную часть
+				playFinalAnimation();
+			}
 		}
 	};
 
@@ -1125,22 +1396,44 @@ useEffect(() => {
 		
 		// Сбрасываем состояния bundle
 		setIsBundleCard(false);
-		setShowBundleCards(false);
 		setBundleCards([]);
-		setBundleCardsPosition(0);
-		setBundleAnimationStage('first-only');
-		setBundleFirstCardComplete(false);
-		setBundleFirstCardRotation(0);
-		setBundleTitleScale(0);
-		setBundleExtraCardsScale(0);
-		setBundleCardScales([0, 0, 0, 0]);
+		setBundleLevel2Cards([]);
+		moveBundleLevel2CardRef.current = null;
+		hasBundleLevel2CardNotMovedRef.current = null;
+		bundleLevel2CardMovedRef.current = false;
+		// Состояния bundle карточек теперь управляются в компоненте BundleCards
 		
 		// Очищаем все старые таймеры если они есть
 		allTimersRef.current.forEach(timer => clearTimeout(timer));
 		allTimersRef.current = [];
 		
-		console.log('ChestOpening: Состояние очищено при монтировании');
 	}, []); // Пустой массив зависимостей = выполняется только при монтировании
+	
+	// useEffect для запуска анимации после очистки bundle карточек
+	React.useEffect(() => {
+		// Проверяем, нужно ли запустить анимацию после очистки bundle карточек
+		if (shouldStartAnimationAfterBundleClearRef.current && !isBundleCard && bundleCards.length === 0) {
+			// Состояния обновились, сбрасываем флаг и запускаем анимацию
+			shouldStartAnimationAfterBundleClearRef.current = false;
+			bundleCardsClearedRef.current = false;
+			
+			// Определяем видимую цифру (та, что сверху)
+			const visibleNumber = isTopBadgeOnTop ? topBadgeNumber : bottomBadgeNumber;
+			
+			// Если видимая цифра = 0, запускаем финальную анимацию
+			if (visibleNumber === 0) {
+				handleFinalRise();
+				return;
+			}
+			
+			// Запускаем только финальную часть анимации (без тряски сундука)
+			// так как bundle карточки уже очищены, и нам нужно сразу показать обычную карточку
+			// Устанавливаем isAnimating в true для правильной работы playFinalAnimation
+			setIsAnimating(true);
+			// Вызываем playFinalAnimation напрямую, без handleChestClick
+			playFinalAnimation();
+		}
+	}, [isBundleCard, bundleCards.length, isTopBadgeOnTop, topBadgeNumber, bottomBadgeNumber]);
 
 	// Анимация появления сундука и покачивания
 	useEffect(() => {
@@ -1276,64 +1569,7 @@ useEffect(() => {
 		}
 	}, [showCardInfo, cardState]);
 
-	// Анимация появления текстов bundle карточек
-	useEffect(() => {
-		if (bundleAnimationStage === 'final' && isBundleCard && bundleCards.length === 4) {
-			// Сбрасываем все масштабы
-			setBundleTitleScale(0);
-			setBundleExtraCardsScale(0);
-			setBundleCardScales([0, 0, 0, 0]);
-
-			// Анимация "Lucky Bundle": scale 0 -> 1.5 -> 1.0 (0.4 сек)
-			const titleTimer1 = window.setTimeout(() => {
-				setBundleTitleScale(1.5);
-			}, 0);
-			allTimersRef.current.push(titleTimer1);
-
-			const titleTimer2 = window.setTimeout(() => {
-				setBundleTitleScale(1.0);
-			}, 200); // 200ms для достижения 1.5, затем 200ms для уменьшения до 1.0 = 400ms всего
-			allTimersRef.current.push(titleTimer2);
-
-			// Анимация "4 extra cards": scale 0 -> 1.5 -> 1.0 (0.4 сек) - запускается после завершения "Lucky Bundle"
-			const extraCardsTimer1 = window.setTimeout(() => {
-				setBundleExtraCardsScale(1.5);
-			}, 400); // После завершения "Lucky Bundle"
-			allTimersRef.current.push(extraCardsTimer1);
-
-			const extraCardsTimer2 = window.setTimeout(() => {
-				setBundleExtraCardsScale(1.0);
-			}, 600); // 400ms + 200ms
-			allTimersRef.current.push(extraCardsTimer2);
-
-			// Анимация синих текстов: каждый с задержкой 0.2 сек относительно предыдущего
-			// 0 сек: 1-й текст, 0.2 сек: 2-й текст, 0.4 сек: 3-й текст, 0.6 сек: 4-й текст
-			// Все относительно момента после завершения "4 extra cards" (800ms)
-			for (let i = 0; i < 4; i++) {
-				const startDelay = 800 + i * 200; // 800ms (после "4 extra cards") + задержка для каждого текста (0, 200, 400, 600ms)
-				
-				// scale 0 -> 1.5 (200ms)
-				const cardTimer1 = window.setTimeout(() => {
-					setBundleCardScales(prev => {
-						const newScales = [...prev];
-						newScales[i] = 1.5;
-						return newScales;
-					});
-				}, startDelay);
-				allTimersRef.current.push(cardTimer1);
-
-				// scale 1.5 -> 1.0 (200ms) - общая длительность анимации 400ms
-				const cardTimer2 = window.setTimeout(() => {
-					setBundleCardScales(prev => {
-						const newScales = [...prev];
-						newScales[i] = 1.0;
-						return newScales;
-					});
-				}, startDelay + 200); // + 200ms для уменьшения до 1.0 (итого 400ms анимация)
-				allTimersRef.current.push(cardTimer2);
-			}
-		}
-	}, [bundleAnimationStage, isBundleCard, bundleCards.length]);
+	// Логика анимации текстов bundle карточек теперь в компоненте BundleCards
 
 	return (
 		<div style={{
@@ -1431,17 +1667,7 @@ useEffect(() => {
 								startImmediatelySkipped={shouldSkipCardAnimation}
 							/>
 						)}
-						{/* Первая bundle карточка - показывается как обычная, пока не появится контент */}
-						{isBundleCard && bundleAnimationStage === 'first-only' && bundleCards.length > 0 && (
-							<AnimatedCard
-								ref={bundleFirstCardRef}
-								key={`bundle-first-${bundleCards[0].key}`}
-								configType={bundleCards[0].configType}
-								finalColor={bundleCards[0].finalColor}
-								amount={bundleCards[0].amount}
-								startImmediatelySkipped={shouldSkipCardAnimation}
-							/>
-						)}
+						{/* Первая bundle карточка теперь отображается вместе с остальными в контейнере bundle карточек */}
 						</div>
 					</div>
 					
@@ -1458,245 +1684,42 @@ useEffect(() => {
 						pointerEvents: 'none'
 					}} />
 					
-					{/* Контейнер для bundle карточек - появляются после появления контента на первой карточке */}
-					{isBundleCard && bundleAnimationStage !== 'first-only' && bundleCards.length === 4 && (
-						<div style={{
-							position: 'absolute',
-							left: '50%',
-							top: '15px',
-							width: '390px',
-							height: '300px',
-							transform: 'translateX(-50%)',
-							overflow: 'visible',
-							zIndex: 3,
-							pointerEvents: 'none',
-							display: 'flex',
-							justifyContent: 'center',
-							alignItems: 'flex-start',
-						}}>
-							{/* 4 карточки - сначала все в одной позиции, затем перемещаются в финальные */}
-							{bundleCards.map((bundleCard, index) => {
-								// z-index: самая левая карточка (index 0) - самый большой, самая правая - самый маленький
-								const zIndex = bundleCards.length - index; // Для 4 карточек: 4, 3, 2, 1
-								
-								// Начальные позиции (все в одном месте - полностью перекрываются первой карточкой)
-								const initialRotation = 0;
-								const initialTranslateX = 0;
-								const initialTranslateY = 0;
-								
-								// Финальные позиции
-								// Симметричное расположение относительно центра:
-								// Карточка 0: -100px от центра
-								// Карточка 1: -38px от центра
-								// Карточка 2: 38px от центра
-								// Карточка 3: 100px от центра
-								const finalRotation = index === 0 ? -40 : index === 1 ? -15 : index === 2 ? 15 : 40;
-								const finalTranslateY = (index === 0 || index === 3) ? 44 : 0;
-								const finalTranslateX = index === 0 ? -100 : index === 1 ? -38 : index === 2 ? 38 : 100;
-								
-								// Используем финальные значения только на этапе 'final'
-								// На этапе 'shaking' все карточки наклоняются синхронно
-								let rotation = bundleAnimationStage === 'final' ? finalRotation : initialRotation;
-								if (bundleAnimationStage === 'shaking') {
-									rotation = bundleFirstCardRotation; // Наклон всех карточек при покачивании
-								}
-								const translateX = bundleAnimationStage === 'final' ? finalTranslateX : initialTranslateX;
-								const translateY = bundleAnimationStage === 'final' ? finalTranslateY : initialTranslateY;
-								
-								// Transition для наклона при покачивании
-								const transition = bundleAnimationStage === 'final' 
-									? 'transform 500ms ease-out' 
-									: bundleAnimationStage === 'shaking'
-									? 'transform 200ms ease-in-out'
-									: 'none';
-								
-								return (
-									<div 
-										key={`bundle-card-${index}`} 
-										style={{
-											position: 'absolute',
-											left: '50%',
-											top: '45px', // Позиция после поднятия карточки (295px - 250px = 45px)
-											width: '110px',
-											height: '130px',
-											zIndex: zIndex,
-											transform: `translateX(calc(-50% + ${translateX}px)) translateY(${translateY}px) rotate(${rotation}deg)`,
-											transformOrigin: 'center center',
-											transition: transition,
-										}}
-									>
-										<AnimatedCard
-											configType={bundleCard.configType}
-											finalColor={bundleCard.finalColor}
-											amount={bundleCard.amount}
-											startImmediatelySkipped={bundleAnimationStage === 'all-together' || bundleAnimationStage === 'final'}
-											disableVerticalOffset={true}
-											hideContent={bundleCard.isBundle === true} // Если это bundle внутри bundle, скрываем контент
-										/>
-									</div>
-								);
-							})}
-						</div>
-					)}
-					
-					{/* Контейнер с информацией о bundle карточках - отдельный элемент с другим стилем */}
-					{showCardInfo && !hideCards && isBundleCard && bundleCards.length === 4 && bundleAnimationStage === 'final' && (
-						<div style={{
-							position: 'absolute',
-							left: '50%',
-							bottom: 20, // Располагаем внизу, по центру
-							transform: 'translateX(-50%)',
-							width: 350,
-							height: 200,
-							zIndex: 4,
-							pointerEvents: 'none',
-							textAlign: 'center',
-							padding: 12,
-							boxSizing: 'border-box',
-						}}>
-							{/* Заголовок Lucky Bundle */}
-							<div style={{
-								position: 'relative',
-								width: '100%',
-								textAlign: 'center',
-								marginBottom: 6,
-								transform: `scale(${bundleTitleScale})`,
-								transformOrigin: 'center center',
-								transition: 'transform 200ms ease-in-out',
-							}}>
-								<div style={{
-									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontWeight: 400,
-									fontSize: 30,
-									color: 'transparent',
-									WebkitTextStroke: `2px ${colors.black}`,
-									textStroke: `2px ${colors.black}`,
-									lineHeight: '30px',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}>
-									Lucky Bundle
-								</div>
-								<div style={{
-									position: 'absolute',
-									top: 0,
-									left: '50%',
-									transform: 'translateX(-50%)',
-									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontWeight: 400,
-									fontSize: 30,
-									color: colors.white,
-									WebkitTextStroke: '0 transparent',
-									textStroke: '0 transparent',
-									lineHeight: '30px',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}>
-									Lucky Bundle
-								</div>
-							</div>
-							
-							{/* Текст "4 extra cards" под заголовком */}
-							<div style={{
-								position: 'relative',
-								width: '100%',
-								textAlign: 'center',
-								marginBottom: 6,
-								transform: `scale(${bundleExtraCardsScale})`,
-								transformOrigin: 'center center',
-								transition: 'transform 200ms ease-in-out',
-							}}>
-								<div style={{
-									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontWeight: 400,
-									fontSize: 20,
-									color: 'transparent',
-									WebkitTextStroke: `1.5px ${colors.blue_font}`,
-									textStroke: `1.5px ${colors.blue_font}`,
-									lineHeight: '20px',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}>
-									4 extra cards
-								</div>
-								<div style={{
-									position: 'absolute',
-									top: 0,
-									left: '50%',
-									transform: 'translateX(-50%)',
-									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontWeight: 400,
-									fontSize: 20,
-									color: colors.blue_font_outline,
-									WebkitTextStroke: '0 transparent',
-									textStroke: '0 transparent',
-									textShadow: `0px 1px 0px ${colors.blue_font}`,
-									lineHeight: '20px',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}>
-									4 extra cards
-								</div>
-							</div>
-							
-							{/* Список карточек в bundle */}
-							<div style={{
-								position: 'relative',
-								display: 'flex',
-								flexDirection: 'column',
-								gap: 4,
-								alignItems: 'center',
-							}}>
-								{bundleCards.map((bundleCard, index) => {
-									const getCardTypeLabel = (): string => {
-										switch (bundleCard.configType) {
-											case 'coins': return 'gold';
-											case 'attack': return 'attack';
-											case 'defence': return 'defend';
-											case 'stars': return 'stars';
-											default: return '';
-										}
-									};
-									
-									const typeLabel = `${bundleCard.amount} ${getCardTypeLabel()}`;
-									
-									return (
-										<div key={`bundle-info-${index}`} style={{
-											position: 'relative',
-											width: '100%',
-											textAlign: 'center',
-											transform: `scale(${bundleCardScales[index] || 0})`,
-											transformOrigin: 'center center',
-											transition: 'transform 200ms ease-in-out',
-										}}>
-											<div style={{
-												fontFamily: 'Bowlby One SC, cursive, sans-serif',
-												fontWeight: 400,
-												fontSize: 14,
-												color: 'transparent',
-												WebkitTextStroke: `1.5px ${colors.blue_font}`,
-												textStroke: `1.5px ${colors.blue_font}`,
-												lineHeight: '14px',
-											} as React.CSSProperties}>
-												{typeLabel}
-											</div>
-											<div style={{
-												position: 'absolute',
-												top: 0,
-												left: '50%',
-												transform: 'translateX(-50%)',
-												fontFamily: 'Bowlby One SC, cursive, sans-serif',
-												fontWeight: 400,
-												fontSize: 14,
-												color: colors.blue_font_outline,
-												WebkitTextStroke: '0 transparent',
-												textStroke: '0 transparent',
-												textShadow: `0px 1px 0px ${colors.blue_font}`,
-												lineHeight: '14px',
-											} as React.CSSProperties}>
-												{typeLabel}
-											</div>
-										</div>
-									);
-								})}
-							</div>
-						</div>
+					{/* Bundle карточки */}
+					{isBundleCard && bundleCards.length === 4 && (
+						<BundleCards
+							bundleCards={bundleCards.map(convertCardStateToBundleCardState)}
+							showCardInfo={showCardInfo}
+							hideCards={hideCards}
+							allTimersRef={allTimersRef}
+							triggerMoveBundleLevel2Card={moveBundleLevel2CardRef}
+							hasBundleLevel2CardNotMovedRef={hasBundleLevel2CardNotMovedRef}
+							bundleLevel2Cards={bundleLevel2Cards.map(convertCardStateToBundleCardState)}
+							skipBundleAnimationRef={skipBundleAnimationRef}
+							isBundleLevel2AnimatingRef={isBundleLevel2AnimatingRef}
+							onBundleLevel2AnimationStageComplete={() => {
+								// Вызывается сразу после установки финального состояния bundle 2 уровня (до анимации текстов)
+								// Уменьшаем индекс для следующей карточки (bundle карточка была обработана)
+								// Это делается синхронно, чтобы realGiftIndex был уменьшен до того, как пользователь кликнет для очистки bundle карточек
+								setRealGiftIndex(prev => {
+									const newIndex = Math.max(prev - 1, 0);
+									return newIndex;
+								});
+							}}
+							onBundleLevel2AnimationComplete={() => {
+								// После завершения анимации bundle 2 уровня снимаем блокировку клика
+								setIsAnimating(false);
+								// Сбрасываем флаг перемещения bundle карточки 2 уровня, чтобы следующий клик мог открыть новую карточку
+								bundleLevel2CardMovedRef.current = false;
+								clickAnimationRef.current = false;
+								// НЕ уменьшаем realGiftIndex здесь - он уже уменьшен в onBundleLevel2AnimationStageComplete
+								// showCardInfo устанавливается автоматически через таймер в handleStartAnimation (как у обычных карточек)
+								// НЕ устанавливаем showCardInfo здесь - он уже установлен после bundle 1 уровня
+								// НЕ сбрасываем isBundleCard здесь - карточки должны оставаться видимыми до следующего клика
+								// isBundleCard будет сброшен в handleStartAnimation при открытии следующей карточки (как у обычных)
+								// НЕ очищаем bundleCards и bundleLevel2Cards - они должны оставаться видимыми
+								// НЕ очищаем cardState - он не используется для bundle карточек
+							}}
+						/>
 					)}
 					
 					{/* Контейнер с информацией о карточке */}
@@ -2373,45 +2396,226 @@ useEffect(() => {
 					</div>
 					
 					{/* Контейнер для отображения всех собранных карточек после поднятия сундука */}
-					{isFinalStage && (
-						<div style={{
-							position: 'absolute',
-							top: 257,
-							left: '50%',
-							transform: `translateX(-50%) scale(${showFinalCards ? 1 : 0})`,
-							width: 354,
-							height: 272,
-							display: 'flex',
-							flexWrap: 'wrap',
-							gap: 10,
-							justifyContent: 'center',
-							alignItems: 'flex-start',
-							transition: 'transform 400ms ease-out',
-							// border: '1px solid red', // Для отладки
-							zIndex: 10,
-						}}>
-							{realGifts.map((gift, index) => {
-								const realCard = convertGiftToCardState(gift);
-								// Используем случайный цвет для каждой карточки, но с фиксированным seed на основе индекса для стабильности
-								const colors: Color[] = ['red', 'blue', 'gold', 'white'];
-								const finalColor = colors[index % colors.length];
-								return (
-									<div key={`final-card-${index}`} style={{
-										width: '110px',
+					{isFinalStage && (() => {
+						// Разворачиваем bundle карточки в их содержимое
+						// Используем collectedCards, которые содержат все карточки, включая содержимое bundle
+						// Фильтруем bundle карточки (с amount='BUNDLE') и используем остальные
+						const cardsToDisplay: CardState[] = collectedCards.filter(card => card.amount !== 'BUNDLE');
+						
+						// Разделяем карточки на 2 строки
+						// Логика: до 3 карточек - все в первый ряд, затем максимум 3 в первый ряд, остальные во второй
+						// Для 7+ карточек - возвращаемся к логике пополам
+						const totalCards = cardsToDisplay.length;
+						let firstRowCount: number;
+						if (totalCards <= 3) {
+							// До 3 карточек - все в первый ряд
+							firstRowCount = totalCards;
+						} else if (totalCards <= 6) {
+							// 4-6 карточек - максимум 3 в первый ряд
+							firstRowCount = 3;
+						} else {
+							// 7+ карточек - логика как раньше (пополам с перевесом в первый ряд)
+							firstRowCount = Math.ceil(totalCards / 2);
+						}
+						const firstRowCards = cardsToDisplay.slice(0, firstRowCount);
+						const secondRowCards = cardsToDisplay.slice(firstRowCount);
+						
+						// Функция для расчета наклона карточки в строке
+						const calculateRotation = (indexInRow: number, totalInRow: number): number => {
+							if (totalInRow === 1) return 0; // Если одна карточка, без наклона
+							if (totalInRow === 2) {
+								// Для 2 карточек: -30, 30
+								return indexInRow === 0 ? -30 : 30;
+							}
+							if (totalInRow === 3) {
+								// Для 3 карточек: -30, 0, 30
+								return indexInRow === 0 ? -30 : indexInRow === 1 ? 0 : 30;
+							}
+							
+							// Для 4+ карточек: крайние -30 и 30, остальные равномерно распределены
+							if (totalInRow > 3) {
+								const leftRotation = -30;
+								const rightRotation = 30;
+								
+								if (indexInRow === 0) return leftRotation;
+								if (indexInRow === totalInRow - 1) return rightRotation;
+								
+								// Равномерное распределение между крайними карточками
+								const step = (rightRotation - leftRotation) / (totalInRow - 1);
+								const rotation = leftRotation + indexInRow * step;
+								
+								// Округление: отрицательные к меньшему, положительные к большему
+								return rotation < 0 ? Math.floor(rotation) : Math.ceil(rotation);
+							}
+							
+							return 0;
+						};
+						
+						// Функция для расчета вертикального смещения карточек
+						const calculateVerticalOffset = (indexInRow: number, totalInRow: number): number => {
+							if (totalInRow <= 3) return 0; // Для 1-3 карточек без смещения
+							
+							// Для 4+ карточек: крайние 30px, центральные 0px, остальные равномерно распределены
+							if (totalInRow > 3) {
+								const bottomOffset = 30; // Крайние карточки опускаются на 30px
+								
+								if (indexInRow === 0 || indexInRow === totalInRow - 1) {
+									return bottomOffset;
+								}
+								
+								// Определяем, сколько карточек в центре (для четного количества - 2, для нечетного - 1)
+								const centerCount = totalInRow % 2 === 0 ? 2 : 1;
+								const centerStart = Math.floor((totalInRow - centerCount) / 2);
+								const centerEnd = centerStart + centerCount;
+								
+								// Если карточка в центре
+								if (indexInRow >= centerStart && indexInRow < centerEnd) {
+									return 0;
+								}
+								
+								// Равномерное распределение от крайних к центру
+								const distanceFromEdge = indexInRow < centerStart 
+									? indexInRow 
+									: totalInRow - 1 - indexInRow;
+								const maxDistance = centerStart;
+								const step = bottomOffset / maxDistance;
+								const offset = bottomOffset - distanceFromEdge * step;
+								
+								// Округление: отрицательные к меньшему, положительные к большему
+								return offset < 0 ? Math.floor(offset) : Math.ceil(offset);
+							}
+							
+							return 0;
+						};
+						
+						// Функция для расчета позиций карточек относительно центра контейнера
+						// Возвращает массив позиций центров карточек
+						const calculateCardPositions = (cardsInRow: number): number[] => {
+							const containerCenter = 354 / 2 - 2; // Центр контейнера (ширина 354px) смещен на 2px влево
+							
+							if (cardsInRow === 1) {
+								return [containerCenter];
+							} else if (cardsInRow === 2) {
+								// Для 2 карточек: -32.5px и +32.5px от центра
+								return [containerCenter - 32.5, containerCenter + 32.5];
+							} else if (cardsInRow === 3) {
+								// Для 3 карточек: -65px, 0px, +65px от центра
+								return [containerCenter - 65, containerCenter, containerCenter + 65];
+							} else if (cardsInRow === 4) {
+								// Для 4 карточек: -100px, -35px, +35px, +100px от центра
+								return [containerCenter - 100, containerCenter - 35, containerCenter + 35, containerCenter + 100];
+							} else {
+								// Для 5+ карточек: крайние ±100px, остальные равномерно распределены
+								const leftOffset = -100;
+								const rightOffset = 100;
+								const step = (rightOffset - leftOffset) / (cardsInRow - 1);
+								
+								const positions: number[] = [];
+								for (let i = 0; i < cardsInRow; i++) {
+									const offset = leftOffset + i * step;
+									// Округление: отрицательные к меньшему, положительные к большему
+									const roundedOffset = offset < 0 ? Math.floor(offset) : Math.ceil(offset);
+									positions.push(containerCenter + roundedOffset);
+								}
+								return positions;
+							}
+						};
+						
+						const firstRowPositions = calculateCardPositions(firstRowCards.length);
+						const secondRowPositions = calculateCardPositions(secondRowCards.length);
+						
+						
+						
+						return (
+							<div style={{
+								position: 'absolute',
+								top: 257,
+								left: '50%',
+								transform: `translateX(-50%) scale(${showFinalCards ? 1 : 0})`,
+								width: 354,
+								height: 272,
+								display: 'flex',
+								flexDirection: 'column',
+								gap: 10,
+								justifyContent: 'center',
+								alignItems: 'center',
+								transition: 'transform 400ms ease-out',
+								boxSizing: 'border-box',
+								zIndex: 10,
+							}}>
+								{/* Первая строка */}
+								<div style={{
+									position: 'relative',
+									width: '100%',
+									height: '130px',
+								}}>
+									{firstRowCards.map((card, index) => {
+										const colors: Color[] = ['red', 'blue', 'gold', 'white'];
+										const finalColor = card.finalColor || colors[index % colors.length];
+										const rotation = calculateRotation(index, firstRowCards.length);
+										const centerX = firstRowPositions[index];
+										const verticalOffset = calculateVerticalOffset(index, firstRowCards.length);
+										return (
+											<div key={`final-card-row1-${card.key || index}`} style={{
+												position: 'absolute',
+												left: `${centerX}px`,
+												top: `${verticalOffset}px`,
+												width: '110px',
+												height: '130px',
+												transform: `translateX(-50%) rotate(${rotation}deg)`,
+												transformOrigin: 'center center',
+											}}>
+												<AnimatedCard
+													configType={card.configType}
+													finalColor={finalColor}
+													amount={card.amount}
+													startImmediatelySkipped={true}
+													disableVerticalOffset={true}
+												/>
+											</div>
+										);
+									})}
+								</div>
+								
+								{/* Вторая строка */}
+								{secondRowCards.length > 0 && (
+									<div style={{
+										position: 'relative',
+										width: '100%',
 										height: '130px',
+										top: '-46px',
 									}}>
-										<AnimatedCard
-											configType={realCard.configType}
-											finalColor={finalColor}
-											amount={realCard.amount}
-											startImmediatelySkipped={true}
-											disableVerticalOffset={true}
-										/>
+										{secondRowCards.map((card, index) => {
+											const colors: Color[] = ['red', 'blue', 'gold', 'white'];
+											const finalColor = card.finalColor || colors[(firstRowCount + index) % colors.length];
+											const rotation = calculateRotation(index, secondRowCards.length);
+											const centerX = secondRowPositions[index];
+											const verticalOffset = calculateVerticalOffset(index, secondRowCards.length);
+											return (
+												<div key={`final-card-row2-${card.key || index}`} style={{
+													position: 'absolute',
+													left: `${centerX}px`,
+													top: `${verticalOffset}px`,
+													width: '110px',
+													height: '130px',
+													transform: `translateX(-50%) rotate(${rotation}deg)`,
+													transformOrigin: 'center center',
+												}}>
+													<AnimatedCard
+														configType={card.configType}
+														finalColor={finalColor}
+														amount={card.amount}
+														startImmediatelySkipped={true}
+														disableVerticalOffset={true}
+													/>
+												</div>
+											);
+										})}
 									</div>
-								);
-							})}
-						</div>
-					)}
+								)}
+							</div>
+						);
+					})()}
 					
 					{/* Текст "Tap on the screen to continue" */}
 					{isFinalStage && (

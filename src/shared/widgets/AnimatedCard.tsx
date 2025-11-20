@@ -25,6 +25,8 @@ interface AnimatedCardProps {
 	startImmediatelySkipped?: boolean; // Если true, карточка сразу показывается в финальном состоянии
 	disableVerticalOffset?: boolean; // Если true, отключает вертикальное смещение
 	hideContent?: boolean; // Если true, контент карточки скрыт, показывается только wtf иконка
+	isBundleLevel2?: boolean; // Если true, это bundle карточка 2 уровня - показываем только wtf иконку и пустой текст
+	wtfIconScale?: number; // Scale для wtf иконки (по умолчанию 1)
 }
 
 export interface AnimatedCardRef {
@@ -89,10 +91,12 @@ const generateOpacityKeyframes = (sequence: Color[], targetColor: Color): string
 	return keyframes;
 };
 
-const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configType, finalColor, amount, onAnimationComplete, startImmediatelySkipped = false, disableVerticalOffset = false, hideContent = false }, ref) => {
-	const [isAnimating, setIsAnimating] = useState(!startImmediatelySkipped && !hideContent); // Если skip или hideContent, не анимируем
+const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configType, finalColor, amount, onAnimationComplete, startImmediatelySkipped = false, disableVerticalOffset = false, hideContent = false, isBundleLevel2 = false, wtfIconScale = 1 }, ref) => {
+	const [isAnimating, setIsAnimating] = useState(!startImmediatelySkipped && !(hideContent && !isBundleLevel2)); // Если skip или hideContent (но не isBundleLevel2), не анимируем
 	const [hasAnimated] = useState(true); // Нужно для отображения контента и границы
-	const [showImage, setShowImage] = useState(!startImmediatelySkipped || hideContent); // Если skip, не показываем wtf иконку, если hideContent - показываем
+	const [showImage, setShowImage] = useState(!startImmediatelySkipped || hideContent || isBundleLevel2); // Если skip, не показываем wtf иконку, если hideContent или isBundleLevel2 - показываем
+	const [showContentAfterBundleLevel2, setShowContentAfterBundleLevel2] = useState(false); // Флаг для показа контента после скрытия bundle level 2
+	const [showContentAfterWtf, setShowContentAfterWtf] = useState(startImmediatelySkipped); // Флаг для показа контента после исчезновения wtf иконки (для не-bundle карточек)
 	const [animationTimers, setAnimationTimers] = useState<number[]>([]);
 	const [colorSequence, setColorSequence] = useState<Color[]>([]);
 	const [transitionDisabled, setTransitionDisabled] = useState(startImmediatelySkipped); // Отключаем transition при скипе
@@ -109,10 +113,42 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		const newSequence = generateColorSequence(finalColor);
 		setColorSequence(newSequence);
 		
-		if (startImmediatelySkipped || hideContent) {
-			// Если нужно сразу показать в финальном состоянии или скрыть контент - вызываем callback
+		// Для bundle level 2 всегда запускаем полную анимацию (поднятие + кручение)
+		// Для остальных - только если не startImmediatelySkipped и не hideContent
+		if (startImmediatelySkipped || (hideContent && !isBundleLevel2)) {
+			// Если нужно сразу показать в финальном состоянии или скрыть контент (но не для bundle level 2) - вызываем callback
 			if (onAnimationComplete && !hideContent) {
 				onAnimationComplete();
+			}
+			
+			// Для bundle level 2 все равно запускаем полную анимацию
+			if (isBundleLevel2 && !startImmediatelySkipped) {
+				// Запускаем полную анимацию для bundle level 2 (поднятие + кручение)
+				const riseTimer = window.setTimeout(() => {
+					if (!disableVerticalOffset) {
+						setVerticalOffset(-250);
+					}
+				}, 50);
+				
+				const timer1 = window.setTimeout(() => {
+					setIsAnimating(false);
+					if (onAnimationComplete) {
+						onAnimationComplete();
+					}
+				}, 3000);
+				
+				const timer2 = window.setTimeout(() => {
+					// Для bundle level 2 wtf иконка остается видимой, не скрываем
+					if (!isBundleLevel2) {
+						setShowImage(false);
+					}
+				}, 3000);
+				
+				setAnimationTimers([riseTimer, timer1, timer2]);
+				
+				return () => {
+					[riseTimer, timer1, timer2].forEach(timer => clearTimeout(timer));
+				};
 			}
 			
 			return; // Не запускаем таймеры
@@ -134,7 +170,12 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		}, 3000);
 		
 		const timer2 = window.setTimeout(() => {
-			setShowImage(false);
+			// Для bundle level 2 wtf иконка остается видимой
+			if (!isBundleLevel2) {
+				setShowImage(false);
+				// После исчезновения wtf иконки показываем контент
+				setShowContentAfterWtf(true);
+			}
 		}, 3000);
 		
 		setAnimationTimers([riseTimer, timer1, timer2]);
@@ -142,9 +183,17 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		return () => {
 			[riseTimer, timer1, timer2].forEach(timer => clearTimeout(timer));
 		};
-	}, [finalColor, onAnimationComplete, startImmediatelySkipped, disableVerticalOffset, hideContent]);
+	}, [finalColor, onAnimationComplete, startImmediatelySkipped, disableVerticalOffset, hideContent, isBundleLevel2]);
 
-	const skipAnimation = () => {
+	// Отслеживаем изменение isBundleLevel2 с true на false для показа контента
+	useEffect(() => {
+		if (!isBundleLevel2 && amount !== '') {
+			// Если isBundleLevel2 изменился с true на false и amount не пустой, показываем контент
+			setShowContentAfterBundleLevel2(true);
+		}
+	}, [isBundleLevel2, amount]);
+
+		const skipAnimation = () => {
 		if (!isAnimating) return;
 		
 		animationTimers.forEach(timer => clearTimeout(timer));
@@ -155,6 +204,8 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 		
 		setIsAnimating(false);
 		setShowImage(false);
+		// При скипе сразу показываем контент
+		setShowContentAfterWtf(true);
 		if (!disableVerticalOffset) {
 			setVerticalOffset(-250);
 		}
@@ -226,16 +277,25 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 			whiteSpace: 'nowrap' as const,
 		};
 
-		// Если hideContent, контент всегда скрыт
+		// Если hideContent или isBundleLevel2, контент всегда скрыт (кроме случая, когда bundle level 2 скрыт)
+		// Для не-bundle карточек контент скрыт до исчезновения wtf иконки
+		
+		// Определяем, когда показывать контент
+		// Для bundle level 2: показываем только если showContentAfterBundleLevel2 = true
+		// Для обычных карточек: показываем только если showContentAfterWtf = true (после исчезновения wtf иконки)
+		// Для hideContent: никогда не показываем
+		const shouldShowContent = hideContent ? false : 
+			(isBundleLevel2 ? showContentAfterBundleLevel2 : showContentAfterWtf);
+		
 		const containerStyle = {
 			position: 'absolute' as const,
 			top: 0,
 			left: 0,
 			width: '100%',
 			height: '100%',
-			animation: isAnimating && colorSequence.length > 0 && !hideContent ? 'cardContentAppear 0.75s ease-out 2.75s forwards' : 'none',
-			transform: !isAnimating && hasAnimated && !hideContent ? 'scale(1)' : 'scale(0)',
-			opacity: !isAnimating && hasAnimated && !hideContent ? 1 : 0,
+			animation: shouldShowContent ? 'cardContentAppear 0.75s ease-out forwards' : 'none',
+			transform: shouldShowContent ? 'scale(1)' : 'scale(0)',
+			opacity: shouldShowContent ? 1 : 0,
 			transformOrigin: 'center center',
 			zIndex: 1,
 		};
@@ -761,6 +821,10 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							style={{ 
 								width: '60px', 
 								height: '60px',
+								transform: wtfIconScale !== 1 ? `scale(${wtfIconScale})` : undefined,
+								transition: wtfIconScale !== 1 ? 'transform 200ms ease-out' : undefined,
+								transformOrigin: 'center center',
+								opacity: wtfIconScale === 0 ? 0 : 1,
 								animation: isAnimating && colorSequence.length > 0 ? 'imageScaleAnimation 2s linear forwards, imageFinalAnimation 1s ease-in-out 2s forwards' : 'none',
 							}} 
 						/>
@@ -806,6 +870,10 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							style={{ 
 								width: '60px', 
 								height: '60px',
+								transform: wtfIconScale !== 1 ? `scale(${wtfIconScale})` : undefined,
+								transition: wtfIconScale !== 1 ? 'transform 200ms ease-out' : undefined,
+								transformOrigin: 'center center',
+								opacity: wtfIconScale === 0 ? 0 : 1,
 								animation: isAnimating && colorSequence.length > 0 ? 'imageScaleAnimation 2s linear forwards, imageFinalAnimation 1s ease-in-out 2s forwards' : 'none',
 							}} 
 						/>
@@ -851,6 +919,10 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							style={{ 
 								width: '60px', 
 								height: '60px',
+								transform: wtfIconScale !== 1 ? `scale(${wtfIconScale})` : undefined,
+								transition: wtfIconScale !== 1 ? 'transform 200ms ease-out' : undefined,
+								transformOrigin: 'center center',
+								opacity: wtfIconScale === 0 ? 0 : 1,
 								animation: isAnimating && colorSequence.length > 0 ? 'imageScaleAnimation 2s linear forwards, imageFinalAnimation 1s ease-in-out 2s forwards' : 'none',
 							}} 
 						/>
@@ -896,6 +968,10 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 							style={{ 
 								width: '60px', 
 								height: '60px',
+								transform: wtfIconScale !== 1 ? `scale(${wtfIconScale})` : undefined,
+								transition: wtfIconScale !== 1 ? 'transform 200ms ease-out' : undefined,
+								transformOrigin: 'center center',
+								opacity: wtfIconScale === 0 ? 0 : 1,
 								animation: isAnimating && colorSequence.length > 0 ? 'imageScaleAnimation 2s linear forwards, imageFinalAnimation 1s ease-in-out 2s forwards' : 'none',
 							}} 
 						/>
