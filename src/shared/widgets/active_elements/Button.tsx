@@ -12,7 +12,7 @@ interface ButtonProps {
   width?: number;
   height?: number;
   onClick?: () => void;
-  palette?: 'red' | 'green' | 'blue';
+  palette?: 'red' | 'green' | 'blue' | 'darkblue';
   iconSrc?: string;
   iconAlt?: string;
   iconWidth?: number;
@@ -57,8 +57,8 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
   );
 }
 
-// Фон кнопки (красный)
-function ButtonBackground({ width, height, isPressed, palette }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' }): ReactElement {
+// Фон кнопки
+function ButtonBackground({ width, height, isPressed, palette }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue' }): ReactElement {
   const config = palette === 'green'
     ? {
         bg: `linear-gradient(180deg, ${colors.green_grad} 0%, ${colors.green_grad_dark} 100%)`,
@@ -73,12 +73,19 @@ function ButtonBackground({ width, height, isPressed, palette }: { width: number
           shadowNormal: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
           radial: colors.blue_elem_shadow_bright,
         }
-      : {
-          bg: `linear-gradient(180deg, ${colors.red_glare} 0%, ${colors.red} 100%)`,
-          shadowPressed: `inset 0 1px 0 ${colors.red_shadow}, inset 0 0px 0 ${colors.red_bright_glare}`,
-          shadowNormal: `inset 0 -3px 0 ${colors.red_shadow}, inset 0 -4px 0 ${colors.red_bright_glare}`,
-          radial: colors.red_glare,
-        } as const;
+      : palette === 'darkblue'
+        ? {
+            bg: '#0549C2', // основной цвет
+            shadowPressed: `inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0px 0 #043690`, // светлая внутренняя тень (20%) + темная внутренняя тень
+            shadowNormal: `inset 0 -3px 0 #043690, inset 0 -4px 0 rgba(255, 255, 255, 0.2)`, // темная внутренняя тень + светлая внутренняя тень (20%)
+            radial: 'rgba(255, 255, 255, 0.1)', // цвет верхней радиальной тени (белый, 10%)
+          }
+        : {
+            bg: `linear-gradient(180deg, ${colors.red_glare} 0%, ${colors.red} 100%)`,
+            shadowPressed: `inset 0 1px 0 ${colors.red_shadow}, inset 0 0px 0 ${colors.red_bright_glare}`,
+            shadowNormal: `inset 0 -3px 0 ${colors.red_shadow}, inset 0 -4px 0 ${colors.red_bright_glare}`,
+            radial: colors.red_glare,
+          } as const;
   return (
     <div style={{
       position: 'absolute',
@@ -101,7 +108,7 @@ function ButtonBackground({ width, height, isPressed, palette }: { width: number
         width: '100%',
         height: 'calc(70% - 2px)', // Ниже на 2px
         borderRadius: '0 0 0 0', // Убираем скругление, так как не касается краев
-        background: `radial-gradient(ellipse at center top, ${config.radial}80 0%, ${config.radial}80 85%, transparent 86%)`,
+        background: `radial-gradient(ellipse at center top, ${config.radial.startsWith('rgba') ? config.radial : config.radial + '80'} 0%, ${config.radial.startsWith('rgba') ? config.radial : config.radial + '80'} 85%, transparent 86%)`,
         pointerEvents: 'none',
         transition: 'top 0.15s ease-in-out'
       }} />

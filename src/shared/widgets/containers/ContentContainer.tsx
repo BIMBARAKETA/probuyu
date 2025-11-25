@@ -75,6 +75,8 @@ export default function ContentContainer({
 		...(marginTop !== undefined && { marginTop }),
 		...(marginBottom !== undefined && { marginBottom }),
 		...(flexShrink !== undefined && { flexShrink }),
+		// Убеждаемся, что для relative позиционирования создается правильный контекст
+		...(position === 'relative' && { position: 'relative' }),
 	};
 
 	// Проверяем, переданы ли кастомные размеры внутреннего прямоугольника

@@ -21,7 +21,6 @@ export default function MainMenuScreen({ onClose }: MainMenuScreenProps): ReactE
 			onClose(); // Close main menu when navigating to map
 		} else {
 			setActiveScreen(screen);
-			console.log(`Navigating to ${screen}`);
 		}
 	};
 

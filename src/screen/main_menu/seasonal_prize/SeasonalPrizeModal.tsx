@@ -257,7 +257,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										Seasson Ends in
 									</div>
 
-									{/* 4 прямоугольника с цветами из TimeBlock */}
+									{/* 4 прямоугольника с цветами из TimeBox */}
 									<TimeBox value="07" label="days" left={16} />
 									<TimeBox value="14" label="hours" left={93} />
 									<TimeBox value="38" label="minuts" left={170} />
@@ -265,7 +265,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 								</div>
 							</div>
 
-							{/* Контейнер "Your referrals" */}
+							{/* Контейнер "Top 3 Faction Rewards" */}
 							<ContentContainer
 								title="Top 3 Faction Rewards"
 								width={358}
@@ -302,7 +302,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									</>
 								}
 							>
-									{/* Карточки рефералов */}
+									{/* Карточки фракций */}
 									<div style={{
 										position: 'absolute',
 										top: 8,
@@ -400,7 +400,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 													);
 												})()}
 
-												{/* Картинка gerb */}
+												{/* Картинка герба фракции */}
 												<img
 													src={gerbIcon}
 													alt="Gerb"
@@ -413,7 +413,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 													}}
 												/>
 
-												{/* Текст "name team" - контур */}
+												{/* Название фракции */}
 												<div style={{
 													...MediumValueTextStroke(),
 													position: 'absolute',
@@ -423,7 +423,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 												} as React.CSSProperties}>
 													name team
 												</div>
-												{/* Текст "name team" - заливка */}
 												<div style={{
 													...MediumValueTextFill(),
 													position: 'absolute',
@@ -434,7 +433,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 													name team
 												</div>
 
-												{/* Текст "461,848" - контур */}
+												{/* Кол-во клеток */}
 												<div style={{
 													...MediumValueTextStroke(),
 													position: 'absolute',
@@ -444,7 +443,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 												} as React.CSSProperties}>
 													461,848
 												</div>
-												{/* Текст "461,848" - заливка */}
 												<div style={{
 													...MediumValueTextFill(),
 													position: 'absolute',
@@ -455,7 +453,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 													461,848
 												</div>
 
-												{/* Текст "Owner name" - контур */}
+												{/* Имя лидера */}
 												<div style={{
 													...SmallTextStroke(),
 													position: 'absolute',
@@ -465,7 +463,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 												} as React.CSSProperties}>
 													Owner name
 												</div>
-												{/* Текст "Owner name" - заливка */}
 												<div style={{
 													...SmallTextFill(),
 													position: 'absolute',
@@ -476,7 +473,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 													Owner name
 												</div>
 
-												{/* Текст "25%" - контур */}
+												{/* Процент распределения */}
 												<div style={{
 													...SmallTextStroke(),
 													position: 'absolute',
@@ -486,7 +483,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 												} as React.CSSProperties}>
 													25%
 												</div>
-												{/* Текст "25%" - заливка */}
 												<div style={{
 													...SmallTextFill(),
 													position: 'absolute',
@@ -501,7 +497,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									</div>
 							</ContentContainer>
 
-							{/* Новый контейнер */}
+							{/* Контейнер "Remaining Faction Pool" */}
 							<div style={{
 								position: 'absolute',
 								top: 558,
@@ -512,7 +508,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 								borderRadius: 12,
 								overflow: 'hidden',
 							}}>
-								{/* Текст "REMAINING FACTION POOL" - контур */}
+								{/* Заголовок */}
 								<div style={{
 									...MediumValueTextStroke(),
 									position: 'absolute',
@@ -522,7 +518,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 								} as React.CSSProperties}>
 									REMAINING FACTION POOL
 								</div>
-								{/* Текст "REMAINING FACTION POOL" - заливка */}
 								<div style={{
 									...MediumValueTextFill(),
 									position: 'absolute',
@@ -533,7 +528,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									REMAINING FACTION POOL
 								</div>
 
-								{/* Текст "DISTRIBUTION FOR RANKS 4-12" - контур */}
+								{/* Подзаголовок */}
 								<div style={{
 									...SmallTextStroke(),
 									position: 'absolute',
@@ -543,7 +538,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 								} as React.CSSProperties}>
 									DISTRIBUTION FOR RANKS 4-12
 								</div>
-								{/* Текст "DISTRIBUTION FOR RANKS 4-12" - заливка */}
 								<div style={{
 									...SmallTextFill(),
 									position: 'absolute',
@@ -554,18 +548,18 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									DISTRIBUTION FOR RANKS 4-12
 								</div>
 
-								{/* Прямоугольник */}
+								{/* Прямоугольник с инфо о фракции игрока */}
 								<div style={{
 									position: 'absolute',
 									top: 72,
 									left: 12,
 									width: 335,
 									height: 104,
-									background: `linear-gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
+									background: `linear_gradient(to bottom, ${colors.blue_shadow}, ${colors.blue_grad_medium})`,
 									border: `1px solid ${colors.black}`,
 									borderRadius: 12,
 								}}>
-									{/* Текст "Your faction: Name" - контур */}
+									{/* "Your faction: Name" */}
 									<div style={{
 										...SmallTextStroke(),
 										position: 'absolute',
@@ -575,7 +569,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										Your faction: Name
 									</div>
-									{/* Текст "Your faction: Name" - заливка */}
 									<div style={{
 										...SmallTextFill(),
 										position: 'absolute',
@@ -585,7 +578,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										Your faction: Name
 									</div>
-									{/* Текст "Currently 8th Place" - контур */}
+									{/* "Currently 8th Place" */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -595,7 +588,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										Currently 8th Place
 									</div>
-									{/* Текст "Currently 8th Place" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -605,18 +597,14 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										Currently 8th Place
 									</div>
-									{/* Контейнер для текста и картинки */}
+
+									{/* Estimated reward + иконка монеты */}
 									<div style={{
 										position: 'absolute',
 										top: 68,
 										left: 16,
 									}}>
-										{/* Контейнер для текста */}
-										<div style={{
-											position: 'relative',
-											display: 'inline-block',
-										}}>
-											{/* Текст "Estimated reward: 36, 955" - контур */}
+										<div style={{ position: 'relative', display: 'inline-block' }}>
 											<div style={{
 												...MediumValueTextStroke(),
 												position: 'relative',
@@ -624,7 +612,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 											} as React.CSSProperties}>
 												Estimated reward: 36, 955
 											</div>
-											{/* Текст "Estimated reward: 36, 955" - заливка */}
 											<div style={{
 												...MediumValueTextFill(),
 												position: 'absolute',
@@ -634,7 +621,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 											} as React.CSSProperties}>
 												Estimated reward: 36, 955
 											</div>
-											{/* Картинка монетки */}
 											<img
 												src={coinIcon}
 												alt="coin"
@@ -651,7 +637,8 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									</div>
 								</div>
 
-								{/* Кнопки */}
+								{/* Кнопки с диапазонами рангов и процентами */}
+								{/* 4th */}
 								<div style={{
 									position: 'absolute',
 									left: 12,
@@ -664,7 +651,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
 									overflow: 'hidden',
 								}}>
-									{/* Эллипс */}
 									<div style={{
 										position: 'absolute',
 										top: -21,
@@ -675,7 +661,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										background: 'rgba(255, 255, 255, 0.07)',
 										borderRadius: '50%',
 									}} />
-									{/* Текст "4th" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -685,7 +670,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										4th
 									</div>
-									{/* Текст "4th" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -695,7 +679,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										4th
 									</div>
-									{/* Текст "12%" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -705,7 +688,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										12%
 									</div>
-									{/* Текст "12%" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -716,6 +698,8 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										12%
 									</div>
 								</div>
+
+								{/* 5th */}
 								<div style={{
 									position: 'absolute',
 									right: 12,
@@ -728,7 +712,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
 									overflow: 'hidden',
 								}}>
-									{/* Эллипс */}
 									<div style={{
 										position: 'absolute',
 										top: -21,
@@ -739,7 +722,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										background: 'rgba(255, 255, 255, 0.07)',
 										borderRadius: '50%',
 									}} />
-									{/* Текст "5th" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -749,7 +731,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										5th
 									</div>
-									{/* Текст "5th" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -759,7 +740,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										5th
 									</div>
-									{/* Текст "10%" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -769,7 +749,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										10%
 									</div>
-									{/* Текст "10%" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -780,6 +759,8 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										10%
 									</div>
 								</div>
+
+								{/* 6-10th */}
 								<div style={{
 									position: 'absolute',
 									left: 12,
@@ -792,7 +773,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
 									overflow: 'hidden',
 								}}>
-									{/* Эллипс */}
 									<div style={{
 										position: 'absolute',
 										top: -21,
@@ -803,7 +783,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										background: 'rgba(255, 255, 255, 0.07)',
 										borderRadius: '50%',
 									}} />
-									{/* Текст "6-10th" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -813,7 +792,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										6-10th
 									</div>
-									{/* Текст "6-10th" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -823,7 +801,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										6-10th
 									</div>
-									{/* Текст "6%" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -833,7 +810,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										6%
 									</div>
-									{/* Текст "6%" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -844,6 +820,8 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										6%
 									</div>
 								</div>
+
+								{/* 11-15th */}
 								<div style={{
 									position: 'absolute',
 									right: 12,
@@ -856,7 +834,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
 									overflow: 'hidden',
 								}}>
-									{/* Эллипс */}
 									<div style={{
 										position: 'absolute',
 										top: -21,
@@ -867,7 +844,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										background: 'rgba(255, 255, 255, 0.07)',
 										borderRadius: '50%',
 									}} />
-									{/* Текст "11-15th" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -877,7 +853,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										11-15th
 									</div>
-									{/* Текст "11-15th" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -887,7 +862,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										11-15th
 									</div>
-									{/* Текст "4%" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -897,7 +871,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										4%
 									</div>
-									{/* Текст "4%" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -908,6 +881,8 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										4%
 									</div>
 								</div>
+
+								{/* 16-20th */}
 								<div style={{
 									position: 'absolute',
 									left: 12,
@@ -920,7 +895,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
 									overflow: 'hidden',
 								}}>
-									{/* Эллипс */}
 									<div style={{
 										position: 'absolute',
 										top: -21,
@@ -931,7 +905,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 										background: 'rgba(255, 255, 255, 0.07)',
 										borderRadius: '50%',
 									}} />
-									{/* Текст "16-20th" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -941,7 +914,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										16-20th
 									</div>
-									{/* Текст "16-20th" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -951,7 +923,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										16-20th
 									</div>
-									{/* Текст "2%" - контур */}
 									<div style={{
 										...MediumValueTextStroke(),
 										position: 'absolute',
@@ -961,7 +932,6 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									} as React.CSSProperties}>
 										2%
 									</div>
-									{/* Текст "2%" - заливка */}
 									<div style={{
 										...MediumValueTextFill(),
 										position: 'absolute',
@@ -980,4 +950,5 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 		</>
 	);
 }
+
 

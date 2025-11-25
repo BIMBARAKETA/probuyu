@@ -774,35 +774,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					onTouchStart={() => setIsGoldButton1Pressed(true)}
 					onTouchEnd={() => setIsGoldButton1Pressed(false)}
 				>
-					<Button
-						palette="blue"
-						width={326}
-						height={52}
-						onClick={() => {}}
-					>
-						<div style={{
+				<Button
+					palette="darkblue"
+					width={326}
+					height={52}
+					onClick={() => {}}
+				>
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						display: 'flex',
+						alignItems: 'center',
+						paddingLeft: 12,
+						zIndex: 12,
+					}}>
+						{/* Контур текста */}
+						<div style={{ 
+							...ButtonText(),
+							color: 'transparent',
 							position: 'absolute',
-							top: 0,
-							left: 0,
-							width: '100%',
-							height: '100%',
-							display: 'flex',
-							alignItems: 'center',
-							paddingLeft: 12,
-							zIndex: 12,
-						}}>
-							{/* Контур текста */}
-							<div style={{ 
-								...ButtonText(),
-								color: 'transparent',
-								position: 'absolute',
-								top: '50%',
-								left: 12,
-								transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-								transition: 'transform 0.35s ease-in-out',
-							} as React.CSSProperties}>
-								gold distribution
-							</div>
+							top: '50%',
+							left: 12,
+							transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+							transition: 'transform 0.35s ease-in-out',
+						} as React.CSSProperties}>
+							gold distribution
+						</div>
 							{/* Заливка текста */}
 							<div style={{ 
 								...ButtonText(),
@@ -879,35 +879,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					onTouchStart={() => setIsGoldButton2Pressed(true)}
 					onTouchEnd={() => setIsGoldButton2Pressed(false)}
 				>
-					<Button
-						palette="blue"
-						width={326}
-						height={52}
-						onClick={() => {}}
-					>
-						<div style={{
+				<Button
+					palette="darkblue"
+					width={326}
+					height={52}
+					onClick={() => {}}
+				>
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						display: 'flex',
+						alignItems: 'center',
+						paddingLeft: 12,
+						zIndex: 12,
+					}}>
+						{/* Контур текста */}
+						<div style={{ 
+							...ButtonText(),
+							color: 'transparent',
 							position: 'absolute',
-							top: 0,
-							left: 0,
-							width: '100%',
-							height: '100%',
-							display: 'flex',
-							alignItems: 'center',
-							paddingLeft: 12,
-							zIndex: 12,
-						}}>
-							{/* Контур текста */}
-							<div style={{ 
-								...ButtonText(),
-								color: 'transparent',
-								position: 'absolute',
-								top: '50%',
-								left: 12,
-								transform: isGoldButton2Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-								transition: 'transform 0.35s ease-in-out',
-							} as React.CSSProperties}>
-								Tax management
-							</div>
+							top: '50%',
+							left: 12,
+							transform: isGoldButton2Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+							transition: 'transform 0.35s ease-in-out',
+						} as React.CSSProperties}>
+							Tax management
+						</div>
 							{/* Заливка текста */}
 							<div style={{ 
 								...ButtonText(),
@@ -984,35 +984,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					onTouchStart={() => setIsGoldButton3Pressed(true)}
 					onTouchEnd={() => setIsGoldButton3Pressed(false)}
 				>
-					<Button
-						palette="blue"
-						width={326}
-						height={52}
-						onClick={() => {}}
-					>
-						<div style={{
+				<Button
+					palette="darkblue"
+					width={326}
+					height={52}
+					onClick={() => {}}
+				>
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						display: 'flex',
+						alignItems: 'center',
+						paddingLeft: 12,
+						zIndex: 12,
+					}}>
+						{/* Контур текста */}
+						<div style={{ 
+							...ButtonText(),
+							color: 'transparent',
 							position: 'absolute',
-							top: 0,
-							left: 0,
-							width: '100%',
-							height: '100%',
-							display: 'flex',
-							alignItems: 'center',
-							paddingLeft: 12,
-							zIndex: 12,
-						}}>
-							{/* Контур текста */}
-							<div style={{ 
-								...ButtonText(),
-								color: 'transparent',
-								position: 'absolute',
-								top: '50%',
-								left: 12,
-								transform: isGoldButton3Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-								transition: 'transform 0.35s ease-in-out',
-							} as React.CSSProperties}>
-								Appointment of officers
-							</div>
+							top: '50%',
+							left: 12,
+							transform: isGoldButton3Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+							transition: 'transform 0.35s ease-in-out',
+						} as React.CSSProperties}>
+							Appointment of officers
+						</div>
 							{/* Заливка текста */}
 							<div style={{ 
 								...ButtonText(),
@@ -1091,7 +1091,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                     onTouchEnd={() => setIsCoalitionsButtonPressed(false)}
                 >
                     <Button
-                        palette="blue"
+                        palette="darkblue"
                         width={326}
                         height={52}
                         onClick={() => navigate('coalitions')}

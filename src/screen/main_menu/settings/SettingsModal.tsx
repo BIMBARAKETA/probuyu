@@ -4,7 +4,7 @@ import { fetchUserProfile, type UserProfile, updateUserProfile, uploadUserAvatar
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import Selector from '../../../shared/widgets/active_elements/Selector';
 import Button from '../../../shared/widgets/active_elements/Button';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -17,6 +17,8 @@ interface SettingsModalProps {
 }
 
 export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsModalProps): ReactElement {
+	void activeMenuItem;
+	void onNavigate;
 	const [profile, setProfile] = React.useState<UserProfile | null>(null);
 	const [language, setLanguage] = React.useState<'English' | 'Russian'>('English');
 	const [name, setName] = React.useState<string>('');
@@ -84,7 +86,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 				top: 84,
 				left: 0,
 				right: 0,
-				bottom: 0,
+				bottom: 76, // Space for footer
 				width: '100vw',
 				background: colors.blue_dark_container,
 				display: 'flex',
@@ -264,11 +266,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 				</div>
 			</div>
 
-			{/* Bottom Navigation Bar */}
-			<MainMenuFooter
-				activeItem={activeMenuItem}
-				onNavigate={onNavigate}
-			/>
+			{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 		</>
 	);
 }

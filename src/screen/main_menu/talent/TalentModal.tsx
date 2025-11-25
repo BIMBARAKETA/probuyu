@@ -8,7 +8,7 @@ import { ModalContainer, ContentContainer } from '../../../shared/widgets/contai
 import Button from '../../../shared/widgets/active_elements/Button';
 import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
 
@@ -152,6 +152,8 @@ function renderLevelGroup(
 }
 
 export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
+  void activeMenuItem;
+  void onNavigate;
   const [attack, setAttack] = React.useState(0);
   const [defence, setDefence] = React.useState(0);
   const [initialAttack, setInitialAttack] = React.useState(0);
@@ -719,7 +721,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
         top: 84,
         left: 0,
         right: 0,
-        bottom: 0,
+        bottom: 76, // Space for footer
         width: '100vw',
         background: colors.blue_dark_container,
         display: 'flex',
@@ -1268,11 +1270,7 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
           />
         )}
 
-      {/* Bottom Navigation Bar */}
-      <MainMenuFooter 
-        activeItem={activeMenuItem} 
-        onNavigate={onNavigate}
-      />
+      {/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
     </>
   );
 }

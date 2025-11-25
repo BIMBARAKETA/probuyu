@@ -12,7 +12,7 @@ import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
 import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import type { UserProfile, Referral } from '../../../api/game';
@@ -28,6 +28,8 @@ interface ReferalModalProps {
 }
 
 export default function ReferalModal({ userProfile: initialUserProfile, activeMenuItem = 'SHOP', onNavigate }: ReferalModalProps): ReactElement {
+	void activeMenuItem;
+	void onNavigate;
 	const [userProfile, setUserProfile] = React.useState<UserProfile | null>(initialUserProfile || null);
 	const [referrals, setReferrals] = React.useState<Referral[]>([]);
 	const [loadingReferrals, setLoadingReferrals] = React.useState<boolean>(true);
@@ -190,7 +192,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			top: 84,
 			left: 0,
 			right: 0,
-			bottom: 0,
+			bottom: 76, // Space for footer
 			width: '100vw',
 			background: colors.blue_dark_container,
 			display: 'flex',
@@ -952,13 +954,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			</div>
 		</div>
 
-		{/* Bottom Navigation */}
-			{onNavigate && (
-				<MainMenuFooter 
-					activeItem={activeMenuItem || 'SHOP'}
-					onNavigate={onNavigate}
-				/>
-			)}
+		{/* Bottom Navigation теперь рендерится глобально через GlobalMainMenuFooter */}
 		</div>
 		</>
 	);

@@ -51,7 +51,6 @@ import TasksScreen from '../main_menu/tasks/tasks_screen';
 import ReferalModal from '../main_menu/referal/ReferalModal';
 import SeasonalPrizeModal from '../main_menu/seasonal_prize/SeasonalPrizeModal';
 import Season7Modal from '../main_menu/season7/Season7Modal';
-import BottomBar from './widgets/BottomBar';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/map/old_map/capitals/orange_capital_hex.svg';
 import blueCapitalFlag from '../../assets/map/old_map/capitals/blue_capital_flag.svg';
@@ -917,19 +916,50 @@ useEffect(() => {
 		};
 	}, []);
 
-// Закрываем модалки boosts / talent / coalitions при изменении activeMenuItem через футер
+// Закрываем модалки при изменении activeMenuItem через футер
 	const prevActiveMenuItemRef = useRef(activeMenuItem);
 	useEffect(() => {
-		// Если activeMenuItem изменился и открыта модалка boosts или talent, закрываем её
+		// Если activeMenuItem изменился, закрываем предыдущие модальные окна
 		if (prevActiveMenuItemRef.current !== activeMenuItem) {
-        if (modalType === 'boosts' || modalType === 'talent' || modalType === 'coalitions') {
+			const prevItem = prevActiveMenuItemRef.current;
+			const newItem = activeMenuItem;
+
+			// Закрываем модалки boosts / talent / coalitions
+			if (modalType === 'boosts' || modalType === 'talent' || modalType === 'coalitions') {
 				console.log(`Closing ${modalType} modal because activeMenuItem changed to ${activeMenuItem}`);
 				setModalType('basic');
 				setSelected({ tile: null, mineId: undefined });
 			}
+
+			// Закрываем FactionList при переходе с FACTION на другой экран
+			if (prevItem === 'FACTION' && newItem !== 'FACTION' && modalType === 'faction_list') {
+				setModalType('basic');
+				setSelected({ tile: null, mineId: undefined });
+			}
+
+			// Закрываем другие модальные окна при переключении (кроме тех, что должны оставаться)
+			if (newItem !== 'FACTION' && modalType === 'faction_list') {
+				setModalType('basic');
+				setSelected({ tile: null, mineId: undefined });
+			}
+
+			// Закрываем чат при переключении на другой экран
+			if (showChat && newItem !== 'FACTION') {
+				setShowChat(false);
+			}
+
+			// Закрываем другие модальные окна при переключении
+			if (showEconomyModal && newItem !== 'SHOP') {
+				setShowEconomyModal(false);
+			}
+			if (showReferalModal && newItem !== 'SHOP') {
+				setShowReferalModal(false);
+			}
+
 			prevActiveMenuItemRef.current = activeMenuItem;
 		}
-	}, [activeMenuItem, modalType]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [activeMenuItem, modalType, showChat, showEconomyModal, showReferalModal]);
 
 // Закрываем модалки boosts / talent / coalitions только при нажатии на MAP в футере (когда showMainMenu меняется с true на false)
 	const prevShowMainMenuRef = useRef(showMainMenu);
@@ -947,6 +977,19 @@ useEffect(() => {
 		prevShowMainMenuRef.current = showMainMenu;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [showMainMenu, activeMenuItem]);
+
+	// Автоматически открываем FactionList при переходе на FACTION через футер
+	useEffect(() => {
+		if (showMainMenu && activeMenuItem === 'FACTION' && modalType !== 'faction_list') {
+			// Создаем псевдо-тайл если не выбран тайл
+			if (!selected.tile) {
+				setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+			}
+			setModalType('faction_list');
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [showMainMenu, activeMenuItem]);
+
 
 	// Reload profile when main menu opens
 	useEffect(() => {
@@ -1457,8 +1500,17 @@ useEffect(() => {
 					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
 						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
 							<TopBar 
-								goldBalance={userProfile?.gold_balance || 0} 
-								onSquareButtonClick={() => setShowMainMenu(true)} 
+								goldBalance={userProfile?.gold_balance || 0}
+								username={userProfile?.first_name || 'Player'}
+								level={userProfile?.level || 1}
+								avatarUrl={userProfile?.photo_url}
+								attack={userProfile?.attack || 0}
+								defense={userProfile?.defense || 0}
+								onOpenClans={() => { setShowChat(true); }}
+								onOpenSeasonalPrize={() => setShowSeasonalPrizeModal(true)}
+								onOpenSeason7={() => setShowSeason7Modal(true)}
+								menuRef={menuRef}
+								onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }}
 							/>
 						</div>
 					</div>
@@ -1484,15 +1536,6 @@ useEffect(() => {
 				getBattleTimeRemaining={getBattleTimeRemaining}
 			/>
 
-	{!showMainMenu && !showChat && (
-		<BottomBar 
-			onOpenClans={() => { setShowChat(true); }}
-			onOpenSeasonalPrize={() => setShowSeasonalPrizeModal(true)}
-			onOpenSeason7={() => setShowSeason7Modal(true)}
-			menuRef={menuRef}
-			onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }}
-		/>
-	)}
 
 			{clansOpen && (
 				<div style={{ position: 'fixed', inset: 0, background: '#00000055', zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={() => !creating && setClansOpen(false)}>

@@ -10,17 +10,17 @@ import eventIcon from '../../../../assets/main_menu/event_icon.svg';
 import triangleIcon from '../../../../assets/main_menu/triangle.svg';
 
 const navItems = [
-	{ key: 'FACTION', label: 'FACTION', icon: factionIcon },
-	{ key: 'EVENT', label: 'EVENT', icon: eventIcon },
-	{ key: 'MAP', label: 'MAP', icon: mapIcon },
-	{ key: 'CHEST', label: 'CHEST', icon: chestIcon },
-	{ key: 'SHOP', label: 'SHOP', icon: shopIcon },
+	{ key: 'FACTION', label: 'FACTION', icon: factionIcon, text: 'faction' },
+	{ key: 'EVENT', label: 'EVENT', icon: eventIcon, text: 'tasks' },
+	{ key: 'MAP', label: 'MAP', icon: mapIcon, text: 'map' },
+	{ key: 'CHEST', label: 'CHEST', icon: chestIcon, text: 'chests' },
+	{ key: 'SHOP', label: 'SHOP', icon: shopIcon, text: 'shop' },
 ] as const;
 
 export type NavItemKey = typeof navItems[number]['key'];
 
 interface MainMenuFooterProps {
-	activeItem: NavItemKey;
+	activeItem: NavItemKey | null; // null означает, что ни одна кнопка не активна
 	onNavigate: (item: NavItemKey) => void;
 	disableFixedPosition?: boolean;
 }
@@ -75,7 +75,8 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 			alignItems: 'center',
 			background: colors.blue_panel, // Main background color
 			paddingBottom: '16px', // Space for home area
-            zIndex: disableFixedPosition ? 'auto' : 40,
+            zIndex: disableFixedPosition ? 'auto' : 102,
+			pointerEvents: 'auto',
 		}}>
 			{/* Main Nav Bar */}
 			<div style={{
@@ -86,11 +87,14 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 				position: 'relative',
 			}}>
 				{navItems.map((item, index) => {
-					const isActive = activeItem === item.key;
+					const isActive = activeItem !== null && activeItem === item.key;
 					const shouldAnimate = isAnimating;
 
-					// Активная кнопка: 30%, остальные равномерно делят 70% (по 17.5% каждая)
-					const itemWidth = isActive ? 30 : (70 / (navItems.length - 1));
+					// Если нет активной кнопки (activeItem === null), все кнопки делят 100% поровну
+					// Иначе активная кнопка: 30%, остальные равномерно делят 70% (по 17.5% каждая)
+					const itemWidth = activeItem === null 
+						? (100 / navItems.length) 
+						: (isActive ? 30 : (70 / (navItems.length - 1)));
 
 					return (
 						<div key={item.key} style={{ 
@@ -129,7 +133,67 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 								position: 'relative',
 								transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
 							}}>
-								<img src={item.icon} alt={item.label} style={{ width: 42, height: 42 }} />
+								<img 
+									src={item.icon} 
+									alt={item.label} 
+									style={{ 
+										width: 42, 
+										height: 42,
+										transform: isActive ? 'translateY(-18px)' : 'translateY(0px)',
+										transition: shouldAnimate ? 'transform 0.3s ease-out' : 'none',
+									}} 
+								/>
+								
+								{/* Текст под иконкой - появляется после поднятия иконки */}
+								{isActive && (
+									<>
+										{/* Outline text - черный нижний слой */}
+										<div style={{
+											position: 'absolute',
+											top: 36,
+											left: '50%',
+											transform: isActive 
+												? 'translateX(-50%) scale(1)' 
+												: 'translateX(-50%) scale(0)',
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontSize: 12,
+											color: 'transparent',
+											WebkitTextStroke: `1.5px ${colors.black}`,
+											textStroke: `1.5px ${colors.black}`,
+											opacity: isActive ? 1 : 0,
+											transition: shouldAnimate 
+												? 'transform 0.3s ease-out 0.15s, opacity 0.3s ease-out 0.15s' 
+												: 'none',
+											pointerEvents: 'none',
+											textTransform: 'uppercase',
+										} as React.CSSProperties}>
+											{item.text}
+										</div>
+										{/* Fill text - белый верхний слой */}
+										<div style={{
+											position: 'absolute',
+											top: 36,
+											left: '50%',
+											transform: isActive 
+												? 'translateX(-50%) scale(1)' 
+												: 'translateX(-50%) scale(0)',
+											fontFamily: 'Bowlby One SC, cursive, sans-serif',
+											fontSize: 12,
+											color: colors.white,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: 'none',
+											opacity: isActive ? 1 : 0,
+											transition: shouldAnimate 
+												? 'transform 0.3s ease-out 0.15s, opacity 0.3s ease-out 0.15s' 
+												: 'none',
+											pointerEvents: 'none',
+											textTransform: 'uppercase',
+										} as React.CSSProperties}>
+											{item.text}
+										</div>
+									</>
+								)}
 								
 								{/* Треугольники - всегда присутствуют, но анимируются */}
 								{/* Левый треугольник - смотрит влево */}

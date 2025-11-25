@@ -8,6 +8,9 @@ import iconTalent from '../../assets/main_menu/profile_menu/talent.svg';
 import iconEconomy from '../../assets/main_menu/profile_menu/economy.svg';
 import iconReferral from '../../assets/main_menu/profile_menu/referral.svg';
 import iconSettings from '../../assets/main_menu/profile_menu/settings.svg';
+import iconEvents from '../../assets/main_menu/profile_menu/events.svg';
+import iconHelp from '../../assets/main_menu/profile_menu/help.svg';
+import iconQuit from '../../assets/main_menu/profile_menu/quit.svg';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };
 
@@ -25,19 +28,32 @@ interface ProfileModalProps {
   onOpenEconomy?: () => void;
   onOpenReferral?: () => void;
   onOpenSettings?: () => void;
+  onOpenEvents?: () => void;
+  onOpenHelp?: () => void;
+  onQuit?: () => void;
 }
 
-export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings }: ProfileModalProps): ReactElement {
+export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onQuit }: ProfileModalProps): ReactElement {
+  void onQuit;
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
-  const rows = [ 'Talent', 'Economy', 'Referral', 'Settings' ];
+  const rows = [ 'Talent', 'Events', 'Economy', 'Referral', 'Settings', 'Help', 'Quit' ];
   const icons: Record<string, string> = {
     Talent: iconTalent,
+    Events: iconEvents,
     Economy: iconEconomy,
     Referral: iconReferral,
     Settings: iconSettings,
+    Help: iconHelp,
+    Quit: iconQuit,
   };
   return (
-    <ModalContainer onClose={onClose} width={358} height={470} title="Profile">
+    <>
+      <style>{`
+        .profile-modal-scroll::-webkit-scrollbar {
+          display: none; /* Chrome, Safari, Opera */
+        }
+      `}</style>
+      <ModalContainer onClose={onClose} width={358} height={470} title="Profile">
       {/* Avatar circle centered */}
       <div style={{ position: 'absolute', top: 56, left: '50%', transform: 'translateX(-50%)', width: 88, height: 88, borderRadius: '50%', backgroundColor: colors.gray1, border: `2px solid ${colors.black}`, backgroundImage: avatarUrl ? `url(${avatarUrl})` : 'none', backgroundSize: 'cover', backgroundPosition: 'center' }} />
 
@@ -57,56 +73,74 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
         </div>
       </div>
 
-      {/* Buttons list styled exactly like Faction buttons */}
-      <div style={{ position: 'absolute', top: 218, left: 16, right: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {rows.map((label, idx) => {
-          const isPressed = pressedIndex === idx;
-          return (
-            <div 
-              key={idx}
-              style={{ position: 'relative' }}
-              onMouseDown={() => setPressedIndex(idx)}
-              onMouseUp={() => setPressedIndex(null)}
-              onMouseLeave={() => setPressedIndex(null)}
-              onTouchStart={() => setPressedIndex(idx)}
-              onTouchEnd={() => setPressedIndex(null)}
-            >
-              <Button 
-                palette="blue" 
-                width={326} 
-                height={52} 
-                onClick={() => {
-                  if (label === 'Talent') onOpenTalent?.();
-                  if (label === 'Economy') onOpenEconomy?.();
-                  if (label === 'Referral') onOpenReferral?.();
-                  if (label === 'Settings') onOpenSettings?.();
-                  onClose();
-                }}
+      {/* Scrollable buttons list */}
+      <div 
+        className="profile-modal-scroll"
+        style={{ 
+          position: 'absolute', 
+          top: 218, 
+          left: 14, 
+          right: 14, 
+          height: 238, // Высота для 4 кнопок: 4 * 52px + 3 * 10px (gap) = 208px + 20px отступ + 10px
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          // Скрываем скроллбар, но оставляем возможность скролла
+          scrollbarWidth: 'none', // Firefox
+          msOverflowStyle: 'none', // IE и Edge
+        } as React.CSSProperties}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {rows.filter(label => label !== 'Quit').map((label, idx) => {
+            const isPressed = pressedIndex === idx;
+            
+            return (
+              <div 
+                key={idx}
+                style={{ position: 'relative' }}
+                onMouseDown={() => setPressedIndex(idx)}
+                onMouseUp={() => setPressedIndex(null)}
+                onMouseLeave={() => setPressedIndex(null)}
+                onTouchStart={() => setPressedIndex(idx)}
+                onTouchEnd={() => setPressedIndex(null)}
               >
-                <div style={{
-                  position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-                  display: 'flex', alignItems: 'center', paddingLeft: 12, zIndex: 12,
-                }}>
-                  {/* Left icon */}
-                  <img 
-                    src={icons[label]}
-                    alt={`${label} icon`}
-                    style={{
-                      position: 'absolute',
-                      top: '35%',
-                      left: 12,
-                      width: 24,
-                      height: 24,
-                      transform: 'translateY(-50%)',
-                      zIndex: 13,
-                      pointerEvents: 'none',
-                    }}
-                  />
+                <Button 
+                  palette="darkblue" 
+                  width={326} 
+                  height={52} 
+                  onClick={() => {
+                    if (label === 'Talent') onOpenTalent?.();
+                    if (label === 'Events') onOpenEvents?.();
+                    if (label === 'Economy') onOpenEconomy?.();
+                    if (label === 'Referral') onOpenReferral?.();
+                    if (label === 'Settings') onOpenSettings?.();
+                    if (label === 'Help') onOpenHelp?.();
+                    onClose();
+                  }}
+                >
+                  <div style={{
+                    position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
+                    display: 'flex', alignItems: 'center', paddingLeft: 12, zIndex: 12,
+                  }}>
+                    {/* Left icon */}
+                    <img 
+                      src={icons[label]}
+                      alt={`${label} icon`}
+                      style={{
+                        position: 'absolute',
+                        top: '35%',
+                        left: 12,
+                        width: 24,
+                        height: 24,
+                        transform: 'translateY(-50%)',
+                        zIndex: 13,
+                        pointerEvents: 'none',
+                      }}
+                    />
                   {/* Outline text */}
                   <div style={{
                     ...ButtonText(), color: 'transparent', position: 'absolute',
                     top: '50%', left: 44,
-                    transform: isPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+                    transform: isPressed ? 'translate(0, calc(-50% - 2px))' : 'translate(0, calc(-50% - 6px))',
                     transition: 'transform 0.35s ease-in-out',
                   } as React.CSSProperties}>
                     {label}
@@ -115,33 +149,35 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                   <div style={{
                     ...ButtonText(), color: '#ffffff', WebkitTextStroke: '0 transparent', textStroke: '0 transparent', textShadow: 'none',
                     position: 'absolute', top: '50%', left: 44,
-                    transform: isPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+                    transform: isPressed ? 'translate(0, calc(-50% - 2px))' : 'translate(0, calc(-50% - 6px))',
                     transition: 'transform 0.15s ease-in-out',
                   } as React.CSSProperties}>
                     {label}
                   </div>
-                </div>
-                {/* Right triangles */}
-                {/* Black outline (bigger) */}
-                <svg
-                  width="15" height="21" viewBox="0 0 15 21"
-                  style={{ position: 'absolute', top: 'calc(50% - 4px)', right: isPressed ? 9 : 15, transform: 'translateY(-50%)', transition: 'right 0.4s ease-in-out', zIndex: 11 }}
-                >
-                  <polygon points="2,2 13,10.5 2,19" fill={colors.black} stroke={colors.black} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-                </svg>
-                {/* White fill (smaller) */}
-                <svg
-                  width="11" height="17" viewBox="0 0 11 17"
-                  style={{ position: 'absolute', top: 'calc(50% - 4px)', right: isPressed ? 11 : 17, transform: 'translateY(-50%)', transition: 'right 0.3s ease-in-out', zIndex: 12 }}
-                >
-                  <polygon points="2,2 10,8.5 2,15" fill="#ffffff" stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                </svg>
-              </Button>
-            </div>
-          );
-        })}
+                  </div>
+                  {/* Right triangles */}
+                  {/* Black outline (bigger) */}
+                  <svg
+                    width="15" height="21" viewBox="0 0 15 21"
+                    style={{ position: 'absolute', top: 'calc(50% - 4px)', right: isPressed ? 9 : 15, transform: 'translateY(-50%)', transition: 'right 0.4s ease-in-out', zIndex: 11 }}
+                  >
+                    <polygon points="2,2 13,10.5 2,19" fill={colors.black} stroke={colors.black} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+                  </svg>
+                  {/* White fill (smaller) */}
+                  <svg
+                    width="11" height="17" viewBox="0 0 11 17"
+                    style={{ position: 'absolute', top: 'calc(50% - 4px)', right: isPressed ? 11 : 17, transform: 'translateY(-50%)', transition: 'right 0.3s ease-in-out', zIndex: 12 }}
+                  >
+                    <polygon points="2,2 10,8.5 2,15" fill="#ffffff" stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                  </svg>
+                </Button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </ModalContainer>
+    </>
   );
 }
 

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MemberCardContainer } from '../../../shared/widgets';
 import { DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
@@ -25,6 +25,8 @@ interface BoostsModalProps {
 }
 
 export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: BoostsModalProps): ReactElement {
+	void activeMenuItem;
+	void onNavigate;
 	const [boosts, setBoosts] = React.useState<Boost[]>([]);
 	const [loading, setLoading] = React.useState<boolean>(true);
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
@@ -265,11 +267,7 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
             />
 		</div>
 
-		{/* Bottom Navigation Bar */}
-		<MainMenuFooter 
-			activeItem={activeMenuItem} 
-			onNavigate={onNavigate}
-		/>
+		{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 
 		{/* CSS для скрытия scrollbar */}
 		<style>{`

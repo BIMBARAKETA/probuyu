@@ -7,7 +7,7 @@ import { TabSwitcher } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
 import type { UserProfile } from '../../../api/game';
 import { fetchCoalitionsList, type CoalitionListItemResponse, createCoalition, joinCoalition, leaveCoalition, deleteCoalition } from '../../../api/coalitions';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import { fetchMyCoalition, type MyCoalitionResponse } from '../../../api/game';
 import CreateCoalitionModal from './CreateCoalitionModal';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
@@ -81,6 +81,8 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
         setActiveNavItem(item);
         onNavigate(item);
     };
+    void activeNavItem;
+    void handleNavigate;
 
     // Center content like other panels
     useEffect(() => {
@@ -283,12 +285,7 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
             />
         )}
 
-        {/* Bottom Navigation Bar */}
-        <MainMenuFooter 
-            activeItem={activeNavItem}
-            onNavigate={handleNavigate}
-            disableFixedPosition={false}
-        />
+        {/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
         </>
     );
 }

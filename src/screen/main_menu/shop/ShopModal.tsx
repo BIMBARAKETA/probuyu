@@ -21,6 +21,8 @@ import defenceIcon from '../../../assets/tile-info/defend.svg?url';
 import coinIcon from '../../../assets/common/coin.png?url';
 import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
 import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
+import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png?url';
+import talentIcon from '../../../assets/common/talent.svg?url';
 
 // ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
@@ -33,9 +35,10 @@ import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
 	onBuyClick?: () => void;
     priceLabel?: string;
     priceIconSrc?: string;
+	showTalentIcon?: boolean;
 }
 
-function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, priceLabel, priceIconSrc }: ShopCardProps): ReactElement {
+function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, priceLabel, priceIconSrc, showTalentIcon }: ShopCardProps): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -49,6 +52,102 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 			borderRadius: 8,
 			zIndex: 1,
 		}}>
+			{/* Иконки звездочек только для карточек со stars */}
+			{currencyText === 'stars' && (
+				<>
+					{/* Иконка звездочки 32x32 */}
+					<img 
+						src={starIcon} 
+						alt="star" 
+						style={{ 
+							position: 'absolute',
+							top: 10,
+							right: 25,
+							width: 32,
+							height: 32,
+							transform: 'rotate(-7deg)',
+							zIndex: 2,
+						}} 
+					/>
+					{/* Иконка звездочки 20x20 */}
+					<img 
+						src={starIcon} 
+						alt="star" 
+						style={{ 
+							position: 'absolute',
+							top: 19,
+							left: 26,
+							width: 20,
+							height: 20,
+							zIndex: 2,
+						}} 
+					/>
+				</>
+			)}
+			{/* Иконки монеток только для карточек с gold */}
+			{currencyText === 'gold' && (
+				<>
+					{/* Иконка монетки 36x36 */}
+					<img 
+						src={coinIcon} 
+						alt="coin" 
+						style={{ 
+							position: 'absolute',
+							top: 8,
+							right: 27,
+							width: 36,
+							height: 36,
+							transform: 'rotate(90deg)',
+							zIndex: 2,
+						}} 
+					/>
+					{/* Иконка монетки 22x22 */}
+					<img 
+						src={coinIcon} 
+						alt="coin" 
+						style={{ 
+							position: 'absolute',
+							top: 26,
+							left: 27,
+							width: 22,
+							height: 22,
+							zIndex: 2,
+						}} 
+					/>
+				</>
+			)}
+			{/* Иконка talent только для карточек Talent XP */}
+			{showTalentIcon && (
+				<img 
+					src={talentIcon} 
+					alt="talent" 
+					style={{ 
+						position: 'absolute',
+						top: 8,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 40,
+						height: 40,
+						zIndex: 2,
+					}} 
+				/>
+			)}
+			{/* Иконка gerb только для карточек с points (Faction Points) */}
+			{currencyText === 'points' && !showTalentIcon && (
+				<img 
+					src={gerbIcon} 
+					alt="gerb" 
+					style={{ 
+						position: 'absolute',
+						top: 8,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 32,
+						height: 40,
+						zIndex: 2,
+					}} 
+				/>
+			)}
 			{/* Текст - контур */}
 			{text && (
 				<div style={{
@@ -418,9 +517,9 @@ export default function ShopModal(): ReactElement {
 										Talent XP
 									</div>
 									
-                                    <ShopCard top={268} left={12} text={userTalentItems[0] ? String(userTalentItems[0].amount) : '—'} currencyText="points" priceLabel={userTalentItems[0] ? String(userTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (userTalentItems[0]) setConfirmItem(userTalentItems[0]); }} />
-                                    <ShopCard top={268} left={125.5} text={userTalentItems[1] ? String(userTalentItems[1].amount) : '—'} currencyText="points" priceLabel={userTalentItems[1] ? String(userTalentItems[1].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (userTalentItems[1]) setConfirmItem(userTalentItems[1]); }} />
-                                    <ShopCard top={268} right={12} text={userTalentItems[2] ? String(userTalentItems[2].amount) : '—'} currencyText="points" priceLabel={userTalentItems[2] ? String(userTalentItems[2].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (userTalentItems[2]) setConfirmItem(userTalentItems[2]); }} />
+                                    <ShopCard top={268} left={12} text={userTalentItems[0] ? String(userTalentItems[0].amount) : '—'} currencyText="points" priceLabel={userTalentItems[0] ? String(userTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} showTalentIcon={true} onBuyClick={() => { if (userTalentItems[0]) setConfirmItem(userTalentItems[0]); }} />
+                                    <ShopCard top={268} left={125.5} text={userTalentItems[1] ? String(userTalentItems[1].amount) : '—'} currencyText="points" priceLabel={userTalentItems[1] ? String(userTalentItems[1].star_cost) : undefined} priceIconSrc={starIcon} showTalentIcon={true} onBuyClick={() => { if (userTalentItems[1]) setConfirmItem(userTalentItems[1]); }} />
+                                    <ShopCard top={268} right={12} text={userTalentItems[2] ? String(userTalentItems[2].amount) : '—'} currencyText="points" priceLabel={userTalentItems[2] ? String(userTalentItems[2].star_cost) : undefined} priceIconSrc={starIcon} showTalentIcon={true} onBuyClick={() => { if (userTalentItems[2]) setConfirmItem(userTalentItems[2]); }} />
 									
 									{/* Текст "Faction Points" - контур */}
 									<div style={{

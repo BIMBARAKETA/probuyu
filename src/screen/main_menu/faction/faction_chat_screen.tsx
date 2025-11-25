@@ -6,7 +6,7 @@ import ChatNavigationBar from './widgets/chat/ChatNavigationBar';
 import ChatMessageBubble from './widgets/chat/ChatMessageBubble';
 import ChatInputPanel from './widgets/chat/ChatInputPanel';
 import FactionHeader from './widgets/FactionHeader';
-import MainMenuFooter, { type NavItemKey } from './widgets/MainMenuFooter';
+import { type NavItemKey } from './widgets/MainMenuFooter';
 import { chatApi, type ChatMessage as ApiChatMessage } from '../../../api/chat';
 import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary } from '../../../api/fractions';
 
@@ -139,6 +139,8 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 			onNavigate(item);
 		}
 	};
+	void activeNavItem;
+	void handleNavigate;
 
 	return (
 		<div style={{
@@ -262,12 +264,7 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 				{/* Input Panel */}
 				<ChatInputPanel onSendMessage={handleSendMessage} />
 
-				{/* Bottom Navigation Bar */}
-				<MainMenuFooter 
-					activeItem={activeNavItem} 
-					onNavigate={handleNavigate}
-					disableFixedPosition={true}
-				/>
+				{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 			</div>
 		</div>
 	);

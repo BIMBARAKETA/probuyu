@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
-import { TabSwitcher, MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
+import { MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import type { UserProfile, Lootbox, PurchaseLootboxResponse } from '../../../api/game';
 import { fetchLootboxes, purchaseLootbox } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
@@ -31,8 +31,6 @@ export default function ChestModal({
 	void _activeMenuItem;
 	void _onNavigate;
 	
-	// Состояние для переключения между GENERAL и FACTION
-	const [activeTab, setActiveTab] = useState<'general' | 'faction'>('general');
 	
 	// Состояние для сабмодала BuyChest
 	const [showBuyChestModal, setShowBuyChestModal] = useState(false);
@@ -207,30 +205,29 @@ export default function ChestModal({
 		overflow: 'hidden',
 		borderRadius: '10px 10px 0 0',
 	}}>
+		<style>{`
+			.chest-scroll-panel::-webkit-scrollbar { display: none; }
+			.chest-description-scroll-panel::-webkit-scrollbar { display: none; }
+		`}</style>
 		<SubmenuHeader title="CHEST" />
 
-	{/* Переключатель GENERAL/FACTION */}
-    <div style={{
-        position: 'absolute',
-        top: 88,
-		left: '50%',
-		transform: 'translateX(-50%)',
-		zIndex: 10,
-	}}>
-		<TabSwitcher
-			width={358}
-			height={44}
-			leftLabel="GENERAL"
-			rightLabel="FACTION"
-			leftWidth={175}
-			rightWidth={175}
-			activeTab={activeTab === 'general' ? 'left' : 'right'}
-			onTabChange={(tab) => setActiveTab(tab === 'left' ? 'general' : 'faction')}
-		/>
-	</div>
-
 	{/* Список карточек */}
-	<div style={{ position: 'absolute', top: 152, left: 0, right: 0, bottom: 80, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+	<div 
+		className="chest-scroll-panel"
+		style={{ 
+			position: 'absolute', 
+			top: 64, 
+			left: 0, 
+			right: 0, 
+			bottom: 80, 
+			overflowY: 'auto', 
+			overflowX: 'hidden', 
+			display: 'flex', 
+			flexDirection: 'column', 
+			alignItems: 'center',
+			scrollbarWidth: 'none',
+			msOverflowStyle: 'none',
+		} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}>
 		{isLoadingLootboxes ? (
 			<div style={{
 				position: 'absolute',
@@ -268,7 +265,7 @@ export default function ChestModal({
 		) : (
 			<>
 				{lootboxes.map((lb, idx) => (
-					<MemberCardContainer key={lb.id} top={152 + idx * (288 + 12) - 152} width={358} height={288}>
+					<MemberCardContainer key={lb.id} top={8 + idx * (288 + 12)} width={358} height={288}>
 						{/* Изображение сундука */}
 						<img 
 							src={getChestImage(lb.code)} 
@@ -277,7 +274,22 @@ export default function ChestModal({
 						/>
 
 						{/* Описание и вероятности */}
-						<div style={{ position: 'absolute', top: 104, left: 12, width: 334, height: 112, background: colors.blue_dark_container, borderRadius: 8, boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)', padding: '8px 12px', overflowY: 'auto' }}>
+						<div 
+							className="chest-description-scroll-panel"
+							style={{ 
+								position: 'absolute', 
+								top: 104, 
+								left: 12, 
+								width: 334, 
+								height: 112, 
+								background: colors.blue_dark_container, 
+								borderRadius: 8, 
+								boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)', 
+								padding: '8px 12px', 
+								overflowY: 'auto',
+								scrollbarWidth: 'none',
+								msOverflowStyle: 'none',
+							} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}>
 							{(() => {
 								if (!lb || !lb.config) {
 									return (
@@ -342,7 +354,14 @@ export default function ChestModal({
 					</MemberCardContainer>
 				))}
 				{/* Спейсер, чтобы последний лутбокс можно было прокрутить над нижним меню */}
-				<div style={{ width: 358, height: 200 }} />
+				<div style={{ 
+					position: 'absolute',
+					top: 8 + lootboxes.length * (288 + 12),
+					left: '50%',
+					transform: 'translateX(-50%)',
+					width: 358, 
+					height: 200 
+				}} />
 			</>
 		)}
 	</div>

@@ -7,6 +7,8 @@ interface NavigationContextType {
 	setActiveItem: (item: NavItemKey) => void;
 	showMainMenu: boolean;
 	setShowMainMenu: (show: boolean) => void;
+	hasNonMainModalOpen: boolean;
+	setHasNonMainModalOpen: (has: boolean) => void;
 }
 
 const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
@@ -26,6 +28,7 @@ interface NavigationProviderProps {
 export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children }) => {
 	const [activeItem, setActiveItem] = useState<NavItemKey>('MAP');
 	const [showMainMenu, setShowMainMenu] = useState(false);
+	const [hasNonMainModalOpen, setHasNonMainModalOpen] = useState(false);
 
 	return (
 		<NavigationContext.Provider value={{
@@ -33,6 +36,8 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 			setActiveItem,
 			showMainMenu,
 			setShowMainMenu,
+			hasNonMainModalOpen,
+			setHasNonMainModalOpen,
 		}}>
 			{children}
 		</NavigationContext.Provider>

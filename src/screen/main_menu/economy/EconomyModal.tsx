@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
-import MainMenuFooter, { type NavItemKey } from '../faction/widgets/MainMenuFooter';
+import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
 import WithdrawStarsModal from './WithdrawStarsModal';
 import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
@@ -24,6 +24,8 @@ interface EconomyModalProps {
 }
 
 export default function EconomyModal({ userProfile: _userProfile, activeMenuItem = 'SHOP', onNavigate }: EconomyModalProps): ReactElement {
+    void activeMenuItem;
+    void onNavigate;
     const [showWithdraw, setShowWithdraw] = useState(false);
     const [showWithdrawOverlay, setShowWithdrawOverlay] = useState(false);
     const [notifyVisible, setNotifyVisible] = useState(false);
@@ -106,7 +108,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 				top: 84,
 				left: 0,
 				right: 0,
-				bottom: 0,
+				bottom: 76, // Space for footer
 				width: '100vw',
 				background: colors.blue_dark_container,
 				display: 'flex',
@@ -591,13 +593,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
                 )}
                 
 			</div>
-			{/* Bottom Navigation */}
-		{onNavigate && (
-			<MainMenuFooter 
-				activeItem={activeMenuItem || 'SHOP'}
-				onNavigate={onNavigate}
-			/>
-		)}
+			{/* Bottom Navigation теперь рендерится глобально через GlobalMainMenuFooter */}
 		</>
 	);
 }
