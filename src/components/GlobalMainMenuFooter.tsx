@@ -1,38 +1,58 @@
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigation } from '../contexts/NavigationContext';
+import { useNavigation, type ScreenKey } from '../contexts/NavigationContext';
 import MainMenuFooter, { type NavItemKey } from '../screen/main_menu/faction/widgets/MainMenuFooter';
 
 export default function GlobalMainMenuFooter(): ReactElement | null {
-	const { activeItem, showMainMenu, setActiveItem, setShowMainMenu, hasNonMainModalOpen } = useNavigation();
+	const {
+		currentScreen,
+		setCurrentScreen,
+		activeItem,
+		setActiveItem,
+		hasNonMainModalOpen,
+		isBottomBarHidden,
+	} = useNavigation();
 
 	const handleNavigate = (item: NavItemKey) => {
-		// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+		setActiveItem(item);
+
+		// Кнопка MAP всегда возвращает на карту
 		if (item === 'MAP') {
-			setShowMainMenu(false);
-			setActiveItem(item);
-		} else {
-			// При клике на любую другую кнопку открываем меню (если еще не открыто)
-			// Это нужно, чтобы модальные окна и блокирующий слой показывались корректно
-			// Также открываем меню, если нажали на ту же кнопку, которая уже активна
-			// (например, после закрытия модального окна)
-			if (!showMainMenu || (showMainMenu && activeItem === item)) {
-				setShowMainMenu(true);
-			}
-			setActiveItem(item);
+			setCurrentScreen('MAP');
+			return;
 		}
+
+		// Остальные кнопки открывают соответствующий экран
+		const screenMap: Record<NavItemKey, ScreenKey> = {
+			MAP: 'MAP',
+			EVENT: 'EVENT',
+			FACTION: 'FACTION',
+			CHEST: 'CHEST',
+			SHOP: 'SHOP',
+		};
+
+		const nextScreen = screenMap[item];
+
+		// Если уже на этом экране – ничего не делаем
+		if (currentScreen === nextScreen) {
+			return;
+		}
+
+		setCurrentScreen(nextScreen);
 	};
 
-	// Показываем футер всегда на карте (когда activeItem === 'MAP') или когда открыто меню
-	const shouldShow = activeItem === 'MAP' || showMainMenu;
-
-	if (!shouldShow) {
+	// Футер теперь всегда виден, кроме случаев, когда его нужно скрыть явно (например, OpenChest)
+	if (isBottomBarHidden) {
 		return null;
 	}
 
-	// Если открыто модальное окно, которое не соответствует кнопкам футера, деактивируем все кнопки
-	// Иначе показываем реальное значение activeItem
-	const effectiveActiveItem = hasNonMainModalOpen ? null : activeItem;
+	// Экраны, которые "принадлежат" футеру (открываются по его кнопкам)
+	const footerScreens: ScreenKey[] = ['MAP', 'EVENT', 'FACTION', 'CHEST', 'SHOP'];
+	const isFooterScreen = footerScreens.includes(currentScreen);
+
+	// Если открыт экран, не принадлежащий футеру, или "нестандартная" модалка,
+	// деактивируем все кнопки (но оставляем их кликабельными)
+	const effectiveActiveItem = (!isFooterScreen || hasNonMainModalOpen) ? null : activeItem;
 
 	if (typeof document !== 'undefined') {
 		return createPortal(

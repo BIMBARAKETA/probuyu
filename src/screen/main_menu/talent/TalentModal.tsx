@@ -8,14 +8,11 @@ import { ModalContainer, ContentContainer } from '../../../shared/widgets/contai
 import Button from '../../../shared/widgets/active_elements/Button';
 import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
-import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
 
 interface TalentModalProps {
   onClose?: () => void;
-  activeMenuItem: NavItemKey;
-  onNavigate: (item: NavItemKey) => void;
 }
 
 
@@ -151,9 +148,7 @@ function renderLevelGroup(
   );
 }
 
-export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalProps): ReactElement {
-  void activeMenuItem;
-  void onNavigate;
+export default function TalentModal({ onClose }: TalentModalProps): ReactElement {
   const [attack, setAttack] = React.useState(0);
   const [defence, setDefence] = React.useState(0);
   const [initialAttack, setInitialAttack] = React.useState(0);
@@ -199,6 +194,11 @@ export default function TalentModal({ activeMenuItem, onNavigate }: TalentModalP
   const [dragStartX, setDragStartX] = React.useState(0);
   const [dragStartPos, setDragStartPos] = React.useState(0);
   const [_hasProgressChanged, setHasProgressChanged] = React.useState(false); // флаг изменения прогрессбара
+
+  // Локальный эффект для будущей логики закрытия (пока ничего не делает)
+  React.useEffect(() => {
+    void onClose;
+  }, [onClose]);
   
   // Проверяем, изменились ли значения относительно начальных
   const isSaveDisabled = React.useMemo(() => {

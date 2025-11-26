@@ -30,8 +30,6 @@ export default function ChestModal({
 }: ChestModalProps): ReactElement {
 	void _activeMenuItem;
 	void _onNavigate;
-	
-	
 	// Состояние для сабмодала BuyChest
 	const [showBuyChestModal, setShowBuyChestModal] = useState(false);
 	const [selectedLootbox, setSelectedLootbox] = useState<Lootbox | null>(null);

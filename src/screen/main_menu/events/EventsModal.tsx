@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
-import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import { ContentContainer } from '../../../shared/widgets/containers';
@@ -10,26 +9,12 @@ import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_s
 import type { UserProfile } from '../../../api/game';
 import { fetchUserProfile } from '../../../api/game';
 import background from '../../../assets/main_menu/menu_background.png';
+import { useNavigation } from '../../../contexts/NavigationContext';
 
-interface EventsModalProps {
-	onClose: () => void;
-	activeMenuItem: NavItemKey;
-	onNavigate: (item: NavItemKey) => void;
-	userProfile?: UserProfile | null;
-	onOpenSeasonalPrizeScreen?: () => void;
-}
-
-export default function EventsModal({ 
-	onClose,
-	userProfile: _userProfile,
-	activeMenuItem: _activeMenuItem,
-	onNavigate: _onNavigate,
-	onOpenSeasonalPrizeScreen,
-}: EventsModalProps): ReactElement {
-	void _activeMenuItem;
-	void _onNavigate;
+export default function EventsModal(): ReactElement {
 
 	const [profile, setProfile] = useState<UserProfile | null>(null);
+	const { setCurrentScreen } = useNavigation();
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -51,6 +36,7 @@ export default function EventsModal({
 			controller.abort();
 		};
 	}, []);
+
 
 	return (
 		<>
@@ -366,10 +352,8 @@ export default function EventsModal({
 								height={44}
 								palette="darkblue"
 								onClick={() => {
-									onClose();
-									if (onOpenSeasonalPrizeScreen) {
-										onOpenSeasonalPrizeScreen();
-									}
+									// Переходим на экран Seasonal Prize через глобальную навигацию
+									setCurrentScreen('SEASONAL_PRIZE');
 								}}
 							/>
 						</div>

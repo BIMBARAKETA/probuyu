@@ -34,6 +34,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
+
 	// Загрузка задач при монтировании и при смене категории
 	useEffect(() => {
 		loadTasks();

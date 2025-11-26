@@ -5,10 +5,6 @@ import currencyIcon1 from '../../assets/common/attack.png';
 import currencyIcon2 from '../../assets/common/defend.png';
 import currencyIcon3 from '../../assets/common/coin.png';
 import ProfileModal from './ProfileModal';
-import TalentModal from '../../screen/main_menu/talent/TalentModal';
-import EconomyModal from '../../screen/main_menu/economy/EconomyModal';
-import ReferalModal from '../../screen/main_menu/referal/ReferalModal';
-import SettingsModal from '../../screen/main_menu/settings/SettingsModal';
 import { useNavigation } from '../../contexts/NavigationContext';
 
 interface Currency {
@@ -46,12 +42,8 @@ export default function UserProfileHeader({
 	onOpenSettings,
 }: UserProfileHeaderProps): ReactElement {
     const [showProfile, setShowProfile] = React.useState(false);
-    const [showTalent, setShowTalent] = React.useState(false);
-    const [showEconomy, setShowEconomy] = React.useState(false);
-    const [showReferal, setShowReferal] = React.useState(false);
-    const [showSettings, setShowSettings] = React.useState(false);
-    const { activeItem, setActiveItem } = useNavigation();
-return (
+    const { setCurrentScreen } = useNavigation();
+	return (
     <>
     <div style={{
 			display: 'flex',
@@ -233,37 +225,30 @@ return (
 				level={level}
                 currencies={currencies}
                 avatarUrl={avatarUrl}
-				onOpenTalent={onOpenTalent ?? (() => { setShowTalent(true); setShowProfile(false); })}
-				onOpenEconomy={onOpenEconomy ?? (() => { setShowEconomy(true); setShowProfile(false); })}
-				onOpenReferral={onOpenReferral ?? (() => { setShowReferal(true); setShowProfile(false); })}
-                onOpenSettings={onOpenSettings ?? (() => { setShowSettings(true); setShowProfile(false); })}
+				// Открываем все экраны профиля через глобальную навигацию,
+				// чтобы меню работало одинаково на всех экранах
+				onOpenTalent={onOpenTalent ?? (() => { 
+					setCurrentScreen('TALENT'); 
+					setShowProfile(false); 
+				})}
+				onOpenEvents={() => {
+					setCurrentScreen('EVENTS');
+					setShowProfile(false);
+				}}
+				onOpenEconomy={onOpenEconomy ?? (() => { 
+					setCurrentScreen('ECONOMY');
+					setShowProfile(false);
+				})}
+				onOpenReferral={onOpenReferral ?? (() => { 
+					setCurrentScreen('REFERRAL');
+					setShowProfile(false);
+				})}
+                onOpenSettings={onOpenSettings ?? (() => { 
+					setCurrentScreen('SETTINGS');
+					setShowProfile(false);
+				})}
 			/>
 		)}
-
-		{showTalent && (
-			<TalentModal 
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { setActiveItem(item); setShowTalent(false); }}
-			/>
-		)}
-		{showEconomy && (
-			<EconomyModal 
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { setActiveItem(item); setShowEconomy(false); }}
-			/>
-		)}
-		{showReferal && (
-			<ReferalModal 
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { setActiveItem(item); setShowReferal(false); }}
-			/>
-		)}
-        {showSettings && (
-            <SettingsModal
-                activeMenuItem={activeItem}
-                onNavigate={(item) => { setActiveItem(item); setShowSettings(false); }}
-            />
-        )}
     </>
 );
 }

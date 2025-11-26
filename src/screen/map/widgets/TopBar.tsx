@@ -9,12 +9,6 @@ import { Button as GreenButton } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 import ProfileModal from '../../../shared/widgets/ProfileModal';
-import TalentModal from '../../../screen/main_menu/talent/TalentModal';
-import EconomyModal from '../../../screen/main_menu/economy/EconomyModal';
-import ReferalModal from '../../../screen/main_menu/referal/ReferalModal';
-import SettingsModal from '../../../screen/main_menu/settings/SettingsModal';
-import EventsModal from '../../../screen/main_menu/events/EventsModal';
-import SeasonalPrizeScreen from '../../../screen/main_menu/events/SeasonalPrizeScreen';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 
@@ -247,47 +241,16 @@ export default function TopBar({
 	menuRef?: RefObject<HTMLDivElement | null>;
 	onToggleMenu?: () => void;
 }): ReactElement {
+	const [showProfile, setShowProfile] = useState(false);
+	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	void onOpenSeasonalPrize;
 	void onOpenSeason7;
-	const [showProfile, setShowProfile] = useState(false);
-	const [showTalent, setShowTalent] = useState(false);
-	const [showEconomy, setShowEconomy] = useState(false);
-	const [showReferal, setShowReferal] = useState(false);
-	const [showSettings, setShowSettings] = useState(false);
-	const [showEvents, setShowEvents] = useState(false);
-	const [showSeasonalPrizeScreenFromEvents, setShowSeasonalPrizeScreenFromEvents] = useState(false);
-	const { activeItem, setActiveItem, setShowMainMenu, setHasNonMainModalOpen } = useNavigation();
 
-	// Отслеживаем открытие/закрытие модальных окон
-	// ProfileModal не учитываем, так как это просто всплывающее окно поверх карты
+	// Здесь non-main модалки не используются (Economy/Referral/Settings стали экранами),
+	// поэтому просто помечаем, что дополнительных модалок нет
 	React.useEffect(() => {
-		const hasModalOpen = showTalent || showEconomy || showReferal || showSettings || showEvents || showSeasonalPrizeScreenFromEvents;
-		setHasNonMainModalOpen(hasModalOpen);
-		
-		// При открытии модального окна, которое не является элементом меню, закрываем все экраны меню
-		// Это гарантирует, что TasksScreen, ChestModal, ShopModal и другие экраны закрываются
-		if (hasModalOpen) {
-			setShowMainMenu(false);
-		}
-	}, [showTalent, showEconomy, showReferal, showSettings, showEvents, showSeasonalPrizeScreenFromEvents, setHasNonMainModalOpen, setShowMainMenu]);
-
-	// Закрываем все модальные окна при изменении activeItem (когда пользователь кликает на кнопку в футере)
-	// Это гарантирует, что при нажатии на любую кнопку футера из модального окна, оно закроется
-	const prevActiveItemRef = React.useRef(activeItem);
-	React.useEffect(() => {
-		// Если activeItem изменился и есть открытые модальные окна, закрываем их
-		if (prevActiveItemRef.current !== activeItem && prevActiveItemRef.current !== null) {
-			// Закрываем все модальные окна при навигации через футер
-			if (showTalent) setShowTalent(false);
-			if (showEconomy) setShowEconomy(false);
-			if (showReferal) setShowReferal(false);
-			if (showSettings) setShowSettings(false);
-			if (showEvents) setShowEvents(false);
-			if (showSeasonalPrizeScreenFromEvents) setShowSeasonalPrizeScreenFromEvents(false);
-			// ProfileModal не закрываем, так как он не должен деактивировать кнопки
-			prevActiveItemRef.current = activeItem;
-		}
-	}, [activeItem, showTalent, showEconomy, showReferal, showSettings, showEvents, showSeasonalPrizeScreenFromEvents]);
+		setHasNonMainModalOpen(false);
+	}, [setHasNonMainModalOpen]);
 
 	return (
 		<>
@@ -359,14 +322,23 @@ export default function TopBar({
 					{ icon: currencyIcons.icon3, amount: goldBalance || 0, type: 'gold' },
 				]}
 				avatarUrl={avatarUrl}
-				onOpenTalent={() => { setShowTalent(true); setShowProfile(false); }}
+				onOpenTalent={() => { setCurrentScreen('TALENT'); setShowProfile(false); }}
 				onOpenEvents={() => { 
-					setShowEvents(true); 
+					setCurrentScreen('EVENTS'); 
 					setShowProfile(false);
 				}}
-				onOpenEconomy={() => { setShowEconomy(true); setShowProfile(false); }}
-				onOpenReferral={() => { setShowReferal(true); setShowProfile(false); }}
-				onOpenSettings={() => { setShowSettings(true); setShowProfile(false); }}
+				onOpenEconomy={() => { 
+					setCurrentScreen('ECONOMY'); 
+					setShowProfile(false); 
+				}}
+				onOpenReferral={() => { 
+					setCurrentScreen('REFERRAL'); 
+					setShowProfile(false); 
+				}}
+				onOpenSettings={() => { 
+					setCurrentScreen('SETTINGS'); 
+					setShowProfile(false); 
+				}}
 				onOpenHelp={() => { 
 					// TODO: Добавить модалку Help
 					console.log('Help clicked');
@@ -381,113 +353,7 @@ export default function TopBar({
 			document.body
 		)}
 
-		{/* Talent Modal */}
-		{showTalent && typeof document !== 'undefined' && createPortal(
-			<TalentModal 
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { 
-					setActiveItem(item);
-					setShowTalent(false);
-					if (item === 'MAP') {
-						setShowMainMenu(false);
-					} else {
-						setShowMainMenu(true);
-					}
-				}}
-			/>,
-			document.body
-		)}
-
-		{/* Economy Modal */}
-		{showEconomy && typeof document !== 'undefined' && createPortal(
-			<EconomyModal 
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { 
-					setActiveItem(item);
-					setShowEconomy(false);
-					if (item === 'MAP') {
-						setShowMainMenu(false);
-					} else {
-						setShowMainMenu(true);
-					}
-				}}
-			/>,
-			document.body
-		)}
-
-		{/* Referal Modal */}
-		{showReferal && typeof document !== 'undefined' && createPortal(
-			<ReferalModal 
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { 
-					setActiveItem(item);
-					setShowReferal(false);
-					if (item === 'MAP') {
-						setShowMainMenu(false);
-					} else {
-						setShowMainMenu(true);
-					}
-				}}
-			/>,
-			document.body
-		)}
-
-		{/* Settings Modal */}
-		{showSettings && typeof document !== 'undefined' && createPortal(
-			<SettingsModal
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { 
-					setActiveItem(item);
-					setShowSettings(false);
-					if (item === 'MAP') {
-						setShowMainMenu(false);
-					} else {
-						setShowMainMenu(true);
-					}
-				}}
-			/>,
-			document.body
-		)}
-
-		{/* Events Modal */}
-		{showEvents && typeof document !== 'undefined' && createPortal(
-			<EventsModal
-				onClose={() => setShowEvents(false)}
-				activeMenuItem={activeItem}
-				onNavigate={(item) => { 
-					setActiveItem(item);
-					setShowEvents(false);
-					if (item === 'MAP') {
-						setShowMainMenu(false);
-					} else {
-						setShowMainMenu(true);
-					}
-				}}
-				onOpenSeasonalPrizeScreen={() => {
-					setShowEvents(false);
-					setShowSeasonalPrizeScreenFromEvents(true);
-				}}
-			/>,
-			document.body
-		)}
-
-		{/* Seasonal Prize Screen, открывающийся из Events */}
-		{showSeasonalPrizeScreenFromEvents && typeof document !== 'undefined' && createPortal(
-			<SeasonalPrizeScreen
-				onClose={() => setShowSeasonalPrizeScreenFromEvents(false)}
-				activeMenuItem={activeItem}
-				onNavigate={(item) => {
-					setActiveItem(item);
-					setShowSeasonalPrizeScreenFromEvents(false);
-					if (item === 'MAP') {
-						setShowMainMenu(false);
-					} else {
-						setShowMainMenu(true);
-					}
-				}}
-			/>,
-			document.body
-		)}
+		{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
 	</>
 	);
 }

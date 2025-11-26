@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { colors } from '../../../core/app_colors';
-import type { NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import type { UserProfile } from '../../../api/game';
@@ -10,21 +9,9 @@ import background from '../../../assets/main_menu/menu_background.png';
 import SeasonalPrizeModal from '../seasonal_prize/SeasonalPrizeModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 
-interface SeasonalPrizeScreenProps {
-	activeMenuItem: NavItemKey;
-	onNavigate: (item: NavItemKey) => void;
-	onClose: () => void;
-	userProfile?: UserProfile | null;
-}
-
-export default function SeasonalPrizeScreen({
-	userProfile: _userProfile,
-	activeMenuItem: _activeMenuItem,
-	onNavigate: _onNavigate,
-	onClose,
-}: SeasonalPrizeScreenProps): ReactElement {
+export default function SeasonalPrizeScreen(): ReactElement {
 	const [profile, setProfile] = useState<UserProfile | null>(null);
-	const { activeItem } = useNavigation();
+	const { activeItem, setCurrentScreen } = useNavigation();
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -47,13 +34,12 @@ export default function SeasonalPrizeScreen({
 		};
 	}, []);
 
-	// Если пользователь переключился на другой экран через нижнее меню (EVENT, CHEST, SHOP и т.п.),
-	// автоматически закрываем экран Seasonal Prize
+	// Если пользователь ушёл с MAP (нажал кнопку футера), закрываем Seasonal Prize
 	useEffect(() => {
 		if (activeItem !== 'MAP') {
-			onClose();
+			setCurrentScreen('MAP');
 		}
-	}, [activeItem, onClose]);
+	}, [activeItem, setCurrentScreen]);
 
 	return (
 		<>
@@ -118,7 +104,7 @@ export default function SeasonalPrizeScreen({
 					bottom: 0,
 					overflow: 'hidden',
 				}}>
-					<SeasonalPrizeModal onClose={onClose} />
+					<SeasonalPrizeModal onClose={() => setCurrentScreen('MAP')} />
 				</div>
 			</div>
 		</>
