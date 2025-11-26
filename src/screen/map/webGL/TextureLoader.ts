@@ -10,14 +10,21 @@ export class TextureLoader {
 	private textureCache: Map<string, PIXI.Texture> = new Map();
 	private loadingPromises: Map<string, Promise<PIXI.Texture>> = new Map();
 	
-	// Предзагруженные пути к файлам через Vite glob import
-	private readonly tileAssets = import.meta.glob('../../../assets/map/tiles_webp/*.webp', { eager: false, query: '?url', import: 'default' });
-	private readonly mineAssets = import.meta.glob('../../../assets/map/mines_webp/*.webp', { eager: false, query: '?url', import: 'default' });
+	// Предзагруженные пути к файлам через Vite glob import из новой директории illustrations_webp
+	private readonly defaultTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/default_tiles/*.webp', { eager: false, query: '?url', import: 'default' });
+	private readonly improvedTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/improoved_tiles/**/*.webp', { eager: false, query: '?url', import: 'default' });
+	private readonly capitalAssets = import.meta.glob('../../../assets/map/illustrations_webp/capitals/**/*.webp', { eager: false, query: '?url', import: 'default' });
+	private readonly mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', { eager: false, query: '?url', import: 'default' });
+	
+	// Mock tile для тестирования
+	private readonly mockAssets = import.meta.glob('../../../assets/map/tiles_webp/mock_tile.webp', { eager: false, query: '?url', import: 'default' });
 	
 	private constructor() {
-		console.log('🖼️ [TextureLoader] Initialized');
-		console.log(`  Tile assets available: ${Object.keys(this.tileAssets).length}`);
-		console.log(`  Mine assets available: ${Object.keys(this.mineAssets).length}`);
+		console.log('🖼️ [TextureLoader] Initialized with new illustrations_webp structure');
+		console.log(`  Default tiles: ${Object.keys(this.defaultTileAssets).length}`);
+		console.log(`  Improved tiles: ${Object.keys(this.improvedTileAssets).length}`);
+		console.log(`  Capitals: ${Object.keys(this.capitalAssets).length}`);
+		console.log(`  Mines: ${Object.keys(this.mineAssets).length}`);
 	}
 	
 	static getInstance(): TextureLoader {
@@ -29,9 +36,12 @@ export class TextureLoader {
 	
 	/**
 	 * Загрузить текстуру тайла
+	 * @param zone - зона тайла (NORTH, EAST, SOUTH, WEST)
+	 * @param textureNum - номер текстуры (0, 1, 2) для level 1
+	 * @param level - уровень тайла (1 = default_tiles, >1 = improoved_tiles)
 	 */
-	async loadTileTexture(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', textureNum: number): Promise<PIXI.Texture> {
-		const key = `TILE_${zone}_${textureNum}`;
+	async loadTileTexture(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', textureNum: number, level: number = 1): Promise<PIXI.Texture> {
+		const key = `TILE_${zone}_${level}_${textureNum}`;
 		
 		// Проверяем кэш
 		if (this.textureCache.has(key)) {
@@ -43,19 +53,54 @@ export class TextureLoader {
 			return this.loadingPromises.get(key)!;
 		}
 		
-		// Получаем путь к файлу
-		const fileName = this.getTileFileName(zone, textureNum);
-		const assetKey = `../../../assets/map/tiles_webp/${fileName}`;
+		// В моковом режиме используем один mock тайл
+		if (MOCK_MODE) {
+			const mockKey = '../../../assets/map/tiles_webp/mock_tile.webp';
+			const loader = this.mockAssets[mockKey];
+			if (loader) {
+				const loadPromise = this.loadTextureFromAsset(loader, key);
+				this.loadingPromises.set(key, loadPromise);
+				
+				try {
+					const texture = await loadPromise;
+					this.textureCache.set(key, texture);
+					this.loadingPromises.delete(key);
+					return texture;
+				} catch (error) {
+					this.loadingPromises.delete(key);
+					throw error;
+				}
+			}
+		}
+		
+		// Получаем путь к файлу в зависимости от уровня
+		let assetKey: string;
+		let loader: (() => Promise<unknown>) | undefined;
+		
+		if (level === 1) {
+			// Level 1: используем default_tiles
+			const fileName = this.getDefaultTileFileName(zone, textureNum);
+			assetKey = `../../../assets/map/illustrations_webp/default_tiles/${fileName}`;
+			loader = this.defaultTileAssets[assetKey];
+		} else {
+			// Level > 1: используем improoved_tiles
+			const fileName = this.getImprovedTileFileName(zone, level);
+			assetKey = `../../../assets/map/illustrations_webp/improoved_tiles/${fileName}`;
+			loader = this.improvedTileAssets[assetKey];
+		}
 		
 		console.log(`🔄 [TextureLoader] Loading tile: ${key}`);
-		console.log(`   File: ${fileName}`);
+		console.log(`   Level: ${level}, Zone: ${zone}, Texture: ${textureNum}`);
 		console.log(`   Asset key: ${assetKey}`);
 		
-		const loader = this.tileAssets[assetKey];
 		if (!loader) {
 			console.error(`❌ [TextureLoader] Asset not found: ${assetKey}`);
-			console.error(`   Available assets:`, Object.keys(this.tileAssets));
-			throw new Error(`Tile asset not found: ${fileName}`);
+			if (level === 1) {
+				console.error(`   Available default tiles:`, Object.keys(this.defaultTileAssets));
+			} else {
+				console.error(`   Available improved tiles:`, Object.keys(this.improvedTileAssets));
+			}
+			throw new Error(`Tile asset not found: ${assetKey}`);
 		}
 		
 		// Начинаем загрузку
@@ -76,9 +121,11 @@ export class TextureLoader {
 	
 	/**
 	 * Загрузить текстуру столицы
+	 * @param zone - зона столицы
+	 * @param level - уровень столицы (1-5)
 	 */
-	async loadCapitalTexture(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'): Promise<PIXI.Texture> {
-		const key = `CAPITAL_${zone}`;
+	async loadCapitalTexture(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', level: number = 1): Promise<PIXI.Texture> {
+		const key = `CAPITAL_${zone}_${level}`;
 		
 		// Проверяем кэш
 		if (this.textureCache.has(key)) {
@@ -90,16 +137,39 @@ export class TextureLoader {
 			return this.loadingPromises.get(key)!;
 		}
 		
+		// В моковом режиме используем mock тайл
+		if (MOCK_MODE) {
+			const mockKey = '../../../assets/map/tiles_webp/mock_tile.webp';
+			const loader = this.mockAssets[mockKey];
+			if (loader) {
+				const loadPromise = this.loadTextureFromAsset(loader, key);
+				this.loadingPromises.set(key, loadPromise);
+				
+				try {
+					const texture = await loadPromise;
+					this.textureCache.set(key, texture);
+					this.loadingPromises.delete(key);
+					return texture;
+				} catch (error) {
+					this.loadingPromises.delete(key);
+					throw error;
+				}
+			}
+		}
+		
 		// Получаем путь к файлу
-		const fileName = this.getCapitalFileName(zone);
-		const assetKey = `../../../assets/map/tiles_webp/${fileName}`;
+		const fileName = this.getCapitalFileName(zone, level);
+		const assetKey = `../../../assets/map/illustrations_webp/capitals/${fileName}`;
 		
-		console.log(`🔄 [TextureLoader] Loading capital: ${key}, file: ${fileName}`);
+		console.log(`🔄 [TextureLoader] Loading capital: ${key}`);
+		console.log(`   Zone: ${zone}, Level: ${level}`);
+		console.log(`   Asset key: ${assetKey}`);
 		
-		const loader = this.tileAssets[assetKey];
+		const loader = this.capitalAssets[assetKey];
 		if (!loader) {
 			console.error(`❌ [TextureLoader] Capital asset not found: ${assetKey}`);
-			throw new Error(`Capital asset not found: ${fileName}`);
+			console.error(`   Available capitals:`, Object.keys(this.capitalAssets));
+			throw new Error(`Capital asset not found: ${assetKey}`);
 		}
 		
 		// Начинаем загрузку
@@ -121,9 +191,11 @@ export class TextureLoader {
 	
 	/**
 	 * Загрузить текстуру шахты
+	 * @param type - тип шахты (DEFAULT, IMPROVED, EPIC)
+	 * @param zone - зона шахты (NORTH, EAST, SOUTH, WEST)
 	 */
-	async loadMineTexture(type: 'DEFAULT' | 'IMPROVED' | 'EPIC'): Promise<PIXI.Texture> {
-		const key = `MINE_${type}`;
+	async loadMineTexture(type: 'DEFAULT' | 'IMPROVED' | 'EPIC', zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'): Promise<PIXI.Texture> {
+		const key = `MINE_${type}_${zone}`;
 		
 		// Проверяем кэш
 		if (this.textureCache.has(key)) {
@@ -136,13 +208,18 @@ export class TextureLoader {
 		}
 		
 		// Получаем путь к файлу
-		const fileName = this.getMineFileName(type);
-		const assetKey = `../../../assets/map/mines_webp/${fileName}`;
+		const fileName = this.getMineFileName(type, zone);
+		const assetKey = `../../../assets/map/illustrations_webp/mine_tiles/${fileName}`;
+		
+		console.log(`🔄 [TextureLoader] Loading mine: ${key}`);
+		console.log(`   Type: ${type}, Zone: ${zone}`);
+		console.log(`   Asset key: ${assetKey}`);
 		
 		const loader = this.mineAssets[assetKey];
 		if (!loader) {
 			console.error(`❌ [TextureLoader] Mine asset not found: ${assetKey}`);
-			throw new Error(`Mine asset not found: ${fileName}`);
+			console.error(`   Available mines:`, Object.keys(this.mineAssets));
+			throw new Error(`Mine asset not found: ${assetKey}`);
 		}
 		
 		// Начинаем загрузку
@@ -153,6 +230,7 @@ export class TextureLoader {
 			const texture = await loadPromise;
 			this.textureCache.set(key, texture);
 			this.loadingPromises.delete(key);
+			console.log(`✅ [TextureLoader] Mine loaded: ${key} (${texture.width}x${texture.height})`);
 			return texture;
 		} catch (error) {
 			this.loadingPromises.delete(key);
@@ -185,59 +263,81 @@ export class TextureLoader {
 	}
 	
 	/**
-	 * Получить имя файла тайла
+	 * Получить имя файла обычного тайла (level 1)
+	 * Формат: {zone}_{texture}.webp
+	 * Пример: east_1.webp, north_2.webp
 	 */
-	private getTileFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', textureNum: number): string {
-		// В моковом режиме используем один тайл для всех
-		if (MOCK_MODE) {
-			return 'mock_tile.webp';
-		}
-		
+	private getDefaultTileFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', textureNum: number): string {
 		const zoneNames: Record<typeof zone, string> = {
-			NORTH: 'СЕВЕР',
-			EAST: 'ВОСТОК',
-			SOUTH: 'ЮГ',
-			WEST: 'ЗАПАД',
+			NORTH: 'north',
+			EAST: 'east',
+			SOUTH: 'south',
+			WEST: 'west',
 		};
 		
 		const zoneName = zoneNames[zone];
-		const num = textureNum + 1; // API: 0,1,2 -> Files: 1,2,3
+		const num = textureNum + 1; // API: 0,1,2 -> Files: _1,_2,_3
 		
-		return `ОБЫЧНАЯ КЛЕТКА ${zoneName}_${num}.webp`;
+		return `${zoneName}_${num}.webp`;
+	}
+	
+	/**
+	 * Получить имя файла улучшенного тайла (level > 1)
+	 * Формат: {zone}/lvl_{level}.webp
+	 * Пример: east/lvl_2.webp, north/lvl_3.webp
+	 */
+	private getImprovedTileFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', level: number): string {
+		const zoneNames: Record<typeof zone, string> = {
+			NORTH: 'north',
+			EAST: 'east',
+			SOUTH: 'south',
+			WEST: 'west',
+		};
+		
+		const zoneName = zoneNames[zone];
+		return `${zoneName}/lvl_${level}.webp`;
 	}
 	
 	/**
 	 * Получить имя файла столицы
+	 * Формат: {zone}/lvl_{level}.webp
+	 * Пример: east/lvl_1.webp, north/lvl_2.webp
 	 */
-	private getCapitalFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'): string {
-		// В моковом режиме используем тот же тайл что и для обычных клеток
-		if (MOCK_MODE) {
-			return 'mock_tile.webp';
-		}
-		
+	private getCapitalFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', level: number): string {
 		const zoneNames: Record<typeof zone, string> = {
-			NORTH: 'СЕВЕР1',
-			EAST: 'ВОСТОК',
-			SOUTH: 'ЮГ',
-			WEST: 'ЗАПАД',
+			NORTH: 'north',
+			EAST: 'east',
+			SOUTH: 'south',
+			WEST: 'west',
 		};
 		
 		const zoneName = zoneNames[zone];
-		return `СТОЛИЦА ${zoneName}.webp`;
+		return `${zoneName}/lvl_${level}.webp`;
 	}
 	
 	/**
 	 * Получить имя файла шахты
+	 * Формат: {zone}/{type}_mine.webp
+	 * Пример: east/default_mine.webp, north/epic_mine.webp
 	 */
-	private getMineFileName(type: 'DEFAULT' | 'IMPROVED' | 'EPIC'): string {
-		const fileNames: Record<typeof type, string> = {
-			DEFAULT: 'default_mine',
-			IMPROVED: 'improved_mine',
-			EPIC: 'epic_mine',
+	private getMineFileName(type: 'DEFAULT' | 'IMPROVED' | 'EPIC', zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'): string {
+		const zoneNames: Record<typeof zone, string> = {
+			NORTH: 'north',
+			EAST: 'east',
+			SOUTH: 'south',
+			WEST: 'west',
 		};
 		
-		const fileName = fileNames[type];
-		return `${fileName}.webp`;
+		const typeNames: Record<typeof type, string> = {
+			DEFAULT: 'default',
+			IMPROVED: 'improoved', // Название директории с опечаткой "improoved"
+			EPIC: 'epic',
+		};
+		
+		const zoneName = zoneNames[zone];
+		const typeName = typeNames[type];
+		
+		return `${zoneName}/${typeName}_mine.webp`;
 	}
 	
 	/**

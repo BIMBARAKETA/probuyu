@@ -10,13 +10,9 @@ const MOCK_MAP_CONFIG = {
 	eventsCount: 10,
 };
 
-// Зоны и их распределение по карте
-const ZONES: Array<'NORTH' | 'EAST' | 'SOUTH' | 'WEST'> = ['NORTH', 'EAST', 'SOUTH', 'WEST'];
-
 // Генерация ID
 const generateTileId = (x: number, y: number): string => `tile-${x}-${y}`;
 const generateMineId = (index: number): string => `mine-${index}`;
-const generateEventId = (index: number): string => `event-${index}`;
 const generateFactionId = (index: number): string => `faction-${index}`;
 
 // Определение зоны по координатам (квадранты)
@@ -242,16 +238,17 @@ export function resetMockMapData() {
 // Генерация мокового профиля пользователя
 export function getMockUserProfile(): UserProfile {
 	return {
-		user_id: 'mock-user-1',
+		id: 'mock-user-1',
 		first_name: 'Mock User',
 		last_name: 'Tester',
 		username: 'mock_user',
-		language_code: 'ru',
+		is_streamer: false,
 		gold_balance: 5000,
-		stars_balance: 100,
+		stars: 100,
 		referrals_count: 5,
-		donated_gold: 1000,
-		created_at: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(), // 7 дней назад
+		level: 5,
+		attack: 50,
+		defense: 30,
 	};
 }
 

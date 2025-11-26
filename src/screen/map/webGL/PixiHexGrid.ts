@@ -148,9 +148,6 @@ export class PixiHexGrid {
 			factions.filter(f => f.capital_tile_id).map(f => f.capital_tile_id)
 		);
 		
-		// Создаем Map для быстрой проверки шахт по координатам
-		const mineMap = new Map(mines.map(m => [`${m.x},${m.y}`, m]));
-		
 		// Создаем Set существующих координат тайлов
 		const tileCoords = new Set(tiles.map(t => `${t.x},${t.y}`));
 		
@@ -201,19 +198,25 @@ export class PixiHexGrid {
 					
 					// DEBUG: Логируем загрузку столицы
 					if (isCapital) {
-						console.log(`🏰 [PixiHexGrid] Loading CAPITAL texture for tile ${tile.id} at (${tile.x}, ${tile.y}), zone: ${tile.zone}`);
+						console.log(`🏰 [PixiHexGrid] Loading CAPITAL texture for tile ${tile.id} at (${tile.x}, ${tile.y}), zone: ${tile.zone}, level: ${tile.level}`);
 					}
 					
 					// Выбираем текстуру: столица или обычный тайл
-					const texture = isCapital
-						? await this.textureLoader.loadCapitalTexture(tile.zone)
-						: await this.textureLoader.loadTileTexture(tile.zone, tile.texture);
+					let texture: PIXI.Texture;
+					if (isCapital) {
+						// Для столицы используем capital texture с учетом level
+						texture = await this.textureLoader.loadCapitalTexture(tile.zone, tile.level);
+					} else {
+						// Для обычных тайлов: level 1 = default_tiles, level > 1 = improoved_tiles
+						texture = await this.textureLoader.loadTileTexture(tile.zone, tile.texture, tile.level);
+					}
 					
 					// DEBUG: Проверяем текстуру столицы
 					if (isCapital) {
 						console.log(`✅ [PixiHexGrid] Capital texture loaded successfully:`, {
 							tileId: tile.id,
 							zone: tile.zone,
+							level: tile.level,
 							textureSize: `${texture.width}x${texture.height}`,
 							position: { x: screenX, y: screenY }
 						});
@@ -253,69 +256,39 @@ export class PixiHexGrid {
 						}
 					}
 					
-					// Проверяем, есть ли шахта на этой позиции
-					const mine = mineMap.get(`${tile.x},${tile.y}`);
-					let mineSprite = null;
+					// ВАЖНО: Шахты теперь НЕ рисуются поверх тайлов!
+					// Шахты теперь являются отдельными тайлами и рендерятся отдельно
+					// Этот код больше не используется
 					
-					if (mine) {
-						// Загружаем текстуру шахты и создаем спрайт поверх тайла
-						const mineTexture = await this.textureLoader.loadMineTexture(mine.type);
-						mineSprite = new PIXI.Sprite(mineTexture);
-						mineSprite.anchor.set(0.5, 0.5);
-						mineSprite.position.set(screenX, screenY);
-						const mineScale = Math.max(this.tileWidth / mineTexture.width, this.tileHeight / mineTexture.height) * 1.2;
-						mineSprite.scale.set(mineScale, mineScale);
-						
-						// Применить colorization к шахте, если она принадлежит фракции
-						if (mine.faction_id) {
-							const mineFaction = factions.find(f => f.id === mine.faction_id);
-							if (mineFaction) {
-								const color = this.getFactionColor(mineFaction);
-								// Применяем более светлый тон к шахте (70% насыщенности)
-								mineSprite.tint = this.lightenColor(color, 0.7);
-								
-								console.log(`🎨 [PixiHexGrid] Applied TINT to mine:`, {
-									mineId: mine.id,
-									coords: `(${mine.x},${mine.y})`,
-									factionId: mine.faction_id,
-									factionName: mineFaction.name,
-									color: `0x${color.toString(16).padStart(6, '0')}`,
-								});
-							}
-						}
-						
-						// DEBUG: Логируем шахты
-						if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
-							console.log(`⛏️ [RENDER] Mine (${mine.x},${mine.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
-						}
-					}
-					
-					return { sprite, item, index, isCapital, mineSprite };
+					return { sprite, item, index, isCapital, mineSprite: null };
 					
 				} else {
-					// Обрабатываем шахту БЕЗ тайла (нужно создать базовый тайл)
+					// Обрабатываем шахту (теперь шахты - это отдельные тайлы, не накладываются поверх)
 					const mine = item.data;
 					
-				// 1. Загружаем базовый тайл зоны
-				const baseTileTexture = await this.textureLoader.loadTileTexture(mine.zone, 0);
-				const baseTileSprite = new PIXI.Sprite(baseTileTexture);
-				baseTileSprite.anchor.set(0.5, 0.5);
-				baseTileSprite.position.set(screenX, screenY);
-				// В моковом режиме используем меньший масштаб для создания отступов между тайлами
-				const baseTileScaleMultiplier = MOCK_MODE ? 1.5 : 1.5;
-				const baseTileScale = Math.max(this.tileWidth / baseTileTexture.width, this.tileHeight / baseTileTexture.height) * baseTileScaleMultiplier;
-				baseTileSprite.scale.set(baseTileScale, baseTileScale);
+					// Загружаем текстуру шахты (с учетом зоны!)
+					const mineTexture = await this.textureLoader.loadMineTexture(mine.type, mine.zone);
+					const mineSprite = new PIXI.Sprite(mineTexture);
+					mineSprite.anchor.set(0.5, 0.5);
+					mineSprite.position.set(screenX, screenY);
 					
-					// Применить colorization к базовому тайлу, если шахта принадлежит фракции
+					// Масштабируем до размера тайла
+					const scaleMultiplier = MOCK_MODE ? 1.85 : 1.5;
+					const scale = Math.max(this.tileWidth / mineTexture.width, this.tileHeight / mineTexture.height) * scaleMultiplier;
+					mineSprite.scale.set(scale, scale);
+					
+					// Применить colorization к шахте, если она принадлежит фракции
 					if (mine.faction_id) {
 						const faction = factions.find(f => f.id === mine.faction_id);
 						if (faction) {
 							const color = this.getFactionColor(faction);
-							baseTileSprite.tint = color;
+							mineSprite.tint = color;
 							
-							console.log(`🎨 [PixiHexGrid] Applied TINT to mine base tile:`, {
+							console.log(`🎨 [PixiHexGrid] Applied TINT to mine:`, {
 								mineId: mine.id,
 								coords: `(${mine.x},${mine.y})`,
+								type: mine.type,
+								zone: mine.zone,
 								factionId: mine.faction_id,
 								factionName: faction.name,
 								color: `0x${color.toString(16).padStart(6, '0')}`,
@@ -323,30 +296,12 @@ export class PixiHexGrid {
 						}
 					}
 					
-					// 2. Загружаем текстуру шахты
-					const mineTexture = await this.textureLoader.loadMineTexture(mine.type);
-					const mineSprite = new PIXI.Sprite(mineTexture);
-					mineSprite.anchor.set(0.5, 0.5);
-					mineSprite.position.set(screenX, screenY);
-					const mineScale = Math.max(this.tileWidth / mineTexture.width, this.tileHeight / mineTexture.height) * 1.2;
-					mineSprite.scale.set(mineScale, mineScale);
-					
-					// Применить colorization к шахте (более светлый тон)
-					if (mine.faction_id) {
-						const faction = factions.find(f => f.id === mine.faction_id);
-						if (faction) {
-							const color = this.getFactionColor(faction);
-							// Применяем более светлый тон к шахте (70% насыщенности)
-							mineSprite.tint = this.lightenColor(color, 0.7);
-						}
-					}
-					
 					// DEBUG: Логируем шахты
 					if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
-						console.log(`⛏️ [RENDER] Mine without tile (${mine.x},${mine.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
+						console.log(`⛏️ [RENDER] Mine (${mine.x},${mine.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
 					}
 					
-					return { sprite: baseTileSprite, item, index, isCapital: false, mineSprite };
+					return { sprite: mineSprite, item, index, isCapital: false, mineSprite: null };
 				}
 			} catch (error) {
 				console.warn(`Failed to load texture:`, error, item);
@@ -365,13 +320,12 @@ export class PixiHexGrid {
 		
 		// Добавляем спрайты в контейнер в правильном порядке (по индексу)
 		// Это гарантирует что каждая следующая строка рисуется поверх предыдущей
-		// Сначала добавляется тайл, потом шахта (если есть) - правильный z-order
 		let capitalsCount = 0;
 		let minesCount = 0;
 		loadedSprites
 			.sort((a, b) => a.index - b.index)
-			.forEach(({ sprite, item, isCapital, mineSprite }) => {
-				// Добавляем базовый тайл
+			.forEach(({ sprite, item, isCapital }) => {
+				// Добавляем спрайт (тайл или шахта)
 				this.tilesContainer.addChild(sprite);
 				
 				// Для тайлов сохраняем в map
@@ -380,12 +334,7 @@ export class PixiHexGrid {
 				}
 				
 				if (isCapital) capitalsCount++;
-				
-				// Если есть шахта на этой позиции, добавляем её поверх тайла
-				if (mineSprite) {
-					this.tilesContainer.addChild(mineSprite);
-					minesCount++;
-				}
+				if (item.type === 'mine') minesCount++;
 			});
 		
 		console.log(`✅ [PixiHexGrid] Loaded ${tiles.length} tiles + ${minesCount} mines (including ${capitalsCount} capitals)`);
@@ -830,26 +779,6 @@ export class PixiHexGrid {
 		}
 		
 		return (Math.round(r * 255) << 16) + (Math.round(g * 255) << 8) + Math.round(b * 255);
-	}
-	
-	/**
-	 * Осветлить цвет (для шахт)
-	 * @param color - исходный цвет в формате 0xRRGGBB
-	 * @param factor - коэффициент осветления (0 = черный, 1 = белый)
-	 */
-	private lightenColor(color: number, factor: number): number {
-		// Извлекаем RGB компоненты
-		const r = (color >> 16) & 0xFF;
-		const g = (color >> 8) & 0xFF;
-		const b = color & 0xFF;
-		
-		// Смешиваем с белым (255, 255, 255)
-		const newR = Math.round(r + (255 - r) * (1 - factor));
-		const newG = Math.round(g + (255 - g) * (1 - factor));
-		const newB = Math.round(b + (255 - b) * (1 - factor));
-		
-		// Собираем обратно в hex
-		return (newR << 16) + (newG << 8) + newB;
 	}
 }
 

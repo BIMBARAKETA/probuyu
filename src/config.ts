@@ -10,7 +10,7 @@ export const API_URL = isDevelopment && !envApiUrl
 
 // Mock mode configuration
 // Установите в true чтобы использовать моковые данные карты 50x100 без подключения к серверу
-export const MOCK_MODE = true;
+export const MOCK_MODE = false;
 
 // Debug logging
 console.log('🔧 API Configuration:');
