@@ -48,8 +48,6 @@ import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
 import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
-import ReferalModal from '../main_menu/referal/ReferalModal';
-import SeasonalPrizeModal from '../main_menu/seasonal_prize/SeasonalPrizeModal';
 import Season7Modal from '../main_menu/season7/Season7Modal';
 import TopBar from './widgets/TopBar';
 import orangeCapitalHex from '../../assets/map/old_map/capitals/orange_capital_hex.svg';
@@ -59,13 +57,24 @@ import yellowCapitalFlag from '../../assets/map/old_map/capitals/yellow_capital_
 import { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 import EconomyModal from '../main_menu/economy/EconomyModal';
+import ReferalModal from '../main_menu/referal/ReferalModal';
+import SettingsModal from '../main_menu/settings/SettingsModal';
+import SeasonalPrizeScreen from '../main_menu/events/SeasonalPrizeScreen';
+import EventsModal from '../main_menu/events/EventsModal';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
 interface SelectedTileState { tile: ApiTile | null; mineId?: string; }
 
 export default function MapScreen() {
-	const { activeItem: activeMenuItem, setActiveItem: setActiveMenuItem, showMainMenu, setShowMainMenu } = useNavigation();
+	const {
+		currentScreen,
+		activeItem: activeMenuItem,
+		setActiveItem: setActiveMenuItem,
+		setCurrentScreen,
+		setShowMainMenu,
+		setIsBottomBarHidden,
+	} = useNavigation();
 	const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 	const [error, setError] = useState<string>('');
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
@@ -81,13 +90,14 @@ export default function MapScreen() {
 	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
-	// showMainMenu и activeMenuItem теперь из контекста
+
+	// Локальное представление "открыт ли какой-то экран поверх карты"
+	const showMainMenu = currentScreen !== 'MAP';
+
 	const [showChestOpeningModal, setShowChestOpeningModal] = useState(false);
 	const [chestPurchaseResult, setChestPurchaseResult] = useState<PurchaseLootboxResponse | null>(null);
 	const [showChat, setShowChat] = useState(false);
 	const [showEconomyModal, setShowEconomyModal] = useState(false);
-	const [showReferalModal, setShowReferalModal] = useState(false);
-	const [showSeasonalPrizeModal, setShowSeasonalPrizeModal] = useState(false);
 	const [showSeason7Modal, setShowSeason7Modal] = useState(false);
 
 	// Armistice override for preview after confirm modals (not persisted)
@@ -952,14 +962,11 @@ useEffect(() => {
 			if (showEconomyModal && newItem !== 'SHOP') {
 				setShowEconomyModal(false);
 			}
-			if (showReferalModal && newItem !== 'SHOP') {
-				setShowReferalModal(false);
-			}
 
 			prevActiveMenuItemRef.current = activeMenuItem;
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [activeMenuItem, modalType, showChat, showEconomyModal, showReferalModal]);
+	}, [activeMenuItem, modalType, showChat, showEconomyModal]);
 
 // Закрываем модалки boosts / talent / coalitions только при нажатии на MAP в футере (когда showMainMenu меняется с true на false)
 	const prevShowMainMenuRef = useRef(showMainMenu);
@@ -1494,12 +1501,13 @@ useEffect(() => {
 				console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
 			}} />
 			
-			{!showMainMenu && !showChat && (
+			{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
+			{currentScreen === 'MAP' && !showChat && (
 				<>
 					{/* Header (Figma-like Navigation bar) */}
 					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
 						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
-							<TopBar 
+				<TopBar 
 								goldBalance={userProfile?.gold_balance || 0}
 								username={userProfile?.first_name || 'Player'}
 								level={userProfile?.level || 1}
@@ -1507,34 +1515,34 @@ useEffect(() => {
 								attack={userProfile?.attack || 0}
 								defense={userProfile?.defense || 0}
 								onOpenClans={() => { setShowChat(true); }}
-								onOpenSeasonalPrize={() => setShowSeasonalPrizeModal(true)}
+								onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
 								onOpenSeason7={() => setShowSeason7Modal(true)}
 								menuRef={menuRef}
-								onToggleMenu={() => { setShowMainMenu(false); setModalType('faction'); }}
+								onToggleMenu={() => { setCurrentScreen('FACTION'); }}
 							/>
 						</div>
 					</div>
+
+					<HexGridCanvas
+						cols={cols}
+						rows={rows}
+						tileWidth={62}
+						tileHeight={41}
+						className="map-svg"
+						apiTiles={tiles}
+						onTileClick={handleTileClick}
+						mines={mines}
+						events={events}
+						mineIconByType={mineIconByType}
+						capitalIconByZone={capitalIconByZone}
+						clientFactionId={clientFactionId}
+						factions={factions}
+						getBattleEventForTile={getBattleEventForTile}
+						getBattleInteractionType={getBattleInteractionType}
+						getBattleTimeRemaining={getBattleTimeRemaining}
+					/>
 				</>
 			)}
-
-			<HexGridCanvas
-				cols={cols}
-				rows={rows}
-				tileWidth={62}
-				tileHeight={41}
-				className="map-svg"
-				apiTiles={tiles}
-				onTileClick={handleTileClick}
-				mines={mines}
-				events={events}
-				mineIconByType={mineIconByType}
-				capitalIconByZone={capitalIconByZone}
-				clientFactionId={clientFactionId}
-				factions={factions}
-				getBattleEventForTile={getBattleEventForTile}
-				getBattleInteractionType={getBattleInteractionType}
-				getBattleTimeRemaining={getBattleTimeRemaining}
-			/>
 
 
 			{clansOpen && (
@@ -1954,17 +1962,6 @@ useEffect(() => {
 		/>
 	)}
 
-	{/* Блокирующий слой для карты */}
-	{showMainMenu && activeMenuItem !== 'EVENT' && activeMenuItem !== 'CHEST' && (
-		<div style={{
-			position: 'fixed',
-			inset: 0,
-			background: modalType === 'faction_list' ? 'transparent' : 'rgba(0, 0, 0, 0.5)',
-			zIndex: 30, // Ниже модалок (60), но выше карты
-			pointerEvents: 'auto', // Блокирует клики по карте
-		}} />
-	)}
-
 	{/* MainMenuFooter теперь рендерится глобально через GlobalMainMenuFooter */}
 
 	{/* FactionList Modal */}
@@ -1995,12 +1992,12 @@ useEffect(() => {
 		/>
 	)}
 	
-	{/* TasksScreen (EVENT button) */}
-	{showMainMenu && activeMenuItem === 'EVENT' && (
+	{/* TasksScreen (EVENT screen) */}
+	{currentScreen === 'EVENT' && (
 		<TasksScreen 
 			onBackClick={() => {
-				// При закрытии через кнопку закрытия - закрываем всё меню
-				setShowMainMenu(false);
+				// При закрытии через кнопку закрытия - возвращаемся на карту
+				setCurrentScreen('MAP');
 				setActiveMenuItem('MAP');
 			}}
 			activeMenuItem={activeMenuItem}
@@ -2015,9 +2012,9 @@ useEffect(() => {
 					setModalType('basic');
 				}
 				
-				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+				// Переход на MAP через TasksScreen
 				if (item === 'MAP') {
-					setShowMainMenu(false);
+					setCurrentScreen('MAP');
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 				}
@@ -2044,13 +2041,13 @@ useEffect(() => {
 		/>
 	)}
 	
-	{/* FactionList (FACTION button) */}
-	{showMainMenu && activeMenuItem === 'FACTION' && (
+	{/* FactionList экран (FACTION) */}
+	{currentScreen === 'FACTION' && (
 		<FactionList 
 			tile={selected.tile || { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile}
 			onClose={() => {
-				// При закрытии через крестик - закрываем всё меню
-				setShowMainMenu(false);
+				// При закрытии через крестик - возвращаемся на карту
+				setCurrentScreen('MAP');
 				setActiveMenuItem('MAP');
 			}}
 			role={role}
@@ -2060,21 +2057,21 @@ useEffect(() => {
 				setActiveMenuItem(item);
 				console.log(`Navigating to: ${item}`);
 				
-				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+				// Переход на MAP через экран фракций
 				if (item === 'MAP') {
-					setShowMainMenu(false);
+					setCurrentScreen('MAP');
 				}
 			}}
 			userProfile={userProfile}
 		/>
 	)}
 	
-	{/* ChestModal */}
-	{showMainMenu && activeMenuItem === 'CHEST' && (
+	{/* ChestModal экран (CHEST) */}
+	{currentScreen === 'CHEST' && (
 		<ChestModal 
 			onClose={() => {
-				// При закрытии через крестик - закрываем всё меню
-				setShowMainMenu(false);
+				// При закрытии через крестик - возвращаемся на карту
+				setCurrentScreen('MAP');
 				setActiveMenuItem('MAP');
 			}}
 			activeMenuItem={activeMenuItem}
@@ -2082,11 +2079,11 @@ useEffect(() => {
 				setActiveMenuItem(item);
 				console.log(`Navigating to: ${item}`);
 				
-				// ЕДИНСТВЕННОЕ МЕСТО где закрываем меню - кнопка MAP
+				// Переход на MAP через экран сундуков
 				if (item === 'MAP') {
-				setShowMainMenu(false);
-				setSelected({ tile: null, mineId: undefined });
-				setModalType('basic');
+					setCurrentScreen('MAP');
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
 				}
 				
 				// Открываем FactionList при клике на FACTION
@@ -2102,15 +2099,15 @@ useEffect(() => {
 				console.log('🎁 Opening chest with result:', purchaseResult);
 				setChestPurchaseResult(purchaseResult);
 				setShowChestOpeningModal(true);
-				// Закрываем главное меню, чтобы ChestOpening был виден поверх всего
-				setShowMainMenu(false);
+				// Скрываем нижний бар на время анимации открытия сундука
+				setIsBottomBarHidden(true);
 			}}
 			userProfile={userProfile}
 		/>
 	)}
 	
-	{/* ShopModal */}
-	{showMainMenu && activeMenuItem === 'SHOP' && (
+	{/* ShopModal экран (SHOP) */}
+	{currentScreen === 'SHOP' && (
 		<ShopModal />
 	)}
 	
@@ -2120,6 +2117,7 @@ useEffect(() => {
 			onClose={() => {
 				setShowChestOpeningModal(false);
 				setChestPurchaseResult(null);
+				setIsBottomBarHidden(false);
 			}}
 			purchaseResult={chestPurchaseResult}
 		/>
@@ -2139,8 +2137,7 @@ useEffect(() => {
 				setModalType('basic');
 
 				if (item === 'MAP') {
-					// Stay on map, ensure main menu overlay is hidden
-					setShowMainMenu(false);
+					setCurrentScreen('MAP');
 					setSelected({ tile: null, mineId: undefined });
 					setActiveMenuItem('MAP');
 					return;
@@ -2148,7 +2145,7 @@ useEffect(() => {
 
 				if (item === 'CHEST') {
 					setActiveMenuItem('CHEST');
-					setShowMainMenu(true);
+					setCurrentScreen('CHEST');
 					return;
 				}
 
@@ -2157,61 +2154,63 @@ useEffect(() => {
 					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
 					setModalType('faction_list');
 					setActiveMenuItem('FACTION');
-					setShowMainMenu(true);
+					setCurrentScreen('FACTION');
 					return;
 				}
 
 				// Default: set active item, try to open main menu overlay if applicable
 				setActiveMenuItem(item);
-				setShowMainMenu(true);
+				setCurrentScreen(item);
 			}}
 		/>
 	)}
 
-	{/* TalentModal */}
-	{modalType === 'talent' && (
-		<TalentModal 
+	{/* TalentScreen (экран TALENT) */}
+	{currentScreen === 'TALENT' && (
+		<TalentModal
 			onClose={() => {
-				setSelected({ tile: null });
-				setModalType('basic');
-			}}
-			activeMenuItem={activeMenuItem}
-			onNavigate={(item: NavItemKey) => {
-				console.log(`Navigating from Talent to: ${item}`);
-				// Close Talent modal view first
-				setModalType('basic');
-
-				if (item === 'MAP') {
-					// Stay on map, ensure main menu overlay is hidden
-					setShowMainMenu(false);
-					setSelected({ tile: null, mineId: undefined });
-					setActiveMenuItem('MAP');
-					return;
-				}
-
-				if (item === 'CHEST') {
-					setActiveMenuItem('CHEST');
-					setShowMainMenu(true);
-					return;
-				}
-
-				if (item === 'FACTION') {
-					// Ensure we have a tile context, unconditionally set pseudo tile
-					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
-					// Устанавливаем activeMenuItem и showMainMenu ПЕРЕД установкой modalType
-					setActiveMenuItem('FACTION');
-					setShowMainMenu(true);
-					// FactionList откроется через условие showMainMenu && activeMenuItem === 'FACTION'
-					// Но нам нужно установить modalType для правильной работы
-					setModalType('faction_list');
-					return;
-				}
-
-				// Default: set active item, try to open main menu overlay if applicable
-				setActiveMenuItem(item);
-				setShowMainMenu(true);
+				setCurrentScreen('MAP');
 			}}
 		/>
+	)}
+
+	{/* SeasonalPrizeScreen (экран SEASONAL_PRIZE) */}
+	{currentScreen === 'SEASONAL_PRIZE' && (
+		<SeasonalPrizeScreen />
+	)}
+
+	{/* Economy screen */}
+	{currentScreen === 'ECONOMY' && (
+		<EconomyModal 
+			userProfile={userProfile ?? undefined}
+		/>
+	)}
+
+	{/* Referral screen */}
+	{currentScreen === 'REFERRAL' && (
+		<ReferalModal 
+			userProfile={userProfile ?? undefined}
+		/>
+	)}
+
+	{/* Settings screen */}
+	{currentScreen === 'SETTINGS' && (
+		<SettingsModal 
+			activeMenuItem={activeMenuItem}
+			onNavigate={(item: NavItemKey) => {
+				setActiveMenuItem(item);
+				if (item === 'MAP') {
+					setCurrentScreen('MAP');
+				} else {
+					setCurrentScreen(item);
+				}
+			}}
+		/>
+	)}
+
+	{/* Events screen (EVENTS) */}
+	{currentScreen === 'EVENTS' && (
+		<EventsModal />
 	)}
 
 	{/* Coalitions Screen */}
@@ -2251,9 +2250,9 @@ useEffect(() => {
 					return;
 				}
 
-				// Default: set active item, try to open main menu overlay if applicable
+				// Default: открываем соответствующий экран
 				setActiveMenuItem(item);
-				setShowMainMenu(true);
+				setCurrentScreen(item);
 			}}
 		/>
 	)}
@@ -2265,25 +2264,19 @@ useEffect(() => {
 			onNavigate={(item) => {
 				console.log('Chat navigation to:', item);
 				
-				// Закрываем чат если переходим на карту
+				// При навигации из чата закрываем чат и переключаем экран
 				if (item === 'MAP') {
 					setShowChat(false);
+					setActiveMenuItem('MAP');
+					setCurrentScreen('MAP');
 					return;
 				}
 				
-				// Для других пунктов - закрываем чат и открываем главное меню
-				if (item === 'CHEST' || item === 'SHOP' || item === 'EVENT') {
+				if (item === 'CHEST' || item === 'SHOP' || item === 'EVENT' || item === 'FACTION') {
 					setShowChat(false);
-					setShowMainMenu(true);
 					setActiveMenuItem(item);
-					
-					// Для CHEST показываем модалку
-					if (item === 'CHEST') {
-						// Модалка автоматически откроется через логику в MapScreen
-					}
+					setCurrentScreen(item);
 				}
-				
-				// FACTION уже активен (мы в чате фракции), ничего не делаем
 			}}
 		/>
 	)}
@@ -2298,34 +2291,16 @@ useEffect(() => {
 				setActiveMenuItem(item);
 				setShowEconomyModal(false);
 				
-				if (item !== 'MAP') {
-					setShowMainMenu(true);
+				if (item === 'MAP') {
+					setCurrentScreen('MAP');
+				} else {
+					setCurrentScreen(item);
 				}
 			}}
 		/>
 	)}
 
-	{/* ReferalModal */}
-	{showReferalModal && (
-		<ReferalModal 
-			onClose={() => setShowReferalModal(false)}
-			userProfile={userProfile ?? undefined}
-			activeMenuItem="SHOP"
-			onNavigate={(item: NavItemKey) => {
-				setActiveMenuItem(item);
-				setShowReferalModal(false);
-				
-				if (item !== 'MAP') {
-					setShowMainMenu(true);
-				}
-			}}
-		/>
-	)}
-
-	{/* SeasonalPrizeModal */}
-	{showSeasonalPrizeModal && (
-		<SeasonalPrizeModal onClose={() => setShowSeasonalPrizeModal(false)} />
-	)}
+	{/* SeasonalPrizeModal – больше не используется напрямую, экран SeasonalPrizeScreen рендерится через currentScreen */}
 	{/* Season7Modal */}
 	{showSeason7Modal && (
 		<Season7Modal onClose={() => setShowSeason7Modal(false)} />

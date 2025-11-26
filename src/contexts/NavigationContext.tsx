@@ -2,13 +2,40 @@ import React, { createContext, useContext, useState, type ReactNode } from 'reac
 
 export type NavItemKey = 'FACTION' | 'EVENT' | 'MAP' | 'CHEST' | 'SHOP';
 
+// Полный список экранов приложения (без модалок)
+export type ScreenKey =
+	| 'MAP'
+	| 'EVENT'            // экран задач (TasksScreen)
+	| 'EVENTS'           // экран с правилами сезона / EventsModal
+	| 'CHEST'
+	| 'SHOP'
+	| 'FACTION'
+	| 'SEASONAL_PRIZE'
+	| 'TALENT'
+	| 'ECONOMY'          // экран экономики
+	| 'REFERRAL'        // экран рефералок
+	| 'SETTINGS';       // экран настроек
+
 interface NavigationContextType {
+	// Текущий экран (единственный активный экран в каждый момент)
+	currentScreen: ScreenKey;
+	setCurrentScreen: (screen: ScreenKey) => void;
+
+	// Текущая активная кнопка в нижнем меню
 	activeItem: NavItemKey;
 	setActiveItem: (item: NavItemKey) => void;
+
+	// Старый флаг "меню открыто" – теперь производный от currentScreen !== 'MAP'
 	showMainMenu: boolean;
 	setShowMainMenu: (show: boolean) => void;
+
+	// Есть ли открытая модалка, не соответствующая футеру
 	hasNonMainModalOpen: boolean;
 	setHasNonMainModalOpen: (has: boolean) => void;
+
+	// Нужно ли скрыть футер (например, во время анимации открытия сундука)
+	isBottomBarHidden: boolean;
+	setIsBottomBarHidden: (hidden: boolean) => void;
 }
 
 const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
@@ -26,18 +53,61 @@ interface NavigationProviderProps {
 }
 
 export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children }) => {
-	const [activeItem, setActiveItem] = useState<NavItemKey>('MAP');
-	const [showMainMenu, setShowMainMenu] = useState(false);
+	const [currentScreen, setCurrentScreenState] = useState<ScreenKey>('MAP');
+	const [activeItem, setActiveItemState] = useState<NavItemKey>('MAP');
 	const [hasNonMainModalOpen, setHasNonMainModalOpen] = useState(false);
+	const [isBottomBarHidden, setIsBottomBarHidden] = useState(false);
+
+	// showMainMenu теперь вычисляется из currentScreen
+	const showMainMenu = currentScreen !== 'MAP';
+
+	const setCurrentScreen = (screen: ScreenKey) => {
+		setCurrentScreenState((prev) => {
+			if (prev !== screen) {
+				console.log(`💛 закрыт экран ${prev}`);
+				console.log(`💛 открыт экран ${screen}`);
+			}
+			return screen;
+		});
+	};
+
+	const setActiveItem = (item: NavItemKey) => {
+		setActiveItemState(item);
+	};
+
+	const setShowMainMenu = (show: boolean) => {
+		// Для обратной совместимости: управляем currentScreen через showMainMenu
+		if (show) {
+			// Переходим на экран, соответствующий активной кнопке футера
+			if (activeItem === 'MAP') {
+				setCurrentScreen('MAP');
+			} else if (activeItem === 'EVENT') {
+				setCurrentScreen('EVENT');
+			} else if (activeItem === 'CHEST') {
+				setCurrentScreen('CHEST');
+			} else if (activeItem === 'SHOP') {
+				setCurrentScreen('SHOP');
+			} else if (activeItem === 'FACTION') {
+				setCurrentScreen('FACTION');
+			}
+		} else {
+			// showMainMenu = false означает возврат на карту
+			setCurrentScreen('MAP');
+		}
+	};
 
 	return (
 		<NavigationContext.Provider value={{
+			currentScreen,
+			setCurrentScreen,
 			activeItem,
 			setActiveItem,
 			showMainMenu,
 			setShowMainMenu,
 			hasNonMainModalOpen,
 			setHasNonMainModalOpen,
+			isBottomBarHidden,
+			setIsBottomBarHidden,
 		}}>
 			{children}
 		</NavigationContext.Provider>
