@@ -13,6 +13,8 @@ import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
 import { getWebSocket } from '../../api/websocket';
 import { colors } from '../../core/app_colors';
+import { MOCK_MODE } from '../../config';
+import { getMockMapData, getMockUserProfile } from '../../mock/mapData';
 import Loading from '../loading/Loading';
 import ErrorView from '../error/ErrorView';
 import TileModal_TileInfo from '../cell_info/Upgrade_modals/TileInfo';
@@ -189,9 +191,17 @@ export default function MapScreen() {
 					setCurrentUserId(payload.id);
 				}
 			}
-		} catch {}
-		
-		// Sync faction status
+	} catch {}
+	
+	// Sync faction status
+	if (MOCK_MODE) {
+		// В моковом режиме устанавливаем первую фракцию как фракцию клиента
+		console.log('🎮 MOCK_MODE: Setting mock faction for client');
+		const mockFactionId = 'faction-0'; // Первая фракция из моковых данных
+		localStorage.setItem('fraction_id', mockFactionId);
+		setClientFactionId(mockFactionId);
+		setMyFactionOwnerUserId('mock-user-1');
+	} else {
 		getMyFaction(abort.signal)
 			.then(faction => {
 				if (faction) {
@@ -212,6 +222,7 @@ export default function MapScreen() {
 				if (abort.signal.aborted) return;
 				console.error(" faction check failed:", err);
 			});
+	}
 
 		return () => {
 			unsubscribe?.();
@@ -254,7 +265,12 @@ useEffect(() => {
 		setLoaded(0);
 		setTotal(undefined);
 		
-		fetchAllGameData(abort.signal)
+		// Используем моковые данные если MOCK_MODE включен
+		const dataPromise = MOCK_MODE 
+			? Promise.resolve(getMockMapData())
+			: fetchAllGameData(abort.signal);
+		
+		dataPromise
 			.then(({ mapData, eventsData, factionsData }) => {
 				if (abort.signal.aborted) return;
 				
@@ -497,6 +513,12 @@ useEffect(() => {
 
 	// WebSocket connection and event handlers
 	useEffect(() => {
+		// Пропускаем WebSocket в моковом режиме
+		if (MOCK_MODE) {
+			console.log('🎮 MOCK_MODE: Skipping WebSocket connection');
+			return;
+		}
+		
 		console.log('🌐 Setting up WebSocket connection...');
 		const ws = getWebSocket();
 		
@@ -997,18 +1019,12 @@ useEffect(() => {
 			console.log('📋 Main menu opened, reloading user profile...');
 			const abort = new AbortController();
 			
-			fetchUserProfile(abort.signal)
-				.then(profile => {
-					setUserProfile(profile);
-					console.log(`✅ Profile updated for main menu: ${profile.first_name} (${profile.gold_balance} золота)`);
-				})
-				.catch(error => {
-					if (abort.signal.aborted) return;
-					console.error('❌ Failed to load profile for main menu:', error);
-				});
+			// Используем loadUserProfile для поддержки мокового режима
+			loadUserProfile(abort.signal);
 			
 			return () => abort.abort();
 		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [showMainMenu]);
 
 	// Listen for token changes and reload profile
@@ -1017,16 +1033,8 @@ useEffect(() => {
 			console.log(`🔄 Token changed to: ${newToken.name}, reloading profile...`);
 			const abort = new AbortController();
 			
-			// Reload user profile
-			fetchUserProfile(abort.signal)
-				.then(profile => {
-					setUserProfile(profile);
-					console.log(`✅ Profile updated for new token: ${profile.first_name} (${profile.gold_balance} золота)`);
-				})
-				.catch(error => {
-					if (abort.signal.aborted) return;
-					console.error('❌ Failed to load profile for new token:', error);
-				});
+			// Reload user profile (используем loadUserProfile для поддержки мокового режима)
+			loadUserProfile(abort.signal);
 			
 			// Also reload faction status
 			getMyFaction(abort.signal)
@@ -1050,6 +1058,7 @@ useEffect(() => {
 		});
 
 		return unsubscribe;
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 
@@ -1097,6 +1106,15 @@ useEffect(() => {
 	// Load user profile
 	const loadUserProfile = useCallback(async (signal?: AbortSignal) => {
 		try {
+			// В моковом режиме используем моковый профиль
+			if (MOCK_MODE) {
+				console.log('🎮 MOCK_MODE: Using mock user profile');
+				const mockProfile = getMockUserProfile();
+				setUserProfile(mockProfile);
+				console.log(`✅ Mock profile loaded: ${mockProfile.first_name} (${mockProfile.gold_balance} золота)`);
+				return;
+			}
+			
 			// console.log('👤 Loading user profile...');
 			const profile = await fetchUserProfile(signal);
 			setUserProfile(profile);

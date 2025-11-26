@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../../api/map';
 import { RendererManager } from './RendererManager';
 import type { RenderData } from './IMapRenderer';
+import { MOCK_MODE } from '../../config';
 
 // Import BattleInteractionType from old implementation
 type BattleInteractionType = 'our_attack' | 'enemy_attack_our_tile' | 'other_battle' | null;
@@ -129,6 +130,11 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	
 	// Function to constrain view within map bounds (эталонная реализация из Canvas2D)
 	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
+		// В моковом режиме отключаем все ограничения
+		if (MOCK_MODE) {
+			return view;
+		}
+		
 		// Constrain scale
 		const constrainedScale = Math.max(minScale, Math.min(MAX_SCALE, view.scale));
 		

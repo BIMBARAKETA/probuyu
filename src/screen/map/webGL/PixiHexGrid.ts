@@ -3,6 +3,7 @@ import type { RenderData } from '../IMapRenderer';
 import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
 import { createHPBar, createHexBorder, createTextWithShadow, formatTime } from './HexGraphics';
+import { MOCK_MODE } from '../../../config';
 // import { ColorTintFilter } from './ColorTintFilter'; // ВРЕМЕННО ОТКЛЮЧЕНО
 
 /**
@@ -228,9 +229,11 @@ export class PixiHexGrid {
 						console.log(`🔍 [RENDER] Tile (${tile.x},${tile.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
 					}
 					
-					// Масштабируем до размера тайла
-					const scale = Math.max(this.tileWidth / texture.width, this.tileHeight / texture.height) * 1.5;
-					sprite.scale.set(scale, scale);
+				// Масштабируем до размера тайла
+				// В моковом режиме используем меньший масштаб для создания отступов между тайлами
+				const scaleMultiplier = MOCK_MODE ? 1.85 : 1.5;
+				const scale = Math.max(this.tileWidth / texture.width, this.tileHeight / texture.height) * scaleMultiplier;
+				sprite.scale.set(scale, scale);
 					
 					// Применить colorization для тайлов с faction_id
 					if (tile.faction_id) {
@@ -293,13 +296,15 @@ export class PixiHexGrid {
 					// Обрабатываем шахту БЕЗ тайла (нужно создать базовый тайл)
 					const mine = item.data;
 					
-					// 1. Загружаем базовый тайл зоны
-					const baseTileTexture = await this.textureLoader.loadTileTexture(mine.zone, 0);
-					const baseTileSprite = new PIXI.Sprite(baseTileTexture);
-					baseTileSprite.anchor.set(0.5, 0.5);
-					baseTileSprite.position.set(screenX, screenY);
-					const baseTileScale = Math.max(this.tileWidth / baseTileTexture.width, this.tileHeight / baseTileTexture.height) * 1.5;
-					baseTileSprite.scale.set(baseTileScale, baseTileScale);
+				// 1. Загружаем базовый тайл зоны
+				const baseTileTexture = await this.textureLoader.loadTileTexture(mine.zone, 0);
+				const baseTileSprite = new PIXI.Sprite(baseTileTexture);
+				baseTileSprite.anchor.set(0.5, 0.5);
+				baseTileSprite.position.set(screenX, screenY);
+				// В моковом режиме используем меньший масштаб для создания отступов между тайлами
+				const baseTileScaleMultiplier = MOCK_MODE ? 1.5 : 1.5;
+				const baseTileScale = Math.max(this.tileWidth / baseTileTexture.width, this.tileHeight / baseTileTexture.height) * baseTileScaleMultiplier;
+				baseTileSprite.scale.set(baseTileScale, baseTileScale);
 					
 					// Применить colorization к базовому тайлу, если шахта принадлежит фракции
 					if (mine.faction_id) {

@@ -1,4 +1,5 @@
 import * as PIXI from 'pixi.js';
+import { MOCK_MODE } from '../../../config';
 
 /**
  * Менеджер загрузки WebP текстур для PixiJS
@@ -187,6 +188,11 @@ export class TextureLoader {
 	 * Получить имя файла тайла
 	 */
 	private getTileFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST', textureNum: number): string {
+		// В моковом режиме используем один тайл для всех
+		if (MOCK_MODE) {
+			return 'mock_tile.webp';
+		}
+		
 		const zoneNames: Record<typeof zone, string> = {
 			NORTH: 'СЕВЕР',
 			EAST: 'ВОСТОК',
@@ -204,6 +210,11 @@ export class TextureLoader {
 	 * Получить имя файла столицы
 	 */
 	private getCapitalFileName(zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'): string {
+		// В моковом режиме используем тот же тайл что и для обычных клеток
+		if (MOCK_MODE) {
+			return 'mock_tile.webp';
+		}
+		
 		const zoneNames: Record<typeof zone, string> = {
 			NORTH: 'СЕВЕР1',
 			EAST: 'ВОСТОК',
