@@ -8,10 +8,10 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { InfoBlock } from '../../../shared/widgets/info';
 import { Button, NotifyBanner } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
-import capitalEast from '../../../assets/map/new_map/СТОЛИЦА ВОСТОК.png';
-import capitalWest from '../../../assets/map/new_map/СТОЛИЦА ЗАПАД.png';
-import capitalNorth from '../../../assets/map/new_map/СТОЛИЦА СЕВЕР1.png';
-import capitalSouth from '../../../assets/map/new_map/СТОЛИЦА ЮГ.png';
+import capitalEast from '../../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
+import capitalWest from '../../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
+import capitalNorth from '../../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
+import capitalSouth from '../../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
 
 interface SetCapitalModalProps {
 	tile: ApiTile;

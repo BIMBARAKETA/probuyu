@@ -3,9 +3,9 @@ import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
 import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
-import defaultMine from '../../assets/map/mines_webp/default_mine.webp';
-import improvedMine from '../../assets/map/mines_webp/improved_mine.webp';
-import epicMine from '../../assets/map/mines_webp/epic_mine.webp';
+import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
+import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
+import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
 import { createFraction, getMyFaction } from '../../api/fractions';
 import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, type TileCombatStatus } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
@@ -52,10 +52,10 @@ import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
 import Season7Modal from '../main_menu/season7/Season7Modal';
 import TopBar from './widgets/TopBar';
-import orangeCapitalHex from '../../assets/map/old_map/capitals/orange_capital_hex.svg';
-import blueCapitalFlag from '../../assets/map/old_map/capitals/blue_capital_flag.svg';
-import greenCapitalFlag from '../../assets/map/old_map/capitals/green_capital_flag.svg';
-import yellowCapitalFlag from '../../assets/map/old_map/capitals/yellow_capital_flag.svg';
+import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
+import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
+import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
+import yellowCapitalFlag from '../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
 import { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 import EconomyModal from '../main_menu/economy/EconomyModal';
@@ -272,8 +272,20 @@ useEffect(() => {
 		// console.log('⏱️ [PERF] Map loading started');
 		
 		setStatus('loading');
-		setLoaded(0);
-		setTotal(undefined);
+		setLoaded(0); // Начинаем с 0%
+		setTotal(100);
+		
+		// Плавная анимация прогресса загрузки данных с замедлением
+		let currentProgress = 0;
+		let progressSpeed = 3; // Начальная скорость
+		const progressInterval = setInterval(() => {
+			if (currentProgress < 45) {
+				currentProgress += progressSpeed;
+				// Замедляем скорость по мере приближения к 45%
+				progressSpeed = Math.max(0.1, progressSpeed * 0.95);
+				setLoaded(Math.floor(Math.min(45, currentProgress))); // Округляем до целых
+			}
+		}, 100); // Обновление каждые 100мс
 		
 		// Используем моковые данные если MOCK_MODE включен
 		const dataPromise = MOCK_MODE 
@@ -284,8 +296,14 @@ useEffect(() => {
 			.then(({ mapData, eventsData, factionsData }) => {
 				if (abort.signal.aborted) return;
 				
+				// Останавливаем анимацию прогресса
+				clearInterval(progressInterval);
+				
 				const fetchTime = performance.now();
 				// console.log(`⏱️ [PERF] Data fetched in ${((fetchTime - startTime) / 1000).toFixed(2)}s`);
+				
+				// Устанавливаем прогресс 50% - данные загружены
+				setLoaded(50);
 				
 			// Восстанавливаем tileDamage из событий и обновляем HP тайлов
 			const processingStart = performance.now();
@@ -506,9 +524,23 @@ useEffect(() => {
 				console.log(`  - State update: ${((stateUpdateTime - processingTime) / 1000).toFixed(2)}s`);
 				console.log(`  - Render prep: ${((readyTime - stateUpdateTime) / 1000).toFixed(2)}s`);
 				
-				setStatus('ready');
+				// Анимация прогресса отрисовки карты (50% → 100%)
+				let currentProgress = 50;
+				const renderProgressInterval = setInterval(() => {
+					currentProgress += 5; // Увеличиваем по 5% каждые 50мс
+					setLoaded(Math.floor(currentProgress)); // Округляем до целых
+					
+					if (currentProgress >= 100) {
+						clearInterval(renderProgressInterval);
+						// Устанавливаем ready только после 100%
+						setTimeout(() => {
+							setStatus('ready');
+						}, 100);
+					}
+				}, 50); // Интервал 50мс, достигнем 100% примерно за 0.5 секунды
 			})
 			.catch((err: unknown) => {
+				clearInterval(progressInterval);
 				if (abort.signal.aborted) return;
 				if ((err as any)?.name === 'AbortError') return;
 				setError(err instanceof Error ? err.message : String(err));
@@ -518,7 +550,10 @@ useEffect(() => {
 		// Load user profile
 		loadUserProfile(abort.signal);
 
-		return () => abort.abort();
+		return () => {
+			clearInterval(progressInterval);
+			abort.abort();
+		};
 	}, []);
 
 	// WebSocket connection and event handlers

@@ -1,5 +1,4 @@
 import * as PIXI from 'pixi.js';
-import { MOCK_MODE } from '../../../config';
 
 /**
  * Менеджер загрузки WebP текстур для PixiJS
@@ -15,9 +14,7 @@ export class TextureLoader {
 	private readonly improvedTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/improoved_tiles/**/*.webp', { eager: false, query: '?url', import: 'default' });
 	private readonly capitalAssets = import.meta.glob('../../../assets/map/illustrations_webp/capitals/**/*.webp', { eager: false, query: '?url', import: 'default' });
 	private readonly mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', { eager: false, query: '?url', import: 'default' });
-	
-	// Mock tile для тестирования
-	private readonly mockAssets = import.meta.glob('../../../assets/map/tiles_webp/mock_tile.webp', { eager: false, query: '?url', import: 'default' });
+	private readonly oceanAsset = import.meta.glob('../../../assets/map/illustrations_webp/ocean.webp', { eager: false, query: '?url', import: 'default' });
 	
 	private constructor() {
 		console.log('🖼️ [TextureLoader] Initialized with new illustrations_webp structure');
@@ -51,26 +48,6 @@ export class TextureLoader {
 		// Проверяем, не загружается ли уже
 		if (this.loadingPromises.has(key)) {
 			return this.loadingPromises.get(key)!;
-		}
-		
-		// В моковом режиме используем один mock тайл
-		if (MOCK_MODE) {
-			const mockKey = '../../../assets/map/tiles_webp/mock_tile.webp';
-			const loader = this.mockAssets[mockKey];
-			if (loader) {
-				const loadPromise = this.loadTextureFromAsset(loader, key);
-				this.loadingPromises.set(key, loadPromise);
-				
-				try {
-					const texture = await loadPromise;
-					this.textureCache.set(key, texture);
-					this.loadingPromises.delete(key);
-					return texture;
-				} catch (error) {
-					this.loadingPromises.delete(key);
-					throw error;
-				}
-			}
 		}
 		
 		// Получаем путь к файлу в зависимости от уровня
@@ -135,26 +112,6 @@ export class TextureLoader {
 		// Проверяем, не загружается ли уже
 		if (this.loadingPromises.has(key)) {
 			return this.loadingPromises.get(key)!;
-		}
-		
-		// В моковом режиме используем mock тайл
-		if (MOCK_MODE) {
-			const mockKey = '../../../assets/map/tiles_webp/mock_tile.webp';
-			const loader = this.mockAssets[mockKey];
-			if (loader) {
-				const loadPromise = this.loadTextureFromAsset(loader, key);
-				this.loadingPromises.set(key, loadPromise);
-				
-				try {
-					const texture = await loadPromise;
-					this.textureCache.set(key, texture);
-					this.loadingPromises.delete(key);
-					return texture;
-				} catch (error) {
-					this.loadingPromises.delete(key);
-					throw error;
-				}
-			}
 		}
 		
 		// Получаем путь к файлу
@@ -235,6 +192,49 @@ export class TextureLoader {
 		} catch (error) {
 			this.loadingPromises.delete(key);
 			console.error(`❌ [TextureLoader] Failed to load mine: ${key}`, error);
+			throw error;
+		}
+	}
+	
+	/**
+	 * Загрузить текстуру океана
+	 */
+	async loadOceanTexture(): Promise<PIXI.Texture> {
+		const key = 'OCEAN';
+		
+		// Проверяем кэш
+		if (this.textureCache.has(key)) {
+			return this.textureCache.get(key)!;
+		}
+		
+		// Проверяем, не загружается ли уже
+		if (this.loadingPromises.has(key)) {
+			return this.loadingPromises.get(key)!;
+		}
+		
+		const assetKey = '../../../assets/map/illustrations_webp/ocean.webp';
+		const loader = this.oceanAsset[assetKey];
+		
+		if (!loader) {
+			console.error(`❌ [TextureLoader] Ocean asset not found: ${assetKey}`);
+			throw new Error(`Ocean asset not found: ${assetKey}`);
+		}
+		
+		console.log(`🔄 [TextureLoader] Loading ocean texture`);
+		
+		// Начинаем загрузку
+		const loadPromise = this.loadTextureFromAsset(loader, key);
+		this.loadingPromises.set(key, loadPromise);
+		
+		try {
+			const texture = await loadPromise;
+			this.textureCache.set(key, texture);
+			this.loadingPromises.delete(key);
+			console.log(`✅ [TextureLoader] Ocean loaded: ${key} (${texture.width}x${texture.height})`);
+			return texture;
+		} catch (error) {
+			this.loadingPromises.delete(key);
+			console.error(`❌ [TextureLoader] Failed to load ocean: ${key}`, error);
 			throw error;
 		}
 	}

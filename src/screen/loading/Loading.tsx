@@ -5,7 +5,6 @@ import backgroundImage from '../../assets/main_menu/menu_background.png';
 
 export default function Loading({
 	loaded,
-	total,
 	onFinish,
 }: {
 	loaded: number;
@@ -13,23 +12,18 @@ export default function Loading({
 	onFinish?: () => void;
 }): ReactElement {
 	const [progress, setProgress] = useState(0);
-	console.log('loaded', loaded);
-	console.log('total', total);
+	
 	useEffect(() => {
-		// Моковая анимация: рост прогресса от 0 до 100 примерно за 1 секунду
-		const interval = setInterval(() => {
-			setProgress(prev => {
-				if (prev >= 100) {
-					clearInterval(interval);
-					setTimeout(() => onFinish?.(), 300); // Небольшая пауза перед переходом
-					return 100;
-				}
-				return prev + 2; // +2% каждые 20мс → ~1сек
-			});
-		}, 20);
-
-		return () => clearInterval(interval);
-	}, [onFinish]);
+		// Используем реальный прогресс из loaded
+		// loaded обновляется в MapScreen: 0-50% при загрузке данных, 50-100% при отрисовке
+		setProgress(Math.floor(loaded)); // Округляем до целых чисел
+		
+		// Вызываем onFinish когда достигнут 100%
+		if (loaded >= 100 && onFinish) {
+			const timer = setTimeout(() => onFinish(), 100);
+			return () => clearTimeout(timer);
+		}
+	}, [loaded, onFinish]);
 
 	return (
 		<div style={{ 

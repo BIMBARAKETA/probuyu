@@ -105,30 +105,96 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		y: REFERENCE_VIEWPORT.height * -0.18  // Абсолютное смещение в пикселях (эталонное)
 	}), [REFERENCE_VIEWPORT]);
 	
-	// Кэшируем границы карты (фиксированные, основаны на эталонном viewport)
+	// Кэшируем границы карты на основе реальных координат тайлов от сервера
 	const mapBoundaries = React.useMemo(() => {
-		const minScaleMapWidth = mapDimensions.mapWidth * minScale;
-		const minScaleMapHeight = mapDimensions.mapHeight * minScale;
+		// Если нет тайлов, используем дефолтные границы
+		if (apiTiles.length === 0 && mines.length === 0) {
+			return {
+				minWorldX: 0,
+				maxWorldX: mapDimensions.mapWidth,
+				minWorldY: 0,
+				maxWorldY: mapDimensions.mapHeight
+			};
+		}
 		
-		// Базовое центрирование используя ЭТАЛОННЫЙ размер viewport
-		const baseCenterX = (minScaleMapWidth - REFERENCE_VIEWPORT.width) / 2;
-		const baseCenterY = (minScaleMapHeight - REFERENCE_VIEWPORT.height) / 2;
+		// Находим реальные границы тайлов от сервера
+		const allItems = [...apiTiles, ...mines];
 		
-		// Применяем абсолютное смещение к центру
-		const offsetCenterX = baseCenterX - mapOffset.x;
-		const offsetCenterY = baseCenterY - mapOffset.y;
+		// Константы hex grid (из PixiHexGrid)
+		const DIAG_DX = 79.06;
+		const DIAG_DY = 12.19;
+		const LINE_DX = 22.61;
+		const LINE_DY = 67.0;
+		const ORIGIN_X = 1000;
+		const ORIGIN_Y = 500;
+		const ROW_SHIFT_X = 39.53;
+		const ROW_SHIFT_Y = 0;
 		
-		// Границы: используем ЭТАЛОННЫЙ размер viewport
-		// Эти границы ОДИНАКОВЫ на всех устройствах (и ноутбук, и мобильный)
-		return {
-			minWorldX: offsetCenterX / minScale,
-			maxWorldX: (offsetCenterX + REFERENCE_VIEWPORT.width) / minScale,
-			minWorldY: offsetCenterY / minScale,
-			maxWorldY: (offsetCenterY + REFERENCE_VIEWPORT.height) / minScale
+		// Функция hexToScreen (упрощенная из PixiHexGrid)
+		const hexToScreen = (x: number, y: number) => {
+			const screenX = ORIGIN_X + x * DIAG_DX + y * (LINE_DX + ROW_SHIFT_X);
+			const screenY = ORIGIN_Y + x * DIAG_DY + y * (LINE_DY + ROW_SHIFT_Y);
+			return { x: screenX, y: screenY };
 		};
-	}, [minScale, mapDimensions, REFERENCE_VIEWPORT, mapOffset]);
+		
+		// Преобразуем все тайлы в screen-координаты
+		const screenCoords = allItems.map(item => hexToScreen(item.x, item.y));
+		
+		// Находим минимальные и максимальные screen-координаты
+		let minScreenX = Infinity, maxScreenX = -Infinity;
+		let minScreenY = Infinity, maxScreenY = -Infinity;
+		
+		screenCoords.forEach(coord => {
+			minScreenX = Math.min(minScreenX, coord.x);
+			maxScreenX = Math.max(maxScreenX, coord.x);
+			minScreenY = Math.min(minScreenY, coord.y);
+			maxScreenY = Math.max(maxScreenY, coord.y);
+		});
+		
+		// Размер одного тайла в screen-координатах (примерно)
+		const tileScreenSize = 67; // LINE_DY
+		
+		// ========================================
+		// 🎯 НАСТРОЙКА ГРАНИЦ (независимо для каждой стороны)
+		// ========================================
+		// Всего 16 океанских тайлов с каждой стороны
+		// Устанавливайте значения от 0 (нет ограничений) до 16 (максимум)
+		// Рекомендуется оставлять запас 3-4 тайла до заднего фона
+		
+		const leftMarginTiles = -105;   // Граница слева (тайлов от края карты)
+		const rightMarginTiles = -48;  // Граница справа
+		const topMarginTiles = -28;    // Граница сверху
+		const bottomMarginTiles = 3; // Граница снизу
+		
+		// ========================================
+		
+		const leftMarginPixels = leftMarginTiles * tileScreenSize;
+		const rightMarginPixels = rightMarginTiles * tileScreenSize;
+		const topMarginPixels = topMarginTiles * tileScreenSize;
+		const bottomMarginPixels = bottomMarginTiles * tileScreenSize;
+		
+		console.log(`🗺️ [HexGridCanvasNew] Screen bounds BEFORE margin: X(${minScreenX.toFixed(0)} → ${maxScreenX.toFixed(0)}), Y(${minScreenY.toFixed(0)} → ${maxScreenY.toFixed(0)})`);
+		
+		// Добавляем отступы (независимо для каждой стороны)
+		const boundaries = {
+			minWorldX: minScreenX - leftMarginPixels,
+			maxWorldX: maxScreenX + rightMarginPixels,
+			minWorldY: minScreenY - topMarginPixels,
+			maxWorldY: maxScreenY + bottomMarginPixels
+		};
+		
+		console.log(`🔷 [HexGridCanvasNew] Boundaries WITH margin:`);
+		console.log(`   Left:   ${leftMarginTiles} tiles = ${leftMarginPixels}px`);
+		console.log(`   Right:  ${rightMarginTiles} tiles = ${rightMarginPixels}px`);
+		console.log(`   Top:    ${topMarginTiles} tiles = ${topMarginPixels}px`);
+		console.log(`   Bottom: ${bottomMarginTiles} tiles = ${bottomMarginPixels}px`);
+		console.log(`   Final X: ${boundaries.minWorldX.toFixed(0)} → ${boundaries.maxWorldX.toFixed(0)}`);
+		console.log(`   Final Y: ${boundaries.minWorldY.toFixed(0)} → ${boundaries.maxWorldY.toFixed(0)}`);
+		
+		return boundaries;
+	}, [apiTiles, mines, mapDimensions]);
 	
-	// Function to constrain view within map bounds (эталонная реализация из Canvas2D)
+	// Function to constrain view within map bounds
 	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
 		// В моковом режиме отключаем все ограничения
 		if (MOCK_MODE) {
@@ -138,7 +204,9 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		// Constrain scale
 		const constrainedScale = Math.max(minScale, Math.min(MAX_SCALE, view.scale));
 		
-		// Используем закэшированные границы
+		// Границы в world-координатах фиксированы, применяем их с текущим масштабом
+		// view.x и view.y - это screen-координаты, границы - в world-координатах
+		// Преобразуем границы из world в screen для текущего масштаба
 		const minX = mapBoundaries.minWorldX * constrainedScale;
 		const maxX = mapBoundaries.maxWorldX * constrainedScale - canvasSize.width;
 		const constrainedX = Math.max(minX, Math.min(maxX, view.x));

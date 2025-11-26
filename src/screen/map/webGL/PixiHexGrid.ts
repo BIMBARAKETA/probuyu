@@ -161,8 +161,8 @@ export class PixiHexGrid {
 		console.log(`⛏️ [PixiHexGrid] Mines without tiles: ${minesWithoutTiles.length}`);
 		
 		// Создаем единый массив элементов для рендеринга
-		// Элементы могут быть: { type: 'tile', data: tile } или { type: 'mine', data: mine }
-		const renderItems: Array<{ type: 'tile' | 'mine', data: any, x: number, y: number }> = [];
+		// Элементы могут быть: { type: 'tile' | 'mine' | 'ocean', data: tile/mine/null, x: number, y: number }
+		const renderItems: Array<{ type: 'tile' | 'mine' | 'ocean', data: any, x: number, y: number }> = [];
 		
 		// Добавляем тайлы
 		tiles.forEach(tile => {
@@ -174,6 +174,61 @@ export class PixiHexGrid {
 			renderItems.push({ type: 'mine', data: mine, x: mine.x, y: mine.y });
 		});
 		
+		// Определяем границы карты по строкам (Y) для добавления океанских тайлов
+		const rowBounds = new Map<number, { minX: number; maxX: number }>();
+		[...tiles, ...minesWithoutTiles].forEach(item => {
+			const existing = rowBounds.get(item.y);
+			if (!existing) {
+				rowBounds.set(item.y, { minX: item.x, maxX: item.x });
+			} else {
+				existing.minX = Math.min(existing.minX, item.x);
+				existing.maxX = Math.max(existing.maxX, item.x);
+			}
+		});
+		
+		// Определяем границы карты по столбцам (X) для добавления океанских тайлов
+		const colBounds = new Map<number, { minY: number; maxY: number }>();
+		[...tiles, ...minesWithoutTiles].forEach(item => {
+			const existing = colBounds.get(item.x);
+			if (!existing) {
+				colBounds.set(item.x, { minY: item.y, maxY: item.y });
+			} else {
+				existing.minY = Math.min(existing.minY, item.y);
+				existing.maxY = Math.max(existing.maxY, item.y);
+			}
+		});
+		
+		// Добавляем океанские тайлы по периметру
+		let oceanTilesCount = 0;
+		
+		// По строкам (Y): 16 тайлов слева и справа каждой строки
+		rowBounds.forEach((bounds, y) => {
+			// 16 тайлов слева
+			for (let i = 16; i >= 1; i--) {
+				renderItems.push({ type: 'ocean', data: null, x: bounds.minX - i, y });
+			}
+			// 16 тайлов справа
+			for (let i = 1; i <= 16; i++) {
+				renderItems.push({ type: 'ocean', data: null, x: bounds.maxX + i, y });
+			}
+			oceanTilesCount += 32;
+		});
+		
+		// По столбцам (X): 16 тайлов сверху и снизу каждого столбца
+		colBounds.forEach((bounds, x) => {
+			// 16 тайлов сверху
+			for (let i = 16; i >= 1; i--) {
+				renderItems.push({ type: 'ocean', data: null, x, y: bounds.minY - i });
+			}
+			// 16 тайлов снизу
+			for (let i = 1; i <= 16; i++) {
+				renderItems.push({ type: 'ocean', data: null, x, y: bounds.maxY + i });
+			}
+			oceanTilesCount += 32;
+		});
+		
+		console.log(`🌊 [PixiHexGrid] Added ${oceanTilesCount} ocean tiles around ${rowBounds.size} rows and ${colBounds.size} columns`);
+		
 		// Сортируем ВСЁ для правильного z-ordering (построчно)
 		// Сначала по Y (строки), потом по X (внутри строки)
 		// Каждая следующая строка рисуется поверх предыдущей
@@ -182,7 +237,7 @@ export class PixiHexGrid {
 			return a.x - b.x; // Внутри строки - слева направо
 		});
 		
-		console.log(`🎨 [PixiHexGrid] Rendering ${tiles.length} tiles + ${mines.length} mines in z-order (row by row)`);
+		console.log(`🎨 [PixiHexGrid] Rendering ${tiles.length} tiles + ${mines.length} mines + ${oceanTilesCount} ocean tiles in z-order (row by row)`);
 		
 		// Загружаем текстуры параллельно, но сохраняем порядок
 		const loadPromises = sortedItems.map(async (item, index) => {
@@ -262,7 +317,7 @@ export class PixiHexGrid {
 					
 					return { sprite, item, index, isCapital, mineSprite: null };
 					
-				} else {
+				} else if (item.type === 'mine') {
 					// Обрабатываем шахту (теперь шахты - это отдельные тайлы, не накладываются поверх)
 					const mine = item.data;
 					
@@ -302,6 +357,19 @@ export class PixiHexGrid {
 					}
 					
 					return { sprite: mineSprite, item, index, isCapital: false, mineSprite: null };
+				} else {
+					// Обрабатываем океанский тайл (item.type === 'ocean')
+					const oceanTexture = await this.textureLoader.loadOceanTexture();
+					const oceanSprite = new PIXI.Sprite(oceanTexture);
+					oceanSprite.anchor.set(0.5, 0.5);
+					oceanSprite.position.set(screenX, screenY);
+					
+					// Масштабируем до размера тайла
+					const scaleMultiplier = MOCK_MODE ? 1.85 : 1.5;
+					const scale = Math.max(this.tileWidth / oceanTexture.width, this.tileHeight / oceanTexture.height) * scaleMultiplier;
+					oceanSprite.scale.set(scale, scale);
+					
+					return { sprite: oceanSprite, item, index, isCapital: false, mineSprite: null };
 				}
 			} catch (error) {
 				console.warn(`Failed to load texture:`, error, item);
@@ -322,10 +390,11 @@ export class PixiHexGrid {
 		// Это гарантирует что каждая следующая строка рисуется поверх предыдущей
 		let capitalsCount = 0;
 		let minesCount = 0;
+		let oceanCount = 0;
 		loadedSprites
 			.sort((a, b) => a.index - b.index)
 			.forEach(({ sprite, item, isCapital }) => {
-				// Добавляем спрайт (тайл или шахта)
+				// Добавляем спрайт (тайл, шахта или океан)
 				this.tilesContainer.addChild(sprite);
 				
 				// Для тайлов сохраняем в map
@@ -335,9 +404,10 @@ export class PixiHexGrid {
 				
 				if (isCapital) capitalsCount++;
 				if (item.type === 'mine') minesCount++;
+				if (item.type === 'ocean') oceanCount++;
 			});
 		
-		console.log(`✅ [PixiHexGrid] Loaded ${tiles.length} tiles + ${minesCount} mines (including ${capitalsCount} capitals)`);
+		console.log(`✅ [PixiHexGrid] Loaded ${tiles.length} tiles + ${minesCount} mines + ${oceanCount} ocean tiles (including ${capitalsCount} capitals)`);
 		
 		// DEBUG: Логируем тайлы в районе (85-92, 80-86) для отладки кликов
 		const debugTiles = tiles.filter(t => 
