@@ -16,16 +16,19 @@ interface EventsModalProps {
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
 	userProfile?: UserProfile | null;
+	onOpenSeasonalPrizeScreen?: () => void;
 }
 
 export default function EventsModal({ 
+	onClose,
 	userProfile: _userProfile,
 	activeMenuItem: _activeMenuItem,
-	onNavigate: _onNavigate
+	onNavigate: _onNavigate,
+	onOpenSeasonalPrizeScreen,
 }: EventsModalProps): ReactElement {
 	void _activeMenuItem;
 	void _onNavigate;
-	
+
 	const [profile, setProfile] = useState<UserProfile | null>(null);
 
 	useEffect(() => {
@@ -85,7 +88,7 @@ export default function EventsModal({
 				/>
 			</div>
 			
-			{/* Основной контент */}
+			{/* Основной контент: режимы Events / Seasonal Prize */}
 			<div style={{
 				position: 'fixed',
 				top: 84,
@@ -362,6 +365,12 @@ export default function EventsModal({
 								width={358}
 								height={44}
 								palette="darkblue"
+								onClick={() => {
+									onClose();
+									if (onOpenSeasonalPrizeScreen) {
+										onOpenSeasonalPrizeScreen();
+									}
+								}}
 							/>
 						</div>
 
