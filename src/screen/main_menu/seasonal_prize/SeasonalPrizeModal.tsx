@@ -88,7 +88,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 		{ rank: 2, name: "user", owner: "referral", amount: 75, photo: top2don, badgeType: "silver" as const },
 		{ rank: 3, name: "user", owner: "referral", amount: 50, photo: top3don, badgeType: "bronze" as const },
 	];
-
+	
 	return (
 		<>
 			<style>{`
@@ -126,25 +126,25 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 						title="Seasonal Prize" 
 					/>
 					
-					{/* Скроллпанель */}
-					<div 
-						className="seasonal-prize-scroll-panel"
-						style={{
-							position: 'absolute',
-							top: 88,
-							left: 0,
-							right: 0,
-							bottom: 27,
-							overflowY: 'auto',
-							overflowX: 'hidden',
-							scrollbarWidth: 'none', // Firefox
-							msOverflowStyle: 'none', // IE and Edge
-							display: 'flex',
-							flexDirection: 'column',
-							alignItems: 'center',
-							paddingBottom: 24,
-						} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
-					>
+				{/* Скроллпанель опущена ещё на 30px ниже */}
+				<div 
+					className="seasonal-prize-scroll-panel"
+					style={{
+						position: 'absolute',
+						top: 162,
+						left: 0,
+						right: 0,
+						bottom: 87,
+						overflowY: 'auto',
+						overflowX: 'hidden',
+						scrollbarWidth: 'none', // Firefox
+						msOverflowStyle: 'none', // IE and Edge
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						paddingBottom: 24,
+					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+				>
 						<div style={{
 							width: 359,
 							background: 'transparent',
@@ -943,6 +943,9 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 									</div>
 								</div>
 							</div>
+
+							{/* Дополнительный отступ снизу для увеличения реальной высоты скролла на 30px */}
+							<div style={{ height: 30 }} />
 						</div>
 					</div>
 				</div>

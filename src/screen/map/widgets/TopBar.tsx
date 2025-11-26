@@ -14,6 +14,7 @@ import EconomyModal from '../../../screen/main_menu/economy/EconomyModal';
 import ReferalModal from '../../../screen/main_menu/referal/ReferalModal';
 import SettingsModal from '../../../screen/main_menu/settings/SettingsModal';
 import EventsModal from '../../../screen/main_menu/events/EventsModal';
+import SeasonalPrizeScreen from '../../../screen/main_menu/events/SeasonalPrizeScreen';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 
@@ -246,18 +247,21 @@ export default function TopBar({
 	menuRef?: RefObject<HTMLDivElement | null>;
 	onToggleMenu?: () => void;
 }): ReactElement {
+	void onOpenSeasonalPrize;
+	void onOpenSeason7;
 	const [showProfile, setShowProfile] = useState(false);
 	const [showTalent, setShowTalent] = useState(false);
 	const [showEconomy, setShowEconomy] = useState(false);
 	const [showReferal, setShowReferal] = useState(false);
 	const [showSettings, setShowSettings] = useState(false);
 	const [showEvents, setShowEvents] = useState(false);
+	const [showSeasonalPrizeScreenFromEvents, setShowSeasonalPrizeScreenFromEvents] = useState(false);
 	const { activeItem, setActiveItem, setShowMainMenu, setHasNonMainModalOpen } = useNavigation();
 
 	// Отслеживаем открытие/закрытие модальных окон
 	// ProfileModal не учитываем, так как это просто всплывающее окно поверх карты
 	React.useEffect(() => {
-		const hasModalOpen = showTalent || showEconomy || showReferal || showSettings || showEvents;
+		const hasModalOpen = showTalent || showEconomy || showReferal || showSettings || showEvents || showSeasonalPrizeScreenFromEvents;
 		setHasNonMainModalOpen(hasModalOpen);
 		
 		// При открытии модального окна, которое не является элементом меню, закрываем все экраны меню
@@ -265,7 +269,7 @@ export default function TopBar({
 		if (hasModalOpen) {
 			setShowMainMenu(false);
 		}
-	}, [showTalent, showEconomy, showReferal, showSettings, showEvents, setHasNonMainModalOpen, setShowMainMenu]);
+	}, [showTalent, showEconomy, showReferal, showSettings, showEvents, showSeasonalPrizeScreenFromEvents, setHasNonMainModalOpen, setShowMainMenu]);
 
 	// Закрываем все модальные окна при изменении activeItem (когда пользователь кликает на кнопку в футере)
 	// Это гарантирует, что при нажатии на любую кнопку футера из модального окна, оно закроется
@@ -279,10 +283,11 @@ export default function TopBar({
 			if (showReferal) setShowReferal(false);
 			if (showSettings) setShowSettings(false);
 			if (showEvents) setShowEvents(false);
+			if (showSeasonalPrizeScreenFromEvents) setShowSeasonalPrizeScreenFromEvents(false);
 			// ProfileModal не закрываем, так как он не должен деактивировать кнопки
 			prevActiveItemRef.current = activeItem;
 		}
-	}, [activeItem, showTalent, showEconomy, showReferal, showSettings, showEvents]);
+	}, [activeItem, showTalent, showEconomy, showReferal, showSettings, showEvents, showSeasonalPrizeScreenFromEvents]);
 
 	return (
 		<>
@@ -338,39 +343,6 @@ export default function TopBar({
 							palette="blue"
 						/>
 					</div>
-				)}
-			</div>
-
-			{/* Кнопки seasonal prize и s7 - в центре */}
-			<div style={{ 
-				position: 'absolute', 
-				left: '50%',
-				transform: 'translateX(-50%)',
-				top: '8px',
-				display: 'flex', 
-				alignItems: 'center', 
-				gap: 8,
-				zIndex: 3
-			}}>
-				{onOpenSeasonalPrize && (
-					<GreenButton 
-						width={100}
-						height={44}
-						palette="green"
-						onClick={onOpenSeasonalPrize}
-					>
-						sezonal prize
-					</GreenButton>
-				)}
-				{onOpenSeason7 && (
-					<GreenButton 
-						width={50}
-						height={44}
-						palette="green"
-						onClick={onOpenSeason7}
-					>
-						S7
-					</GreenButton>
 				)}
 			</div>
 		</div>
@@ -485,6 +457,28 @@ export default function TopBar({
 				onNavigate={(item) => { 
 					setActiveItem(item);
 					setShowEvents(false);
+					if (item === 'MAP') {
+						setShowMainMenu(false);
+					} else {
+						setShowMainMenu(true);
+					}
+				}}
+				onOpenSeasonalPrizeScreen={() => {
+					setShowEvents(false);
+					setShowSeasonalPrizeScreenFromEvents(true);
+				}}
+			/>,
+			document.body
+		)}
+
+		{/* Seasonal Prize Screen, открывающийся из Events */}
+		{showSeasonalPrizeScreenFromEvents && typeof document !== 'undefined' && createPortal(
+			<SeasonalPrizeScreen
+				onClose={() => setShowSeasonalPrizeScreenFromEvents(false)}
+				activeMenuItem={activeItem}
+				onNavigate={(item) => {
+					setActiveItem(item);
+					setShowSeasonalPrizeScreenFromEvents(false);
 					if (item === 'MAP') {
 						setShowMainMenu(false);
 					} else {
