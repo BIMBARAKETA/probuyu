@@ -116,11 +116,42 @@ export default function MapScreen() {
 	const [createError, setCreateError] = useState<string>('');
 	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
+	
+	// Server-Client time synchronization
+	// Разница между временем сервера и клиента в миллисекундах
+	// Положительное значение = часы клиента отстают, отрицательное = спешат
+	const [serverClientTimeDiff, setServerClientTimeDiff] = useState<number>(0);
+	
 	if (combatStatus) {
 		// TODO: Pass combatStatus to modal windows when they are ready to use it
 		// This is a temporary placeholder to avoid TypeScript unused variable error
 	}
 	const menuRef = useRef<HTMLDivElement | null>(null);
+
+	// Helper function для синхронизации времени с сервером
+	const syncServerTime = useCallback((serverTimeSeconds: number | undefined) => {
+		if (!serverTimeSeconds) return; // Если сервер не отправил время, игнорируем
+		
+		const clientTimeMs = Date.now();
+		const serverTimeMs = serverTimeSeconds * 1000;
+		const diff = serverTimeMs - clientTimeMs;
+		
+		// Обновляем разницу только если она значительная (больше 1 секунды)
+		if (Math.abs(diff) > 1000) {
+			console.log('🕐 Server time sync:', {
+				clientTime: new Date(clientTimeMs).toISOString(),
+				serverTime: new Date(serverTimeMs).toISOString(),
+				diff: Math.round(diff / 1000) + ' seconds',
+				clientAhead: diff < 0
+			});
+			setServerClientTimeDiff(diff);
+		}
+	}, []);
+
+	// Helper function для получения скорректированного времени клиента
+	const getSyncedClientTime = useCallback((): number => {
+		return Date.now() + serverClientTimeDiff;
+	}, [serverClientTimeDiff]);
 
 	// Map backend diplomacy status string to UI status used by Armistice modal
 	const mapDiplomacyStatusToUi = useCallback((status: string): 'neutrality' | 'pact' | 'war' => {
@@ -267,7 +298,7 @@ useEffect(() => {
 // Clean up expired events (timer reached 0:00)
 useEffect(() => {
 	const interval = setInterval(() => {
-		const now = Date.now();
+		const now = Date.now() + serverClientTimeDiff; // Используем синхронизированное время
 		setEvents(prevEvents => {
 			const validEvents = prevEvents.filter(event => {
 				const isExpired = event.end_time <= now;
@@ -287,7 +318,7 @@ useEffect(() => {
 	}, 1000); // Check every second
 	
 	return () => clearInterval(interval);
-}, []);
+}, [serverClientTimeDiff]);
 
 // Listener removed: red arrow to open all-widgets demo deleted
 
@@ -608,6 +639,9 @@ useEffect(() => {
 			console.log(`  - Dealed damage: ${data.dealed_damage}`);
 			console.log(`  - End time: ${data.end_time}`);
 			
+			// Синхронизация времени с сервером
+			syncServerTime(data.server_time);
+			
 			// Fallback: если сервер не отправил current_hp, вычисляем его
 			const currentHp = data.current_hp !== undefined 
 				? data.current_hp 
@@ -809,6 +843,9 @@ useEffect(() => {
 			console.log(`  - Current HP (from server): ${data.current_hp}`);
 			console.log(`  - Dealed damage: ${data.dealed_damage}`);
 			console.log(`  - End time: ${data.end_time}`);
+			
+			// Синхронизация времени с сервером
+			syncServerTime(data.server_time);
 			
 			// Fallback: если сервер не отправил current_hp, вычисляем его
 			const currentHp = data.current_hp !== undefined 
@@ -1208,7 +1245,7 @@ useEffect(() => {
 	}, [clientFactionId]);
 
 	const getBattleTimeRemaining = useCallback((event: ApiEvent) => {
-		const now = Date.now();
+		const now = getSyncedClientTime(); // Используем синхронизированное время
 		const endTime = event.end_time;
 		const remainingSeconds = Math.max(0, Math.floor((endTime - now) / 1000));
 		
@@ -1221,12 +1258,13 @@ useEffect(() => {
 				endTime: new Date(endTime).toLocaleString(),
 				endTimeRaw: endTime,
 				remainingSeconds,
-				remainingMinutes: Math.floor(remainingSeconds / 60)
+				remainingMinutes: Math.floor(remainingSeconds / 60),
+				syncDiff: Math.round(serverClientTimeDiff / 1000) + 's'
 			});
 		}
 		
 		return remainingSeconds;
-	}, []);
+	}, [getSyncedClientTime, serverClientTimeDiff]);
 
 	// Load user profile
 	const loadUserProfile = useCallback(async (signal?: AbortSignal) => {
@@ -1482,6 +1520,9 @@ useEffect(() => {
 			// Use appropriate attack function
 			const response = isMine ? await attackMine(targetId) : await attackTile(targetId);
 			
+			// Синхронизация времени с сервером
+			syncServerTime(response.server_time);
+			
 			const initiatorFractionId = localStorage.getItem('fraction_id');
 			if (!initiatorFractionId) {
 				console.error('No fraction_id found in localStorage');
@@ -1506,7 +1547,7 @@ useEffect(() => {
 				y: tile.y,
 				type: 'BATTLE',
 				initiator_faction_id: initiatorFractionId,
-				end_time: response.battle_end_time * 1000, // Convert to milliseconds if needed
+				end_time: response.battle_end_time * 1000, // Convert to milliseconds
 				goal: maxHp, // Максимальное HP тайла
 				progress: response.total_damage, // Нанесенный урон
 			};

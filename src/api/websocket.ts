@@ -35,6 +35,7 @@ export interface TileCaptureInitiatedData {
   x: number;
   y: number;
   end_time: number;
+  server_time?: number; // Optional: текущее время сервера (Unix timestamp в секундах)
   full_hp: number;
   dealed_damage: number;
   current_hp?: number; // Optional: fallback to full_hp - dealed_damage
@@ -47,6 +48,7 @@ export interface MineCaptureInitiatedData {
   x: number;
   y: number;
   end_time: number;
+  server_time?: number; // Optional: текущее время сервера (Unix timestamp в секундах)
   full_hp: number;
   dealed_damage: number;
   current_hp?: number; // Optional: fallback to full_hp - dealed_damage

@@ -8,6 +8,7 @@ export interface AttackResponse {
     message: string;
     total_damage: number;
     battle_end_time: number;
+    server_time?: number; // Optional: текущее время сервера (Unix timestamp в секундах)
     detail?: string; // Поле для ошибок
 }
 
