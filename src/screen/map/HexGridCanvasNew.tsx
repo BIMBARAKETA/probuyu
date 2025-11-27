@@ -26,6 +26,7 @@ interface HexGridCanvasProps {
 	getBattleEventForTile?: (tileId: string) => ApiEvent | null;
 	getBattleTimeRemaining?: (event: ApiEvent) => number;
 	factions?: FactionListItem[];
+	tileDamage?: Record<string, number>; // tile_id/mine_id -> current HP
 }
 
 /**
@@ -43,6 +44,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		events = [],
 		factions = [],
 		clientFactionId = null,
+		tileDamage = {},
 		onTileClick,
 	} = props;
 	
@@ -326,6 +328,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			events: events,
 			factions: factions,
 			clientFactionId: clientFactionId,
+			tileDamage: tileDamage,
 			viewX: view.x,
 			viewY: view.y,
 			viewScale: view.scale,
@@ -344,7 +347,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 				console.error('❌ [HexGridCanvas] Render error:', error);
 			});
 		}
-	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, view, canvasSize, tileWidth, tileHeight, cols, rows]);
+	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, tileDamage, view, canvasSize, tileWidth, tileHeight, cols, rows]);
 	
 	// Обработка zoom (колесо мыши) с учетом позиции курсора
 	const handleWheel = useCallback((e: React.WheelEvent<HTMLCanvasElement>) => {

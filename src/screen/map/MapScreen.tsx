@@ -264,6 +264,31 @@ useEffect(() => {
 	}
 }, [modalType, showMainMenu, clientFactionId]);
 
+// Clean up expired events (timer reached 0:00)
+useEffect(() => {
+	const interval = setInterval(() => {
+		const now = Date.now();
+		setEvents(prevEvents => {
+			const validEvents = prevEvents.filter(event => {
+				const isExpired = event.end_time <= now;
+				if (isExpired) {
+					console.log(`🧹 [MapScreen] Auto-removing expired event for ${event.tile_id}`);
+					// Also clean up tileDamage
+					setTileDamage(prev => {
+						const newDamage = { ...prev };
+						delete newDamage[event.tile_id];
+						return newDamage;
+					});
+				}
+				return !isExpired;
+			});
+			return validEvents;
+		});
+	}, 1000); // Check every second
+	
+	return () => clearInterval(interval);
+}, []);
+
 // Listener removed: red arrow to open all-widgets demo deleted
 
 	useEffect(() => {
@@ -312,12 +337,13 @@ useEffect(() => {
 			
 			eventsData.events?.forEach(event => {
 				if (event.type === 'BATTLE') {
-					// Для событий типа BATTLE:
+					// Для событий типа BATTLE из API:
 					// - goal = максимальное HP тайла
 					// - progress = нанесенный урон
-					const damage = event.progress;
-					if (damage > 0) {
-						newTileDamage[event.tile_id] = damage;
+					// - current_hp = goal - progress (оставшееся HP)
+					const currentHp = event.goal - event.progress;
+					if (event.progress > 0) {
+						newTileDamage[event.tile_id] = currentHp; // Сохраняем оставшееся HP
 						
 						// Конвертируем end_time из секунд в миллисекунды для корректной работы таймеров
 						const eventWithMs = {
@@ -578,9 +604,16 @@ useEffect(() => {
 		onMineCaptureInitiated: (data) => {
 			console.log('🎮 [MapScreen] Handling MINE_CAPTURE_INITIATED', data);
 			console.log(`  - Full HP: ${data.full_hp}`);
+			console.log(`  - Current HP (from server): ${data.current_hp}`);
 			console.log(`  - Dealed damage: ${data.dealed_damage}`);
 			console.log(`  - End time: ${data.end_time}`);
-			console.log(`  - HP Bar: ${data.dealed_damage}/${data.full_hp} (${Math.round(data.dealed_damage / data.full_hp * 100)}%)`);
+			
+			// Fallback: если сервер не отправил current_hp, вычисляем его
+			const currentHp = data.current_hp !== undefined 
+				? data.current_hp 
+				: data.full_hp - data.dealed_damage;
+			
+			console.log(`  - HP Bar: ${currentHp}/${data.full_hp} (${Math.round(currentHp / data.full_hp * 100)}%)`);
 			
 			// Create pseudo-tile ID for mine events
 			const pseudoTileId = `mine-${data.mine_id}`;
@@ -601,8 +634,8 @@ useEffect(() => {
 		console.log(`  - Adding event: ${newEvent.type} at (${newEvent.x}, ${newEvent.y}), goal: ${newEvent.goal}, progress: ${newEvent.progress}`);
 		setEvents(prevEvents => [...prevEvents, newEvent]);
 		
-		// Set initial damage for HP bar rendering
-		setTileDamage(prev => ({ ...prev, [pseudoTileId]: data.dealed_damage }));
+		// Set initial HP for HP bar rendering (remaining HP, not damage)
+		setTileDamage(prev => ({ ...prev, [pseudoTileId]: currentHp }));
 	},
 			onMineAttacked: (data) => {
 				console.log('🎮 [MapScreen] Handling MINE_ATTACKED', data);
@@ -625,8 +658,8 @@ useEffect(() => {
 							const damageDealt = e.goal - data.current_hp;
 							console.log(`  - Updating event progress: ${damageDealt}/${e.goal}`);
 							
-							// Update tileDamage for rendering
-							setTileDamage(prev => ({ ...prev, [pseudoTileId]: damageDealt }));
+							// Update tileDamage for rendering (remaining HP, not damage)
+							setTileDamage(prev => ({ ...prev, [pseudoTileId]: data.current_hp }));
 							
 							return { ...e, progress: damageDealt };
 						}
@@ -651,6 +684,13 @@ useEffect(() => {
 				// Remove battle event for this mine
 				const pseudoTileId = `mine-${data.mine_id}`;
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
+				
+				// Remove tileDamage entry to clear HP bar
+				setTileDamage(prev => {
+					const newDamage = { ...prev };
+					delete newDamage[pseudoTileId];
+					return newDamage;
+				});
 			},
 		onMineLost: (data) => {
 			console.log('🎮 [MapScreen] Handling MINE_LOST', data);
@@ -666,14 +706,29 @@ useEffect(() => {
 			// Remove battle event
 			const pseudoTileId = `mine-${data.mine_id}`;
 			setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
+			
+			// Remove tileDamage entry to clear HP bar
+			setTileDamage(prev => {
+				const newDamage = { ...prev };
+				delete newDamage[pseudoTileId];
+				return newDamage;
+			});
 		},
 		onMineCaptureFailed: (data) => {
 			console.log('🎮 [MapScreen] Handling MINE_CAPTURE_FAILED', data);
 			console.log(`  - Mine ${data.mine_id} capture failed`);
 			console.log(`  - Total damage: ${data.total_damage}/${data.required_hp}`);
 			
-			// Remove battle event (UI битвы)
-			setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.mine_id));
+			// Remove battle event (UI битвы) - используем pseudo-tile ID
+			const pseudoTileId = `mine-${data.mine_id}`;
+			setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
+			
+			// Remove tileDamage entry to clear HP bar
+			setTileDamage(prev => {
+				const newDamage = { ...prev };
+				delete newDamage[pseudoTileId];
+				return newDamage;
+			});
 		},
 		onMineUpgradeInitiated: (data, message) => {
 			console.log('🎮 [MapScreen] Handling MINE_UPGRADE_INITIATED', data);
@@ -751,9 +806,16 @@ useEffect(() => {
 		onTileCaptureInitiated: (data) => {
 			console.log('🎮 [MapScreen] Handling TILE_CAPTURE_INITIATED', data);
 			console.log(`  - Full HP: ${data.full_hp}`);
+			console.log(`  - Current HP (from server): ${data.current_hp}`);
 			console.log(`  - Dealed damage: ${data.dealed_damage}`);
 			console.log(`  - End time: ${data.end_time}`);
-			console.log(`  - HP Bar: ${data.dealed_damage}/${data.full_hp} (${Math.round(data.dealed_damage / data.full_hp * 100)}%)`);
+			
+			// Fallback: если сервер не отправил current_hp, вычисляем его
+			const currentHp = data.current_hp !== undefined 
+				? data.current_hp 
+				: data.full_hp - data.dealed_damage;
+			
+			console.log(`  - HP Bar: ${currentHp}/${data.full_hp} (${Math.round(currentHp / data.full_hp * 100)}%)`);
 			
 			// Create battle event using data from server
 			const newEvent: ApiEvent = {
@@ -770,8 +832,8 @@ useEffect(() => {
 			console.log(`  - Adding event: ${newEvent.type} at (${newEvent.x}, ${newEvent.y}), goal: ${newEvent.goal}, progress: ${newEvent.progress}`);
 			setEvents(prevEvents => [...prevEvents, newEvent]);
 			
-			// Set initial damage for HP bar rendering
-			setTileDamage(prev => ({ ...prev, [data.tile_id]: data.dealed_damage }));
+			// Set initial HP for HP bar rendering (remaining HP, not damage)
+			setTileDamage(prev => ({ ...prev, [data.tile_id]: currentHp }));
 		},
 			onTileAttacked: (data) => {
 				console.log('🎮 [MapScreen] Handling TILE_ATTACKED', data);
@@ -793,8 +855,8 @@ useEffect(() => {
 							const damageDealt = e.goal - data.current_hp;
 							console.log(`  - Updating event progress: ${damageDealt}/${e.goal}`);
 							
-							// Update tileDamage for rendering
-							setTileDamage(prev => ({ ...prev, [data.tile_id]: damageDealt }));
+							// Update tileDamage for rendering (remaining HP, not damage)
+							setTileDamage(prev => ({ ...prev, [data.tile_id]: data.current_hp }));
 							
 							return { ...e, progress: damageDealt };
 						}
@@ -822,6 +884,13 @@ useEffect(() => {
 				// Remove battle event
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
 				
+				// Remove tileDamage entry to clear HP bar
+				setTileDamage(prev => {
+					const newDamage = { ...prev };
+					delete newDamage[data.tile_id];
+					return newDamage;
+				});
+				
 				// Update tile's faction_id to winner faction
 				setTiles(prevTiles =>
 					prevTiles.map(t =>
@@ -837,6 +906,13 @@ useEffect(() => {
 				
 				// Remove battle event - tile was not captured, keep everything as it was
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
+				
+				// Remove tileDamage entry to clear HP bar
+				setTileDamage(prev => {
+					const newDamage = { ...prev };
+					delete newDamage[data.tile_id];
+					return newDamage;
+				});
 			},
 			onTileLost: (data) => {
 				console.log('🎮 [MapScreen] Handling TILE_LOST', data);
@@ -849,6 +925,13 @@ useEffect(() => {
 					)
 				);
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
+				
+				// Remove tileDamage entry to clear HP bar
+				setTileDamage(prev => {
+					const newDamage = { ...prev };
+					delete newDamage[data.tile_id];
+					return newDamage;
+				});
 			},
 			onBalanceUpdated: (data) => {
 				console.log('🎮 [MapScreen] Handling BALANCE_UPDATED', data);
@@ -1405,14 +1488,20 @@ useEffect(() => {
 				return;
 			}
 			
-			// Сохраняем total_damage для отображения в UI
-			setTileDamage(prev => ({ ...prev, [tile.id]: response.total_damage }));
+			// Вычисляем оставшееся HP после атаки
+			const newHp = Math.max(0, tile.hp - response.total_damage);
+			
+			// Для шахты используем pseudo-tile ID
+			const tileIdForDamage = isMine ? `mine-${targetId}` : tile.id;
+			
+			// Сохраняем current_hp (оставшееся HP) для отображения в progress bar
+			setTileDamage(prev => ({ ...prev, [tileIdForDamage]: newHp }));
 			
 			// Вычисляем максимальное HP
 			const maxHp = getTileMaxHp(tile.level);
 			
 			const newEvent: ApiEvent = {
-				tile_id: tile.id,
+				tile_id: tileIdForDamage,
 				x: tile.x,
 				y: tile.y,
 				type: 'BATTLE',
@@ -1425,7 +1514,6 @@ useEffect(() => {
 			// console.log(`✅ ${isMine ? 'Mine' : 'Tile'} attack successful`);
 			
 			// Обновляем HP тайла в state tiles и selected
-			const newHp = Math.max(0, tile.hp - response.total_damage);
 			setTiles(prevTiles => 
 				prevTiles.map(t => 
 					t.id === tile.id 
@@ -1590,6 +1678,7 @@ useEffect(() => {
 						capitalIconByZone={capitalIconByZone}
 						clientFactionId={clientFactionId}
 						factions={factions}
+						tileDamage={tileDamage}
 						getBattleEventForTile={getBattleEventForTile}
 						getBattleInteractionType={getBattleInteractionType}
 						getBattleTimeRemaining={getBattleTimeRemaining}

@@ -37,6 +37,7 @@ export interface TileCaptureInitiatedData {
   end_time: number;
   full_hp: number;
   dealed_damage: number;
+  current_hp?: number; // Optional: fallback to full_hp - dealed_damage
 }
 
 export interface MineCaptureInitiatedData {
@@ -48,6 +49,7 @@ export interface MineCaptureInitiatedData {
   end_time: number;
   full_hp: number;
   dealed_damage: number;
+  current_hp?: number; // Optional: fallback to full_hp - dealed_damage
 }
 
 export interface MineAttackedData {

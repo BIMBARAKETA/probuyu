@@ -36,6 +36,7 @@ export class PixiHexGrid {
 	private currentMines: any[] = [];
 	private currentClientFactionId?: string | null;
 	private currentFactions?: any[];
+	private tileDamage: Record<string, number> = {}; // tile_id/mine_id -> current HP
 	private timerUpdateInterval?: number;
 	private renderCallback?: () => void; // Callback для принудительной перерисовки
 	
@@ -85,6 +86,7 @@ export class PixiHexGrid {
 	this.currentMines = data.mines;
 	this.currentClientFactionId = data.clientFactionId;
 	this.currentFactions = data.factions;
+	this.tileDamage = data.tileDamage;
 	
 	// Обновляем слой событий (battles/upgrades)
 	this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
@@ -535,8 +537,11 @@ export class PixiHexGrid {
 			}
 		}
 		
-		// Вычисляем прогресс атаки (сколько урона нанесено)
-		const damagePercent = event.progress / event.goal; // 0.0 - 1.0
+		// Вычисляем прогресс атаки (оставшееся HP)
+		// В tileDamage теперь хранится current_hp (оставшееся HP)
+		const tileId = event.tile_id;
+		const currentHp = this.tileDamage[tileId] || event.goal;
+		const hpPercent = currentHp / event.goal; // 0.0 - 1.0, где 1.0 = полное HP, 0.0 = нет HP
 		
 		// Определяем цвета
 		let hpColor = 0xFC2F27; // Красный по умолчанию
@@ -565,7 +570,7 @@ export class PixiHexGrid {
 		const hpBar = createHPBar(
 			this.tileWidth,
 			this.tileHeight,
-			damagePercent,
+			hpPercent,
 			hpColor,
 			this.tileHeight
 		);

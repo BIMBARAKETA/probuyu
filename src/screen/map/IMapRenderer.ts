@@ -9,6 +9,7 @@ export interface RenderData {
 	events: ApiEvent[];
 	factions: FactionListItem[];
 	clientFactionId?: string | null;
+	tileDamage: Record<string, number>; // tile_id/mine_id -> current HP
 	
 	// Viewport state
 	viewX: number;
