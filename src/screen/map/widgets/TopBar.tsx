@@ -244,6 +244,8 @@ export default function TopBar({
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	void onOpenSeasonalPrize;
 	void onOpenSeason7;
+	void menuRef;
+	void onToggleMenu;
 
 	// Здесь non-main модалки не используются (Economy/Referral/Settings стали экранами),
 	// поэтому просто помечаем, что дополнительных модалок нет
