@@ -118,9 +118,10 @@ export default function MapScreen() {
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
 	
 	// Server-Client time synchronization
+	// Используем useRef чтобы изменения были синхронными!
 	// Разница между временем сервера и клиента в миллисекундах
 	// Положительное значение = часы клиента отстают, отрицательное = спешат
-	const [serverClientTimeDiff, setServerClientTimeDiff] = useState<number>(0);
+	const serverClientTimeDiffRef = useRef<number>(0);
 	
 	if (combatStatus) {
 		// TODO: Pass combatStatus to modal windows when they are ready to use it
@@ -129,6 +130,7 @@ export default function MapScreen() {
 	const menuRef = useRef<HTMLDivElement | null>(null);
 
 	// Helper function для синхронизации времени с сервером
+	// ВАЖНО: Использует ref для СИНХРОННОГО обновления!
 	const syncServerTime = useCallback((serverTimeSeconds: number | undefined) => {
 		if (!serverTimeSeconds) return; // Если сервер не отправил время, игнорируем
 		
@@ -136,22 +138,21 @@ export default function MapScreen() {
 		const serverTimeMs = serverTimeSeconds * 1000;
 		const diff = serverTimeMs - clientTimeMs;
 		
-		// Обновляем разницу только если она значительная (больше 1 секунды)
-		if (Math.abs(diff) > 1000) {
-			console.log('🕐 Server time sync:', {
-				clientTime: new Date(clientTimeMs).toISOString(),
-				serverTime: new Date(serverTimeMs).toISOString(),
-				diff: Math.round(diff / 1000) + ' seconds',
-				clientAhead: diff < 0
-			});
-			setServerClientTimeDiff(diff);
-		}
+		console.log('🕐 Server time sync:', {
+			clientTime: new Date(clientTimeMs).toISOString(),
+			serverTime: new Date(serverTimeMs).toISOString(),
+			diff: Math.round(diff / 1000) + ' seconds',
+			clientAhead: diff < 0
+		});
+		
+		// Обновляем ref синхронно!
+		serverClientTimeDiffRef.current = diff;
 	}, []);
 
 	// Helper function для получения скорректированного времени клиента
 	const getSyncedClientTime = useCallback((): number => {
-		return Date.now() + serverClientTimeDiff;
-	}, [serverClientTimeDiff]);
+		return Date.now() + serverClientTimeDiffRef.current;
+	}, []);
 
 	// Map backend diplomacy status string to UI status used by Armistice modal
 	const mapDiplomacyStatusToUi = useCallback((status: string): 'neutrality' | 'pact' | 'war' => {
@@ -298,7 +299,7 @@ useEffect(() => {
 // Clean up expired events (timer reached 0:00)
 useEffect(() => {
 	const interval = setInterval(() => {
-		const now = Date.now() + serverClientTimeDiff; // Используем синхронизированное время
+		const now = Date.now() + serverClientTimeDiffRef.current; // Используем ref
 		setEvents(prevEvents => {
 			const validEvents = prevEvents.filter(event => {
 				const isExpired = event.end_time <= now;
@@ -318,7 +319,7 @@ useEffect(() => {
 	}, 1000); // Check every second
 	
 	return () => clearInterval(interval);
-}, [serverClientTimeDiff]);
+}, []);
 
 // Listener removed: red arrow to open all-widgets demo deleted
 
@@ -349,14 +350,17 @@ useEffect(() => {
 				// Шаг 1: Синхронизация времени (если не в mock mode)
 				if (!MOCK_MODE) {
 					try {
+						console.log('⏳ [SYNC] Fetching server time BEFORE loading data...');
 						const serverTimeData = await fetchServerTime(abort.signal);
 						syncServerTime(serverTimeData.server_time);
+						console.log('✅ [SYNC] Time synced! Diff:', serverClientTimeDiffRef.current / 1000, 'seconds');
 					} catch (error) {
 						console.warn('⚠️ Failed to sync server time, continuing anyway:', error);
 					}
 				}
 				
 				// Шаг 2: Загружаем данные карты
+				console.log('📦 [LOAD] Loading game data with synced time...');
 				const gameData = MOCK_MODE 
 					? getMockMapData()
 					: await fetchAllGameData(abort.signal);
@@ -428,14 +432,19 @@ useEffect(() => {
 			});
 			
 			// Конвертируем end_time всех событий из секунд в миллисекунды
-			const now = getSyncedClientTime(); // Используем синхронизированное время
+			const syncedNow = getSyncedClientTime(); // Используем синхронизированное время
+			const rawNow = Date.now();
+			
+			console.log('🔍 [DEBUG] Time comparison:', {
+				rawClientTime: new Date(rawNow).toISOString(),
+				syncedTime: new Date(syncedNow).toISOString(),
+				timeDiff: serverClientTimeDiffRef.current / 1000 + 's'
+			});
 			
 			// Синхронизация времени при начальной загрузке (дополнительная)
 			if (eventsData.server_time) {
 				syncServerTime(eventsData.server_time);
-				console.log('🕐 Additional time sync from events response:', {
-					diff: Math.round((eventsData.server_time * 1000 - now) / 1000) + 's'
-				});
+				console.log('🕐 Additional time sync from events response');
 			}
 			
 			const eventsWithMs = (eventsData.events || []).map(event => ({
@@ -443,9 +452,13 @@ useEffect(() => {
 				end_time: event.end_time * 1000
 			}));
 			
-			// Фильтруем истекшие события
+			// Фильтруем истекшие события используя СИНХРОНИЗИРОВАННОЕ время
 			const validEvents = eventsWithMs.filter(event => {
-				const isExpired = event.end_time <= now;
+				const remainingSec = Math.floor((event.end_time - syncedNow) / 1000);
+				const isExpired = remainingSec <= 0;
+				
+				console.log(`📅 Event ${event.tile_id}: end=${new Date(event.end_time).toISOString()}, remaining=${remainingSec}s, expired=${isExpired}`);
+				
 				if (isExpired) {
 					console.log(`🧹 Filtering out expired event for ${event.tile_id}`);
 				}
