@@ -7,7 +7,6 @@ import { colors } from '../../../core/app_colors';
 import coinIcon from '../../../assets/common/coin.png';
 import { Button as GreenButton } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
-import chadIcon from '../../../assets/top-bottom-bar-icons/chad.svg';
 import ProfileModal from '../../../shared/widgets/ProfileModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
@@ -43,8 +42,8 @@ function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
 	
 	const formattedAmount = formatAmount(amount);
 	
-	return (
-		<div style={{ position: 'absolute', right: '128px', top: '16px', zIndex: 2 }}>
+		return (
+		<div style={{ position: 'absolute', right: '68px', top: '16px', zIndex: 2 }}>
 			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
 				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
 				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
@@ -77,7 +76,7 @@ function CoinIcon(): ReactElement {
 			style={{ 
 				position: 'absolute', 
 				top: 15, 
-				right: 'calc(128px + 79px - 12px)',
+				right: 'calc(68px + 79px - 12px)',
 				transform: 'scaleX(-1)', 
 				width: 32, 
 				height: 32, 
@@ -269,7 +268,7 @@ export default function TopBar({
 					/>
 				)}
 				
-				{/* Кнопки cloud и chad - на месте монетки */}
+				{/* Кнопка cloud - на месте монетки */}
 			<div style={{ 
 				position: 'absolute', 
 				right: '16px',
@@ -292,21 +291,7 @@ export default function TopBar({
 						palette="blue"
 					/>
 				)}
-				{onToggleMenu && menuRef && (
-					<div ref={menuRef} style={{ position: 'relative' }}>
-						<GreenButton 
-							onClick={onToggleMenu}
-							iconSrc={chadIcon}
-							iconAlt="Chad"
-							iconWidth={24}
-							iconHeight={25}
-							width={44}
-							height={44}
-							iconOffsetTop={2}
-							palette="blue"
-						/>
-					</div>
-				)}
+				{/* Вторая кнопка с chad убрана по требованию дизайна */}
 			</div>
 		</div>
 

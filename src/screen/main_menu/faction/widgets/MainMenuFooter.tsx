@@ -2,11 +2,11 @@ import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useState, useEffect, useRef } from 'react';
 import { colors } from '../../../../core/app_colors';
-import factionIcon from '../../../../assets/main_menu/faction_icon.svg';
-import mapIcon from '../../../../assets/main_menu/map_icon.svg';
-import shopIcon from '../../../../assets/main_menu/shop_icon.svg';
-import chestIcon from '../../../../assets/main_menu/chest_icon.svg';
-import eventIcon from '../../../../assets/main_menu/event_icon.svg';
+import factionIcon from '../../../../assets/main_menu/faction_icon.png';
+import mapIcon from '../../../../assets/main_menu/map_icon.png';
+import shopIcon from '../../../../assets/main_menu/shop_icon.png';
+import chestIcon from '../../../../assets/main_menu/chest_icon.png';
+import eventIcon from '../../../../assets/main_menu/event_icon.png';
 import triangleIcon from '../../../../assets/main_menu/triangle.svg';
 
 const navItems = [
