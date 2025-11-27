@@ -215,7 +215,10 @@ export function generateMockMapData() {
 	
 	return {
 		mapData: { tiles, mines },
-		eventsData: { events },
+		eventsData: { 
+			events,
+			server_time: Math.floor(Date.now() / 1000) // Текущее время сервера в секундах
+		},
 		factionsData: { factions, total: factions.length },
 	};
 }
