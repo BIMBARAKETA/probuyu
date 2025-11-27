@@ -47,6 +47,7 @@ export interface MapResponse {
 
 export interface EventsResponse {
 	events: ApiEvent[];
+	server_time?: number; // Optional: текущее время сервера (Unix timestamp в секундах)
 }
 
 export interface FactionListItem {

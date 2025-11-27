@@ -410,47 +410,38 @@ useEffect(() => {
 			
 			// Конвертируем end_time всех событий из секунд в миллисекунды
 			const now = Date.now();
-			const eventsWithMs = (eventsData.events || []).map(event => {
-				const eventWithMs = {
-					...event,
-					end_time: event.end_time * 1000
-				};
-				
-				const remainingMs = eventWithMs.end_time - now;
-				const remainingSeconds = Math.floor(remainingMs / 1000);
-				
-				// Логируем конвертацию времени
-				console.log('📅 Event time conversion:', {
-					type: event.type,
-					tileId: event.tile_id,
-					'FROM SERVER': {
-						endTimeSeconds: event.end_time,
-						endTimeDateUTC: new Date(event.end_time * 1000).toUTCString(),
-						endTimeDateLocal: new Date(event.end_time * 1000).toLocaleString(),
-					},
-					'CURRENT TIME': {
-						nowMs: now,
-						nowDateUTC: new Date(now).toUTCString(),
-						nowDateLocal: new Date(now).toLocaleString(),
-					},
-					'CALCULATED': {
-						remainingMs,
-						remainingSeconds,
-						remainingMinutes: Math.floor(remainingSeconds / 60),
-						remainingHours: Math.floor(remainingSeconds / 3600),
-					},
-					'SHOULD DISPLAY': `${Math.floor(remainingSeconds / 3600)}:${Math.floor((remainingSeconds % 3600) / 60).toString().padStart(2, '0')}:${(remainingSeconds % 60).toString().padStart(2, '0')}`
+			
+			// Синхронизация времени при начальной загрузке
+			if (eventsData.server_time) {
+				syncServerTime(eventsData.server_time);
+				console.log('🕐 Time sync from server:', {
+					diff: Math.round((eventsData.server_time * 1000 - now) / 1000) + 's'
 				});
-				
-				return eventWithMs;
+			}
+			
+			const eventsWithMs = (eventsData.events || []).map(event => ({
+				...event,
+				end_time: event.end_time * 1000
+			}));
+			
+			// Фильтруем истекшие события
+			const validEvents = eventsWithMs.filter(event => {
+				const isExpired = event.end_time <= now;
+				if (isExpired) {
+					console.log(`🧹 Filtering out expired event for ${event.tile_id}`);
+				}
+				return !isExpired;
 			});
 			
+			if ((eventsData.events?.length || 0) > validEvents.length) {
+				console.log(`📊 Events: ${eventsData.events?.length || 0} total, ${validEvents.length} valid`);
+			}
+			
 			const processingTime = performance.now();
-			// console.log(`⏱️ [PERF] Data processed in ${((processingTime - processingStart) / 1000).toFixed(2)}s`);
 			
 			setTiles(updatedTiles);
 			setMines(updatedMines);
-			setEvents(eventsWithMs);
+			setEvents(validEvents);
 			setFactions(factionsData.factions || []);
 			setTileDamage(newTileDamage);
 			
@@ -1249,22 +1240,8 @@ useEffect(() => {
 		const endTime = event.end_time;
 		const remainingSeconds = Math.max(0, Math.floor((endTime - now) / 1000));
 		
-		// Временное логирование для отладки таймера
-		if (Math.random() < 0.01) { // Логируем 1% случаев
-			console.log('⏰ Timer debug:', {
-				eventType: event.type,
-				tileId: event.tile_id,
-				now: new Date(now).toLocaleString(),
-				endTime: new Date(endTime).toLocaleString(),
-				endTimeRaw: endTime,
-				remainingSeconds,
-				remainingMinutes: Math.floor(remainingSeconds / 60),
-				syncDiff: Math.round(serverClientTimeDiff / 1000) + 's'
-			});
-		}
-		
 		return remainingSeconds;
-	}, [getSyncedClientTime, serverClientTimeDiff]);
+	}, [getSyncedClientTime]);
 
 	// Load user profile
 	const loadUserProfile = useCallback(async (signal?: AbortSignal) => {
