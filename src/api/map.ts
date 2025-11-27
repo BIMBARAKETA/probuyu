@@ -50,6 +50,10 @@ export interface EventsResponse {
 	server_time?: number; // Optional: текущее время сервера (Unix timestamp в секундах)
 }
 
+export interface ServerTimeResponse {
+	server_time: number; // Текущее время сервера (Unix timestamp в секундах)
+}
+
 export interface FactionListItem {
 	id: string;
 	owner_id: string;
@@ -105,6 +109,7 @@ import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 const MAP_URL = `${API_URL}/api/game/map`;
 const EVENTS_URL = `${API_URL}/api/game/map/events`;
 const FACTIONS_LIST_URL = `${API_URL}/api/factions/list/detailed`;
+const SERVER_TIME_URL = `${API_URL}/api/time`;
 
 function authHeaders() {
 	const currentToken = getCurrentToken();
@@ -327,6 +332,42 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 		console.error('🔍 Error type:', typeof error);
 		console.error('🔍 Error message:', error instanceof Error ? error.message : String(error));
 		console.error('🔍 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+		throw error;
+	}
+}
+
+// Fetch server time for synchronization
+export async function fetchServerTime(signal?: AbortSignal): Promise<ServerTimeResponse> {
+	console.log('🕐 Fetching server time from:', SERVER_TIME_URL);
+	
+	try {
+		const res = await fetch(SERVER_TIME_URL, { 
+			headers: authHeaders(), 
+			signal 
+		});
+		
+		if (!res.ok) {
+			const text = await res.text().catch(() => '');
+			console.error('❌ Server time API Error:', text);
+			throw new Error(`Failed to fetch server time: ${res.status}`);
+		}
+		
+		const data = await res.json();
+		console.log('✅ Server time received:', {
+			server_time: data.server_time,
+			server_date: new Date(data.server_time * 1000).toISOString(),
+			client_time: Math.floor(Date.now() / 1000),
+			client_date: new Date().toISOString(),
+			diff: data.server_time - Math.floor(Date.now() / 1000) + 's'
+		});
+		
+		return data;
+	} catch (error) {
+		if (signal?.aborted) {
+			console.log('⏸️ Server time fetch aborted');
+			return { server_time: Math.floor(Date.now() / 1000) }; // Fallback to client time
+		}
+		console.error('❌ Failed to fetch server time:', error);
 		throw error;
 	}
 }

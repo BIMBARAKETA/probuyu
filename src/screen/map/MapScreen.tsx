@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
+import { fetchAllGameData, fetchServerTime, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
@@ -343,12 +343,31 @@ useEffect(() => {
 			}
 		}, 100); // Обновление каждые 100мс
 		
-		// Используем моковые данные если MOCK_MODE включен
-		const dataPromise = MOCK_MODE 
-			? Promise.resolve(getMockMapData())
-			: fetchAllGameData(abort.signal);
+		// КРИТИЧНО: Сначала синхронизируем время с сервером
+		const loadData = async () => {
+			try {
+				// Шаг 1: Синхронизация времени (если не в mock mode)
+				if (!MOCK_MODE) {
+					try {
+						const serverTimeData = await fetchServerTime(abort.signal);
+						syncServerTime(serverTimeData.server_time);
+					} catch (error) {
+						console.warn('⚠️ Failed to sync server time, continuing anyway:', error);
+					}
+				}
+				
+				// Шаг 2: Загружаем данные карты
+				const gameData = MOCK_MODE 
+					? getMockMapData()
+					: await fetchAllGameData(abort.signal);
+				
+				return gameData;
+			} catch (error) {
+				throw error;
+			}
+		};
 		
-		dataPromise
+		loadData()
 			.then(({ mapData, eventsData, factionsData }) => {
 				if (abort.signal.aborted) return;
 				
@@ -409,12 +428,12 @@ useEffect(() => {
 			});
 			
 			// Конвертируем end_time всех событий из секунд в миллисекунды
-			const now = Date.now();
+			const now = getSyncedClientTime(); // Используем синхронизированное время
 			
-			// Синхронизация времени при начальной загрузке
+			// Синхронизация времени при начальной загрузке (дополнительная)
 			if (eventsData.server_time) {
 				syncServerTime(eventsData.server_time);
-				console.log('🕐 Time sync from server:', {
+				console.log('🕐 Additional time sync from events response:', {
 					diff: Math.round((eventsData.server_time * 1000 - now) / 1000) + 's'
 				});
 			}
