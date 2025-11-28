@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_styles';
 import ModalContainer from '../../../shared/widgets/containers/ModalContainer';
 import { Button } from '../../../shared/widgets';
-import starIcon from '../../../assets/main_menu/star.svg?url';
+import starIcon from '../../../assets/common/star.png?url';
 import { createInvoice, fetchPacks, type Pack } from '../../../api/stars';
 
 interface BuyStarsModalProps {

@@ -72,20 +72,28 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 			boxSizing: 'border-box',
 			display: 'flex',
 			flexDirection: 'column',
+			justifyContent: 'flex-end', // прижимаем панель к низу
 			alignItems: 'center',
-			background: colors.blue_panel, // Main background color
-			paddingBottom: '16px', // Space for home area
+			background: 'transparent', // сверху прозрачная область
+			paddingTop: 18, // прозрачная зона над панелью для поднятой иконки
+			paddingBottom: 0,
             zIndex: disableFixedPosition ? 'auto' : 102,
 			pointerEvents: 'auto',
 		}}>
-			{/* Main Nav Bar */}
+			{/* Непрозрачный блок футера у нижнего края */}
 			<div style={{
 				width: '100%',
-				height: 60,
-				display: 'flex',
-				alignItems: 'flex-end',
-				position: 'relative',
+				background: colors.blue_panel,
+				paddingBottom: 16, // Space for home area
 			}}>
+				{/* Main Nav Bar */}
+				<div style={{
+					width: '100%',
+					height: 60,
+					display: 'flex',
+					alignItems: 'flex-end',
+					position: 'relative',
+				}}>
 				{navItems.map((item, index) => {
 					const isActive = activeItem !== null && activeItem === item.key;
 					const shouldAnimate = isAnimating;
@@ -241,6 +249,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 						</div>
 					);
 				})}
+			</div>
 			</div>
         </div>
     );

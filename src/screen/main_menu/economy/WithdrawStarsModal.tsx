@@ -5,7 +5,7 @@ import { MediumValueTextFill, MediumValueTextStroke, BoldTitle } from '../../../
 import ModalContainer from '../../../shared/widgets/containers/ModalContainer';
 import { Button } from '../../../shared/widgets';
 import clockIcon from '../../../assets/main_menu/clock.svg';
-import starIcon from '../../../assets/main_menu/star.svg';
+import starIcon from '../../../assets/common/star.png?url';
 
 interface WithdrawStarsModalProps {
     onClose: () => void;

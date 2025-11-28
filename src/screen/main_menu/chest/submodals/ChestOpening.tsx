@@ -8,7 +8,7 @@ import LightEffect from '../../../../shared/widgets/LightEffect';
 import BundleCards, { type BundleCardState } from './BundleCards';
 import basicChestImage from '../../../../assets/chests/basic_chest.png';
 import warChestImage from '../../../../assets/chests/war_chest.png';
-import eliteChestIcon from '../../../../assets/chests/elite_chest.svg';
+import eliteChestIcon from '../../../../assets/chests/elite_chest.png';
 import type { PurchaseLootboxResponse, LootboxRewardGift, UserProfile } from '../../../../api/game';
 import { fetchUserProfile } from '../../../../api/game';
 import { UserProfileHeader, currencyIcons } from '../../../../shared/widgets';
@@ -17,9 +17,9 @@ import coinIcon from '../../../../assets/common/coin.png';
 import defenceIcon from '../../../../assets/common/defend.png';
 import attackIcon from '../../../../assets/common/attack.png';
 import skillsIcon from '../../../../assets/chests/book.svg';
-import energyIcon from '../../../../assets/chests/lightning.svg';
+import energyIcon from '../../../../assets/common/lightning.png';
 import gerbIcon from '../../../../assets/tile-info/gerb.svg';
-import starIcon from '../../../../assets/main_menu/star.svg';
+import starIcon from '../../../../assets/common/star.png';
 
 interface ChestOpeningProps {
 	onClose?: () => void; // Функция для закрытия модалки

@@ -9,7 +9,7 @@ import WithdrawStarsModal from './WithdrawStarsModal';
 import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
 import coinIcon from '../../../assets/common/coin.png?url';
-import starIcon from '../../../assets/main_menu/star.svg?url';
+import starIcon from '../../../assets/common/star.png?url';
 import bookIcon from '../../../assets/chests/book.svg?url';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
@@ -104,18 +104,18 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 
 			{/* Main content container with header */}
 			<div style={{
-				position: 'fixed',
-				top: 84,
-				left: 0,
-				right: 0,
-				bottom: 76, // Space for footer
-				width: '100vw',
-				background: colors.blue_dark_container,
-				display: 'flex',
-				flexDirection: 'column',
-				zIndex: 60,
-				overflow: 'hidden',
-				borderRadius: '10px 10px 0 0',
+			position: 'fixed',
+			top: 84,
+			left: 0,
+			right: 0,
+			bottom: 0,
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
+			flexDirection: 'column',
+			zIndex: 60,
+			overflow: 'hidden',
+			borderRadius: '10px 10px 0 0',
 			}}>
 				<SubmenuHeader title="ECONOMY" />
 
@@ -138,7 +138,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 					top: 64,
 					left: 0,
 					right: 0,
-					bottom: 0,
+					bottom: 76, // скроллпанель до верхней границы футера
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',
@@ -146,7 +146,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 					display: 'flex',
 					flexDirection: 'column',
 					alignItems: 'center',
-					paddingBottom: 100,
+					paddingBottom: 0,
 				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{/* Currency Balance */}

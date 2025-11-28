@@ -193,8 +193,9 @@ export default function UserProfileHeader({
 						{/* Currency icon (absolute positioned to the left, outside the border-radius container) */}
 						<div style={{
 							position: 'absolute',
-							left: index === 0 ? '-9px' : '-9px',
-							top: '-1px',
+							left: '-9px',
+							top: '50%',
+							transform: 'translateY(-50%)',
 							width: '22px',
 							height: '22px',
 							backgroundImage: `url(${currency.icon})`,
@@ -212,7 +213,7 @@ export default function UserProfileHeader({
 							textShadow: `0px 0.5px 0px ${colors.black}`,
 							WebkitTextStroke: `0.7px ${colors.black}`,
 						}}>
-							{currency.amount}
+							{Math.round(currency.amount)}
 						</div>
 					</div>
 				))}

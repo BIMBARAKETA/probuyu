@@ -42,7 +42,7 @@ function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
 	
 	const formattedAmount = formatAmount(amount);
 	
-		return (
+	return (
 		<div style={{ position: 'absolute', right: '68px', top: '16px', zIndex: 2 }}>
 			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
 				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
@@ -291,7 +291,7 @@ export default function TopBar({
 						height={44}
 						iconOffsetTop={2}
 						palette="blue"
-					/>
+						/>
 				)}
 				{/* Вторая кнопка с chad убрана по требованию дизайна */}
 			</div>

@@ -3,7 +3,7 @@ import React from 'react';
 import { colors } from '../../../../core/app_colors';
 import { DonationThinText, MediumValueTextFill, MediumValueTextStroke, ButtonText } from '../../../../core/text_styles';
 import Button from '../../../../shared/widgets/active_elements/Button';
-import starIcon from '../../../../assets/main_menu/star.svg?url';
+import starIcon from '../../../../assets/common/star.png?url';
 
 interface ConfirmPurchaseProps {
   title: string;
