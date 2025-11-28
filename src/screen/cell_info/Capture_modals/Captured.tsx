@@ -20,7 +20,7 @@ interface TileModalCapturedProps {
 	onCloseNotification?: () => void;
 	totalDamage?: number;
 	onCapture?: (tile: ApiTile) => void;
-	battleEndTime?: number; // Unix timestamp в миллисекундах
+	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 }
 
 // Внутренний контейнер
@@ -110,7 +110,7 @@ function HpInfoBlockElement({ currentHp = 80, maxHp = 100, totalDamage = 0 }: { 
 	);
 }
 
-export default function TileModal_Captured({ onClose, notification, onCloseNotification, tile, totalDamage = 0, onCapture, battleEndTime }: TileModalCapturedProps): ReactElement {
+export default function TileModal_Captured({ onClose, notification, onCloseNotification, tile, totalDamage = 0, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
 	const currentHp = tile.hp;
 	const maxHp = getTileMaxHp(tile.level); // Вычисляем максимальное HP на основе уровня
 	const [isMaskActive, setIsMaskActive] = useState(false);
@@ -120,17 +120,18 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 
 	// Рассчитываем оставшееся время
 	useEffect(() => {
-		if (!battleEndTime) return;
+		if (battleTimeRemaining === undefined) return;
+
+		// Инициализируем таймер значением с сервера
+		let remaining = battleTimeRemaining;
 
 		const updateTimer = () => {
-			const now = Date.now();
-			const remaining = Math.max(0, Math.floor((battleEndTime - now) / 1000));
-			
 			const hours = Math.floor(remaining / 3600);
 			const minutes = Math.floor((remaining % 3600) / 60);
 			const seconds = remaining % 60;
 			
 			setTimeRemaining({ hours, minutes, seconds });
+			remaining = Math.max(0, remaining - 1);
 		};
 
 		// Обновляем сразу
@@ -140,7 +141,7 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 		const interval = setInterval(updateTimer, 1000);
 
 		return () => clearInterval(interval);
-	}, [battleEndTime]);
+	}, [battleTimeRemaining]);
 
 	const handleCaptureClick = () => {
 		if (isMaskActive) return;

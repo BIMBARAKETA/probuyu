@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, fetchServerTime, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
+import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
@@ -117,42 +117,11 @@ export default function MapScreen() {
 	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
 	
-	// Server-Client time synchronization
-	// Используем useRef чтобы изменения были синхронными!
-	// Разница между временем сервера и клиента в миллисекундах
-	// Положительное значение = часы клиента отстают, отрицательное = спешат
-	const serverClientTimeDiffRef = useRef<number>(0);
-	
 	if (combatStatus) {
 		// TODO: Pass combatStatus to modal windows when they are ready to use it
 		// This is a temporary placeholder to avoid TypeScript unused variable error
 	}
 	const menuRef = useRef<HTMLDivElement | null>(null);
-
-	// Helper function для синхронизации времени с сервером
-	// ВАЖНО: Использует ref для СИНХРОННОГО обновления!
-	const syncServerTime = useCallback((serverTimeSeconds: number | undefined) => {
-		if (!serverTimeSeconds) return; // Если сервер не отправил время, игнорируем
-		
-		const clientTimeMs = Date.now();
-		const serverTimeMs = serverTimeSeconds * 1000;
-		const diff = serverTimeMs - clientTimeMs;
-		
-		console.log('🕐 Server time sync:', {
-			clientTime: new Date(clientTimeMs).toISOString(),
-			serverTime: new Date(serverTimeMs).toISOString(),
-			diff: Math.round(diff / 1000) + ' seconds',
-			clientAhead: diff < 0
-		});
-		
-		// Обновляем ref синхронно!
-		serverClientTimeDiffRef.current = diff;
-	}, []);
-
-	// Helper function для получения скорректированного времени клиента
-	const getSyncedClientTime = useCallback((): number => {
-		return Date.now() + serverClientTimeDiffRef.current;
-	}, []);
 
 	// Map backend diplomacy status string to UI status used by Armistice modal
 	const mapDiplomacyStatusToUi = useCallback((status: string): 'neutrality' | 'pact' | 'war' => {
@@ -296,27 +265,32 @@ useEffect(() => {
 	}
 }, [modalType, showMainMenu, clientFactionId]);
 
-// Clean up expired events (timer reached 0:00)
+// Декремент таймеров каждую секунду и очистка истекших событий
 useEffect(() => {
 	const interval = setInterval(() => {
-		const now = Date.now() + serverClientTimeDiffRef.current; // Используем ref
 		setEvents(prevEvents => {
-			const validEvents = prevEvents.filter(event => {
-				const isExpired = event.end_time <= now;
-				if (isExpired) {
-					console.log(`🧹 [MapScreen] Auto-removing expired event for ${event.tile_id}`);
-					// Also clean up tileDamage
-					setTileDamage(prev => {
-						const newDamage = { ...prev };
-						delete newDamage[event.tile_id];
-						return newDamage;
-					});
-				}
-				return !isExpired;
-			});
-			return validEvents;
+			// Декрементируем time_remaining и фильтруем истекшие
+			const updatedEvents = prevEvents
+				.map(event => ({
+					...event,
+					time_remaining: Math.max(0, event.time_remaining - 1)
+				}))
+				.filter(event => {
+					if (event.time_remaining <= 0) {
+						console.log(`🧹 [MapScreen] Auto-removing expired event for ${event.tile_id}`);
+						// Очищаем tileDamage для этого события
+						setTileDamage(prev => {
+							const newDamage = { ...prev };
+							delete newDamage[event.tile_id];
+							return newDamage;
+						});
+						return false;
+					}
+					return true;
+				});
+			return updatedEvents;
 		});
-	}, 1000); // Check every second
+	}, 1000); // Каждую секунду
 	
 	return () => clearInterval(interval);
 }, []);
@@ -344,34 +318,12 @@ useEffect(() => {
 			}
 		}, 100); // Обновление каждые 100мс
 		
-		// КРИТИЧНО: Сначала синхронизируем время с сервером
-		const loadData = async () => {
-			try {
-				// Шаг 1: Синхронизация времени (если не в mock mode)
-				if (!MOCK_MODE) {
-					try {
-						console.log('⏳ [SYNC] Fetching server time BEFORE loading data...');
-						const serverTimeData = await fetchServerTime(abort.signal);
-						syncServerTime(serverTimeData.server_time);
-						console.log('✅ [SYNC] Time synced! Diff:', serverClientTimeDiffRef.current / 1000, 'seconds');
-					} catch (error) {
-						console.warn('⚠️ Failed to sync server time, continuing anyway:', error);
-					}
-				}
-				
-				// Шаг 2: Загружаем данные карты
-				console.log('📦 [LOAD] Loading game data with synced time...');
-				const gameData = MOCK_MODE 
-					? getMockMapData()
-					: await fetchAllGameData(abort.signal);
-				
-				return gameData;
-			} catch (error) {
-				throw error;
-			}
-		};
+		// Используем моковые данные если MOCK_MODE включен
+		const dataPromise = MOCK_MODE 
+			? Promise.resolve(getMockMapData())
+			: fetchAllGameData(abort.signal);
 		
-		loadData()
+		dataPromise
 			.then(({ mapData, eventsData, factionsData }) => {
 				if (abort.signal.aborted) return;
 				
@@ -389,6 +341,9 @@ useEffect(() => {
 			const newTileDamage: Record<string, number> = {};
 			const battleEvents = new Map<string, ApiEvent>();
 			
+			// Получаем server_time для вычисления time_remaining
+			const serverTime = eventsData.server_time || Math.floor(Date.now() / 1000);
+			
 			eventsData.events?.forEach(event => {
 				if (event.type === 'BATTLE') {
 					// Для событий типа BATTLE из API:
@@ -398,13 +353,7 @@ useEffect(() => {
 					const currentHp = event.goal - event.progress;
 					if (event.progress > 0) {
 						newTileDamage[event.tile_id] = currentHp; // Сохраняем оставшееся HP
-						
-						// Конвертируем end_time из секунд в миллисекунды для корректной работы таймеров
-						const eventWithMs = {
-							...event,
-							end_time: event.end_time * 1000
-						};
-						battleEvents.set(event.tile_id, eventWithMs);
+						battleEvents.set(event.tile_id, event);
 					}
 				}
 			});
@@ -431,38 +380,19 @@ useEffect(() => {
 				return mine;
 			});
 			
-			// Конвертируем end_time всех событий из секунд в миллисекунды
-			const syncedNow = getSyncedClientTime(); // Используем синхронизированное время
-			const rawNow = Date.now();
-			
-			console.log('🔍 [DEBUG] Time comparison:', {
-				rawClientTime: new Date(rawNow).toISOString(),
-				syncedTime: new Date(syncedNow).toISOString(),
-				timeDiff: serverClientTimeDiffRef.current / 1000 + 's'
-			});
-			
-			// Синхронизация времени при начальной загрузке (дополнительная)
-			if (eventsData.server_time) {
-				syncServerTime(eventsData.server_time);
-				console.log('🕐 Additional time sync from events response');
-			}
-			
-			const eventsWithMs = (eventsData.events || []).map(event => ({
+			// Вычисляем time_remaining для каждого события (end_time - server_time)
+			const eventsWithTimeRemaining = (eventsData.events || []).map(event => ({
 				...event,
-				end_time: event.end_time * 1000
+				time_remaining: Math.max(0, event.end_time - serverTime)
 			}));
 			
-			// Фильтруем истекшие события используя СИНХРОНИЗИРОВАННОЕ время
-			const validEvents = eventsWithMs.filter(event => {
-				const remainingSec = Math.floor((event.end_time - syncedNow) / 1000);
-				const isExpired = remainingSec <= 0;
-				
-				console.log(`📅 Event ${event.tile_id}: end=${new Date(event.end_time).toISOString()}, remaining=${remainingSec}s, expired=${isExpired}`);
-				
-				if (isExpired) {
+			// Фильтруем истекшие события (time_remaining <= 0)
+			const validEvents = eventsWithTimeRemaining.filter(event => {
+				if (event.time_remaining <= 0) {
 					console.log(`🧹 Filtering out expired event for ${event.tile_id}`);
+					return false;
 				}
-				return !isExpired;
+				return true;
 			});
 			
 			if ((eventsData.events?.length || 0) > validEvents.length) {
@@ -660,10 +590,7 @@ useEffect(() => {
 			console.log(`  - Full HP: ${data.full_hp}`);
 			console.log(`  - Current HP (from server): ${data.current_hp}`);
 			console.log(`  - Dealed damage: ${data.dealed_damage}`);
-			console.log(`  - End time: ${data.end_time}`);
-			
-			// Синхронизация времени с сервером
-			syncServerTime(data.server_time);
+			console.log(`  - End time: ${data.end_time}, Server time: ${data.server_time}`);
 			
 			// Fallback: если сервер не отправил current_hp, вычисляем его
 			const currentHp = data.current_hp !== undefined 
@@ -676,6 +603,11 @@ useEffect(() => {
 			const pseudoTileId = `mine-${data.mine_id}`;
 			console.log(`  - Creating battle event for ${pseudoTileId}`);
 			
+			// Вычисляем time_remaining = end_time - server_time
+			const serverTime = data.server_time || Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, data.end_time - serverTime);
+			console.log(`  - Time remaining: ${timeRemaining} seconds`);
+			
 			// Create battle event using data from server
 			const newEvent: ApiEvent = {
 				tile_id: pseudoTileId, // Use pseudo-tile ID for compatibility
@@ -683,10 +615,11 @@ useEffect(() => {
 				y: data.y,
 				type: 'BATTLE',
 				initiator_faction_id: data.attacking_faction_id,
-				end_time: data.end_time * 1000, // Convert to milliseconds
+				end_time: data.end_time, // Unix timestamp в секундах
 				goal: data.full_hp,
-			progress: data.dealed_damage // Initial damage from first hit
-		};
+				progress: data.dealed_damage, // Initial damage from first hit
+				time_remaining: timeRemaining
+			};
 				
 		console.log(`  - Adding event: ${newEvent.type} at (${newEvent.x}, ${newEvent.y}), goal: ${newEvent.goal}, progress: ${newEvent.progress}`);
 		setEvents(prevEvents => [...prevEvents, newEvent]);
@@ -793,6 +726,11 @@ useEffect(() => {
 			console.log(`  - End time: ${data.end_time} (Unix timestamp)`);
 			console.log(`  - Gold: ${data.gold_collected}/${data.gold_cost}`);
 			
+			// Вычисляем time_remaining (для UPGRADE событий server_time может отсутствовать)
+			const serverTime = Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, data.end_time - serverTime);
+			console.log(`  - Time remaining: ${timeRemaining} seconds`);
+			
 			// Create upgrade event with real data from WebSocket
 			const newEvent: ApiEvent = {
 				tile_id: data.mine_id, // Для шахт используем mine_id
@@ -800,13 +738,13 @@ useEffect(() => {
 				y: data.y,
 				type: 'MINE_UPGRADE',
 				initiator_faction_id: message.faction_id,
-				end_time: data.end_time * 1000, // Convert Unix timestamp (seconds) to milliseconds
+				end_time: data.end_time, // Unix timestamp в секундах
 				goal: data.gold_cost,
-				progress: data.gold_collected
+				progress: data.gold_collected,
+				time_remaining: timeRemaining
 			};
 			
 			console.log(`  - Adding MINE_UPGRADE event at (${newEvent.x}, ${newEvent.y})`);
-			console.log(`  - Timer ends at: ${new Date(newEvent.end_time).toLocaleString()}`);
 			console.log(`  - Progress: ${newEvent.progress}/${newEvent.goal}`);
 			setEvents(prevEvents => [...prevEvents, newEvent]);
 		},
@@ -865,10 +803,7 @@ useEffect(() => {
 			console.log(`  - Full HP: ${data.full_hp}`);
 			console.log(`  - Current HP (from server): ${data.current_hp}`);
 			console.log(`  - Dealed damage: ${data.dealed_damage}`);
-			console.log(`  - End time: ${data.end_time}`);
-			
-			// Синхронизация времени с сервером
-			syncServerTime(data.server_time);
+			console.log(`  - End time: ${data.end_time}, Server time: ${data.server_time}`);
 			
 			// Fallback: если сервер не отправил current_hp, вычисляем его
 			const currentHp = data.current_hp !== undefined 
@@ -877,6 +812,11 @@ useEffect(() => {
 			
 			console.log(`  - HP Bar: ${currentHp}/${data.full_hp} (${Math.round(currentHp / data.full_hp * 100)}%)`);
 			
+			// Вычисляем time_remaining = end_time - server_time
+			const serverTime = data.server_time || Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, data.end_time - serverTime);
+			console.log(`  - Time remaining: ${timeRemaining} seconds`);
+			
 			// Create battle event using data from server
 			const newEvent: ApiEvent = {
 				tile_id: data.tile_id,
@@ -884,9 +824,10 @@ useEffect(() => {
 				y: data.y,
 				type: 'BATTLE',
 				initiator_faction_id: data.attacking_faction_id,
-				end_time: data.end_time * 1000, // Convert to milliseconds
+				end_time: data.end_time, // Unix timestamp в секундах
 				goal: data.full_hp,
-				progress: data.dealed_damage // Initial damage from first hit
+				progress: data.dealed_damage, // Initial damage from first hit
+				time_remaining: timeRemaining
 			};
 			
 			console.log(`  - Adding event: ${newEvent.type} at (${newEvent.x}, ${newEvent.y}), goal: ${newEvent.goal}, progress: ${newEvent.progress}`);
@@ -1010,6 +951,11 @@ useEffect(() => {
 			console.log(`  - End time: ${data.end_time} (Unix timestamp)`);
 			console.log(`  - Gold: ${data.gold_collected}/${data.gold_cost}`);
 			
+			// Вычисляем time_remaining (для UPGRADE событий server_time может отсутствовать)
+			const serverTime = Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, data.end_time - serverTime);
+			console.log(`  - Time remaining: ${timeRemaining} seconds`);
+			
 		// Create upgrade event with real data from WebSocket
 		const newEvent: ApiEvent = {
 			tile_id: data.tile_id,
@@ -1017,13 +963,13 @@ useEffect(() => {
 			y: data.y,
 			type: 'TILE_UPGRADE',
 			initiator_faction_id: message.faction_id,
-			end_time: data.end_time * 1000, // Convert Unix timestamp (seconds) to milliseconds
+			end_time: data.end_time, // Unix timestamp в секундах
 			goal: data.gold_cost,
-			progress: data.gold_collected
+			progress: data.gold_collected,
+			time_remaining: timeRemaining
 		};
 			
 			console.log(`  - Adding upgrade event at (${newEvent.x}, ${newEvent.y})`);
-			console.log(`  - Timer ends at: ${new Date(newEvent.end_time).toLocaleString()}`);
 			console.log(`  - Progress: ${newEvent.progress}/${newEvent.goal}`);
 			setEvents(prevEvents => [...prevEvents, newEvent]);
 		},
@@ -1268,12 +1214,9 @@ useEffect(() => {
 	}, [clientFactionId]);
 
 	const getBattleTimeRemaining = useCallback((event: ApiEvent) => {
-		const now = getSyncedClientTime(); // Используем синхронизированное время
-		const endTime = event.end_time;
-		const remainingSeconds = Math.max(0, Math.floor((endTime - now) / 1000));
-		
-		return remainingSeconds;
-	}, [getSyncedClientTime]);
+		// Просто возвращаем time_remaining из события (декрементируется каждую секунду)
+		return event.time_remaining;
+	}, []);
 
 	// Load user profile
 	const loadUserProfile = useCallback(async (signal?: AbortSignal) => {
@@ -1529,9 +1472,6 @@ useEffect(() => {
 			// Use appropriate attack function
 			const response = isMine ? await attackMine(targetId) : await attackTile(targetId);
 			
-			// Синхронизация времени с сервером
-			syncServerTime(response.server_time);
-			
 			const initiatorFractionId = localStorage.getItem('fraction_id');
 			if (!initiatorFractionId) {
 				console.error('No fraction_id found in localStorage');
@@ -1550,15 +1490,20 @@ useEffect(() => {
 			// Вычисляем максимальное HP
 			const maxHp = getTileMaxHp(tile.level);
 			
+			// Вычисляем time_remaining = battle_end_time - server_time
+			const serverTime = response.server_time || Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, response.battle_end_time - serverTime);
+			
 			const newEvent: ApiEvent = {
 				tile_id: tileIdForDamage,
 				x: tile.x,
 				y: tile.y,
 				type: 'BATTLE',
 				initiator_faction_id: initiatorFractionId,
-				end_time: response.battle_end_time * 1000, // Convert to milliseconds
+				end_time: response.battle_end_time, // Unix timestamp в секундах
 				goal: maxHp, // Максимальное HP тайла
 				progress: response.total_damage, // Нанесенный урон
+				time_remaining: timeRemaining
 			};
 			setEvents(prevEvents => [...prevEvents, newEvent]);
 			// console.log(`✅ ${isMine ? 'Mine' : 'Tile'} attack successful`);
@@ -1783,22 +1728,22 @@ useEffect(() => {
 				/>
 			)}
 			
-			{selected.tile && modalType === 'defending' && (() => {
-				const battleEvent = getBattleEventForTile(selected.tile.id);
-				return (
-					<TileModal_Defending 
-						tile={selected.tile}
-						factions={factions}
-						onClose={() => {
-							setSelected({ tile: null, mineId: undefined });
-							setModalType('basic');
-						}} 
-						role={role}
-						navigate={(t) => setModalType(t)}
-						battleEndTime={battleEvent?.end_time}
-					/>
-				);
-			})()}
+		{selected.tile && modalType === 'defending' && (() => {
+			const battleEvent = getBattleEventForTile(selected.tile.id);
+			return (
+				<TileModal_Defending 
+					tile={selected.tile}
+					factions={factions}
+					onClose={() => {
+						setSelected({ tile: null, mineId: undefined });
+						setModalType('basic');
+					}} 
+					role={role}
+					navigate={(t) => setModalType(t)}
+					battleTimeRemaining={battleEvent?.time_remaining}
+				/>
+			);
+		})()}
 			
 			{selected.tile && modalType === 'unable_to_defend' && (
         <TileModal_UnableToDefend 
@@ -1842,25 +1787,25 @@ useEffect(() => {
 				/>
 			)}
 			
-			{selected.tile && modalType === 'captured' && (() => {
-				const battleEvent = getBattleEventForTile(selected.tile.id);
-				return (
-					<TileModal_Captured 
-						tile={selected.tile} 
-						onClose={() => {
-							setSelected({ tile: null, mineId: undefined });
-							setModalType('basic');
-							setNotification(null);
-						}} 
-						role={role}
-						notification={notification}
-						onCloseNotification={() => setNotification(null)}
-						totalDamage={tileDamage[selected.tile.id] || 0}
-						onCapture={handleCapture}
-						battleEndTime={battleEvent?.end_time}
-					/>
-				);
-			})()}
+		{selected.tile && modalType === 'captured' && (() => {
+			const battleEvent = getBattleEventForTile(selected.tile.id);
+			return (
+				<TileModal_Captured 
+					tile={selected.tile} 
+					onClose={() => {
+						setSelected({ tile: null, mineId: undefined });
+						setModalType('basic');
+						setNotification(null);
+					}} 
+					role={role}
+					notification={notification}
+					onCloseNotification={() => setNotification(null)}
+					totalDamage={tileDamage[selected.tile.id] || 0}
+					onCapture={handleCapture}
+					battleTimeRemaining={battleEvent?.time_remaining}
+				/>
+			);
+		})()}
 			
 			
 			

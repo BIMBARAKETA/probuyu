@@ -103,8 +103,10 @@ function generateMockEvents(tiles: ApiTile[], mines: ApiMine[]): ApiEvent[] {
 	
 	for (let i = 0; i < MOCK_MAP_CONFIG.eventsCount; i++) {
 		const type = eventTypes[Math.floor(Math.random() * eventTypes.length)];
-		const now = Date.now();
-		const endTime = now + (Math.random() * 3600 * 1000); // Завершится в течение следующего часа
+		const nowSeconds = Math.floor(Date.now() / 1000);
+		// Время в секундах: от 60 до 3600 секунд (1 мин - 1 час)
+		const timeRemaining = Math.floor(Math.random() * 3540) + 60;
+		const endTime = nowSeconds + timeRemaining;
 		
 		if (type === 'BATTLE') {
 			// Событие атаки на случайный тайл
@@ -121,6 +123,7 @@ function generateMockEvents(tiles: ApiTile[], mines: ApiMine[]): ApiEvent[] {
 				end_time: endTime,
 				goal: maxHp,
 				progress: damage,
+				time_remaining: timeRemaining,
 			});
 		} else if (type === 'TILE_UPGRADE') {
 			// Событие улучшения тайла
@@ -137,6 +140,7 @@ function generateMockEvents(tiles: ApiTile[], mines: ApiMine[]): ApiEvent[] {
 				end_time: endTime,
 				goal: goalGold,
 				progress: collectedGold,
+				time_remaining: timeRemaining,
 			});
 		} else if (type === 'MINE_UPGRADE' && mines.length > 0) {
 			// Событие улучшения шахты
@@ -153,6 +157,7 @@ function generateMockEvents(tiles: ApiTile[], mines: ApiMine[]): ApiEvent[] {
 				end_time: endTime,
 				goal: goalGold,
 				progress: collectedGold,
+				time_remaining: timeRemaining,
 			});
 		}
 	}

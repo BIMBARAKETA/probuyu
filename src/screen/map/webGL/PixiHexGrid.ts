@@ -636,31 +636,12 @@ export class PixiHexGrid {
 	
 	/**
 	 * Вычислить оставшееся время события (в секундах)
+	 * Использует time_remaining из события (вычислено при загрузке как end_time - server_time)
 	 */
 	private getBattleTimeRemaining(event: any): number {
-		const now = Date.now();
-		
-		// Проверяем формат end_time (секунды или миллисекунды)
-		// Если end_time < 10000000000, то это секунды (Unix timestamp до 2286 года)
-		// Если end_time > 10000000000, то это миллисекунды
-		const endTime = event.end_time < 10000000000 
-			? event.end_time * 1000  // Секунды -> миллисекунды
-			: event.end_time;        // Уже миллисекунды
-		
-		const remaining = Math.max(0, Math.floor((endTime - now) / 1000));
-		
-		// Логирование для отладки (можно убрать потом)
-		if (remaining > 86400) { // Если больше суток - что-то не так
-			console.warn('⚠️ [Timer] Suspicious time:', {
-				event_end_time: event.end_time,
-				now_ms: now,
-				endTime_ms: endTime,
-				remaining_sec: remaining,
-				remaining_min: Math.floor(remaining / 60)
-			});
-		}
-		
-		return remaining;
+		// Используем time_remaining из события, который декрементируется каждую секунду
+		// time_remaining уже вычислен при загрузке как (end_time - server_time)
+		return Math.max(0, event.time_remaining || 0);
 	}
 	
 	/**

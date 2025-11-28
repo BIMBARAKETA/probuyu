@@ -17,10 +17,10 @@ interface TileModalAbleToDefendProps {
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
-	battleEndTime?: number; // Unix timestamp in milliseconds
+	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 }
 
-export default function TileModal_AbleToDefend({ tile, factions, onClose, navigate, battleEndTime }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ tile, factions, onClose, navigate, battleTimeRemaining }: TileModalAbleToDefendProps): ReactElement {
 	// Найти фракцию по tile.faction_id
 	const faction = factions.find(f => f.id === tile.faction_id);
 	// Обрезаем длинные названия фракций (максимум 12 символов)
@@ -33,22 +33,24 @@ export default function TileModal_AbleToDefend({ tile, factions, onClose, naviga
 	const [timeRemaining, setTimeRemaining] = useState({ hours: 0, minutes: 0, seconds: 0 });
 	
 	useEffect(() => {
-		if (!battleEndTime) return;
+		if (battleTimeRemaining === undefined) return;
+		
+		// Инициализируем таймер значением с сервера
+		let remaining = battleTimeRemaining;
 		
 		const updateTimer = () => {
-			const now = Date.now();
-			const remaining = Math.max(0, Math.floor((battleEndTime - now) / 1000));
 			setTimeRemaining({
 				hours: Math.floor(remaining / 3600),
 				minutes: Math.floor((remaining % 3600) / 60),
 				seconds: remaining % 60
 			});
+			remaining = Math.max(0, remaining - 1);
 		};
 		
-		updateTimer();
+		updateTimer(); // Сразу показываем начальное значение
 		const interval = setInterval(updateTimer, 1000);
 		return () => clearInterval(interval);
-	}, [battleEndTime]);
+	}, [battleTimeRemaining]);
 	
 	return (
 		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
