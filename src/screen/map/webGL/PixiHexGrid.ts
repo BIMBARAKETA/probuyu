@@ -29,6 +29,8 @@ export class PixiHexGrid {
 	private viewX: number = 0;
 	private viewY: number = 0;
 	private viewScale: number = 1;
+	private canvasWidth: number = 0;
+	private canvasHeight: number = 0;
 	
 	// Данные для обновления таймеров
 	private currentEvents: any[] = [];
@@ -68,17 +70,18 @@ export class PixiHexGrid {
 		this.viewX = data.viewX;
 		this.viewY = data.viewY;
 		this.viewScale = data.viewScale;
+		this.canvasWidth = data.width;
+		this.canvasHeight = data.height;
 		
 		// Применяем viewport трансформацию
 		this.stage.position.set(-this.viewX, -this.viewY);
 		this.stage.scale.set(this.viewScale, this.viewScale);
 		
-		// Viewport culling - рендерим только видимые тайлы
-		const visibleTiles = this.getVisibleTiles(data.tiles);
-		
 		// Обновляем слой тайлов
+		// Передаем ВСЕ тайлы - viewport culling применяется внутри updateTileLayer
+		// ПОСЛЕ построения океана для корректной работы
 		// ВАЖНО: столицы И ШАХТЫ теперь рисуются вместе с тайлами для правильного z-ordering
-		await this.updateTileLayer(visibleTiles, data.factions, data.mines);
+		await this.updateTileLayer(data.tiles, data.factions, data.mines);
 		
 	// Сохраняем данные для обновления таймеров
 	this.currentEvents = data.events;
@@ -96,44 +99,107 @@ export class PixiHexGrid {
 	}
 	
 	/**
-	 * Получить тайлы, видимые во viewport (с padding для плавной прокрутки)
+	 * Фильтровать видимые элементы для рендеринга (tiles, mines, ocean)
+	 * Применяется ПОСЛЕ построения океана для корректной работы
+	 * @param items - массив элементов для фильтрации
+	 * @param customPadding - опциональный padding (по умолчанию 2.0)
 	 */
-	private getVisibleTiles(allTiles: ApiTile[]): ApiTile[] {
-		// ВРЕМЕННО: отключаем culling для отладки
-		// Вернем все тайлы чтобы увидеть что они рендерятся
-		console.log(`🔍 [PixiHexGrid] Viewport culling DISABLED (debug mode) - rendering all ${allTiles.length} tiles`);
-		return allTiles;
-		
-		/* TODO: Fix viewport culling
-		if (!this._viewportWidth || !this._viewportHeight) {
-			// Если viewport не установлен, возвращаем все тайлы
-			return allTiles;
+	private filterVisibleItems(items: Array<{ type: 'tile' | 'mine' | 'ocean', data: any, x: number, y: number }>, customPadding?: number): typeof items {
+		if (!this.canvasWidth || !this.canvasHeight) {
+			// Если canvas размер не установлен, возвращаем все элементы
+			return items;
 		}
 		
-		// Вычисляем границы видимой области с padding (20% дополнительно для плавности)
-		const padding = 1.2;
-		const visibleLeft = this.viewX - (this._viewportWidth * padding) / this.viewScale;
-		const visibleRight = this.viewX + (this._viewportWidth * padding) / this.viewScale;
-		const visibleTop = this.viewY - (this._viewportHeight * padding) / this.viewScale;
-		const visibleBottom = this.viewY + (this._viewportHeight * padding) / this.viewScale;
+		// Вычисляем границы видимой области в world-координатах
+		// viewX, viewY - это смещение камеры (левый верхний угол видимой области)
+		// Добавляем padding для плавной прокрутки
+		const padding = customPadding ?? 2.0; // По умолчанию 2.0
+		const paddedWidth = this.canvasWidth * padding;
+		const paddedHeight = this.canvasHeight * padding;
+		const paddingOffsetX = (paddedWidth - this.canvasWidth) / 2;
+		const paddingOffsetY = (paddedHeight - this.canvasHeight) / 2;
 		
-		// Фильтруем тайлы по видимости
-		const visibleTiles = allTiles.filter(tile => {
-			const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
+		// Границы видимой области в world-координатах (до применения scale)
+		const visibleLeft = (this.viewX - paddingOffsetX) / this.viewScale;
+		const visibleRight = (this.viewX + this.canvasWidth + paddingOffsetX) / this.viewScale;
+		const visibleTop = (this.viewY - paddingOffsetY) / this.viewScale;
+		const visibleBottom = (this.viewY + this.canvasHeight + paddingOffsetY) / this.viewScale;
+		
+		console.log(`🔍 [PixiHexGrid] Viewport bounds: L=${visibleLeft.toFixed(0)}, R=${visibleRight.toFixed(0)}, T=${visibleTop.toFixed(0)}, B=${visibleBottom.toFixed(0)}, scale=${this.viewScale.toFixed(2)}`);
+		
+		// Фильтруем элементы по видимости
+		let debugCount = 0;
+		const visibleItems = items.filter(item => {
+			const { x, y } = this.apiCoordsToScreen(item.x, item.y);
 			
-			// Проверяем что тайл внутри видимой области (с учетом размера тайла)
-			const tileSize = Math.max(this.tileWidth, this.tileHeight) * 1.5; // С запасом
-			return (
-				x + tileSize >= visibleLeft &&
-				x - tileSize <= visibleRight &&
-				y + tileSize >= visibleTop &&
-				y - tileSize <= visibleBottom
+			// Проверяем что элемент внутри видимой области (с учетом размера)
+			const itemSize = Math.max(this.tileWidth, this.tileHeight) * 1.5; // С запасом
+			const isVisible = (
+				x + itemSize >= visibleLeft &&
+				x - itemSize <= visibleRight &&
+				y + itemSize >= visibleTop &&
+				y - itemSize <= visibleBottom
 			);
+			
+			// DEBUG: Логируем первые 3 тайла
+			if (debugCount < 3 && item.type === 'tile') {
+				console.log(`  Tile (${item.x}, ${item.y}) -> world (${x.toFixed(0)}, ${y.toFixed(0)}) -> ${isVisible ? '✅ visible' : '❌ hidden'}`);
+				debugCount++;
+			}
+			
+			return isVisible;
 		});
 		
-		console.log(`🔍 [PixiHexGrid] Culling: ${visibleTiles.length}/${allTiles.length} tiles visible`);
-		return visibleTiles;
-		*/
+		return visibleItems;
+	}
+	
+	/**
+	 * Предзагрузить текстуры в фоновом режиме (не блокирует рендеринг)
+	 * Предотвращает "моргание" при зуме out
+	 */
+	private async preloadTexturesInBackground(
+		items: Array<{ type: 'tile' | 'mine' | 'ocean', data: any, x: number, y: number }>,
+		capitalTileIds: Set<string>,
+		factions: any[]
+	): Promise<void> {
+		// Запускаем в фоне, не ждем завершения
+		setTimeout(async () => {
+			console.log(`🔄 [PixiHexGrid] Starting background texture preload for ${items.length} items...`);
+			let preloadedCount = 0;
+			
+			for (const item of items) {
+				try {
+					if (item.type === 'tile') {
+						const tile = item.data;
+						const isCapital = capitalTileIds.has(tile.id);
+						
+						if (isCapital) {
+							// Предзагружаем текстуру столицы
+							const faction = factions.find(f => f.capital_tile_id === tile.id);
+							if (faction) {
+								await this.textureLoader.loadCapitalTexture(tile.zone, tile.level || 1);
+								preloadedCount++;
+							}
+						} else {
+							// Предзагружаем текстуру обычного тайла
+							await this.textureLoader.loadTileTexture(tile.zone, tile.texture || 0, tile.level || 1);
+							preloadedCount++;
+						}
+					} else if (item.type === 'mine') {
+						const mine = item.data;
+						await this.textureLoader.loadMineTexture(mine.type, mine.zone);
+						preloadedCount++;
+					} else if (item.type === 'ocean') {
+						await this.textureLoader.loadOceanTexture();
+						preloadedCount++;
+					}
+				} catch (error) {
+					// Игнорируем ошибки предзагрузки
+				}
+			}
+			
+			console.log(`✅ [PixiHexGrid] Preloaded ${preloadedCount}/${items.length} textures in background`);
+		}, 100); // Небольшая задержка чтобы не мешать основному рендерингу
 	}
 	
 	/**
@@ -239,10 +305,24 @@ export class PixiHexGrid {
 			return a.x - b.x; // Внутри строки - слева направо
 		});
 		
+		// ===== VIEWPORT CULLING =====
+		// Фильтруем только видимые элементы (после построения океана!)
+		const visibleItems = this.filterVisibleItems(sortedItems);
+		console.log(`🔍 [PixiHexGrid] Viewport culling: rendering ${visibleItems.length}/${sortedItems.length} items`);
+		
+		// ===== ПРЕДЗАГРУЗКА ТЕКСТУР =====
+		// Загружаем текстуры для ВСЕХ элементов (полное устранение моргания)
+		console.log(`📦 [PixiHexGrid] Preloading textures for ALL ${sortedItems.length} items`);
+		
+		// Предзагружаем текстуры в фоновом режиме (не блокируем рендеринг)
+		this.preloadTexturesInBackground(sortedItems, capitalTileIds, factions);
+		
+		const finalItems = visibleItems;
+		
 		console.log(`🎨 [PixiHexGrid] Rendering ${tiles.length} tiles + ${mines.length} mines + ${oceanTilesCount} ocean tiles in z-order (row by row)`);
 		
 		// Загружаем текстуры параллельно, но сохраняем порядок
-		const loadPromises = sortedItems.map(async (item, index) => {
+		const loadPromises = finalItems.map(async (item, index) => {
 			try {
 				const screenPos = this.apiCoordsToScreen(item.x, item.y);
 				const screenX = screenPos.x;

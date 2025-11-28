@@ -95,18 +95,6 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		return baseScale * 1.4; // Минимальный масштаб: карта хорошо заполняет экран
 	}, [canvasSize.width, canvasSize.height, mapDimensions]);
 	
-	// Эталонный размер viewport (ноутбук, где настроены идеальные границы)
-	const REFERENCE_VIEWPORT = React.useMemo(() => ({
-		width: 1470,   // Ваш размер ноутбука
-		height: 839    // Ваш размер ноутбука
-	}), []);
-	
-	// Смещение для правильного позиционирования (в процентах от эталонного экрана)
-	const mapOffset = React.useMemo(() => ({
-		x: REFERENCE_VIEWPORT.width * 0.15,   // Абсолютное смещение в пикселях (эталонное)
-		y: REFERENCE_VIEWPORT.height * -0.18  // Абсолютное смещение в пикселях (эталонное)
-	}), [REFERENCE_VIEWPORT]);
-	
 	// Кэшируем границы карты на основе реальных координат тайлов от сервера
 	const mapBoundaries = React.useMemo(() => {
 		// Если нет тайлов, используем дефолтные границы
@@ -230,17 +218,38 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			return { x: 0, y: 0, scale: 1.0 };
 		}
 		
-		const scale = minScale;
+		// 🎯 НАЧАЛЬНЫЙ ЗУМ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
+		// Варианты:
+		// const scale = minScale;                    // Минимальный зум
+		// const scale = minScale * 1.5;              // В 1.5 раза больше минимального
+		// const scale = (minScale + MAX_SCALE) / 2;  // Среднее между min и max
+		// const scale = MAX_SCALE;                   // Максимальный зум
+		const scale = MAX_SCALE / 2; // 👈 Установите нужное значение здесь
+		
 		const scaledMapWidth = mapDimensions.mapWidth * scale;
 		const scaledMapHeight = mapDimensions.mapHeight * scale;
 		
-		// Центрируем карту для ТЕКУЩЕГО экрана, но с учетом абсолютного смещения
-		// Это даст правильное начальное положение на любом устройстве
-		const centerX = (scaledMapWidth - canvasSize.width) / 2 - mapOffset.x;
-		const centerY = (scaledMapHeight - canvasSize.height) / 2 - mapOffset.y;
+		// Центрируем карту по середине
+		const centerX = (scaledMapWidth - canvasSize.width) / 2;
+		const centerY = (scaledMapHeight - canvasSize.height) / 2;
 		
-		return constrainView({ x: centerX, y: centerY, scale });
-	}, [minScale, mapDimensions, canvasSize, mapOffset, constrainView]);
+		// 🎯 СМЕЩЕНИЕ НАЧАЛЬНОЙ ПОЗИЦИИ КАРТЫ
+		// view.x/y - это позиция КАМЕРЫ (левый верхний угол видимой области)
+		// Для показа ЛЕВОЙ части: уменьшаем view.x (отрицательное offset)
+		// Для показа НИЖНЕЙ части: увеличиваем view.y (положительное offset)
+		const offsetX = -1650;  // Еще левее (показываем левую часть карты)
+		const offsetY = 1050;    // Вниз (показываем нижнюю часть карты)
+		
+		const beforeConstraint = { x: centerX + offsetX, y: centerY + offsetY, scale };
+		const afterConstraint = constrainView(beforeConstraint);
+		
+		console.log(`🎯 [HexGridCanvasNew] Initial view:`);
+		console.log(`   Before constraint: x=${beforeConstraint.x.toFixed(0)}, y=${beforeConstraint.y.toFixed(0)}`);
+		console.log(`   After constraint:  x=${afterConstraint.x.toFixed(0)}, y=${afterConstraint.y.toFixed(0)}`);
+		console.log(`   Offset applied: offsetX=${offsetX}, offsetY=${offsetY}`);
+		
+		return afterConstraint;
+	}, [minScale, mapDimensions, canvasSize, constrainView]);
 	
 	// View state (initialize with calculated initial view)
 	const [view, setView] = useState(initialView);
@@ -567,69 +576,8 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 				}}
 			/>
 			
-			{/* Статус рендерера */}
-			{rendererStatus === 'initializing' && (
-				<div style={{
-					position: 'absolute',
-					top: '50%',
-					left: '50%',
-					transform: 'translate(-50%, -50%)',
-					background: 'rgba(0,0,0,0.8)',
-					color: 'white',
-					padding: '20px',
-					borderRadius: '10px',
-				}}>
-					🎮 Инициализация рендерера...
-				</div>
-			)}
 			
-			{rendererStatus === 'error' && (
-				<div style={{
-					position: 'absolute',
-					top: '50%',
-					left: '50%',
-					transform: 'translate(-50%, -50%)',
-					background: 'rgba(255,0,0,0.9)',
-					color: 'white',
-					padding: '20px',
-					borderRadius: '10px',
-				}}>
-					❌ Ошибка инициализации рендерера
-				</div>
-			)}
 			
-			{/* Индикатор типа рендерера */}
-			{rendererType === 'canvas2d' && rendererStatus === 'ready' && (
-				<div style={{
-					position: 'absolute',
-					top: 10,
-					left: 10,
-					background: 'rgba(255,165,0,0.8)',
-					color: 'white',
-					padding: '5px 10px',
-					borderRadius: '5px',
-					fontSize: '12px',
-					fontWeight: 'bold',
-				}}>
-					⚠️ Canvas 2D Mode (WebGL недоступен)
-				</div>
-			)}
-			
-			{rendererType === 'webgl' && rendererStatus === 'ready' && (
-				<div style={{
-					position: 'absolute',
-					top: 10,
-					left: 10,
-					background: 'rgba(0,255,0,0.6)',
-					color: 'white',
-					padding: '5px 10px',
-					borderRadius: '5px',
-					fontSize: '12px',
-					fontWeight: 'bold',
-				}}>
-					✅ WebGL Mode
-				</div>
-			)}
 		</div>
 	);
 }
