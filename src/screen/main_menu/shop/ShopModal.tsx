@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MediumValueTextStroke, MediumValueTextFill, DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
-import starIcon from '../../../assets/main_menu/star.svg?url';
+import starIcon from '../../../assets/common/star.png?url';
 import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import { fetchUserProfile, fetchBoosts, purchaseBoost, type UserProfile, type Boost } from '../../../api/game';
@@ -16,13 +16,14 @@ import { ContentContainer } from '../../../shared/widgets/containers';
 import { TabSwitcher, MemberCardContainer } from '../../../shared/widgets';
 import ConfirmPurchase from '../boosts/submodals/confirm_purchase';
 import NotifyBanner from '../../../shared/widgets/active_elements/NotifyBanner';
-import attackIcon from '../../../assets/tile-info/attack.svg?url';
-import defenceIcon from '../../../assets/tile-info/defend.svg?url';
+import attackIcon from '../../../assets/common/attack.png?url';
+import defenceIcon from '../../../assets/common/defend.png?url';
 import coinIcon from '../../../assets/common/coin.png?url';
 import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
-import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
+import chestIcon from '../../../assets/main_menu/chest_icon.png?url';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png?url';
-import talentIcon from '../../../assets/common/talent.svg?url';
+import talentIcon from '../../../assets/common/talent.png?url';
+import starCurrencyIcon from '../../../assets/common/star.png';
 
 // ShopModal не принимает пропсов (мобильный сценарий, без Esc-закрытия)
 
@@ -367,9 +368,10 @@ export default function ShopModal(): ReactElement {
                     level={profile?.level ?? 0}
                     avatarUrl={profile?.photo_url}
                     currencies={[
-                        { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
-                        { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
-                        { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
+                        // Панель со звёздами вместо атаки/дефа
+                        { icon: starCurrencyIcon, amount: profile?.stars ?? 0, type: 'other' },
+                        // Панель с золотом
+                        { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
                     ]}
                 />
             </div>
@@ -420,7 +422,7 @@ export default function ShopModal(): ReactElement {
                         top: 152,
                         left: 0,
                         right: 0,
-                        bottom: 0,
+                        bottom: 80, // место под футер
                         overflowY: 'auto',
                         overflowX: 'hidden',
                         scrollbarWidth: 'none',
@@ -429,7 +431,7 @@ export default function ShopModal(): ReactElement {
                         flexDirection: 'column',
                         alignItems: 'center',
                         paddingTop: 24,
-                        paddingBottom: 100,
+                        paddingBottom: 0, // убираем нижнюю заглушку
                     } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
                 >
                     {activeTab === 'shop' ? (
@@ -437,8 +439,8 @@ export default function ShopModal(): ReactElement {
                         width: 359,
                         background: 'transparent',
                         position: 'relative',
-                        minHeight: 'calc(100% - 24px)',
-                        paddingBottom: 24,
+                        minHeight: '100%',
+                        paddingBottom: 0,
                     }}>
 							{/* Контейнер "Premium Currency - Stars" */}
 							<ContentContainer
@@ -561,7 +563,7 @@ export default function ShopModal(): ReactElement {
                             {!loadingBoosts && boosts.length === 0 && (
                                 <div style={{ ...DonationThinText(), color: colors.white, padding: 16, textAlign: 'center' } as React.CSSProperties}>Нет бустов</div>
                             )}
-                            {!loadingBoosts && boosts.map((boost) => {
+                            {!loadingBoosts && boosts.map((boost, index) => {
                                 const icon = boost.attack_percentage != null
                                     ? attackIcon
                                     : boost.defense_percentage != null
@@ -580,8 +582,9 @@ export default function ShopModal(): ReactElement {
                                             : boost.faction_attack_percentage != null
                                                 ? `+${boost.faction_attack_percentage}% FACTION ATTACK`
                                                 : 'BOOST';
+                                const isLast = index === boosts.length - 1;
                                 return (
-                                    <div key={boost.id} style={{ position: 'relative', width: 358, height: 64, marginBottom: 12, flexShrink: 0 }}>
+                                    <div key={boost.id} style={{ position: 'relative', width: 358, height: 64, marginBottom: isLast ? 0 : 12, flexShrink: 0 }}>
                                         <MemberCardContainer top={0} width={358} height={64}>
                                             <img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
                                             <div style={{
@@ -608,8 +611,6 @@ export default function ShopModal(): ReactElement {
                                     </div>
                                 );
                             })}
-                            {/* Спейсер, чтобы последний буст можно было прокрутить над нижним меню */}
-                            <div style={{ width: 358, height: 200 }} />
                         </>
                     )}
                 </div>

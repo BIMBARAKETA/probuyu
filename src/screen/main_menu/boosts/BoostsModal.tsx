@@ -14,7 +14,7 @@ import defenceIcon from '../../../assets/common/defend.png?url';
 import coinIcon from '../../../assets/common/coin.png?url';
 import miniLightningIcon from '../../../assets/chests/minilightning.svg?url';
 import chestIcon from '../../../assets/main_menu/chest_icon.svg?url';
-import starIcon from '../../../assets/main_menu/star.svg?url';
+import starIcon from '../../../assets/common/star.png?url';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
 

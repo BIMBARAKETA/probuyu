@@ -1171,7 +1171,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		top: 84,
 		left: 0,
 		right: 0,
-		bottom: 0,
+		bottom: 76, // место под нижний футер, как в других модалках
 		width: '100vw',
 		background: colors.blue_dark_container,
 		display: 'flex',
@@ -1269,15 +1269,23 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 
 
 		{/* Вертикальная скроллпанель для factions */}
+		<style>{`
+			.factions-scroll-panel::-webkit-scrollbar { display: none; }
+		`}</style>
 		{activeTab === 'factions' && (
-			<ScrollPanel 
-				top={156} 
-				left={panelLeft} 
-				width={PANEL_WIDTH}
-				height={384}
-				direction="vertical"
-				noBorder={true}
-				noBorderRadius={true}
+			<div
+				className="factions-scroll-panel"
+				style={{
+					position: 'absolute',
+					top: 156,
+					left: panelLeft,
+					width: PANEL_WIDTH,
+					bottom: 80, // вплотную к контейнеру с кнопкой (его высота 80)
+					overflowY: 'auto',
+					overflowX: 'hidden',
+					scrollbarWidth: 'none',
+					msOverflowStyle: 'none',
+				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{isLoadingFactions ? (
 					// Индикатор загрузки
@@ -1309,14 +1317,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					</div>
 				) : (
 					<>
-						{/* Невидимый элемент для определения высоты скроллируемого контента */}
-						<div style={{ 
-							position: 'relative',
-							width: '100%', 
-							height: Math.max(826, factions.length * 192 + 58), // Динамическая высота в зависимости от количества фракций
-							pointerEvents: 'none',
-						}} />
-						
 						{/* Карточки фракций из API */}
 						{factions.map((faction, index) => (
 							<FactionCard
@@ -1336,21 +1336,21 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						))}
 					</>
 				)}
-			</ScrollPanel>
+			</div>
 			)}
 
-			{/* Прямоугольник под скроллпанелью для factions */}
+			{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
 			{activeTab === 'factions' && (
 				<div style={{
 					position: 'absolute',
-					top: 156 + 384 + 12, // top скроллпанели + высота + 12px отступ
 					left: '50%',
+					bottom: 0,
 					transform: 'translateX(-50%)',
 					width: 390,
 					height: 80,
 					background: colors.blue_panel,
 					border: `1px solid ${colors.blue_divider}`,
-					zIndex: 10,
+					zIndex: 100, // выше, чем карточки с фракциями
 					display: 'flex',
 					alignItems: 'center',
 					justifyContent: 'center',
@@ -1407,14 +1407,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					</div>
 				) : (
 					<>
-						{/* Невидимый элемент для определения высоты скроллируемого контента */}
-						<div style={{ 
-							position: 'relative',
-							width: '100%', 
-							height: Math.max(490, filteredUsers.length * 144 + 58), // Динамическая высота в зависимости от количества пользователей
-							pointerEvents: 'none',
-						}} />
-						
 						{/* Проверяем, есть ли отфильтрованные пользователи */}
 						{filteredUsers.length === 0 ? (
 							<div style={{

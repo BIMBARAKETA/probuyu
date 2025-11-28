@@ -90,19 +90,22 @@ export default function EventsModal(): ReactElement {
 			}}>
 				<SubmenuHeader title="Events" />
 
-				{/* Scroll Panel 358x390 (видимая область), контент можно скроллить */}
+				{/* Скролл-панель контента – по ширине экрана, по высоте до футера */}
 				<div
 					className="events-scroll-panel"
 					style={{
 						position: 'absolute',
 						top: 64,
-						left: '50%',
-						transform: 'translateX(-50%)',
-						width: 358,
-						height: 390,
+						left: 0,
+						right: 0,
+						bottom: 76, // опускаем низ панели ещё на 4px ближе к футеру
 						overflowY: 'auto',
 						overflowX: 'hidden',
-					} as React.CSSProperties}
+						scrollbarWidth: 'none',
+						msOverflowStyle: 'none',
+						display: 'flex',
+						justifyContent: 'center',
+					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 				>
 					<style>{`
 						.events-scroll-panel::-webkit-scrollbar {
@@ -114,7 +117,7 @@ export default function EventsModal(): ReactElement {
 						style={{
 							position: 'relative',
 							width: 358,
-							height: '100%',
+							minHeight: '100%',
 						}}
 					>
 						{/* Верхний контейнер с правилами сезона */}

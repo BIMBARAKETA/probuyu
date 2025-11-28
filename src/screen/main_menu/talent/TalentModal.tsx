@@ -721,7 +721,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
         top: 84,
         left: 0,
         right: 0,
-        bottom: 76, // Space for footer
+        bottom: 0,
         width: '100vw',
         background: colors.blue_dark_container,
         display: 'flex',
@@ -732,20 +732,32 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
       }}>
         <SubmenuHeader title="TALENT" />
 
-        {/* Content */}
+        {/* CSS для скрытия scrollbar в скролл-панели */}
+        <style>{`
+          .talent-scroll-panel::-webkit-scrollbar {
+            display: none;
+          }
+        `}</style>
+
+        {/* Контентная скролл-панель */}
         <div 
+          className="talent-scroll-panel"
           style={{
             position: 'absolute',
             top: 64,
             left: 0,
             right: 0,
-            bottom: 0,
+            bottom: 76, // ещё на 1px ближе к футеру
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             paddingTop: 24,
-            paddingBottom: 100,
-          }}
+            paddingBottom: 0, // без дополнительного отступа, чтобы контент мог доходить ровно до футера
+          } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
         >
           {/* Верхняя карточка с Total points и контролами распределения */}
           <ContentContainer
@@ -754,7 +766,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             height={237}
             top={0}
             position="relative"
-            marginBottom={12}
+            marginBottom={0}
             flexShrink={0}
             innerRectWidth={358}
             innerRectHeight={173}

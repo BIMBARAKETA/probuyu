@@ -10,8 +10,8 @@ import { fetchLootboxes, purchaseLootbox } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
 import basicChestIcon from '../../../assets/chests/basic_chest.png';
 import warChestIcon from '../../../assets/chests/war_chest.png';
-import eliteChestIcon from '../../../assets/chests/elite_chest.svg';
-import coinIcon from '../../../assets/common/coin.png';
+import eliteChestIcon from '../../../assets/chests/elite_chest.png';
+import starIcon from '../../../assets/common/star.png';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 
 interface ChestModalProps {
@@ -182,8 +182,9 @@ export default function ChestModal({
 			level={userProfile?.level || 1}
 			avatarUrl={userProfile?.photo_url}
 			currencies={[
-				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
-				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
+				// Панель со звёздами вместо атаки/дефа
+				{ icon: starIcon, amount: userProfile?.stars || 0, type: 'other' },
+				// Панель с золотом
 				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
 			]}
 		/>
@@ -331,9 +332,9 @@ export default function ChestModal({
 							{lb.config.title ? lb.config.title.toUpperCase() : 'CHEST'}
 						</div>
 
-						{/* Цена */}
+						{/* Цена (звёзды вместо монеток) */}
 						<div style={{ position: 'absolute', left: 24, bottom: 16, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap' }}>
-							<div style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, backgroundImage: `url(${coinIcon})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', transform: 'translateY(-50%) scaleX(-1)' }} />
+							<div style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, backgroundImage: `url(${starIcon})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', transform: 'translateY(-50%)' }} />
 							<div style={{ ...DonationThinText(), fontSize: 20, textTransform: 'none' } as React.CSSProperties}>
 								{lb.config.price ?? 0}
 							</div>
@@ -351,15 +352,6 @@ export default function ChestModal({
 						</div>
 					</MemberCardContainer>
 				))}
-				{/* Спейсер, чтобы последний лутбокс можно было прокрутить над нижним меню */}
-				<div style={{ 
-					position: 'absolute',
-					top: 8 + lootboxes.length * (288 + 12),
-					left: '50%',
-					transform: 'translateX(-50%)',
-					width: 358, 
-					height: 200 
-				}} />
 			</>
 		)}
 	</div>

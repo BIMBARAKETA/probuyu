@@ -4,9 +4,9 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, BoldTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import copyIcon from '../../../assets/main_menu/copyicon.svg?url';
-import starIcon from '../../../assets/main_menu/star.svg?url';
+import starIcon from '../../../assets/common/star.png?url';
 import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
-import eliteChestIcon from '../../../assets/chests/elite_chest.svg?url';
+import eliteChestIcon from '../../../assets/chests/elite_chest.png?url';
 import LightEffect from '../../../shared/widgets/LightEffect';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
@@ -211,7 +211,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 					top: 64,
 					left: 0,
 					right: 0,
-					bottom: 76,
+					bottom: 0, // скроллпанель до низа контейнера (вплотную к футеру)
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',
@@ -219,7 +219,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 					display: 'flex',
 					flexDirection: 'column',
 					alignItems: 'center',
-					paddingBottom: 24,
+					paddingBottom: 0, // убираем нижнюю заглушку
 				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				<div style={{
@@ -753,7 +753,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							width={358}
 							minHeight={containerHeight}
 							position="relative"
-							marginBottom={24}
+							marginBottom={0}
 							enableScroll={true}
 							>
 								{loadingReferrals ? (
