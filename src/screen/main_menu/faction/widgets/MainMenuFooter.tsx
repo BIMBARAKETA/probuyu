@@ -7,7 +7,7 @@ import mapIcon from '../../../../assets/main_menu/map_icon.png';
 import shopIcon from '../../../../assets/main_menu/shop_icon.png';
 import chestIcon from '../../../../assets/main_menu/chest_icon.png';
 import eventIcon from '../../../../assets/main_menu/event_icon.png';
-import triangleIcon from '../../../../assets/main_menu/triangle.svg';
+import triangleIcon from '../../../../assets/main_menu/triangle.png';
 
 const navItems = [
 	{ key: 'FACTION', label: 'FACTION', icon: factionIcon, text: 'faction' },

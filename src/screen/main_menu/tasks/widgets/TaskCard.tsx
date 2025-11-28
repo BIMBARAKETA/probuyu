@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../../core/text_styles';
 import type { Task } from '../../../../api/tasks';
 import RewardBadge from './RewardBadge';
 
@@ -57,31 +58,38 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 				justifyContent: 'center',
 				width: '100%',
 			}}>
-				{/* Title */}
-				<div style={{
-					fontFamily: 'Bowlby One SC, cursive, sans-serif',
-					fontWeight: 400,
-					fontSize: '16px',
-					lineHeight: '20px',
-					color: colors.white,
-					textShadow: `0px 1px 0px ${colors.black}`,
-					WebkitTextStroke: `1px ${colors.black}`,
-				}}>
-					{task.title}
+				{/* Title – двухслойный ч/б, как на остальных экранах */}
+				<div style={{ position: 'relative', marginBottom: 0 }}>
+					<div style={{
+						...MediumValueTextStroke({ fontSize: 16 }),
+					} as React.CSSProperties}>
+						{task.title}
+					</div>
+					<div style={{
+						...MediumValueTextFill({ fontSize: 16 }),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+					} as React.CSSProperties}>
+						{task.title}
+					</div>
 				</div>
 
-				{/* Description */}
-				<div style={{
-					fontFamily: 'Bowlby One SC, cursive, sans-serif',
-					fontWeight: 400,
-					fontSize: '14px',
-					lineHeight: '18px',
-					color: colors.blue_font_outline,
-					textShadow: `0px 0.5px 0px ${colors.blue_font}`,
-					WebkitTextStroke: `1px ${colors.blue_font}`,
-					marginTop: '4px',
-				}}>
-					{task.description}
+				{/* Description – двухслойный синий текст, как на других экранах */}
+				<div style={{ position: 'relative', marginTop: 4 }}>
+					<div style={{
+						...SmallTextStroke({ fontSize: 14, lineHeight: '18px' }),
+					} as React.CSSProperties}>
+						{task.description}
+					</div>
+					<div style={{
+						...SmallTextFill({ fontSize: 14, lineHeight: '18px' }),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+					} as React.CSSProperties}>
+						{task.description}
+					</div>
 				</div>
 			</div>
 

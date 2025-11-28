@@ -4,13 +4,13 @@ import { ModalContainer } from './containers';
 import { colors } from '../../core/app_colors';
 import { BoldTitle, ButtonText } from '../../core/text_styles';
 import Button from './active_elements/Button';
-import iconTalent from '../../assets/main_menu/profile_menu/talent.svg';
-import iconEconomy from '../../assets/main_menu/profile_menu/economy.svg';
-import iconReferral from '../../assets/main_menu/profile_menu/referral.svg';
-import iconSettings from '../../assets/main_menu/profile_menu/settings.svg';
-import iconEvents from '../../assets/main_menu/profile_menu/events.svg';
-import iconHelp from '../../assets/main_menu/profile_menu/help.svg';
-import iconQuit from '../../assets/main_menu/profile_menu/quit.svg';
+import iconTalent from '../../assets/main_menu/profile_menu/talent.png';
+import iconEconomy from '../../assets/main_menu/profile_menu/economy.png';
+import iconReferral from '../../assets/main_menu/profile_menu/referral.png';
+import iconSettings from '../../assets/main_menu/profile_menu/settings.png';
+import iconEvents from '../../assets/main_menu/profile_menu/events.png';
+import iconHelp from '../../assets/main_menu/profile_menu/help.png';
+import iconQuit from '../../assets/main_menu/profile_menu/quit.png';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };
 

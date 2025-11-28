@@ -104,18 +104,18 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 
 			{/* Main content container with header */}
 			<div style={{
-			position: 'fixed',
-			top: 84,
-			left: 0,
-			right: 0,
+				position: 'fixed',
+				top: 84,
+				left: 0,
+				right: 0,
 			bottom: 0,
-			width: '100vw',
-			background: colors.blue_dark_container,
-			display: 'flex',
-			flexDirection: 'column',
-			zIndex: 60,
-			overflow: 'hidden',
-			borderRadius: '10px 10px 0 0',
+				width: '100vw',
+				background: colors.blue_dark_container,
+				display: 'flex',
+				flexDirection: 'column',
+				zIndex: 60,
+				overflow: 'hidden',
+				borderRadius: '10px 10px 0 0',
 			}}>
 				<SubmenuHeader title="ECONOMY" />
 
