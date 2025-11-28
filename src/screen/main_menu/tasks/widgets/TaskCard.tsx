@@ -3,6 +3,7 @@ import { colors } from '../../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../../core/text_styles';
 import type { Task } from '../../../../api/tasks';
 import RewardBadge from './RewardBadge';
+import { ProgressBar } from '../../../../shared/widgets';
 
 interface TaskCardProps {
 	task: Task;
@@ -12,6 +13,11 @@ interface TaskCardProps {
 export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactElement {
 	const isCompleted = task.status === 'completed';
   const isSocial = task.category === 'social';
+	const progressPercent = isCompleted
+		? 100
+		: task.progress
+			? (task.progress.current / task.progress.total) * 100
+			: 0;
 
 	return (
 		<div style={{
@@ -93,34 +99,22 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 				</div>
 			</div>
 
-		{/* Progress bar - отображается всегда */}
+		{/* Progress bar - виджет ProgressBar, центрирован внутри карточки */}
 		<div style={{
-			width: '100%',
-			height: '16px',
-			background: 'rgba(0, 0, 0, 0.4)',
-			border: `1px solid ${colors.black}`,
-			borderRadius: '12px',
-			boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
 			position: 'relative',
+			width: 300, // фиксированная ширина бара
+			height: 16,
+			marginTop: 4,
+			marginLeft: 'auto',
+			marginRight: 'auto',
 		}}>
-			{/* Progress fill - для завершенных задач всегда 100%, для остальных по данным */}
-			{(task.progress || isCompleted) && (
-				<div style={{
-					position: 'absolute',
-					top: 0,
-					left: 0,
-					width: isCompleted 
-						? '100%' 
-						: task.progress 
-							? `${(task.progress.current / task.progress.total) * 100}%` 
-							: '0%',
-					height: '100%',
-					background: colors.green,
-					border: `1px solid ${colors.black}`,
-					borderRadius: '12px',
-					boxShadow: 'inset 0px 6px 0px 0px rgba(255, 255, 255, 0.5)',
-				}} />
-			)}
+			<ProgressBar
+				progress={Math.min(100, Math.max(0, progressPercent))}
+				top={0}
+				left={0}
+				length={300}
+				height={16}
+			/>
 		</div>
 
 			{/* Separator */}

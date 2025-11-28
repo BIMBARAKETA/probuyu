@@ -86,7 +86,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 				top: 84,
 				left: 0,
 				right: 0,
-				bottom: 76, // Space for footer
+				bottom: 76, // место под футер
 				width: '100vw',
 				background: colors.blue_dark_container,
 				display: 'flex',
@@ -97,24 +97,36 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 			}}>
 				<SubmenuHeader title="SETTINGS" />
 
-				{/* Scrollable content */}
+				{/* CSS для скрытия скроллбара */}
+				<style>{`
+					.settings-scroll-panel::-webkit-scrollbar {
+						display: none;
+					}
+				`}</style>
+
+				{/* Скролл-панель, как в Economy/Chest: высота привязана к хедеру и футеру */}
 				<div
+					className="settings-scroll-panel"
 					style={{
 						position: 'absolute',
 						top: 64,
-						left: 0,
-						right: 0,
-						bottom: 0,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 358,
+						bottom: 80, // оставляем место под фиксированную кнопку SAVE
 						display: 'flex',
 						flexDirection: 'column',
 						alignItems: 'center',
 						paddingTop: 24,
-						paddingBottom: 100,
+						paddingBottom: 0,
 						overflowY: 'auto',
-					}}
+						overflowX: 'hidden',
+						scrollbarWidth: 'none',
+						msOverflowStyle: 'none',
+					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 				>
 					{/* Avatar and Name – dark container without top light strip */}
-					<div style={{ position: 'relative', width: 358, height: 220, marginBottom: 12 }}>
+					<div style={{ position: 'relative', width: 358, height: 220, marginBottom: 12, flexShrink: 0 }}>
 						<AdditionalBluePanel
 							anchor="top"
 							top={0}
@@ -212,7 +224,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 					</div>
 
 					{/* Language selection – dark container without top light strip */}
-					<div style={{ position: 'relative', width: 358, height: 120, marginBottom: 12 }}>
+					<div style={{ position: 'relative', width: 358, height: 120, marginBottom: 12, flexShrink: 0 }}>
 						<AdditionalBluePanel
 							anchor="top"
 							top={0}
@@ -239,30 +251,47 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							onChange={(v) => setLanguage(v as 'English' | 'Russian')}
 						/>
 					</div>
-					<div style={{ position: 'relative', width: 358, height: 48}}>
-					{/* Save button */}
-						<Button
-							top={0}
-							left={0}
-							width={358}
-							height={48}
-							onClick={async () => {
-								try {
-									const lang = language === 'Russian' ? 'RUSSIAN' : 'ENGLISH';
-									await updateUserProfile({
-										username: name,
-										language: lang,
-										sound: true, // поле на бэке обязательно; UI для звука не отображается
-									});
-									console.log('Profile saved');
-								} catch (err) {
-									console.error(err);
-								}
-							}}
-						>
-							SAVE
-						</Button>
-					</div>
+
+					{/* небольшой отступ внизу контента */}
+					<div style={{ height: 12, flexShrink: 0 }} />
+				</div>
+
+				{/* Фиксированная кнопка SAVE над футером, вне скролл-панели */}
+				<div
+					style={{
+						position: 'absolute',
+						left: '50%',
+						bottom: 16,
+						transform: 'translateX(-50%)',
+						width: 358,
+						height: 48,
+						zIndex: 100,
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+					}}
+				>
+					<Button
+						top={0}
+						left={0}
+						width={358}
+						height={48}
+						onClick={async () => {
+							try {
+								const lang = language === 'Russian' ? 'RUSSIAN' : 'ENGLISH';
+								await updateUserProfile({
+									username: name,
+									language: lang,
+									sound: true, // поле на бэке обязательно; UI для звука не отображается
+								});
+								console.log('Profile saved');
+							} catch (err) {
+								console.error(err);
+							}
+						}}
+					>
+						SAVE
+					</Button>
 				</div>
 			</div>
 
