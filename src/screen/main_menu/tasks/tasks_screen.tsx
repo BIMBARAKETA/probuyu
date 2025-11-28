@@ -140,7 +140,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		top: 84,
 		left: 0,
 		right: 0,
-		bottom: 0,
+		bottom: 76, // место под футер, как в FactionList
 		width: '100vw',
 		background: colors.blue_dark_container,
 		display: 'flex',
@@ -171,21 +171,35 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 			/>
 		</div>
 
-		{/* Main Content Area with dark blue background */}
-		<div style={{
-			position: 'absolute',
-			top: 152,
-			left: 0,
-			right: 0,
-			bottom: 0,
-			overflowY: 'auto',
-			padding: '0 16px',
-			paddingBottom: '100px',
-			display: 'flex',
-			flexDirection: 'column',
-			gap: '12px',
-			backgroundColor: colors.blue_dark_container,
-		}}>
+		{/* CSS для скрытия скроллбара */}
+		<style>{`
+			.tasks-scroll-panel::-webkit-scrollbar {
+				display: none;
+			}
+		`}</style>
+
+		{/* Скролл-панель с контентом задач */}
+		<div
+			className="tasks-scroll-panel"
+			style={{
+				position: 'absolute',
+				top: 152,
+				left: '50%',
+				transform: 'translateX(-50%)',
+				width: 358, // фиксированная ширина, как в других модалках (Chest/Faction)
+				bottom: 0, // до низа контейнера (вплотную к футеру)
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				padding: '0 16px',
+				paddingBottom: 0,
+				display: 'flex',
+				flexDirection: 'column',
+				gap: '12px',
+				backgroundColor: colors.blue_dark_container,
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+		>
 			{/* Progress Text */}
 			<div style={{
 				fontFamily: 'Bowlby One SC, cursive, sans-serif',

@@ -7,7 +7,7 @@ import attackIcon from '../../assets/common/attack.png';
 import skillsIcon from '../../assets/chests/book.svg';
 import energyIcon from '../../assets/common/lightning.png';
 import miniEnergyIcon from '../../assets/chests/minilightning.svg';
-import gerbIcon from '../../assets/tile-info/gerb.svg';
+import gerbIcon from '../../assets/tile-info/gerb_with_flag.png';
 import starIcon from '../../assets/common/star.png';
 import { addFontStyles } from '../../core/fonts';
 

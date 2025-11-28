@@ -3,6 +3,7 @@ import { colors } from '../../../../core/app_colors';
 import coinIcon from '../../../../assets/common/coin.png';
 import attackIcon from '../../../../assets/common/attack.png';
 import defenseIcon from '../../../../assets/common/defend.png';
+import starIcon from '../../../../assets/common/star.png';
 
 export type RewardType = 'xp' | 'gold' | 'fp' | 'stars' | 'attack' | 'defense' | 'talent';
 
@@ -15,7 +16,7 @@ const rewardIcons: Record<RewardType, string> = {
 	xp: '', // No icon for XP, just text
 	gold: coinIcon,
 	fp: '', // TODO: add faction points icon
-	stars: '', // TODO: add stars icon
+	stars: starIcon,
 	attack: attackIcon,
 	defense: defenseIcon,
 	talent: '', // No icon for talent points
@@ -25,7 +26,7 @@ const rewardLabels: Record<RewardType, string> = {
 	xp: 'XP',
 	gold: '',
 	fp: 'FP',
-	stars: '★',
+	stars: '', // используем PNG-иконку вместо символа
 	attack: '',
 	defense: '',
 	talent: 'TP',

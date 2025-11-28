@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import React from 'react';
 import { BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
-import gerbIcon from '../../../assets/tile-info/gerb.svg';
+import gerbIcon from '../../../assets/tile-info/gerb_with_flag.png';
 
 interface TeamInfoProps {
   teamName: string;
@@ -53,55 +53,10 @@ function TeamGerb(): ReactElement {
   );
 }
 
-// Тексты команды
+// Тексты команды (как на остальных экранах: фиксированный базовый размер шрифта)
 function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: string }): ReactElement {
-  // Авто-подбор размера шрифта так, чтобы текст влезал в одну строку контейнера,
-  // начиная с дизайного размера из BoldTitle / SmallCursiveSubTitle
-  const MAX_TEAM_FONT = 25;  // как в BoldTitle
-  const MIN_TEAM_FONT = 12;
-  const MAX_OWNER_FONT = 20; // как в SmallCursiveSubTitle
-  const MIN_OWNER_FONT = 10;
-
-  const [teamFontSize, setTeamFontSize] = React.useState<number>(MAX_TEAM_FONT);
-  const [ownerFontSize, setOwnerFontSize] = React.useState<number>(MAX_OWNER_FONT);
-
-  const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const teamFillRef = React.useRef<HTMLDivElement | null>(null);
-  const ownerFillRef = React.useRef<HTMLDivElement | null>(null);
-
-  // При смене текста сбрасываем шрифты к максимальному размеру
-  React.useEffect(() => {
-    setTeamFontSize(MAX_TEAM_FONT);
-  }, [teamName]);
-
-  React.useEffect(() => {
-    setOwnerFontSize(MAX_OWNER_FONT);
-  }, [ownerName]);
-
-  // Плавно уменьшаем размер шрифта названия команды, пока текст не влезет в контейнер
-  React.useEffect(() => {
-    if (!containerRef.current || !teamFillRef.current) return;
-    const containerWidth = containerRef.current.clientWidth;
-    const textWidth = teamFillRef.current.scrollWidth;
-    if (textWidth > containerWidth && teamFontSize > MIN_TEAM_FONT) {
-      setTeamFontSize(prev => Math.max(MIN_TEAM_FONT, prev - 1));
-    }
-  }, [teamName, teamFontSize]);
-
-  // То же самое для имени владельца
-  React.useEffect(() => {
-    if (!containerRef.current || !ownerFillRef.current) return;
-    const containerWidth = containerRef.current.clientWidth;
-    const textWidth = ownerFillRef.current.scrollWidth;
-    if (textWidth > containerWidth && ownerFontSize > MIN_OWNER_FONT) {
-      setOwnerFontSize(prev => Math.max(MIN_OWNER_FONT, prev - 1));
-    }
-  }, [ownerName, ownerFontSize]);
-
   return (
-    <div
-      ref={containerRef}
-      style={{
+    <div style={{
       position: 'absolute',
       top: 22,
       left: 105,
@@ -119,7 +74,6 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           position: 'absolute',
           top: 0,
           left: 0,
-          fontSize: teamFontSize,
           whiteSpace: 'nowrap',
           maxWidth: '100%',
           overflow: 'hidden',
@@ -132,15 +86,12 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           {teamName}
         </div>
         {/* Заливка (fill) */}
-        <div
-          ref={teamFillRef}
-          style={{
+        <div style={{
           ...BoldTitle(),
           marginBottom: 0,
           position: 'absolute',
           top: 0,
           left: 0,
-          fontSize: teamFontSize,
           whiteSpace: 'nowrap',
           maxWidth: '100%',
           overflow: 'hidden',
@@ -166,7 +117,6 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           position: 'absolute',
           top: 28,
           left: 0,
-          fontSize: ownerFontSize,
           whiteSpace: 'nowrap',
           maxWidth: '100%',
           overflow: 'hidden',
@@ -177,9 +127,7 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           {ownerName}
         </div>
         {/* Заливка (fill) */}
-        <div
-          ref={ownerFillRef}
-          style={{
+        <div style={{
           ...SmallCursiveSubTitle(),
           WebkitTextStroke: '0 transparent',
           textStroke: '0 transparent',
@@ -188,7 +136,6 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           position: 'absolute',
           top: 28,
           left: 0,
-          fontSize: ownerFontSize,
           whiteSpace: 'nowrap',
           maxWidth: '100%',
           overflow: 'hidden',
