@@ -47,19 +47,22 @@ export default function NotifyBanner({
   React.useEffect(() => {
     if (isVisible) {
       setPhase('drop');
-      setTimeout(() => setPhase('normal'), durations.dropMs ?? 500);
+      const animTimer = setTimeout(() => setPhase('normal'), durations.dropMs ?? 500);
       
       // Автоматически закрываем через 3 секунды
-      if (onClose) {
-        const timer = setTimeout(() => {
-          onClose();
-        }, 3000);
-        return () => clearTimeout(timer);
-      }
+      const closeTimer = onClose ? setTimeout(() => {
+        onClose();
+      }, 3000) : null;
+      
+      return () => {
+        clearTimeout(animTimer);
+        if (closeTimer) clearTimeout(closeTimer);
+      };
     } else {
       setPhase('hidden');
     }
-  }, [isVisible, durations.dropMs, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isVisible, durations.dropMs]);
 
   // Измеряем высоту текста и устанавливаем высоту контейнера
   React.useEffect(() => {

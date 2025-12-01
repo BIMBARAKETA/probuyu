@@ -54,7 +54,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	
 	// Renderer manager
 	const rendererManagerRef = useRef<RendererManager | null>(null);
-	const [rendererType, setRendererType] = useState<'webgl' | 'canvas2d' | null>(null);
+	const [, setRendererType] = useState<'webgl' | 'canvas2d' | null>(null);
 	const [rendererStatus, setRendererStatus] = useState<'initializing' | 'ready' | 'error'>('initializing');
 	
 	// Canvas size

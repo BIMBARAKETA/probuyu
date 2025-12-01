@@ -16,7 +16,7 @@ import SubmenuHeader from '../widgets/SubmenuHeader';
 import type { UserProfile } from '../../../api/game';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
-import tilesIcon from '../../../assets/map/new_map/ОБЫЧНАЯ КЛЕТКА ВОСТОК_2.png';
+import tilesIcon from '../../../assets/map/illustrations_webp/default_tiles/east_1.webp';
 import coinIcon from '../../../assets/common/coin.png';
 import defaultMineIcon from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
