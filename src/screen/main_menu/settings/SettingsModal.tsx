@@ -10,6 +10,7 @@ import Button from '../../../shared/widgets/active_elements/Button';
 import background from '../../../assets/main_menu/menu_background.png';
 import AdditionalBluePanel from '../../../shared/widgets/containers/AdditionalBluePanel';
 import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_styles';
+import { useTranslation, useLanguage, useLanguageSwitcher } from '../../../localization';
 
 interface SettingsModalProps {
 	activeMenuItem: NavItemKey;
@@ -19,11 +20,15 @@ interface SettingsModalProps {
 export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsModalProps): ReactElement {
 	void activeMenuItem;
 	void onNavigate;
+	const { t } = useTranslation();
+	const { language: currentLang } = useLanguage();
 	const [profile, setProfile] = React.useState<UserProfile | null>(null);
-	const [language, setLanguage] = React.useState<'English' | 'Russian'>('English');
 	const [name, setName] = React.useState<string>('');
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
 	const [avatarPreviewUrl, setAvatarPreviewUrl] = React.useState<string | null>(null);
+	
+	// Получаем данные для переключателя языка
+	const languageSwitcher = useLanguageSwitcher({});
 
 	React.useEffect(() => {
 		fetchUserProfile().then(setProfile).catch(() => {});
@@ -38,11 +43,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 			setAvatarPreviewUrl(profile.photo_url);
 		}
 	}, [profile?.photo_url]);
-	React.useEffect(() => {
-		if (profile?.language) {
-			setLanguage(profile.language === 'RUSSIAN' ? 'Russian' : 'English');
-		}
-	}, [profile?.language]);
+	// Удаляем старый useEffect для языка, теперь язык управляется через локализацию
 
 	return (
 		<>
@@ -95,7 +96,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 				overflow: 'hidden',
 				borderRadius: '10px 10px 0 0',
 			}}>
-				<SubmenuHeader title="SETTINGS" />
+				<SubmenuHeader title={t('player_header/settings/title')} />
 
 				{/* CSS для скрытия скроллбара */}
 				<style>{`
@@ -182,8 +183,8 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 						}} />
 						{/* Name label (same style as LANGUAGE) */}
 						<div style={{ position: 'absolute', top: 118, left: 16, zIndex: 1 }}>
-							<div style={{ ...MediumValueTextStroke({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>NAME</div>
-							<div style={{ ...MediumValueTextFill({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>NAME</div>
+							<div style={{ ...MediumValueTextStroke({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/name')}</div>
+							<div style={{ ...MediumValueTextFill({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/name')}</div>
 						</div>
 						{/* Name input (slightly shifted) */}
 						<div style={{
@@ -238,17 +239,17 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 						/>
 						{/* Title inside container */}
 						<div style={{ position: 'absolute', top: 8, left: 16, zIndex: 1 }}>
-							<div style={{ ...MediumValueTextStroke({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>LANGUAGE</div>
-							<div style={{ ...MediumValueTextFill({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>LANGUAGE</div>
+							<div style={{ ...MediumValueTextStroke({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/language')}</div>
+							<div style={{ ...MediumValueTextFill({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/language')}</div>
 						</div>
 						<Selector
 							top={52}
 							left={16}
 							width={326}
 							height={44}
-							text={language}
-							options={['English', 'Russian']}
-							onChange={(v) => setLanguage(v as 'English' | 'Russian')}
+							text={languageSwitcher.currentLanguage}
+							options={languageSwitcher.options}
+							onChange={languageSwitcher.onChange}
 						/>
 					</div>
 
@@ -278,7 +279,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 						height={48}
 						onClick={async () => {
 							try {
-								const lang = language === 'Russian' ? 'RUSSIAN' : 'ENGLISH';
+								const lang = currentLang === 'ru' ? 'RUSSIAN' : 'ENGLISH';
 								await updateUserProfile({
 									username: name,
 									language: lang,
@@ -290,7 +291,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							}
 						}}
 					>
-						SAVE
+						{t('player_header/settings/save')}
 					</Button>
 				</div>
 			</div>

@@ -2,10 +2,10 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import { MediumValueTextFill, MediumValueTextStroke, BoldTitle } from '../../../core/text_styles';
-import ModalContainer from '../../../shared/widgets/containers/ModalContainer';
-import { Button } from '../../../shared/widgets';
+import Button from '../../../shared/widgets/active_elements/Button';
 import clockIcon from '../../../assets/main_menu/clock.svg';
 import starIcon from '../../../assets/common/star.png?url';
+import { useTranslation } from '../../../localization';
 
 interface WithdrawStarsModalProps {
     onClose: () => void;
@@ -14,17 +14,126 @@ interface WithdrawStarsModalProps {
 }
 
 export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }: WithdrawStarsModalProps): ReactElement {
+    const { t, language } = useTranslation();
+    const isRussian = language === 'ru';
     const [withdrawAmount, setWithdrawAmount] = React.useState('');
     const [tonWalletAddress, setTonWalletAddress] = React.useState('');
     return (
-        <ModalContainer onClose={onClose} width={358} height={639} title="Withdraw stars">
-            {/* Внутренний контейнер 326x263 (top:70, left:16) со стилями как у Withdraw в EconomyModal */}
+        <>
+        {/* Полноэкранный оверлей */}
+        <div 
+            style={{ 
+                position: 'fixed', 
+                inset: 0, 
+                background: colors.blackTransparent, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                zIndex: 100 
+            }} 
+            onClick={onClose}
+        >
+        {/* Модальное окно с фиксированной верхней границей */}
+        <div 
+            style={{ 
+                position: 'fixed',
+                top: 12,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                bottom: 88, // 76px футер + 12px отступ
+                width: 358,
+                background: colors.blue_dark_container, 
+                color: colors.white, 
+                borderRadius: 20, 
+                padding: 16, 
+                border: `2px solid ${colors.black}`, 
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+            }} 
+            onClick={(e) => e.stopPropagation()}
+        >
+            {/* Контейнер для абсолютного позиционирования заголовка и кнопки */}
+            <div style={{ position: 'relative', width: '100%', height: 0 }}>
+            {/* Заголовок */}
+            <>
+                {/* Контур (stroke) */}
+                <h3 style={{
+                    ...BoldTitle(),
+                    margin: 0,
+                    transform: 'translate(-1px, 2px)',
+                    position: 'absolute',
+                    top: 16,
+                    left: 16,
+                    color: 'transparent',
+                    WebkitTextStroke: `2.5px ${colors.black}`,
+                    textStroke: `2.5px ${colors.black}`,
+                    zIndex: 1,
+                    fontSize: isRussian ? 20 : 24,
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/title')}</h3>
+                {/* Заливка (fill) */}
+                <h3 style={{
+                    ...BoldTitle(),
+                    margin: 0,
+                    transform: 'translate(-1px, 2px)',
+                    position: 'absolute',
+                    top: 16,
+                    left: 16,
+                    WebkitTextStroke: '0 transparent',
+                    textStroke: '0 transparent',
+                    textShadow: 'none',
+                    color: colors.white,
+                    zIndex: 2,
+                    fontSize: isRussian ? 20 : 24,
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/title')}</h3>
+            </>
+
+            {/* Кнопка закрытия */}
+            <div style={{ position: 'absolute', top: 16, right: 16 }}>
+                <Button
+                    text="X"
+                    width={32}
+                    height={32}
+                    palette="red"
+                    onClick={onClose}
+                />
+            </div>
+            </div>
+
+            {/* CSS для скрытия скроллбара */}
+            <style>{`
+                .withdraw-stars-scroll-panel::-webkit-scrollbar {
+                    display: none;
+                }
+            `}</style>
+
+            {/* Скролл-панель */}
+            <div 
+                className="withdraw-stars-scroll-panel"
+                style={{
+                    position: 'absolute',
+                    top: 64,
+                    left: 0,
+                    right: 0,
+                    bottom: 80,
+                    overflowY: 'auto',
+                    overflowX: 'hidden',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    paddingTop: 24,
+                    paddingBottom: 0,
+                } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+            >
+            {/* Внутренний контейнер 326x263 со стилями как у Withdraw в EconomyModal */}
             <div style={{
-                position: 'absolute',
-                top: 70,
-                left: 16,
+                position: 'relative',
                 width: 326,
                 height: 263,
+                marginBottom: 12,
+                flexShrink: 0,
                 background: colors.blue_container,
                 border: `1px solid ${colors.black}`,
                 borderRadius: 8,
@@ -40,7 +149,7 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     fontSize: 14,
                     WebkitTextStroke: `2px ${colors.blue_font}`,
                     textStroke: `2px ${colors.blue_font}`,
-                } as React.CSSProperties}>Available Balance</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/available_balance')}</div>
                 <div style={{
                     position: 'absolute',
                     top: 6,
@@ -49,7 +158,7 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     fontSize: 14,
                     color: colors.blue_font_outline,
                     textShadow: `0px 1px 0px ${colors.blue_font}`
-                } as React.CSSProperties}>Available Balance</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/available_balance')}</div>
 
                 {/* Иконка звезды 24x24 (top:36, left:12) */}
                 <img
@@ -97,14 +206,14 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     left: 12,
                     ...MediumValueTextStroke(),
                     fontSize: 14,
-                } as React.CSSProperties}>Amount to Withdraw</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/amount_to_withdraw')}</div>
                 <div style={{
                     position: 'absolute',
                     top: 85,
                     left: 12,
                     ...MediumValueTextFill(),
                     fontSize: 14,
-                } as React.CSSProperties}>Amount to Withdraw</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/amount_to_withdraw')}</div>
 
                 {/* Поле ввода суммы */}
                 <div style={{
@@ -144,7 +253,7 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                             letterSpacing: '-1px',
                             color: colors.white,
                         } as React.CSSProperties}
-                        placeholder="0"
+                        placeholder={t('player_header/economy/withdraw_stars_modal/placeholder_amount')}
                     />
                 </div>
 
@@ -155,14 +264,14 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     left: 12,
                     ...MediumValueTextStroke(),
                     fontSize: 14,
-                } as React.CSSProperties}>ton wallet Adress</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/ton_wallet_address')}</div>
                 <div style={{
                     position: 'absolute',
                     top: 167,
                     left: 12,
                     ...MediumValueTextFill(),
                     fontSize: 14,
-                } as React.CSSProperties}>ton wallet Adress</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/ton_wallet_address')}</div>
 
                 {/* Поле ввода адреса */}
                 <div style={{
@@ -188,23 +297,23 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                             outline: 'none',
                             padding: '0 12px',
                             ...BoldTitle(),
-                            fontSize: 16,
+                            fontSize: isRussian ? 14 : 16,
                             letterSpacing: '-0.5px',
                             color: colors.white,
                         } as React.CSSProperties}
-                        placeholder="Enter TON wallet address"
+                        placeholder={t('player_header/economy/withdraw_stars_modal/placeholder_address')}
                         autoComplete="off"
                         spellCheck={false}
                     />
                 </div>
             </div>
-            {/* Второй внутренний контейнер 326x130 (top:345, left:16) */}
+            {/* Второй внутренний контейнер 326x130 */}
             <div style={{
-                position: 'absolute',
-                top: 345,
-                left: 16,
+                position: 'relative',
                 width: 326,
                 height: 130,
+                marginBottom: 12,
+                flexShrink: 0,
                 background: colors.blue_container,
                 border: `1px solid ${colors.black}`,
                 borderRadius: 8,
@@ -212,22 +321,30 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                 overflow: 'hidden'
             }}>
                 {/* 1: Processing Fee */}
-                <div style={{ position: 'absolute', top: 10, left: 12, ...MediumValueTextStroke(), fontSize: 14 } as React.CSSProperties}>Processing Fee:</div>
-                <div style={{ position: 'absolute', top: 10, left: 12, ...MediumValueTextFill(), fontSize: 14 } as React.CSSProperties}>Processing Fee:</div>
-                <div style={{ position: 'absolute', top: 10, right: 12, ...MediumValueTextStroke(), fontSize: 14, textAlign: 'right' } as React.CSSProperties}>5 Stars</div>
-                <div style={{ position: 'absolute', top: 10, right: 12, ...MediumValueTextFill(), fontSize: 14, textAlign: 'right' } as React.CSSProperties}>5 Stars</div>
+                <div style={{ position: 'absolute', top: 10, left: 12, ...MediumValueTextStroke(), fontSize: isRussian ? 12 : 14 } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/processing_fee')}</div>
+                <div style={{ position: 'absolute', top: 10, left: 12, ...MediumValueTextFill(), fontSize: isRussian ? 12 : 14 } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/processing_fee')}</div>
+                <div style={{ position: 'absolute', top: 10, right: 12, ...MediumValueTextStroke(), textAlign: 'right' } as React.CSSProperties}>
+                    <span style={{ fontSize: 14 }}>5</span> <span style={{ fontSize: isRussian ? 12 : 14 }}>{t('player_header/economy/withdraw_stars_modal/stars')}</span>
+                </div>
+                <div style={{ position: 'absolute', top: 10, right: 12, ...MediumValueTextFill(), textAlign: 'right' } as React.CSSProperties}>
+                    <span style={{ fontSize: 14 }}>5</span> <span style={{ fontSize: isRussian ? 12 : 14 }}>{t('player_header/economy/withdraw_stars_modal/stars')}</span>
+                </div>
 
                 {/* 2: Processing Time */}
-                <div style={{ position: 'absolute', top: 48, left: 12, ...MediumValueTextStroke(), fontSize: 14 } as React.CSSProperties}>Processing Time:</div>
-                <div style={{ position: 'absolute', top: 48, left: 12, ...MediumValueTextFill(), fontSize: 14 } as React.CSSProperties}>Processing Time:</div>
+                <div style={{ position: 'absolute', top: 48, left: 12, ...MediumValueTextStroke(), fontSize: isRussian ? 12 : 14 } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/processing_time')}</div>
+                <div style={{ position: 'absolute', top: 48, left: 12, ...MediumValueTextFill(), fontSize: isRussian ? 12 : 14 } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/processing_time')}</div>
                 <div style={{ position: 'absolute', top: 48, right: 12, ...MediumValueTextStroke(), fontSize: 14, textAlign: 'right' } as React.CSSProperties}>24h</div>
                 <div style={{ position: 'absolute', top: 48, right: 12, ...MediumValueTextFill(), fontSize: 14, textAlign: 'right' } as React.CSSProperties}>24h</div>
 
                 {/* 3: Minimum Withdraw */}
-                <div style={{ position: 'absolute', top: 86, left: 12, ...MediumValueTextStroke(), fontSize: 14 } as React.CSSProperties}>Minimum Withdraw:</div>
-                <div style={{ position: 'absolute', top: 86, left: 12, ...MediumValueTextFill(), fontSize: 14 } as React.CSSProperties}>Minimum Withdraw:</div>
-                <div style={{ position: 'absolute', top: 86, right: 12, ...MediumValueTextStroke(), fontSize: 14, textAlign: 'right' } as React.CSSProperties}>50 Stars</div>
-                <div style={{ position: 'absolute', top: 86, right: 12, ...MediumValueTextFill(), fontSize: 14, textAlign: 'right' } as React.CSSProperties}>50 Stars</div>
+                <div style={{ position: 'absolute', top: 86, left: 12, ...MediumValueTextStroke(), fontSize: isRussian ? 12 : 14 } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/minimum_withdraw')}</div>
+                <div style={{ position: 'absolute', top: 86, left: 12, ...MediumValueTextFill(), fontSize: isRussian ? 12 : 14 } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/minimum_withdraw')}</div>
+                <div style={{ position: 'absolute', top: 86, right: 12, ...MediumValueTextStroke(), textAlign: 'right' } as React.CSSProperties}>
+                    <span style={{ fontSize: 14 }}>50</span> <span style={{ fontSize: isRussian ? 12 : 14 }}>{t('player_header/economy/withdraw_stars_modal/stars')}</span>
+                </div>
+                <div style={{ position: 'absolute', top: 86, right: 12, ...MediumValueTextFill(), textAlign: 'right' } as React.CSSProperties}>
+                    <span style={{ fontSize: 14 }}>50</span> <span style={{ fontSize: isRussian ? 12 : 14 }}>{t('player_header/economy/withdraw_stars_modal/stars')}</span>
+                </div>
                 {/* Горизонтальная линия 302x1 (top:43) */}
                 <div style={{
                     position: 'absolute',
@@ -248,13 +365,13 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                 }} />
                 
             </div>
-            {/* Третий внутренний контейнер 326x72 (top:487, left:16) */}
+            {/* Третий внутренний контейнер 326x72 */}
             <div style={{
-                position: 'absolute',
-                top: 487,
-                left: 16,
+                position: 'relative',
                 width: 326,
                 height: 72,
+                marginBottom: 12,
+                flexShrink: 0,
                 background: colors.blue_container,
                 border: `1px solid ${colors.black}`,
                 borderRadius: 8,
@@ -281,15 +398,15 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     top: 2,
                     left: 48,
                     ...MediumValueTextStroke(),
-                    fontSize: 14,
-                } as React.CSSProperties}>21Day Hold Period</div>
+                    fontSize: isRussian ? 12 : 14,
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/hold_period')}</div>
                 <div style={{
                     position: 'absolute',
                     top: 2,
                     left: 48,
                     ...MediumValueTextFill(),
-                    fontSize: 14,
-                } as React.CSSProperties}>21Day Hold Period</div>
+                    fontSize: isRussian ? 12 : 14,
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/hold_period')}</div>
 
                 {/* Подзаголовок: синий двуслойный, 12 */}
                 <div style={{
@@ -297,23 +414,25 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     top: 26,
                     left: 48,
                     ...MediumValueTextStroke(),
-                    fontSize: 12,
+                    fontSize: isRussian ? 8 : 12,
                     lineHeight: '16px',
                     WebkitTextStroke: `2px ${colors.blue_font}`,
                     textStroke: `2px ${colors.blue_font}`,
-                } as React.CSSProperties}>Stars are available for withdrawal after earning them to prevent fraund</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/hold_description')}</div>
                 <div style={{
                     position: 'absolute',
                     top: 26,
                     left: 48,
                     ...MediumValueTextFill(),
-                    fontSize: 12,
+                    fontSize: isRussian ? 8 : 12,
                     lineHeight: '16px',
                     color: colors.blue_font_outline,
                     textShadow: `0px 1px 0px ${colors.blue_font}`
-                } as React.CSSProperties}>Stars are available for withdrawal after earning them to prevent fraund</div>
+                } as React.CSSProperties}>{t('player_header/economy/withdraw_stars_modal/hold_description')}</div>
             </div>
-            {/* Кнопка Withdraw 326x44 у нижнего края */}
+            </div>
+
+            {/* Кнопка Withdraw 326x44 - вне скролл-панели, фиксирована внизу */}
             <div style={{
                 position: 'absolute',
                 bottom: 16,
@@ -322,7 +441,7 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                 height: 44,
             }}>
                 <Button
-                    text="withdraw"
+                    text={t('player_header/economy/withdraw_stars_modal/button')}
                     width={326}
                     height={44}
                     top={0}
@@ -334,7 +453,9 @@ export default function WithdrawStarsModal({ onClose, starsBalance, onConfirm }:
                     }}
                 />
             </div>
-        </ModalContainer>
+        </div>
+        </div>
+        </>
     );
 }
 

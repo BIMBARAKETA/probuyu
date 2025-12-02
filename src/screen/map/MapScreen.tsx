@@ -23,6 +23,7 @@ import TileModal_Defended from '../cell_info/Defence_modals/Defended';
 import TileModal_Defending from '../cell_info/Defence_modals/AbleToDefend';
 import TileModal_UnableToDefend from '../cell_info/Defence_modals/UnableToDefend';
 import TokenSwitcher from '../../components/TokenSwitcher';
+import LanguageSwitcher from '../../components/LanguageSwitcher';
 import TileModal_AbleToCapture from '../cell_info/Capture_modals/AbleToCapture';
 import TileModal_Captured from '../cell_info/Capture_modals/Captured';
 import TileModal_GoldContribution from '../cell_info/Contribute_modals/GoldContribution';
@@ -1637,6 +1638,9 @@ useEffect(() => {
 				console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
 			}} />
 			
+			{/* Language Switcher */}
+			<LanguageSwitcher />
+			
 			{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
 			{currentScreen === 'MAP' && !showChat && (
 				<>
@@ -2344,6 +2348,7 @@ useEffect(() => {
 			}}
 		/>
 	)}
+
 
 	{/* Events screen (EVENTS) */}
 	{currentScreen === 'EVENTS' && (

@@ -20,6 +20,7 @@ interface ButtonProps {
   iconOffsetTop?: number;
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
   zIndex?: number;
+  fontSize?: number;
 }
 
 // Контейнер для кнопки
@@ -117,7 +118,7 @@ function ButtonBackground({ width, height, isPressed, palette }: { width: number
 }
 
 // Текст кнопки
-function ButtonTextComponent({ text, isPressed }: { text: string; isPressed: boolean }): ReactElement {
+function ButtonTextComponent({ text, isPressed, fontSize }: { text: string; isPressed: boolean; fontSize?: number }): ReactElement {
   const strokeTransform = isPressed ? 'translate(-50%, calc(-50% + 4px))' : 'translate(-50%, -50%)';
   const fillTransform = isPressed ? 'translate(-50%, calc(-50% + 4px))' : 'translate(-50%, -50%)';
   return (
@@ -134,6 +135,7 @@ function ButtonTextComponent({ text, isPressed }: { text: string; isPressed: boo
         textAlign: 'center',
         width: '100%',
         color: 'transparent',
+        fontSize: fontSize,
       } as React.CSSProperties}>
         {text}
       </div>
@@ -153,6 +155,7 @@ function ButtonTextComponent({ text, isPressed }: { text: string; isPressed: boo
         textStroke: '0 transparent',
         textShadow: 'none',
         color: '#ffffff',
+        fontSize: fontSize,
       } as React.CSSProperties}>
         {text}
       </div>
@@ -176,7 +179,8 @@ export default function Button({
   iconHeight = 24,
   iconOffsetTop = 0,
   ensureAnimationMs = 350,
-  zIndex
+  zIndex,
+  fontSize
 }: ButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
@@ -237,7 +241,7 @@ export default function Button({
           }}
         />
       )}
-      {!iconSrc && <ButtonTextComponent text={typeof displayText === 'string' ? displayText : ''} isPressed={isPressed} />}
+      {!iconSrc && <ButtonTextComponent text={typeof displayText === 'string' ? displayText : ''} isPressed={isPressed} fontSize={fontSize} />}
       {!iconSrc && typeof displayText !== 'string' && (
         <div style={{
           position: 'absolute',

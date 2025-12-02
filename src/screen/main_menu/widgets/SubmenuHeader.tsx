@@ -2,12 +2,19 @@ import type { ReactElement } from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
 import sectionBg from '../../../assets/main_menu/sectionbg.svg';
+import { useTranslation } from '../../../localization';
 
 interface SubmenuHeaderProps {
 	title: string;
 }
 
 export default function SubmenuHeader({ title }: SubmenuHeaderProps): ReactElement {
+	const { language } = useTranslation();
+	const isRussian = language === 'ru';
+	
+	// Определяем размер шрифта на основе языка
+	const fontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : 'var(--font-size-title)';
+	
 	return (
 		<div style={{
 			width: '100%',
@@ -55,7 +62,8 @@ export default function SubmenuHeader({ title }: SubmenuHeaderProps): ReactEleme
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
 					whiteSpace: 'nowrap',
-					zIndex: 1
+					zIndex: 1,
+					fontSize: fontSize
 				} as React.CSSProperties}>{title}</h3>
 				{/* Заливка (fill) */}
 				<h3 style={{
@@ -70,7 +78,8 @@ export default function SubmenuHeader({ title }: SubmenuHeaderProps): ReactEleme
 					textShadow: 'none',
 					color: colors.white,
 					whiteSpace: 'nowrap',
-					zIndex: 2
+					zIndex: 2,
+					fontSize: fontSize
 				} as React.CSSProperties}>{title}</h3>
 			</div>
 			

@@ -24,6 +24,7 @@ interface ContentContainerProps {
 	innerRectShadows?: ReactNode; // Внутренние тени для внутреннего прямоугольника
 	flexShrink?: number;
 	headerExtra?: ReactNode; // Дополнительные элементы поверх заголовка
+	headerFontSize?: number; // Размер шрифта заголовка
 	children: ReactNode;
 	className?: string;
 }
@@ -49,6 +50,7 @@ export default function ContentContainer({
 	innerRectShadows,
 	flexShrink,
 	headerExtra,
+	headerFontSize = 18,
 	children,
 	className,
 }: ContentContainerProps): ReactElement {
@@ -57,7 +59,6 @@ export default function ContentContainer({
 	const headerHeight = isType1 ? 44 : undefined;
 	const headerTop = isType1 ? 8 : 10;
 	const headerLeft = 16;
-	const headerFontSize = 18;
 
 	// Внешний контейнер
 	const outerContainerStyle: React.CSSProperties = {

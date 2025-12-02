@@ -45,7 +45,7 @@ export const BoldTitle = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 25,
+    fontSize: 'var(--font-size-title)',
     lineHeight: '28px',
     letterSpacing: '-0.1px',
     color: colors.white,
@@ -62,7 +62,7 @@ export const SmallCursiveSubTitle = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 20,
+    fontSize: 'var(--font-size-medium)',
     lineHeight: '30px',
     letterSpacing: '-1px',
     color: colors.blue_font_outline,
@@ -79,7 +79,7 @@ export const SmallTextStroke = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 13,
+    fontSize: 'var(--font-size-small)',
     lineHeight: '30px',
     letterSpacing: '0px',
     color: 'transparent',
@@ -99,7 +99,7 @@ export const SmallTextFill = (props: TextStyleProps = {}) => {
   return {
     fontFamily: 'Bowlby One SC, cursive, sans-serif',
     fontWeight: 400,
-    fontSize: 13,
+    fontSize: 'var(--font-size-small)',
     lineHeight: '30px',
     letterSpacing: '0px',
     color: colors.blue_font_outline,
@@ -125,7 +125,7 @@ export const ButtonText = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 15,
+    fontSize: 'var(--font-size-button)',
     fontWeight: 200,
     lineHeight: '20px',
     letterSpacing: '-0.2px',
@@ -157,7 +157,7 @@ export const DonationThinText = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 15,
+    fontSize: 'var(--font-size-button)',
     fontWeight: 200,
     lineHeight: '20px',
     letterSpacing: '-0.2px',
@@ -188,7 +188,7 @@ export const ModeText = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 14,
+    fontSize: 'var(--font-size-mode)',
     color: colors.white,
     WebkitTextStroke: `0.5px ${colors.black}`,  // Уменьшенная толщина контура
     textStroke: `0.5px ${colors.black}`,        // Уменьшенная толщина контура
@@ -206,7 +206,7 @@ export const HPBarText = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 10,
+    fontSize: 'var(--font-size-hp-bar)',
     fontWeight: 200,
     lineHeight: '16px',
     letterSpacing: '-0.1px',
@@ -239,7 +239,7 @@ export const MediumValueText = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 20,
+    fontSize: 'var(--font-size-medium)',
     lineHeight: '28px',
     letterSpacing: '-1px',
     color: colors.white,
@@ -256,7 +256,7 @@ export const MediumValueTextStroke = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
-    fontSize: 20,
+    fontSize: 'var(--font-size-medium)',
     lineHeight: '28px',
     letterSpacing: '0px',
     color: 'transparent',
@@ -276,7 +276,7 @@ export const MediumValueTextFill = (props: TextStyleProps = {}) => {
   return {
     fontFamily: 'Bowlby One SC, cursive, sans-serif',
     fontWeight: 400,
-    fontSize: 20,
+    fontSize: 'var(--font-size-medium)',
     lineHeight: '28px',
     letterSpacing: '0px',
     color: colors.white,
@@ -297,7 +297,7 @@ export const ExtremelyLowValueTextStroke = (props: TextStyleProps = {}) => {
   return {
     fontFamily: 'Bowlby One SC, cursive, sans-serif',
     fontWeight: 400,
-    fontSize: 14,
+    fontSize: 'var(--font-size-extremely-low)',
     lineHeight: '12px',
     letterSpacing: '0px',
     color: 'transparent',
@@ -317,7 +317,7 @@ export const ExtremelyLowValueTextFill = (props: TextStyleProps = {}) => {
   return {
     fontFamily: 'Bowlby One SC, cursive, sans-serif',
     fontWeight: 400,
-    fontSize: 14,
+    fontSize: 'var(--font-size-extremely-low)',
     lineHeight: '12px',
     letterSpacing: '0px',
     color: colors.white,

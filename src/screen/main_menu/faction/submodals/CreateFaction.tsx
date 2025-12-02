@@ -6,6 +6,7 @@ import { Button } from '../../../../shared/widgets';
 import { colors } from '../../../../core/app_colors';
 import { MediumValueTextFill } from '../../../../core/text_styles';
 import coinIcon from '../../../../assets/common/coin.png';
+import { useTranslation } from '../../../../localization';
 
 interface CreateFactionProps {
 	onClose: () => void;
@@ -178,6 +179,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 
 export default function CreateFaction({ onClose, onCreate, username }: CreateFactionProps): ReactElement {
 	void username;
+	const { t } = useTranslation();
 	const fillStyles = MediumValueTextFill();
 	const [factionName, setFactionName] = useState('');
 
@@ -185,7 +187,7 @@ export default function CreateFaction({ onClose, onCreate, username }: CreateFac
 		<ModalContainer
 			width={358}
 			height={278}
-			title="create faction"
+			title={t('footer_menu/faction/create_faction/title')}
 			onClose={onClose}
 			showCloseButton={false}
 			animateAppear={true}
@@ -218,16 +220,16 @@ export default function CreateFaction({ onClose, onCreate, username }: CreateFac
 				textStroke: `2px ${colors.black}`,
 				paintOrder: 'stroke fill',
 			} as React.CSSProperties}>
-				Create a faction to start playing. Actions are locked without it.
+				{t('footer_menu/faction/create_faction/description')}
 			</div>
 			
 			{/* Панель ввода */}
 			<InputPanel
 				top={278 - 84 - 44 - 16}
-				placeholder="Enter faction name"
+				placeholder={t('footer_menu/faction/create_faction/placeholder')}
 				value={factionName}
 				onChange={setFactionName}
-				label="tile"
+				label={t('footer_menu/faction/create_faction/label')}
 			/>
 			
 			{/* Кнопка "create" */}
@@ -240,7 +242,7 @@ export default function CreateFaction({ onClose, onCreate, username }: CreateFac
 				justifyContent: 'center',
 			}}>
 				<Button
-					text="create"
+					text={t('footer_menu/faction/create_faction/button')}
 					width={326}
 					height={44}
 					palette="green"

@@ -14,6 +14,7 @@ import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumVa
 import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import type { UserProfile } from '../../../api/game';
+import { useTranslation } from '../../../localization';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/map/illustrations_webp/default_tiles/east_1.webp';
@@ -65,6 +66,8 @@ function FactionCard({
 	factionState,
 	onBlockedClick
 }: FactionCardProps): ReactElement {
+	const { t } = useTranslation();
+	
 	return (
 		<MemberCardContainer top={top} width={358} height={182}>
 		{/* Изображение gerb */}
@@ -317,7 +320,7 @@ function FactionCard({
 			overflow: 'hidden'
 		}}>
 			<Button
-				text={isJoined ? "leave" : "join"}
+				text={isJoined ? t('footer_menu/faction/leave') : t('footer_menu/faction/join')}
 				width={338}
 				height={36}
 				palette={isJoined ? "red" : "green"}
@@ -756,6 +759,8 @@ function FactionListMemberCard({
 
 export default function FactionList({ userProfile }: FactionListProps): ReactElement {
 	
+	const { t } = useTranslation();
+	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
 
@@ -788,9 +793,9 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	const [usersError, setUsersError] = useState<string | null>(null);
 	
 	// Состояния для фильтров пользователей
-	const [attackFilter, setAttackFilter] = useState<string>('ALL LEVELS');
-	const [defenseFilter, setDefenseFilter] = useState<string>('ALL LEVELS');
-	const [roleFilter, setRoleFilter] = useState<string>('ALL');
+	const [attackFilter, setAttackFilter] = useState<string>(t('footer_menu/faction/filters/attack/all_levels'));
+	const [defenseFilter, setDefenseFilter] = useState<string>(t('footer_menu/faction/filters/defence/all_levels'));
+	const [roleFilter, setRoleFilter] = useState<string>(t('footer_menu/faction/filters/role/all'));
 	
 	// Состояние для отображения модалки Join Faction
 	const [showJoinFaction, setShowJoinFaction] = useState(false);
@@ -905,10 +910,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
 					
 					setUsers(sortedUsers);
-				} catch (error) {
-					console.error('❌ Failed to load users:', error);
-					setUsersError('Failed to load users');
-				} finally {
+			} catch (error) {
+				console.error('❌ Failed to load users:', error);
+				setUsersError(t('footer_menu/faction/failed_load'));
+			} finally {
 					setIsLoadingUsers(false);
 				}
 			};
@@ -918,26 +923,46 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	}, [activeTab, users.length]);
 	
 	// Варианты для фильтров
-	const attackOptions = ['ALL LEVELS', 'LOW (1-50)', 'MEDIUM (51-500)', 'HIGH (501-1000)', 'ULTRA (1001+)'];
-	const defenseOptions = ['ALL LEVELS', 'LOW (1-50)', 'MEDIUM (51-500)', 'HIGH (501-1000)', 'ULTRA (1001+)'];
-	const roleOptions = ['ALL', 'ROOKIE', 'VETERAN', 'ELITE', 'MASTER', 'LEGEND', 'STREAMER'];
+	const attackOptions = [
+		t('footer_menu/faction/filters/attack/all_levels'),
+		t('footer_menu/faction/filters/attack/low'),
+		t('footer_menu/faction/filters/attack/medium'),
+		t('footer_menu/faction/filters/attack/high'),
+		t('footer_menu/faction/filters/attack/ultra')
+	];
+	const defenseOptions = [
+		t('footer_menu/faction/filters/defence/all_levels'),
+		t('footer_menu/faction/filters/defence/low'),
+		t('footer_menu/faction/filters/defence/medium'),
+		t('footer_menu/faction/filters/defence/high'),
+		t('footer_menu/faction/filters/defence/ultra')
+	];
+	const roleOptions = [
+		t('footer_menu/faction/filters/role/all'),
+		t('footer_menu/faction/filters/role/rookie'),
+		t('footer_menu/faction/filters/role/veteran'),
+		t('footer_menu/faction/filters/role/elite'),
+		t('footer_menu/faction/filters/role/master'),
+		t('footer_menu/faction/filters/role/legend'),
+		t('footer_menu/faction/filters/role/streamer')
+	];
 	
 	// Функция фильтрации пользователей
 	const getFilteredUsers = (): AdminUser[] => {
 		let filtered = [...users];
 		
 		// Фильтр по атаке
-		if (attackFilter !== 'ALL LEVELS') {
+		if (attackFilter !== t('footer_menu/faction/filters/attack/all_levels')) {
 			filtered = filtered.filter(user => {
 				const attack = user.attack;
 				switch (attackFilter) {
-					case 'LOW (1-50)':
+					case t('footer_menu/faction/filters/attack/low'):
 						return attack >= 1 && attack <= 50;
-					case 'MEDIUM (51-500)':
+					case t('footer_menu/faction/filters/attack/medium'):
 						return attack >= 51 && attack <= 500;
-					case 'HIGH (501-1000)':
+					case t('footer_menu/faction/filters/attack/high'):
 						return attack >= 501 && attack <= 1000;
-					case 'ULTRA (1001+)':
+					case t('footer_menu/faction/filters/attack/ultra'):
 						return attack >= 1001;
 					default:
 						return true;
@@ -946,17 +971,17 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		}
 		
 		// Фильтр по защите
-		if (defenseFilter !== 'ALL LEVELS') {
+		if (defenseFilter !== t('footer_menu/faction/filters/defence/all_levels')) {
 			filtered = filtered.filter(user => {
 				const defense = user.defense;
 				switch (defenseFilter) {
-					case 'LOW (1-50)':
+					case t('footer_menu/faction/filters/defence/low'):
 						return defense >= 1 && defense <= 50;
-					case 'MEDIUM (51-500)':
+					case t('footer_menu/faction/filters/defence/medium'):
 						return defense >= 51 && defense <= 500;
-					case 'HIGH (501-1000)':
+					case t('footer_menu/faction/filters/defence/high'):
 						return defense >= 501 && defense <= 1000;
-					case 'ULTRA (1001+)':
+					case t('footer_menu/faction/filters/defence/ultra'):
 						return defense >= 1001;
 					default:
 						return true;
@@ -965,13 +990,21 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		}
 		
 		// Фильтр по роли
-		if (roleFilter !== 'ALL') {
+		if (roleFilter !== t('footer_menu/faction/filters/role/all')) {
 			filtered = filtered.filter(user => {
-				if (roleFilter === 'STREAMER') {
+				if (roleFilter === t('footer_menu/faction/filters/role/streamer')) {
 					return user.is_streamer === true;
 				} else {
 					// Стримеры не должны попадать в другие ранги
-					return !user.is_streamer && user.rank === roleFilter;
+					// Получаем английское значение роли для сравнения
+					const roleMap: { [key: string]: string } = {
+						[t('footer_menu/faction/filters/role/rookie')]: 'ROOKIE',
+						[t('footer_menu/faction/filters/role/veteran')]: 'VETERAN',
+						[t('footer_menu/faction/filters/role/elite')]: 'ELITE',
+						[t('footer_menu/faction/filters/role/master')]: 'MASTER',
+						[t('footer_menu/faction/filters/role/legend')]: 'LEGEND'
+					};
+					return !user.is_streamer && user.rank === roleMap[roleFilter];
 				}
 			});
 		}
@@ -1180,7 +1213,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		overflow: 'hidden',
 		borderRadius: '10px 10px 0 0',
 	}}>
-		<SubmenuHeader title="RANKING" />
+		<SubmenuHeader title={t('footer_menu/faction/title')} />
 
 		{/* Переключатель FACTIONS/PLAYERS */}
 		<div style={{
@@ -1193,8 +1226,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			<TabSwitcher
 				width={358}
 				height={44}
-				leftLabel="FACTIONS"
-				rightLabel="PLAYERS"
+				leftLabel={t('footer_menu/faction/tabs/factions')}
+				rightLabel={t('footer_menu/faction/tabs/players')}
 				leftWidth={175}
 				rightWidth={175}
 				activeTab={activeTab === 'factions' ? 'left' : 'right'}
@@ -1271,6 +1304,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		{/* Вертикальная скроллпанель для factions */}
 		<style>{`
 			.factions-scroll-panel::-webkit-scrollbar { display: none; }
+			.scroll-panel::-webkit-scrollbar { display: none; }
 		`}</style>
 		{activeTab === 'factions' && (
 			<div
@@ -1298,7 +1332,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						fontSize: 16,
 						fontFamily: 'Bowlby One SC',
 					}}>
-						Loading...
+						{t('footer_menu/faction/loading')}
 					</div>
 				) : factionsError ? (
 					// Сообщение об ошибке
@@ -1323,7 +1357,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 								key={faction.id}
 								top={index * 192}
 								name={faction.name}
-								role={`Leader: ${faction.owner_name}`}
+								role={`${t('footer_menu/faction/leader')} ${faction.owner_name}`}
 								attack={faction.tiles?.length || 0}
 								defence={faction.mines?.length || 0}
 								topOffset={0}
@@ -1361,22 +1395,31 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						palette="green"
 						onClick={() => setShowCreateFaction(true)}
 					>
-						Create faction
+						{t('footer_menu/faction/create_faction/footer_button')}
 					</Button>
 				</div>
 			)}
 
 		{/* Вертикальная скроллпанель - только для players */}
 		{activeTab === 'players' && (
-			<ScrollPanel 
-				top={236} 
-				left={panelLeft} 
-				width={PANEL_WIDTH}
-				height={288}
-				direction="vertical"
-				noBorder={true}
-				noBorderRadius={true}
+			<div 
+				className="scroll-panel"
+				style={{
+					position: 'absolute',
+					top: 236,
+					left: panelLeft,
+					right: panelLeft,
+					bottom: 0,
+					overflowY: 'auto',
+					overflowX: 'hidden',
+					scrollbarWidth: 'none',
+					msOverflowStyle: 'none',
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
+				<div style={{ position: 'relative', width: '100%', minHeight: '100%' }}>
 				{isLoadingUsers ? (
 					// Индикатор загрузки
 					<div style={{
@@ -1388,7 +1431,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						fontSize: 16,
 						fontFamily: 'Bowlby One SC',
 					}}>
-						Loading...
+						{t('footer_menu/faction/loading')}
 					</div>
 				) : usersError ? (
 					// Сообщение об ошибке
@@ -1420,7 +1463,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 								textAlign: 'center',
 								padding: '0 20px',
 							}}>
-								No players found
+								{t('footer_menu/faction/no_players')}
 							</div>
 						) : (
 						/* Карточки пользователей из API */
@@ -1434,7 +1477,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							};
 							
 							// Определяем роль для отображения
-							const displayRole = user.is_streamer ? 'Streamer' : user.rank;
+							const displayRole = user.is_streamer ? t('footer_menu/faction/filters/role/streamer') : user.rank;
 							
 							return (
 								<FactionListMemberCard
@@ -1445,7 +1488,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 									name={user.first_name || 'Unknown'}
 									role={displayRole}
 									level={user.level}
-									status="Online"
+									status={t('footer_menu/faction/online')}
 									attack={user.attack}
 									defence={user.defense}
 									contribution={user.faction_points}
@@ -1458,7 +1501,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						)}
 					</>
 				)}
-			</ScrollPanel>
+				</div>
+			</div>
 			)}
 
 
