@@ -140,6 +140,19 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			console.error('Failed to copy text: ', err);
 		}
 	};
+
+	const handleInviteFriends = () => {
+		if (!referralLink) {
+			console.error('Referral link is not available');
+			return;
+		}
+		
+		if (window.Telegram?.WebApp) {
+			const tg = window.Telegram.WebApp;
+			const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent('Присоединяйся к игре!')}`;
+			tg.openTelegramLink(shareUrl);
+		}
+	};
 	
 	return (
 		<>
@@ -289,25 +302,23 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								Share with friends to earn rewards
 							</div>
 
-							{/* Зеленая кнопка "Invite friends" */}
-							<div style={{
-								position: 'absolute',
-								bottom: 16,
-								left: '50%',
-								transform: 'translateX(-50%)',
-								width: 335,
-								height: 44,
-							}}>
-								<Button
-									text="Invite friends"
-									width={335}
-									height={44}
-									palette="green"
-									onClick={() => {
-										// Обработчик нажатия
-									}}
-								/>
-							</div>
+						{/* Зеленая кнопка "Invite friends" */}
+						<div style={{
+							position: 'absolute',
+							bottom: 16,
+							left: '50%',
+							transform: 'translateX(-50%)',
+							width: 335,
+							height: 44,
+						}}>
+							<Button
+								text="Invite friends"
+								width={335}
+								height={44}
+								palette="green"
+								onClick={handleInviteFriends}
+							/>
+						</div>
 
 							{/* Панель для ввода текста */}
 							<div style={{
