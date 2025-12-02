@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import checkboxIcon from '../../../assets/tile-info/checkbox.svg';
+import { useTranslation } from '../../../localization';
 
 interface SelectorProps {
 	top: number | string;
@@ -33,6 +34,8 @@ export default function Selector({
     ],
     onChange,
 }: SelectorProps): ReactElement {
+	const { language } = useTranslation();
+	const isRussian = language === 'ru';
 	const trianglePadding = 12; // Отступ от правого края селектора
 	const [isOpen, setIsOpen] = useState(false);
 	const dropdownRef = useRef<HTMLDivElement>(null);
@@ -46,6 +49,12 @@ export default function Selector({
 	};
 	
 	const [selectedText, setSelectedText] = useState(normalizeText(text));
+
+	// Обновляем выбранный текст при смене входного text или options (например, при смене языка)
+	useEffect(() => {
+		setSelectedText(normalizeText(text));
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [text, options.join('|')]);
 	
 	const handleOptionClick = (option: string) => {
 		setSelectedText(option);
@@ -74,7 +83,9 @@ export default function Selector({
 		return Math.max(newFontSize, 10);
 	};
 	
-	const fontSize = calculateFontSize(selectedText);
+const baseFontSize = calculateFontSize(selectedText);
+// Для русского ещё на 2px меньше (итого -4 относительно базового), но не ниже 10px
+const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 
 	// Вычисляем позицию выпадающего окна относительно dropdownContainer
 	const calculateDropdownPosition = (): { top: number; left: number } => {
@@ -360,7 +371,7 @@ export default function Selector({
 								transform: 'translateY(-50%)',
 								left: 36,
 								fontFamily: 'Bowlby One SC',
-								fontSize: 14,
+								fontSize: isRussian ? 12 : 14,
 								color: 'transparent',
 								WebkitTextStroke: `1px ${colors.black}`,
 								textStroke: `1px ${colors.black}`,
@@ -375,7 +386,7 @@ export default function Selector({
 								transform: 'translateY(-50%)',
 								left: 36,
 								fontFamily: 'Bowlby One SC',
-								fontSize: 14,
+								fontSize: isRussian ? 12 : 14,
 								color: colors.white,
 								WebkitTextStroke: '0 transparent',
 								textStroke: '0 transparent',

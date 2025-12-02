@@ -9,6 +9,7 @@ import TaskCard from './widgets/TaskCard';
 import { tasksApi, type TaskCategory, type Task } from '../../../api/tasks';
 import type { UserProfile } from '../../../api/game';
 import background from '../../../assets/main_menu/menu_background.png';
+import { useTranslation } from '../../../localization';
 
 interface TasksScreenProps {
 	onBackClick?: () => void;
@@ -21,6 +22,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 	void onBackClick;
 	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
+	const { t } = useTranslation();
 	
 	// Синхронизируем activeNavItem с activeMenuItem из пропсов
 	useEffect(() => {
@@ -149,7 +151,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		overflow: 'hidden',
 		borderRadius: '10px 10px 0 0',
 	}}>
-		<SubmenuHeader title="TASKS" />
+		<SubmenuHeader title={t('footer_menu/tasks/title')} />
 
 		{/* Переключатель SOCIAL/GAME/FACTION */}
 		<div style={{
@@ -159,16 +161,16 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 			transform: 'translateX(-50%)',
 			zIndex: 10,
 		}}>
-			<TabSwitcher
-				width={358}
-				height={44}
-				leftLabel="SOCIAL"
-				rightLabel="GAME"
-				leftWidth={175}
-				rightWidth={175}
-				activeTab={activeSegment === 'social' ? 'left' : 'right'}
-				onTabChange={(tab) => setActiveSegment(tab === 'left' ? 'social' : 'game')}
-			/>
+				<TabSwitcher
+					width={358}
+					height={44}
+					leftLabel={t('footer_menu/tasks/tabs/social')}
+					rightLabel={t('footer_menu/tasks/tabs/game')}
+					leftWidth={175}
+					rightWidth={175}
+					activeTab={activeSegment === 'social' ? 'left' : 'right'}
+					onTabChange={(tab) => setActiveSegment(tab === 'left' ? 'social' : 'game')}
+				/>
 		</div>
 
 		{/* CSS для скрытия скроллбара */}
@@ -211,7 +213,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 				WebkitTextStroke: `1px ${colors.black}`,
 				marginTop: '12px',
 			}}>
-				Daily Tasks: {completedCount}/{totalCount}
+				{t('footer_menu/tasks/daily_progress_title')} {completedCount}/{totalCount}
 			</div>
 
 			{loading && (
@@ -224,7 +226,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 							textShadow: `0px 1px 0px ${colors.black}`,
 							WebkitTextStroke: `1px ${colors.black}`,
 						}}>
-							Loading tasks...
+							{t('footer_menu/tasks/loading')}
 						</div>
 					)}
 
@@ -255,7 +257,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 							textShadow: `0px 1px 0px ${colors.black}`,
 							WebkitTextStroke: `1px ${colors.black}`,
 						}}>
-							No tasks available
+							{t('footer_menu/tasks/empty')}
 						</div>
 					)}
 

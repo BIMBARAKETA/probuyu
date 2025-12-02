@@ -22,6 +22,7 @@ interface UserProfileHeaderProps {
 	onOpenEconomy?: () => void;
 	onOpenReferral?: () => void;
 	onOpenSettings?: () => void;
+	onOpenHelp?: () => void;
 }
 
 // Export currency icons for use in other components
@@ -40,6 +41,7 @@ export default function UserProfileHeader({
 	onOpenEconomy,
 	onOpenReferral,
 	onOpenSettings,
+	onOpenHelp,
 }: UserProfileHeaderProps): ReactElement {
     const [showProfile, setShowProfile] = React.useState(false);
     const { setCurrentScreen } = useNavigation();
@@ -180,12 +182,12 @@ export default function UserProfileHeader({
 						display: 'flex',
 						alignItems: 'center',
 						gap: '10px',
-						padding: '4px 4px 4px 16px',
+						padding: '4px 8px 4px 20px',
 						background: 'rgba(0, 0, 0, 0.4)',
 						border: `0.5px solid ${colors.black}`,
-						borderRadius: '4px',
-						boxShadow: 'inset 0px 8px 0px 0px rgba(255, 255, 255, 0.1)',
-						height: '20px',
+						borderRadius: '8px',
+						boxShadow: 'inset 0px 6px 0px 0px rgba(255, 255, 255, 0.1)',
+						height: '28px',
 						position: 'relative',
 						overflow: 'visible',
 						clipPath: 'none',
@@ -193,11 +195,11 @@ export default function UserProfileHeader({
 						{/* Currency icon (absolute positioned to the left, outside the border-radius container) */}
 						<div style={{
 							position: 'absolute',
-							left: '-9px',
+							left: '-12px',
 							top: '50%',
 							transform: 'translateY(-50%)',
-							width: '22px',
-							height: '22px',
+							width: '32px',
+							height: '32px',
 							backgroundImage: `url(${currency.icon})`,
 							backgroundSize: 'contain',
 							backgroundPosition: 'center',
@@ -207,11 +209,11 @@ export default function UserProfileHeader({
 						<div style={{
 							fontFamily: 'Bowlby One SC, cursive, sans-serif',
 							fontWeight: 400,
-							fontSize: '12px',
-							lineHeight: '16px',
+							fontSize: '16px',
+							lineHeight: '20px',
 							color: colors.white,
 							textShadow: `0px 0.5px 0px ${colors.black}`,
-							WebkitTextStroke: `0.7px ${colors.black}`,
+							WebkitTextStroke: `0.5px ${colors.black}`,
 						}}>
 							{Math.round(currency.amount)}
 						</div>
@@ -244,8 +246,12 @@ export default function UserProfileHeader({
 					setCurrentScreen('REFERRAL');
 					setShowProfile(false);
 				})}
-                onOpenSettings={onOpenSettings ?? (() => { 
+				onOpenSettings={onOpenSettings ?? (() => { 
 					setCurrentScreen('SETTINGS');
+					setShowProfile(false);
+				})}
+				onOpenHelp={onOpenHelp ?? (() => {
+					setCurrentScreen('MODALS');
 					setShowProfile(false);
 				})}
 			/>

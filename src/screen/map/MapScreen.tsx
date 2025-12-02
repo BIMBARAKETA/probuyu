@@ -64,6 +64,7 @@ import ReferalModal from '../main_menu/referal/ReferalModal';
 import SettingsModal from '../main_menu/settings/SettingsModal';
 import SeasonalPrizeScreen from '../main_menu/events/SeasonalPrizeScreen';
 import EventsModal from '../main_menu/events/EventsModal';
+import ModalsDebugScreen from '../main_menu/ModalsDebugScreen';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -2344,6 +2345,88 @@ useEffect(() => {
 					setCurrentScreen('MAP');
 				} else {
 					setCurrentScreen(item);
+				}
+			}}
+		/>
+	)}
+
+	{/* Modals debug screen */}
+	{currentScreen === 'MODALS' && (
+		<ModalsDebugScreen
+			openMapModal={(kind) => {
+				// Гарантируем, что есть выбранный тайл для модалок, которые его требуют
+				setSelected((prev) => {
+					if (prev.tile) return prev;
+					return {
+						tile: {
+							id: 'debug-tile',
+							x: 0,
+							y: 0,
+							zone: 'NORTH',
+							level: 1,
+							hp: 100,
+							defense: 0,
+						} as ApiTile,
+						mineId: kind === 'mine_info' || kind === 'gold_contribution' ? 'debug-mine' : undefined,
+					};
+				});
+
+				// Для некоторых модалок нужны дополнительные стейты (donation и т.п.)
+				if (kind === 'donation') {
+					setUpgradeStatus({
+						duration: 3600,
+						gold_collected: 200,
+						gold_cost: 1000,
+						time_left: 3600,
+						contributions: [],
+					});
+				}
+
+				setModalType(kind as ModalType);
+			}}
+			openOverlay={(kind) => {
+				if (kind === 'CHEST_OPENING') {
+					// Тестовые данные для открытия анимации сундука
+					const debugResult: PurchaseLootboxResponse = {
+						code: 'DEBUG-CHEST',
+						charged_price: 0,
+						selected_gift: {
+							kind: 'drop',
+							drop_type: 'gold',
+							amount: 1000,
+						},
+						dropped_rewards: [
+							{ kind: 'drop', drop_type: 'gold', amount: 500 },
+							{ kind: 'drop', drop_type: 'essence', amount: 10 },
+						],
+						updated_balance: (userProfile?.gold_balance ?? 0) + 1000,
+						updated_balances: {
+							gold: (userProfile?.gold_balance ?? 0) + 1000,
+						},
+					};
+					setChestPurchaseResult(debugResult);
+					setShowChestOpeningModal(true);
+					setIsBottomBarHidden(true);
+					return;
+				}
+
+				if (kind === 'ECONOMY_OVERLAY') {
+					setShowEconomyModal(true);
+					return;
+				}
+
+				if (kind === 'SEASON7') {
+					setShowSeason7Modal(true);
+					return;
+				}
+
+				if (kind === 'CHAT') {
+					setShowChat(true);
+					return;
+				}
+
+				if (kind === 'CLANS_CREATE') {
+					setClansOpen(true);
 				}
 			}}
 		/>

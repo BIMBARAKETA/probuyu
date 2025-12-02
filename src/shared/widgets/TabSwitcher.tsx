@@ -1,5 +1,6 @@
 import type { ReactElement, CSSProperties } from 'react';
 import { colors } from '../../core/app_colors';
+import { useTranslation } from '../../localization';
 
 interface TabSwitcherProps {
 	width: number;
@@ -24,6 +25,8 @@ export default function TabSwitcher({
 	onTabChange,
 	textStyle,
 }: TabSwitcherProps): ReactElement {
+	const { language } = useTranslation();
+	const isEnglish = language === 'en';
 	const padding = 4;
 	const buttonHeight = height - padding * 2;
 	const gap = width - leftWidth - rightWidth - padding * 2;
@@ -32,9 +35,9 @@ export default function TabSwitcher({
 	// Дефолтный стиль текста
 	const defaultTextStyle: CSSProperties = {
 		fontFamily: 'Bowlby One SC',
-		fontSize: 14,
+		fontSize: isEnglish ? 16 : 14,
 		fontWeight: 400,
-		lineHeight: '16px',
+		lineHeight: isEnglish ? '18px' : '16px',
 		letterSpacing: '-0.1px',
 	};
 

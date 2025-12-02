@@ -14,7 +14,8 @@ export type ScreenKey =
 	| 'TALENT'
 	| 'ECONOMY'          // экран экономики
 	| 'REFERRAL'        // экран рефералок
-	| 'SETTINGS';       // экран настроек
+	| 'SETTINGS'        // экран настроек
+	| 'MODALS';         // отладочный экран со списком модалок
 
 interface NavigationContextType {
 	// Текущий экран (единственный активный экран в каждый момент)

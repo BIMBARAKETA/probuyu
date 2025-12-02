@@ -10,7 +10,6 @@ import iconReferral from '../../assets/main_menu/profile_menu/referral.png';
 import iconSettings from '../../assets/main_menu/profile_menu/settings.png';
 import iconEvents from '../../assets/main_menu/profile_menu/events.png';
 import iconHelp from '../../assets/main_menu/profile_menu/help.png';
-import iconQuit from '../../assets/main_menu/profile_menu/quit.png';
 import { useTranslation } from '../../localization';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };

@@ -5,6 +5,7 @@ import '../../../../core/fonts';
 import { ModalContainer } from '../../../../shared/widgets/containers';
 import { Button } from '../../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../../core/text_styles';
+import { useTranslation } from '../../../../localization';
 
 interface LeaveFactionProps {
 	tile: ApiTile;
@@ -16,6 +17,9 @@ interface LeaveFactionProps {
 }
 
 export default function LeaveFaction({ onClose, onLeave }: LeaveFactionProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+
 	const handleLeave = () => {
 		onLeave();
 		onClose();
@@ -25,7 +29,7 @@ export default function LeaveFaction({ onClose, onLeave }: LeaveFactionProps): R
 		<ModalContainer
 			width={358}
 			height={190}
-			title="leave faction"
+			title={t('footer_menu/faction/leave_modal/title')}
 			onClose={onClose}
 			showCloseButton={false}
 			animateAppear={true}
@@ -33,84 +37,38 @@ export default function LeaveFaction({ onClose, onLeave }: LeaveFactionProps): R
 			{/* Текст предупреждения */}
 			<div style={{
 				position: 'absolute',
-				top: 52,
-				left: 16
+				top: 66,
+				left: 16,
+				right: 16,
 			}}>
-				{/* Строка 1 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+				<div style={{ position: 'relative', width: '100%' }}>
 					{/* Контур */}
 					<div style={{
 						...MediumValueTextStroke(),
-						fontSize: 14,
+						fontSize: isRussian ? 12 : 14,
 						position: 'absolute',
 						top: 0,
 						left: 0,
-						whiteSpace: 'nowrap'
+						width: '100%',
+						whiteSpace: 'normal',
+						wordBreak: 'break-word',
+						lineHeight: isRussian ? '16px' : '18px',
 					} as React.CSSProperties}>
-						Step away from your current faction.
+						{t('footer_menu/faction/leave_modal/text')}
 					</div>
 					{/* Заливка */}
 					<div style={{
 						...MediumValueTextFill(),
-						fontSize: 14,
+						fontSize: isRussian ? 12 : 14,
 						position: 'absolute',
 						top: 0,
 						left: 0,
-						whiteSpace: 'nowrap'
+						width: '100%',
+						whiteSpace: 'normal',
+						wordBreak: 'break-word',
+						lineHeight: isRussian ? '16px' : '18px',
 					} as React.CSSProperties}>
-						Step away from your current faction.
-					</div>
-				</div>
-				
-				{/* Строка 2 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						You'll be able to join another after 24
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						You'll be able to join another after 24
-					</div>
-				</div>
-				
-				{/* Строка 3 */}
-				<div style={{ position: 'relative', height: 24 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						hours.
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						hours.
+						{t('footer_menu/faction/leave_modal/text')}
 					</div>
 				</div>
 			</div>
@@ -122,7 +80,7 @@ export default function LeaveFaction({ onClose, onLeave }: LeaveFactionProps): R
 				left: 16
 			}}>
 				<Button
-					text="cancel"
+					text={t('footer_menu/faction/leave_modal/cancel')}
 					width={159}
 					height={44}
 					palette="blue"
@@ -137,7 +95,7 @@ export default function LeaveFaction({ onClose, onLeave }: LeaveFactionProps): R
 				right: 16
 			}}>
 				<Button
-					text="leave"
+					text={t('footer_menu/faction/leave_modal/leave')}
 					width={159}
 					height={44}
 					palette="red"

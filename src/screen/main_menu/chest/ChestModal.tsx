@@ -13,6 +13,7 @@ import warChestIcon from '../../../assets/chests/war_chest.png';
 import eliteChestIcon from '../../../assets/chests/elite_chest.png';
 import starIcon from '../../../assets/common/star.png';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
+import { useTranslation } from '../../../localization';
 
 interface ChestModalProps {
 	onClose: () => void;
@@ -31,6 +32,25 @@ export default function ChestModal({
 	void _activeMenuItem;
 	void _onNavigate;
 	// Состояние для сабмодала BuyChest
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+
+	// Локализованное название сундука по коду
+	const getChestTitle = (lb: Lootbox): string => {
+		const code = (lb.code || '').toLowerCase();
+		if (code.includes('elite')) return t('footer_menu/chest/name/elite');
+		if (code.includes('war')) return t('footer_menu/chest/name/war');
+		if (code.includes('basic')) return t('footer_menu/chest/name/basic');
+
+		// Для русского используем серверный title (он задан по-русски)
+		if (language === 'ru' && lb.config?.title) {
+			return lb.config.title;
+		}
+
+		// Для английского и прочих языков — дефолтное локализованное имя,
+		// чтобы не застревать на русском заголовке
+		return t('footer_menu/chest/name/default');
+	};
 	const [showBuyChestModal, setShowBuyChestModal] = useState(false);
 	const [selectedLootbox, setSelectedLootbox] = useState<Lootbox | null>(null);
 	
@@ -109,45 +129,48 @@ export default function ChestModal({
 		}
 	};
 	
-	// Форматирование награды для отображения
+	// Форматирование награды для отображения (с локализацией)
 	const formatReward = (gift: any): string => {
-		if (!gift) return 'UNKNOWN REWARD';
+		if (!gift) return t('footer_menu/chest/reward/unknown_reward');
 		
 		if (gift.kind === 'boost') {
 			if (gift.boost_id === 1) {
-				return 'SMALL BOOST (+10% ATK/DEF 30M)';
+				return t('footer_menu/chest/reward/boost_small');
 			} else if (gift.boost_id === 2) {
-				return 'SUPER BOOST (+50% ATK/DEF 1H)';
+				return t('footer_menu/chest/reward/boost_super');
 			} else if (gift.boost_id === 3) {
-				return 'BOOST #3';
+				return t('footer_menu/chest/reward/boost_generic', { id: 3 });
 			} else if (gift.boost_id === 4) {
-				return 'BOOST #4';
+				return t('footer_menu/chest/reward/boost_generic', { id: 4 });
 			}
-			return `BOOST #${gift.boost_id || '?'}`;
+			const id = gift.boost_id || '?';
+			return t('footer_menu/chest/reward/boost_generic', { id });
 		} else if (gift.kind === 'drop') {
 			const dropType = gift.drop_type;
-			if (dropType === 'gold') {
-				return 'GOLD';
-			} else if (dropType === 'essence') {
-				return 'RARE ESSENSE';
-			} else if (dropType === 'talent_points') {
-				return 'TALENT POINTS';
-			} else if (dropType === 'experience') {
-				return 'EXPERIENCE';
-			} else if (dropType === 'stars') {
-				return 'STARS';
-			} else if (dropType === 'faction_points') {
-				return 'FACTION POINTS';
-			} else if (dropType === 'attack') {
-				return 'ATTACK';
-			} else if (dropType === 'defense') {
-				return 'DEFENSE';
+			switch (dropType) {
+				case 'gold':
+					return t('footer_menu/chest/reward/gold');
+				case 'essence':
+					return t('footer_menu/chest/reward/rare_essence');
+				case 'talent_points':
+					return t('footer_menu/chest/reward/talent_points');
+				case 'experience':
+					return t('footer_menu/chest/reward/experience');
+				case 'stars':
+					return t('footer_menu/chest/reward/stars');
+				case 'faction_points':
+					return t('footer_menu/chest/reward/faction_points');
+				case 'attack':
+					return t('footer_menu/chest/reward/attack');
+				case 'defense':
+					return t('footer_menu/chest/reward/defense');
+				default:
+					return t('footer_menu/chest/reward/unknown_reward');
 			}
-			return `${(dropType || 'UNKNOWN').toUpperCase()}`;
 		} else if (gift.kind === 'bundle') {
-			return 'BUNDLE';
+			return t('footer_menu/chest/reward/bundle');
 		}
-		return 'UNKNOWN REWARD';
+		return t('footer_menu/chest/reward/unknown_reward');
 	};
 	
 	// Получаем первый активный лутбокс
@@ -208,7 +231,7 @@ export default function ChestModal({
 			.chest-scroll-panel::-webkit-scrollbar { display: none; }
 			.chest-description-scroll-panel::-webkit-scrollbar { display: none; }
 		`}</style>
-		<SubmenuHeader title="CHEST" />
+		<SubmenuHeader title={t('footer_menu/chest/title')} />
 
 	{/* Список карточек */}
 	<div 
@@ -236,7 +259,7 @@ export default function ChestModal({
 				color: colors.white,
 				fontSize: 16,
 			}}>
-				Loading...
+				{t('footer_menu/chest/loading')}
 			</div>
 		) : lootboxesError ? (
 			<div style={{
@@ -259,7 +282,7 @@ export default function ChestModal({
 				color: colors.white,
 				fontSize: 16,
 			}}>
-				No chests available
+				{t('footer_menu/chest/empty')}
 			</div>
 		) : (
 			<>
@@ -292,7 +315,7 @@ export default function ChestModal({
 							{(() => {
 								if (!lb || !lb.config) {
 									return (
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>Config not available</div>
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>{t('footer_menu/chest/config_not_available')}</div>
 									);
 								}
 								let rewardItems: Array<{ gift: any; probability: number }> = [];
@@ -308,28 +331,66 @@ export default function ChestModal({
 								}
 								if (rewardItems.length === 0) {
 									return (
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>No rewards configured</div>
+										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white } as React.CSSProperties}>{t('footer_menu/chest/no_rewards_configured')}</div>
 									);
 								}
 								return rewardItems.map((rewardItem, i2) => (
 									<div key={i2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: i2 < rewardItems.length - 1 ? 4 : 0 }}>
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, textTransform: 'uppercase' } as React.CSSProperties}>
+										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, textTransform: 'uppercase' } as React.CSSProperties}>
 											{formatReward(rewardItem.gift)}
 										</div>
 										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>
-											{Math.round((rewardItem.probability || 0) * 100)}%
+											{Math.round((rewardItem.probability || 0) * 100)} %
 										</div>
 									</div>
 								));
 							})()}
 						</div>
 
-						{/* Название сундука */}
-						<div style={{ ...BoldTitle(), position: 'absolute', top: 26, left: 112, fontSize: 20, color: 'transparent', WebkitTextStroke: `2px ${colors.black}`, textStroke: `2px ${colors.black}` } as React.CSSProperties}>
-							{lb.config.title ? lb.config.title.toUpperCase() : 'CHEST'}
-						</div>
-						<div style={{ ...BoldTitle(), position: 'absolute', top: 26, left: 112, fontSize: 20, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent', textShadow: 'none' } as React.CSSProperties}>
-							{lb.config.title ? lb.config.title.toUpperCase() : 'CHEST'}
+						{/* Название сундука — центрировано по высоте иконки (84px) */}
+						<div
+							style={{
+								position: 'absolute',
+								top: 8, // начало на высоте иконки
+								left: 112,
+								height: 84, // такая же высота, как у иконки
+								display: 'flex',
+								alignItems: 'center',
+							}}
+						>
+							<div style={{ position: 'relative' }}>
+								{/* Контур */}
+								<div
+									style={{
+										...BoldTitle(),
+										fontSize: 20,
+										color: 'transparent',
+										WebkitTextStroke: `2px ${colors.black}`,
+										textStroke: `2px ${colors.black}`,
+										textShadow: 'none',
+										textTransform: 'none',
+									} as React.CSSProperties}
+								>
+									{getChestTitle(lb).toUpperCase()}
+								</div>
+								{/* Заливка */}
+								<div
+									style={{
+										...BoldTitle(),
+										fontSize: 20,
+										color: colors.white,
+										WebkitTextStroke: '0 transparent',
+										textStroke: '0 transparent',
+										textShadow: 'none',
+										position: 'absolute',
+										top: 0,
+										left: 0,
+										textTransform: 'none',
+									} as React.CSSProperties}
+								>
+									{getChestTitle(lb).toUpperCase()}
+								</div>
+							</div>
 						</div>
 
 						{/* Цена (звёзды вместо монеток) */}
@@ -343,7 +404,7 @@ export default function ChestModal({
 						{/* Кнопка Buy */}
 						<div style={{ position: 'absolute', right: 12, bottom: 16 }}>
 							<Button 
-								text="buy"
+								text={t('footer_menu/chest/button/buy')}
 								width={BUTTON_WIDTH}
 								height={44}
 								palette="green"

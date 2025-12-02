@@ -16,6 +16,8 @@ interface CreateFactionProps {
 
 function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: { top: number; placeholder: string; value: string; onChange: (value: string) => void; label: string; showCoinIcon?: boolean }): ReactElement {
 	const fillStyles = MediumValueTextFill();
+	const { language } = useTranslation();
+	const isRussian = language === 'ru';
 	
 	const handleChange = (newValue: string) => {
 		// Если остался только пробел, удаляем его
@@ -106,7 +108,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 					padding: (showCoinIcon && value) ? '0 12px 0 36px' : '0 12px',
 					fontFamily: fillStyles.fontFamily,
 					fontWeight: fillStyles.fontWeight,
-					fontSize: 16,
+					fontSize: isRussian ? 14 : 16,
 					lineHeight: '24px',
 					color: colors.white,
 					outline: 'none',
@@ -133,7 +135,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 						paddingLeft: 14,
 						fontFamily: fillStyles.fontFamily,
 						fontWeight: fillStyles.fontWeight,
-						fontSize: 16,
+						fontSize: isRussian ? 14 : 16,
 						lineHeight: '24px',
 						color: colors.white,
 						WebkitTextStroke: `3px ${colors.black}`,
@@ -164,7 +166,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 						<span style={{
 							fontFamily: fillStyles.fontFamily,
 							fontWeight: fillStyles.fontWeight,
-							fontSize: 16,
+							fontSize: isRussian ? 14 : 16,
 							lineHeight: '24px',
 							visibility: 'hidden',
 						}}>
@@ -179,7 +181,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 
 export default function CreateFaction({ onClose, onCreate, username }: CreateFactionProps): ReactElement {
 	void username;
-	const { t } = useTranslation();
+		const { t } = useTranslation();
 	const fillStyles = MediumValueTextFill();
 	const [factionName, setFactionName] = useState('');
 
@@ -187,7 +189,7 @@ export default function CreateFaction({ onClose, onCreate, username }: CreateFac
 		<ModalContainer
 			width={358}
 			height={278}
-			title={t('footer_menu/faction/create_faction/title')}
+			title={t('footer_menu/faction/create_faction_modal/title')}
 			onClose={onClose}
 			showCloseButton={false}
 			animateAppear={true}
@@ -220,16 +222,16 @@ export default function CreateFaction({ onClose, onCreate, username }: CreateFac
 				textStroke: `2px ${colors.black}`,
 				paintOrder: 'stroke fill',
 			} as React.CSSProperties}>
-				{t('footer_menu/faction/create_faction/description')}
+				{t('footer_menu/faction/create_faction_modal/description')}
 			</div>
 			
 			{/* Панель ввода */}
 			<InputPanel
 				top={278 - 84 - 44 - 16}
-				placeholder={t('footer_menu/faction/create_faction/placeholder')}
+				placeholder={t('footer_menu/faction/create_faction_modal/placeholder')}
 				value={factionName}
 				onChange={setFactionName}
-				label={t('footer_menu/faction/create_faction/label')}
+				label={t('footer_menu/faction/create_faction_modal/label')}
 			/>
 			
 			{/* Кнопка "create" */}
@@ -242,7 +244,7 @@ export default function CreateFaction({ onClose, onCreate, username }: CreateFac
 				justifyContent: 'center',
 			}}>
 				<Button
-					text={t('footer_menu/faction/create_faction/button')}
+					text={t('footer_menu/faction/create_faction_modal/button')}
 					width={326}
 					height={44}
 					palette="green"
