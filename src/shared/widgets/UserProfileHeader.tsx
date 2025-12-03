@@ -251,7 +251,7 @@ export default function UserProfileHeader({
 					setShowProfile(false);
 				})}
 				onOpenHelp={onOpenHelp ?? (() => {
-					setCurrentScreen('MODALS');
+					// Debug screen removed
 					setShowProfile(false);
 				})}
 			/>

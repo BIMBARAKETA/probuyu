@@ -327,7 +327,7 @@ export default function TopBar({
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
-					setCurrentScreen('MODALS');
+					// Debug screen removed
 					setShowProfile(false);
 				}}
 				onQuit={() => { 
