@@ -162,31 +162,31 @@ export default function ModalsDebugScreen({ openMapModal, openOverlay }: ModalsD
           {/* Раздел: модалки карты (MapScreen modalType) */}
           <div style={{ width: '100%', marginTop: 24, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ color: '#fff', fontSize: 12, opacity: 0.8 }}>Tile / faction modals:</div>
-            {/* Все tile/faction модалки еще не локализованы — оставляем красными */}
-            <Button width={326} height={44} onClick={() => openMapModal('basic')}>Tile info (basic)</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('contribute')}>Contribute</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('defending')}>Defending</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('unable_to_defend')}>Unable to defend</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('capture')}>Capture</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('defended')}>Defended</Button>
+            {/* Часть tile/faction модалок уже локализована — помечаем зелёным */}
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('basic')}>Tile info (basic)</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('contribute')}>Contribute</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('defending')}>Defending</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('unable_to_defend')}>Unable to defend</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('capture')}>Capture</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('defended')}>Defended</Button>
             <Button width={326} height={44} onClick={() => openMapModal('captured')}>Captured</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('gold_contribution')}>Gold contribution</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('defence_tile')}>Defence tile</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('upgrade')}>Upgrade</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('donation')}>Donation</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('mine_info')}>Mine info</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('set_capital')}>Set capital</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('foreign_tile_info')}>Foreign tile info</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('armistice')}>Armistice</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('gold_contribution')}>Gold contribution</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('defence_tile')}>Defence tile</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('upgrade')}>Upgrade</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('donation')}>Donation</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('mine_info')}>Mine info</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('set_capital')}>Set capital</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('foreign_tile_info')}>Foreign tile info</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('armistice')}>Armistice</Button>
             <Button width={326} height={44} onClick={() => openMapModal('declare_war')}>Declare war</Button>
             <Button width={326} height={44} onClick={() => openMapModal('sign_pact')}>Sign pact</Button>
             <Button width={326} height={44} onClick={() => openMapModal('faction')}>Faction</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('faction_members_list')}>Faction members list</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('create_task')}>Create task</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('delete_task')}>Delete task</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('update_task')}>Update task</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('remove_player')}>Remove player</Button>
-            <Button width={326} height={44} onClick={() => openMapModal('promote_player')}>Promote player</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('faction_members_list')}>Faction members list</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('create_task')}>Create task</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('delete_task')}>Delete task</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('update_task')}>Update task</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('remove_player')}>Remove player</Button>
+            <Button width={326} height={44} palette="green" onClick={() => openMapModal('promote_player')}>Promote player</Button>
             <Button width={326} height={44} palette="green" onClick={() => openMapModal('faction_list')}>Faction list</Button>
             <Button width={326} height={44} onClick={() => openMapModal('boosts')}>Boosts</Button>
             <Button width={326} height={44} onClick={() => openMapModal('talent')}>Talent (modalType)</Button>

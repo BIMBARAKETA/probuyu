@@ -10,6 +10,7 @@ import { ProgressBarHp } from '../../../shared/widgets/progress';
 import { AttackTime } from '../../../shared/widgets/status';
 import { NotifyBanner, ButtonMaskOverlay } from '../../../shared/widgets';
 import React from 'react';
+import { useTranslation } from '../../../localization';
 
 interface TileModalUnableToDefendProps {
 	tile: ApiTile;
@@ -18,7 +19,10 @@ interface TileModalUnableToDefendProps {
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 }
 
-export default function TileModal_UnableToDefend({ onClose }: TileModalUnableToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ tile, onClose }: TileModalUnableToDefendProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+
 	const [isMaskActive, setIsMaskActive] = React.useState(false);
 	const [isNotifyVisible, setIsNotifyVisible] = React.useState(false);
 
@@ -36,15 +40,36 @@ export default function TileModal_UnableToDefend({ onClose }: TileModalUnableToD
 		}, 2000);
 	};
 
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
+	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const level = tile.level?.toString() ?? '1';
+
 	return (
-		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={458}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/defence/unable_to_defend_title')}
+			titleFontSize={titleFontSize}
+		>
 			
 			{/* Стрелочки перехода убраны по требованию */}
 			
 			<AttackAlert top={98} left={14} />
-			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
+			<TeamInfo teamName={t('map/tile_info/unknown')} ownerName={t('map/tile_info/unknown')} top={134}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock
+						bottom={0}
+						left={-1}
+						width={162.5}
+						height={58}
+						leftLabel={t('map/tile_info/territory')}
+						leftValue={territory}
+						rightLabel={t('map/tile_info/level')}
+						rightValue={level}
+					/>
 				</div>
 			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
@@ -53,12 +78,18 @@ export default function TileModal_UnableToDefend({ onClose }: TileModalUnableToD
 				<ProgressBarHp currentHp={0} maxHp={100} top={0} left={0} />
 			</div>
 			<NotifyBanner 
-			text="captured by fraction" 
-			palette="red" 
-			isVisible={isNotifyVisible}
-			onClose={() => setIsNotifyVisible(false)}
-		/>
-			<Button text="defend" top={394} left={14} onClick={handleButtonClick} palette="green" />
+				text={t('map/defence/captured_by_faction')}
+				palette="red" 
+				isVisible={isNotifyVisible}
+				onClose={() => setIsNotifyVisible(false)}
+			/>
+			<Button
+				text={t('map/defence/button_defend')}
+				top={394}
+				left={14}
+				onClick={handleButtonClick}
+				palette="green"
+			/>
 			<ButtonMaskOverlay top={394} left={14} width={326} height={48} isVisible={isMaskActive} />
 		</ModalContainer>
 	);

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../core/text_styles';
+import { useTranslation } from '../../localization';
 
 interface AttackAlertProps {
   top?: number;
@@ -47,6 +48,9 @@ function AlertAccent({ children }: { children?: React.ReactNode }): ReactElement
 
 // Текст "under attack" - двухслойный
 function AlertText(): ReactElement {
+  const { t } = useTranslation();
+  const text = t('map/defence/under_attack_label');
+
   return (
     <>
       {/* Контур (stroke) */}
@@ -60,7 +64,7 @@ function AlertText(): ReactElement {
         transform: 'translateY(-50%)',
         zIndex: -1,
       } as React.CSSProperties}>
-        under attack
+        {text}
       </div>
       {/* Заливка (fill) */}
       <div style={{
@@ -73,7 +77,7 @@ function AlertText(): ReactElement {
         transform: 'translateY(-50%)',
         zIndex: 0,
       } as React.CSSProperties}>
-        under attack
+        {text}
       </div>
     </>
   );

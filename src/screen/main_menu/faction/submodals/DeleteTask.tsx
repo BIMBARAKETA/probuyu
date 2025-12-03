@@ -5,6 +5,7 @@ import '../../../../core/fonts';
 import { ModalContainer } from '../../../../shared/widgets/containers';
 import { Button } from '../../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../../core/text_styles';
+import { useTranslation } from '../../../../localization';
 
 interface DeleteTaskProps {
 	tile: ApiTile;
@@ -15,6 +16,10 @@ interface DeleteTaskProps {
 }
 
 export default function DeleteTask({ navigate, setTasksCount }: DeleteTaskProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const taskName = t('map/faction/task_mock_title');
+	
 	const handleBackToFaction = () => {
 		navigate('faction');
 	};
@@ -28,7 +33,7 @@ export default function DeleteTask({ navigate, setTasksCount }: DeleteTaskProps)
 		<ModalContainer
 			width={358}
 			height={190}
-			title="delete task"
+			title={t('map/faction/delete_task/title')}
 			onClose={handleBackToFaction}
 			showCloseButton={false}
 			animateAppear={true}
@@ -37,83 +42,35 @@ export default function DeleteTask({ navigate, setTasksCount }: DeleteTaskProps)
 			<div style={{
 				position: 'absolute',
 				top: 52,
-				left: 16
+				left: 16,
+				width: 326,
 			}}>
-				{/* Строка 1 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+				<div style={{ position: 'relative' }}>
 					{/* Контур */}
 					<div style={{
 						...MediumValueTextStroke(),
-						fontSize: 14,
+						fontSize: isRussian ? 13 : 14,
+						lineHeight: isRussian ? '13px' : '14px',
+						width: '100%',
+						whiteSpace: 'normal',
 						position: 'absolute',
 						top: 0,
 						left: 0,
-						whiteSpace: 'nowrap'
+						zIndex: 1,
 					} as React.CSSProperties}>
-						Are you sure you want to delete the task
+						{t('map/faction/delete_task/text', { taskName })}
 					</div>
 					{/* Заливка */}
 					<div style={{
 						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
+						fontSize: isRussian ? 13 : 14,
+						lineHeight: isRussian ? '13px' : '14px',
+						width: '100%',
+						whiteSpace: 'normal',
+						position: 'relative',
+						zIndex: 2,
 					} as React.CSSProperties}>
-						Are you sure you want to delete the task
-					</div>
-				</div>
-				
-				{/* Строка 2 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						"Attack faction"? This action
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						"Attack faction"? This action
-					</div>
-				</div>
-				
-				{/* Строка 3 */}
-				<div style={{ position: 'relative', height: 24 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						cannot be undone.
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						cannot be undone.
+						{t('map/faction/delete_task/text', { taskName })}
 					</div>
 				</div>
 			</div>
@@ -125,7 +82,7 @@ export default function DeleteTask({ navigate, setTasksCount }: DeleteTaskProps)
 				left: 16
 			}}>
 				<Button
-					text="cancel"
+					text={t('map/faction/delete_task/button_cancel')}
 					width={159}
 					height={44}
 					palette="blue"
@@ -140,7 +97,7 @@ export default function DeleteTask({ navigate, setTasksCount }: DeleteTaskProps)
 				right: 16
 			}}>
 				<Button
-					text="delete"
+					text={t('map/faction/delete_task/button_delete')}
 					width={159}
 					height={44}
 					palette="red"

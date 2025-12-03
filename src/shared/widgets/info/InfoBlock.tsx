@@ -18,15 +18,17 @@ interface InfoBlockProps {
 	current?: number;
 	max?: number;
 	borderRadius?: number; // Радиус скругления углов (по умолчанию 11)
+	valueFontSize?: number | string; // Кастомный размер значения (для локализации)
+	labelFontSize?: number | string; // Кастомный размер шрифта для лейблов (HP / damage и т.п.)
 }
 
 // Лейбл (подпись) - двухслойный
-function HpLabel({ label }: { label: string }): ReactElement {
+function HpLabel({ label, fontSize }: { label: string; fontSize?: number | string }): ReactElement {
   return (
     <div style={{ position: 'relative', display: 'inline-block', marginBottom: -6 }}>
       {/* Контур (stroke) */}
       <div style={{
-        ...SmallTextStroke(),
+        ...SmallTextStroke(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-2px)',
         position: 'absolute',
         top: 0,
@@ -36,7 +38,7 @@ function HpLabel({ label }: { label: string }): ReactElement {
       </div>
       {/* Заливка (fill) */}
       <div style={{
-        ...SmallTextFill(),
+        ...SmallTextFill(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-2px)',
         position: 'absolute',
         top: 0,
@@ -46,7 +48,7 @@ function HpLabel({ label }: { label: string }): ReactElement {
       </div>
       {/* Невидимый текст для сохранения размера */}
       <div style={{
-        ...SmallTextFill(),
+        ...SmallTextFill(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-2px)',
       } as React.CSSProperties}>
         {label}
@@ -56,12 +58,13 @@ function HpLabel({ label }: { label: string }): ReactElement {
 }
 
 // Значение - двухслойное
-function HpValue({ value }: { value: string }): ReactElement {
+function HpValue({ value, fontSize }: { value: string; fontSize?: number | string }): ReactElement {
   return (
     <div style={{ position: 'relative' }}>
       {/* Контур (stroke) */}
       <div style={{
         ...MediumValueTextStroke(),
+        ...(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-6px)',
         position: 'absolute',
         top: 0,
@@ -73,6 +76,7 @@ function HpValue({ value }: { value: string }): ReactElement {
       {/* Заливка (fill) */}
       <div style={{
         ...MediumValueTextFill(),
+        ...(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-6px)',
         position: 'absolute',
         top: 0,
@@ -84,6 +88,7 @@ function HpValue({ value }: { value: string }): ReactElement {
       {/* Невидимый текст для сохранения размера */}
       <div style={{
         ...MediumValueTextFill(),
+        ...(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-6px)',
         visibility: 'hidden'
       } as React.CSSProperties}>
@@ -107,7 +112,9 @@ export default function InfoBlock({
 	rightValue = "20",
 	current = 100,
 	max = 100,
-	borderRadius = 11
+	borderRadius = 11,
+	valueFontSize,
+	labelFontSize,
 }: InfoBlockProps): ReactElement {
   const totalWidth = width * 2 + 1;
   
@@ -159,8 +166,8 @@ export default function InfoBlock({
         alignItems: 'center',
         zIndex: zIndex + 1,
       }}>
-        <HpLabel label={leftLabel} />
-        <HpValue value={leftValue ?? `${current}/${max}`} />
+        <HpLabel label={leftLabel} fontSize={labelFontSize} />
+        <HpValue value={leftValue ?? `${current}/${max}`} fontSize={valueFontSize} />
       </div>
       <div style={{
         position: 'absolute',
@@ -174,8 +181,8 @@ export default function InfoBlock({
         alignItems: 'center',
         zIndex: zIndex + 1,
       }}>
-        <HpLabel label={rightLabel} />
-        <HpValue value={rightValue} />
+        <HpLabel label={rightLabel} fontSize={labelFontSize} />
+        <HpValue value={rightValue} fontSize={valueFontSize} />
       </div>
     </div>
   );

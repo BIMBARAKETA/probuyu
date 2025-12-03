@@ -41,6 +41,12 @@ export default function Selector({
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const selectorRef = useRef<HTMLDivElement>(null);
 	
+	// Локализуем текст (заменяем H на Ч для русского)
+	const localizeText = (input: string): string => {
+		if (!isRussian) return input;
+		return input.replace(/H/g, 'Ч');
+	};
+	
 	// Нормализуем входящий текст к одному из вариантов
 	const normalizeText = (input: string): string => {
 		const lowerInput = input.toLowerCase();
@@ -83,7 +89,7 @@ export default function Selector({
 		return Math.max(newFontSize, 10);
 	};
 	
-const baseFontSize = calculateFontSize(selectedText);
+const baseFontSize = calculateFontSize(localizeText(selectedText));
 // Для русского ещё на 2px меньше (итого -4 относительно базового), но не ниже 10px
 const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 
@@ -213,7 +219,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 				top: '50%',
 				transform: 'translateY(-50%)',
 			} as React.CSSProperties}>
-				{selectedText}
+				{localizeText(selectedText)}
 			</div>
 			{/* Заливка */}
 			<div style={{
@@ -224,7 +230,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 				top: '50%',
 				transform: 'translateY(-50%)',
 			} as React.CSSProperties}>
-				{selectedText}
+				{localizeText(selectedText)}
 			</div>
 			
 			{/* Треугольник - черный контур */}
@@ -377,7 +383,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 								textStroke: `1px ${colors.black}`,
 								zIndex: 1,
 							} as React.CSSProperties}>
-								{option}
+								{localizeText(option)}
 							</div>
 							{/* Заливка */}
 							<div style={{
@@ -393,7 +399,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 								textShadow: 'none',
 								zIndex: 2,
 							} as React.CSSProperties}>
-								{option}
+								{localizeText(option)}
 							</div>
 						</div>
 					);

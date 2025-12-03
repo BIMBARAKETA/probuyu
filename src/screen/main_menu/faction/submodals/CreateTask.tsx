@@ -8,6 +8,7 @@ import { Button, Selector, ButtonMaskOverlay } from '../../../../shared/widgets'
 import { colors } from '../../../../core/app_colors';
 import { MediumValueTextFill } from '../../../../core/text_styles';
 import coinIcon from '../../../../assets/common/coin.png';
+import { useTranslation } from '../../../../localization';
 
 interface CreateTaskProps {
 	tile: ApiTile;
@@ -171,6 +172,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 }
 
 export default function CreateTask({ onClose, navigate }: CreateTaskProps): ReactElement {
+	const { t } = useTranslation();
 	const [title, setTitle] = useState('');
 	const [condition, setCondition] = useState('');
 	const [reward, setReward] = useState('');
@@ -186,15 +188,15 @@ export default function CreateTask({ onClose, navigate }: CreateTaskProps): Reac
 		<ModalContainer
 			width={358}
 			height={480}
-			title="create task"
+			title={t('map/faction/create_task/title')}
 			onClose={onClose}
 			showCloseButton={false}
 			animateAppear={true}
 		>
 			{/* Панели ввода */}
-			<InputPanel top={80} placeholder="Enter the title" value={title} onChange={setTitle} label="title" />
-			<InputPanel top={164} placeholder="Enter the condition" value={condition} onChange={setCondition} label="condition" />
-			<InputPanel top={248} placeholder="Enter the reward" value={reward} onChange={setReward} label="reward" showCoinIcon={true} />
+			<InputPanel top={80} placeholder={t('map/faction/create_task/placeholder_title')} value={title} onChange={setTitle} label={t('map/faction/create_task/label_title')} />
+			<InputPanel top={164} placeholder={t('map/faction/create_task/placeholder_condition')} value={condition} onChange={setCondition} label={t('map/faction/create_task/label_condition')} />
+			<InputPanel top={248} placeholder={t('map/faction/create_task/placeholder_reward')} value={reward} onChange={setReward} label={t('map/faction/create_task/label_reward')} showCoinIcon={true} />
 			
 			{/* Контейнер для селектора */}
 			<div style={{ position: 'absolute', top: 352, left: 15 }}>
@@ -209,7 +211,7 @@ export default function CreateTask({ onClose, navigate }: CreateTaskProps): Reac
 					fontWeight: 400,
 					lineHeight: '12px',
 				}}>
-					expiration
+					{t('map/faction/create_task/label_expiration')}
 				</div>
 				
 				{/* Селектор */}
@@ -232,7 +234,7 @@ export default function CreateTask({ onClose, navigate }: CreateTaskProps): Reac
 				overflow: 'hidden'
 			}}>
 				<Button
-					text="create"
+					text={t('map/faction/create_task/button_create')}
 					width={326}
 					height={44}
 					palette="green"

@@ -166,4 +166,186 @@ footer_menu/main_footer/map,КАРТА,MAP
 footer_menu/main_footer/faction,ФРАКЦИИ,FACTIONS
 footer_menu/main_footer/tasks,ЗАДАЧИ,TASKS
 footer_menu/main_footer/chests,СУНДУКИ,CHESTS
-footer_menu/main_footer/shop,МАГАЗИН,SHOP`;
+footer_menu/main_footer/shop,МАГАЗИН,SHOP
+map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
+map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
+map/tile_info/level,УРОВЕНЬ,LEVEL
+map/tile_info/upgrade_button,УЛУЧШИТЬ,UPGRADE
+map/tile_info/unknown,Неизвестно,Unknown
+map/contribute/title,ВЗНОС В КЛЕТКУ,CONTRIBUTE TO TILE
+map/contribute/button_contribute_gold,Внести золото,CONTRIBUTE GOLD
+map/defence/under_attack_title,Клетка атакована,TILE UNDER ATTACK
+map/defence/button_defend,ЗАЩИТИТЬСЯ,DEFEND
+map/defence/time_left,{time} осталось,{time} minutes left
+map/defence/under_attack_label,ПОД АТАКОЙ,UNDER ATTACK
+map/defence/defence_tile_title,ЗАЩИТА КЛЕТКИ,DEFENCE TILE
+map/defence/total_hp_label,Общий HP,TOTAL HP
+map/defence/defended_title,Клетка защищена,DEFENDED TILE
+map/defence/defence_success,Защита успешна,DEFENCE SUCCESS
+map/defence/unable_to_defend_title,Нельзя защититься,UNABLE TO DEFEND
+map/defence/captured_by_faction,Клетка захвачена фракцией,CAPTURED BY FACTION
+map/capture/capture_tile_title,Захват клетки,CAPTURE TILE
+map/capture/attack_tiles_per_hour,атака {count} клетки в час,attack {count} tiles per hour
+map/capture/button_capture,Захватить,CAPTURE
+map/capture/grip_pressure,прогресс захвата,Grip pressure
+map/common/hp,HP,HP
+map/common/damage,Урон,Damage
+map/common/gold_label,Золото,GOLD
+map/gold_contribution/title,ВЗНОС ЗОЛОТА,GOLD CONTRIBUTION
+map/gold_contribution/goal_label,Цель,Goal
+map/gold_contribution/not_enough_gold,Недостаточно золота,Not enough gold
+map/gold_contribution/failure_fee,В случае неуспеха возвращается 20%,failure fee: 20% refunded
+map/gold_contribution/your_balance,Ваш баланс,Your balance
+map/upgrade/title,УЛУЧШЕНИЕ КЛЕТКИ,TILE UPDATE
+map/upgrade/future_bonuses,БУДУЩИЕ БОНУСЫ:,FUTURE BONUSES:
+map/upgrade/upgrade_time,ВРЕМЯ УЛУЧШЕНИЯ: {time},UPGRADE TIME: {time}
+map/upgrade/income_boost,ПОВЫШЕНИЕ ДОХОДА: {boost}%,INCOME BOOST: {boost}%
+map/upgrade/auto_regen,АВТО-РЕГЕН: {regen} HP/мин,AUTO-REGEN: {regen} HP/MIN
+map/upgrade/button_upgrade,Улучшить,UPGRADE
+map/mine/title,ИНФОРМАЦИЯ О ШАХТЕ,MINE INFO
+map/mine/level_default,Обычная шахта,Default mine
+map/mine/level_improved,Улучшенная шахта,Improved mine
+map/mine/level_epic,Эпическая шахта,Epic mine
+map/mine/capture_mines,ЗАХВАЧЕНО ШАХТ: {captured}/{total},CAPTURE MINES: {captured}/{total}
+map/mine/faction_income,ДОХОД ФРАКЦИИ: +{income}/Ч,FACTION INCOME: +{income}/HR
+map/mine/button_upgrade,Улучшить,UPGRADE
+map/mine/upgrade_success,Сбор средств на улучшение шахты успешно начат,The fundraising for mine improvements has begun successfully
+map/mine/upgrade_failed,Не удалось начать улучшение шахты,Failed to initiate mine upgrade
+map/set_capital/title,УСТАНОВКА СТОЛИЦЫ,SET THE CAPITAL
+map/set_capital/north_name,Северная столица,Northern Capital
+map/set_capital/east_name,Восточная столица,Eastern Capital
+map/set_capital/south_name,Южная столица,Southern Capital
+map/set_capital/west_name,Западная столица,Western Capital
+map/set_capital/bonus_defence,Защита,Defence
+map/set_capital/bonus_attack,Атака,Attack
+map/set_capital/bonus_gold,Золото,Gold
+map/set_capital/bonus_exp,Опыт,Exp
+map/set_capital/button_confirm,ПОДТВЕРДИТЬ,CONFIRM
+map/set_capital/button_loading,ЗАГРУЗКА...,loading...
+map/set_capital/success,Столица успешно установлена!,Capital set successfully!
+map/set_capital/error_generic,Не удалось установить столицу,Failed to set capital
+map/diplomacy/title,ДИПЛОМАТИЯ,DIPLOMACY INFO
+map/diplomacy/actions_per_hour,1 действие в час,1 action per hour
+map/diplomacy/label_status,Статус,Status
+map/diplomacy/status_neutrality,нейтралитет,neutrality
+map/diplomacy/status_pact,пакт,pact
+map/diplomacy/status_war,война,war
+map/diplomacy/button_armistice,ПЕРЕМИРИЕ,ARMISTICE
+map/diplomacy/button_sign_pact,ЗАКЛЮЧИТЬ ПАКТ,SIGN A PACT
+map/diplomacy/button_declare_war,ОБЪЯВИТЬ ВОЙНУ,DECLARE WAR
+map/diplomacy/button_cancel,Отмена,CANCEL
+map/diplomacy/declare_war_title,ОБЪЯВЛЕНИЕ ВОЙНЫ,DECLARE WAR
+map/diplomacy/declare_war_text,Вы собираетесь объявить войну этой фракции. Через 1 час подготовки начнётся полномасштабная война и боевые действия станут активны. После объявления война может быть завершена только после окончания периода перемирия или текущего боевого цикла.,You are declaring war on this faction. After 1 hour of preparation a full-scale war will begin and combat actions will become active. Once declared the war can only be resolved after the truce period has passed or the current battle cycle is over.
+map/diplomacy/sign_pact_title,ЗАКЛЮЧЕНИЕ ПАКТА,SIGN PACT
+map/diplomacy/sign_pact_text,Вы предлагаете заключить союз с этой фракцией. Пакт даёт поддержку и совместные бонусы и прекращение всех боевых действий. После заключения пакта войну нельзя объявить до его окончания или нарушения соглашения.,You propose to form an alliance with this faction. The Pact provides support and joint bonuses and a cessation of all hostilities. After signing the pact war cannot be declared until it expires or the agreement is broken.
+map/common/attack,Атака,ATTACK
+map/common/defence,Защита,DEFENCE
+map/faction/title,ФРАКЦИЯ,FACTION
+map/faction/default_team_name,Название фракции,Team Name
+map/faction/default_owner_name,Владелец фракции,Owner Name
+map/faction/main_cell,главная клетка: {x} {y},main cell: {x} {y}
+map/faction/main_cell_unknown,главная клетка: ???,main cell: ???
+map/faction/number_of_cells,количество клеток: {count},number of cells: {count}
+map/faction/number_of_mines,количество шахт: {count}/3,number of mines: {count}/3
+map/faction/treasury,казна: {amount},treasury: {amount}
+map/faction/participants,Участники,participants
+map/faction/tasks,Задачи,tasks
+map/faction/button_view_list,Список,View list
+map/faction/button_add_task,Создать,add task
+map/faction/no_tasks_yet,Задач пока нет,no contributions yet
+map/faction/no_members_yet,Участников пока нет,No members yet
+map/faction/task_mock_title,Атаковать фракцию,attack faction
+map/faction/task_mock_description,захватить 3 фракции,capture 3 factions
+map/faction/expires_in,Истекает через: {time},Expires in: {time}
+map/faction/button_gold_distribution,Распределение золота,gold distribution
+map/faction/button_tax_management,Управление налогами,Tax management
+map/faction/button_appointment,Назначение офицеров,Appointment of officers
+map/faction/button_upgrade_capital,Улучшить столицу,UPGRADE CAPITAL
+map/faction/role_owner,владелец,owner
+map/faction/role_member,участник,member
+map/faction/upgrade_success,Столица успешно улучшена,capital successful upgraded
+map/faction/upgrade_failed,Не удалось улучшить столицу,Failed to upgrade capital
+map/faction/create_task/title,СОЗДАТЬ ЗАДАЧУ,create task
+map/faction/create_task/label_title,название,title
+map/faction/create_task/placeholder_title,Введите название,Enter the title
+map/faction/create_task/label_condition,условие,condition
+map/faction/create_task/placeholder_condition,Введите условие,Enter the condition
+map/faction/create_task/label_reward,награда,reward
+map/faction/create_task/placeholder_reward,Введите награду,Enter the reward
+map/faction/create_task/label_expiration,истечение,expiration
+map/faction/create_task/button_create,СОЗДАТЬ,create
+map/faction/update_task/title,ИЗМЕНИТЬ ЗАДАЧУ,update task
+map/faction/update_task/label_title,название,title
+map/faction/update_task/placeholder_title,Введите название,Enter the title
+map/faction/update_task/label_condition,условие,condition
+map/faction/update_task/placeholder_condition,Введите условие,Enter the condition
+map/faction/update_task/label_reward,награда,reward
+map/faction/update_task/placeholder_reward,Введите награду,Enter the reward
+map/faction/update_task/label_expiration,истечение,expiration
+map/faction/update_task/button_update,ОБНОВИТЬ,update
+map/faction/delete_task/title,УДАЛИТЬ ЗАДАЧУ,delete task
+map/faction/delete_task/text,Вы уверены что хотите удалить задачу "{taskName}"? Это действие не может быть отменено.,Are you sure you want to delete the task "{taskName}"? This action cannot be undone.
+map/faction/delete_task/button_cancel,ОТМЕНА,cancel
+map/faction/delete_task/button_delete,УДАЛИТЬ,delete
+map/faction/members_list/title_line1,ФРАКЦИЯ,faction
+map/faction/members_list/title_line2,СПИСОК УЧАСТНИКОВ,member list
+map/faction/members_list/label_role,роль,role
+map/faction/members_list/filter_all,Все,All
+map/faction/members_list/filter_all_levels,Все уровни,All levels
+map/faction/members_list/filter_low,Низкий (1-50),Low (1-50)
+map/faction/members_list/filter_mid,Средний (51-150),Mid (51-150)
+map/faction/members_list/filter_high,Высокий (151+),High (151+)
+map/faction/members_list/role_owner,ВЛАДЕЛЕЦ,OWNER
+map/faction/members_list/role_officer,ОФИЦЕР,OFFICER
+map/faction/members_list/role_member,УЧАСТНИК,MEMBER
+map/faction/members_list/joined,Вступил {date},Joined {date}
+map/faction/members_list/loading,Загрузка...,Loading...
+map/faction/members_list/button_exclude,ИСКЛЮЧИТЬ,exclude
+map/faction/members_list/button_increase,ПОВЫСИТЬ,increase
+map/faction/remove_player/title,ИСКЛЮЧИТЬ ИГРОКА,remove player
+map/faction/remove_player/text,Вы уверены что хотите исключить {playerName} из фракции? Это действие не может быть отменено.,Are you sure you want to remove {playerName} from the faction? This action cannot be undone.
+map/faction/remove_player/button_cancel,ОТМЕНА,cancel
+map/faction/remove_player/button_remove,ИСКЛЮЧИТЬ,remove
+map/faction/promote_player/title,ПОВЫСИТЬ ИГРОКА,promote player
+map/faction/promote_player/text,Вы уверены что хотите повысить {playerName} до Офицера?,Are you sure you want to promote {playerName} to Officer?
+map/faction/promote_player/button_cancel,ОТМЕНА,cancel
+map/faction/promote_player/button_promote,ПОВЫСИТЬ,promote
+coalitions/title,КОАЛИЦИИ,COALITIONS
+coalitions/tab_coalitions,КОАЛИЦИИ,COALITIONS
+coalitions/tab_my_coalition,МОЯ КОАЛИЦИЯ,MY COALITION
+coalitions/loading,Загрузка...,Loading...
+coalitions/no_coalitions,Нет коалиций,No coalitions
+coalitions/owner,Владелец,Owner
+coalitions/owner_default,Владелец,Owner
+coalitions/participants_label,Участники,Participants
+coalitions/participants,участники,participants
+coalitions/no_factions,Фракций пока нет,No factions yet
+coalitions/button_leave,ПОКИНУТЬ КОАЛИЦИЮ,LEAVE COALITION
+coalitions/button_delete,УДАЛИТЬ КОАЛИЦИЮ,DELETE COALITION
+coalitions/create_title,СОЗДАТЬ КОАЛИЦИЮ,CREATE A COALITION
+coalitions/create_subtitle1,КОАЛИЦИЯ ЕЩЁ НЕ СФОРМИРОВАНА.,NO COALITION HAS BEEN FORMED YET.
+coalitions/create_subtitle2,БУДЬ ПЕРВЫМ ЛИДЕРОМ!,BE THE FIRST TO BECOME A LEADER!
+coalitions/button_create,СОЗДАТЬ КОАЛИЦИЮ,CREATE COALITION
+coalitions/modal_create/title,СОЗДАТЬ КОАЛИЦИЮ,create coalition
+coalitions/modal_create/placeholder,Введите название коалиции,Enter coalition name
+coalitions/modal_create/error_empty,Введите название коалиции,Enter coalition name
+coalitions/modal_create/error_failed,Не удалось создать коалицию,Failed to create coalition
+coalitions/modal_create/button_cancel,ОТМЕНА,cancel
+coalitions/modal_create/button_create,СОЗДАТЬ,create
+coalitions/modal_join/title,ВСТУПИТЬ В КОАЛИЦИЮ,join coalition
+coalitions/modal_join/text,Вы уверены что хотите вступить в коалицию {coalitionName}?,Are you sure want to join {coalitionName} coalition?
+coalitions/modal_join/error_failed,Не удалось вступить в коалицию,Failed to join coalition
+coalitions/modal_join/button_cancel,ОТМЕНА,cancel
+coalitions/modal_join/button_join,ВСТУПИТЬ,join
+coalitions/modal_confirm/title_delete,УДАЛИТЬ КОАЛИЦИЮ,delete coalition
+coalitions/modal_confirm/title_leave,ПОКИНУТЬ КОАЛИЦИЮ,leave coalition
+coalitions/modal_confirm/text_delete,Вы уверены что хотите удалить эту коалицию?,Are you sure want to delete this coalition?
+coalitions/modal_confirm/text_leave,Вы уверены что хотите покинуть эту коалицию?,Are you sure want to leave this coalition?
+coalitions/modal_confirm/error_failed,Операция не удалась,Operation failed
+coalitions/modal_confirm/button_cancel,ОТМЕНА,cancel
+coalitions/modal_confirm/button_confirm,ПОДТВЕРДИТЬ,confirm
+map/donation/title,ДОНАТ В КЛЕТКУ,DONATION
+map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONORS
+map/donation/button_start_funding,начать сбор,START FUNDING
+map/donation/button_donate,донатить,DONATE
+map/donation/button_invest,инвестировать,INVEST`;

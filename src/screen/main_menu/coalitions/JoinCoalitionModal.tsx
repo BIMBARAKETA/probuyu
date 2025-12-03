@@ -3,6 +3,7 @@ import React from 'react';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { Button } from '../../../shared/widgets';
 import { colors } from '../../../core/app_colors';
+import { useTranslation } from '../../../localization';
 
 interface JoinCoalitionModalProps {
     coalitionName: string;
@@ -11,6 +12,8 @@ interface JoinCoalitionModalProps {
 }
 
 export default function JoinCoalitionModal({ coalitionName, onClose, onConfirm }: JoinCoalitionModalProps): ReactElement {
+    const { t, language } = useTranslation();
+    const isRussian = language === 'ru';
     const [submitting, setSubmitting] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
@@ -21,27 +24,27 @@ export default function JoinCoalitionModal({ coalitionName, onClose, onConfirm }
             setError(null);
             await onConfirm();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Failed to join coalition');
+            setError(e instanceof Error ? e.message : t('coalitions/modal_join/error_failed'));
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <ModalContainer width={358} height={220} title="join coalition" onClose={onClose} animateAppear>
+        <ModalContainer width={358} height={220} title={t('coalitions/modal_join/title')} onClose={onClose} animateAppear>
             <div style={{ position: 'absolute', top: 70, left: 16, right: 16, color: colors.white, fontFamily: 'Bowlby One SC, cursive, sans-serif' }}>
                 <div style={{ fontSize: 14, textShadow: `0px 1px 0px ${colors.black}` }}>
-                    Are you sure want to join {coalitionName} coalition?
+                    {t('coalitions/modal_join/text', { coalitionName })}
                 </div>
                 {error && (
                     <div style={{ marginTop: 8, color: '#ff6b6b', fontSize: 12 }}>{error}</div>
                 )}
             </div>
             <div style={{ position: 'absolute', bottom: 16, left: 16 }}>
-                <Button text="cancel" width={159} height={44} palette="blue" onClick={onClose} />
+                <Button text={t('coalitions/modal_join/button_cancel')} width={159} height={44} palette="blue" fontSize={isRussian ? 13 : 15} onClick={onClose} />
             </div>
             <div style={{ position: 'absolute', bottom: 16, right: 16, opacity: submitting ? 0.7 : 1, pointerEvents: submitting ? 'none' : 'auto' }}>
-                <Button text="join" width={159} height={44} palette="green" onClick={handleConfirm} />
+                <Button text={t('coalitions/modal_join/button_join')} width={159} height={44} palette="green" fontSize={isRussian ? 13 : 15} onClick={handleConfirm} />
             </div>
         </ModalContainer>
     );

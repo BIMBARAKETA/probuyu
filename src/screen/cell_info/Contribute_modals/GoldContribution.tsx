@@ -5,6 +5,7 @@ import { BoldTitle } from '../../../core/text_styles';
 import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { contributeTileUpgrade, contributeMineUpgrade } from '../../../api/game';
+import { useTranslation } from '../../../localization';
 
 // CSS анимация для вращения монетки
 const coinSpinKeyframes = `
@@ -31,7 +32,19 @@ interface TileModalGoldContributionProps {
 }
 
 // Текст цели с монеткой
-function GoalText({ currentGoal = 100, maxGoal = 1000, isAnimating = false, isCoinSpinning = false }: { currentGoal?: number; maxGoal?: number; isAnimating?: boolean; isCoinSpinning?: boolean }): ReactElement {
+function GoalText({
+	currentGoal = 100,
+	maxGoal = 1000,
+	isAnimating = false,
+	isCoinSpinning = false,
+	label,
+}: {
+	currentGoal?: number;
+	maxGoal?: number;
+	isAnimating?: boolean;
+	isCoinSpinning?: boolean;
+	label: string;
+}): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -50,7 +63,7 @@ function GoalText({ currentGoal = 100, maxGoal = 1000, isAnimating = false, isCo
 				letterSpacing: '-1px',
 				whiteSpace: 'nowrap',
 			} as React.CSSProperties}>
-				Goal: {currentGoal}/{maxGoal}
+				{label}: {currentGoal}/{maxGoal}
 			</div>
 			<div style={{
 				width: 20,
@@ -67,7 +80,21 @@ function GoalText({ currentGoal = 100, maxGoal = 1000, isAnimating = false, isCo
 }
 
 // Внутренний контейнер
-function InnerContainer({ currentGoal = 100, maxGoal = 1000, isAnimating = false, isCoinSpinning = false, isNotEnoughGold = false }: { currentGoal?: number; maxGoal?: number; isAnimating?: boolean; isCoinSpinning?: boolean; isNotEnoughGold?: boolean }): ReactElement {
+function InnerContainer({
+	currentGoal = 100,
+	maxGoal = 1000,
+	isAnimating = false,
+	isCoinSpinning = false,
+	isNotEnoughGold = false,
+	goalLabel,
+}: {
+	currentGoal?: number;
+	maxGoal?: number;
+	isAnimating?: boolean;
+	isCoinSpinning?: boolean;
+	isNotEnoughGold?: boolean;
+	goalLabel: string;
+}): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -81,7 +108,13 @@ function InnerContainer({ currentGoal = 100, maxGoal = 1000, isAnimating = false
 			zIndex: 40,
 			transition: 'height 0.3s ease-in-out',
 		}}>
-			<GoalText currentGoal={currentGoal} maxGoal={maxGoal} isAnimating={isAnimating} isCoinSpinning={isCoinSpinning} />
+			<GoalText
+				currentGoal={currentGoal}
+				maxGoal={maxGoal}
+				isAnimating={isAnimating}
+				isCoinSpinning={isCoinSpinning}
+				label={goalLabel}
+			/>
 		</div>
 	);
 }
@@ -205,26 +238,26 @@ function InputField({ value, onChange }: { value: string; onChange: (value: stri
 }
 
 // Текст failure
-function FailureText({ isNotEnoughGold = false }: { isNotEnoughGold?: boolean }): ReactElement {
+function FailureText({ isNotEnoughGold = false, text }: { isNotEnoughGold?: boolean; text: string }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
 			top: isNotEnoughGold ? 120 - 6 + 2 - 1 + 24 : 120 - 6 + 2 - 1, // Сдвигаем вниз на 24px при растяжении
 			left: 12,
 			...BoldTitle(),
-			fontSize: 20,
+			fontSize: 12,
 			letterSpacing: '-1px',
 			color: colors.white,
 			zIndex: 80,
 			transition: 'top 0.3s ease-in-out',
 		} as React.CSSProperties}>
-			failure fee: 20% refunded
+			{text}
 		</div>
 	);
 }
 
 // Текст "Not enough gold"
-function NotEnoughGoldText({ isTextAnimating = false }: { isTextAnimating?: boolean }): ReactElement {
+function NotEnoughGoldText({ isTextAnimating = false, text }: { isTextAnimating?: boolean; text: string }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -237,13 +270,31 @@ function NotEnoughGoldText({ isTextAnimating = false }: { isTextAnimating?: bool
 			zIndex: 70, // Ниже поля ввода (zIndex: 80)
 			transition: 'top 0.3s ease-in-out, z-index 0.3s ease-in-out',
 		} as React.CSSProperties}>
-			Not enough gold
+			{text}
 		</div>
 	);
 }
 
 // Дополнительный прямоугольник
-function AdditionalRectangle({ inputValue, onInputChange, onNumberClick, isNotEnoughGold = false, isTextAnimating = false, isBorderAnimating = false }: { inputValue: string; onInputChange: (value: string) => void; onNumberClick: (value: number) => void; isNotEnoughGold?: boolean; isTextAnimating?: boolean; isBorderAnimating?: boolean }): ReactElement {
+function AdditionalRectangle({
+	inputValue,
+	onInputChange,
+	onNumberClick,
+	isNotEnoughGold = false,
+	isTextAnimating = false,
+	isBorderAnimating = false,
+	notEnoughText,
+	failureText,
+}: {
+	inputValue: string;
+	onInputChange: (value: string) => void;
+	onNumberClick: (value: number) => void;
+	isNotEnoughGold?: boolean;
+	isTextAnimating?: boolean;
+	isBorderAnimating?: boolean;
+	notEnoughText: string;
+	failureText: string;
+}): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -261,8 +312,8 @@ function AdditionalRectangle({ inputValue, onInputChange, onNumberClick, isNotEn
 			<InputField value={inputValue} onChange={onInputChange} />
 			<InputFieldBorder isAnimating={isBorderAnimating} />
 			<ThreeSquares onNumberClick={onNumberClick} isNotEnoughGold={isNotEnoughGold} />
-				<NotEnoughGoldText isTextAnimating={isTextAnimating} />
-			<FailureText isNotEnoughGold={isNotEnoughGold} />
+			<NotEnoughGoldText isTextAnimating={isTextAnimating} text={notEnoughText} />
+			<FailureText isNotEnoughGold={isNotEnoughGold} text={failureText} />
 		</div>
 	);
 }
@@ -290,7 +341,16 @@ function ButtonMask({ isVisible, isNotEnoughGold = false }: { isVisible: boolean
 }
 
 // Контейнер с текстом и монеткой
-function BalanceWithCoin({ balance, isCoinSpinning = false }: { balance: number; isCoinSpinning?: boolean }): ReactElement {
+function BalanceWithCoin({
+	balance,
+	isCoinSpinning = false,
+	label,
+}: {
+	balance: number;
+	isCoinSpinning?: boolean;
+	label: string;
+}): ReactElement {
+	const displayBalance = Math.floor(balance);
 	return (
 		<div style={{
 			position: 'absolute',
@@ -306,7 +366,7 @@ function BalanceWithCoin({ balance, isCoinSpinning = false }: { balance: number;
 				fontSize: 20,
 				letterSpacing: '-1px',
 			} as React.CSSProperties}>
-				Your balance: {balance}
+				{label}: {displayBalance}
 			</div>
 			<div style={{
 				width: 20,
@@ -330,6 +390,11 @@ export default function TileModalGoldContribution({
 	mineId,
 	onClose
 }: TileModalGoldContributionProps): ReactElement {
+	const { t } = useTranslation();
+	const goalLabel = t('map/gold_contribution/goal_label');
+	const notEnoughText = t('map/gold_contribution/not_enough_gold');
+	const failureText = t('map/gold_contribution/failure_fee');
+	const balanceLabel = t('map/gold_contribution/your_balance');
 	const [inputValue, setInputValue] = React.useState('');
 	const [goalValue, setGoalValue] = React.useState(currentGoal);
 	const [isGoalAnimating, setIsGoalAnimating] = React.useState(false);
@@ -513,8 +578,22 @@ export default function TileModalGoldContribution({
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={isNotEnoughGold ? 418 : 394} animateAppear appearDurationMs={400} title="Gold contribution">
-			<InnerContainer currentGoal={goalValue} maxGoal={maxGoal} isAnimating={isGoalAnimating} isCoinSpinning={isCoinSpinning} isNotEnoughGold={isNotEnoughGold} />
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={isNotEnoughGold ? 418 : 394}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/gold_contribution/title')}
+		>
+			<InnerContainer
+				currentGoal={goalValue}
+				maxGoal={maxGoal}
+				isAnimating={isGoalAnimating}
+				isCoinSpinning={isCoinSpinning}
+				isNotEnoughGold={isNotEnoughGold}
+				goalLabel={goalLabel}
+			/>
 			<AdditionalRectangle 
 				inputValue={inputValue} 
 				onInputChange={setInputValue} 
@@ -522,10 +601,12 @@ export default function TileModalGoldContribution({
 				isNotEnoughGold={isNotEnoughGold}
 				isTextAnimating={isTextAnimating}
 				isBorderAnimating={isBorderAnimating}
+				notEnoughText={notEnoughText}
+				failureText={failureText}
 			/>
-			<BalanceWithCoin balance={currentBalance} isCoinSpinning={isCoinSpinning} />
+			<BalanceWithCoin balance={currentBalance} isCoinSpinning={isCoinSpinning} label={balanceLabel} />
 			<Button 
-				text="Contribute gold" 
+				text={t('map/contribute/button_contribute_gold')}
 				top={isNotEnoughGold ? 334 - 6 + 24 : 334 - 6} 
 				left={14} 
 				onClick={handleContributeClick}

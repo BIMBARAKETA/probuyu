@@ -10,15 +10,19 @@ import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
 import { AttackTime } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
+import { useTranslation } from '../../../localization';
 
-interface TileModalAbleToDefendProps {
+interface TileModalDefendedProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'foreign_tile_info') => void;
 }
 
-export default function TileModal_AbleToDefend({ onClose }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_Defended({ tile, onClose }: TileModalDefendedProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+
 	const [showNotification, setShowNotification] = useState(false);
 	const [isAnimating, setIsAnimating] = useState(false);
 
@@ -37,15 +41,36 @@ export default function TileModal_AbleToDefend({ onClose }: TileModalAbleToDefen
 		}, 3000);
 	};
 
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
+	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const level = tile.level?.toString() ?? '1';
+
 	return (
-		<ModalContainer onClose={onClose} width={358} height={458} animateAppear appearDurationMs={400} title="Tile info">
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={458}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/defence/defended_title')}
+			titleFontSize={titleFontSize}
+		>
 			
 			{/* Стрелочки перехода убраны по требованию */}
 			
 			<AttackAlert top={98} left={14} />
-			<TeamInfo teamName="name team" ownerName="owner name" top={134}>
+			<TeamInfo teamName={t('map/tile_info/unknown')} ownerName={t('map/tile_info/unknown')} top={134}>
 				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock bottom={0} left={-1} width={162.5} height={58} leftLabel="territory" leftValue="south" rightLabel="level" rightValue="1" />
+					<InfoBlock
+						bottom={0}
+						left={-1}
+						width={162.5}
+						height={58}
+						leftLabel={t('map/tile_info/territory')}
+						leftValue={territory}
+						rightLabel={t('map/tile_info/level')}
+						rightValue={level}
+					/>
 				</div>
 			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
@@ -54,7 +79,7 @@ export default function TileModal_AbleToDefend({ onClose }: TileModalAbleToDefen
 		{/* Анимированное уведомление */}
 		{showNotification && (
 			<NotifyBanner 
-				text="defence successful" 
+				text={t('map/defence/defence_success')}
 				palette="green" 
 				isVisible={showNotification}
 				onClose={() => setShowNotification(false)}
@@ -63,7 +88,7 @@ export default function TileModal_AbleToDefend({ onClose }: TileModalAbleToDefen
 			
 			{/* Кнопка с анимацией уведомления */}
 			<Button 
-				text="defend" 
+				text={t('map/defence/button_defend')}
 				onClick={handleDefendClick}
 				top={394} 
 				left={14} 

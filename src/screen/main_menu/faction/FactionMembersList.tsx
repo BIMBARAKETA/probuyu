@@ -15,6 +15,7 @@ import top3Photo from '../../../assets/profile_photos/top3don.jpg';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import coinIcon from '../../../assets/common/coin.png';
+import { useTranslation } from '../../../localization';
 
 interface FactionMembersListProps {
     tile?: ApiTile;
@@ -61,6 +62,8 @@ function MemberCard({
 	showActions,
 	containerHeight
 }: MemberCardProps): ReactElement {
+	const { t } = useTranslation();
+	
 	// Определяем цвета бейджа в зависимости от badgeType (как в DonorCard)
 	const getBadgeColors = () => {
 		switch (badgeType) {
@@ -424,7 +427,7 @@ function MemberCard({
 			left: 12
 		}}>
 			<Button
-				text="exclude"
+				text={t('map/faction/members_list/button_exclude')}
 				width={147}
 				height={36}
 				palette="red"
@@ -441,7 +444,7 @@ function MemberCard({
 			right: 12
 		}}>
 			<Button
-				text="increase"
+				text={t('map/faction/members_list/button_increase')}
 				width={147}
 				height={36}
 				palette="blue"
@@ -454,6 +457,8 @@ function MemberCard({
 }
 
 export default function FactionMembersList({ navigate, onSelectMember }: FactionMembersListProps): ReactElement {
+	const { t } = useTranslation();
+	
 	const handleClose = () => {
 		navigate('faction');
 	};
@@ -538,7 +543,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
 					zIndex: 1
-				} as React.CSSProperties}>faction</h3>
+				} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
 				{/* Заливка (fill) - первая строка */}
 				<h3 style={{
 					...BoldTitle(),
@@ -551,7 +556,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					textShadow: 'none',
 					color: colors.white,
 					zIndex: 2
-				} as React.CSSProperties}>faction</h3>
+				} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
 				
 			{/* Контур (stroke) - вторая строка */}
 			<h3 style={{
@@ -564,7 +569,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				WebkitTextStroke: `2.5px ${colors.black}`,
 				textStroke: `2.5px ${colors.black}`,
 				zIndex: 1
-			} as React.CSSProperties}>member list</h3>
+			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
 			{/* Заливка (fill) - вторая строка */}
 			<h3 style={{
 				...BoldTitle(),
@@ -577,7 +582,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				textShadow: 'none',
 				color: colors.white,
 				zIndex: 2
-			} as React.CSSProperties}>member list</h3>
+			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
 		</>
 		
 	<ScrollPanel 
@@ -597,18 +602,18 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		}}>
 			<div style={{ position: 'absolute', top: 20, left: 14, zIndex: 10 }}>
 				<Selector 
-					text={attackFilter === 'ALL' ? 'All levels' : attackFilter === 'LOW' ? 'Low (1-50)' : attackFilter === 'MID' ? 'Mid (51-150)' : 'High (151+)'}
-					label="attack"
+					text={attackFilter === 'ALL' ? t('map/faction/members_list/filter_all_levels') : attackFilter === 'LOW' ? t('map/faction/members_list/filter_low') : attackFilter === 'MID' ? t('map/faction/members_list/filter_mid') : t('map/faction/members_list/filter_high')}
+					label={t('map/common/attack')}
 					top={0}
 					left={0}
 					width={150}
 					height={44}
 					dropdownContainer={dropdownContainerRef.current}
-					options={[ 'All levels', 'Low (1-50)', 'Mid (51-150)', 'High (151+)' ]}
+					options={[ t('map/faction/members_list/filter_all_levels'), t('map/faction/members_list/filter_low'), t('map/faction/members_list/filter_mid'), t('map/faction/members_list/filter_high') ]}
 					onChange={(val) => {
-						if (val.startsWith('Low')) setAttackFilter('LOW');
-						else if (val.startsWith('Mid')) setAttackFilter('MID');
-						else if (val.startsWith('High')) setAttackFilter('HIGH');
+						if (val.includes('1-50')) setAttackFilter('LOW');
+						else if (val.includes('51-150')) setAttackFilter('MID');
+						else if (val.includes('151+')) setAttackFilter('HIGH');
 						else setAttackFilter('ALL');
 					}}
 				/>
@@ -616,18 +621,18 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			
 			<div style={{ position: 'absolute', top: 20, left: 177, zIndex: 10 }}>
 				<Selector 
-					text={defenceFilter === 'ALL' ? 'All levels' : defenceFilter === 'LOW' ? 'Low (1-50)' : defenceFilter === 'MID' ? 'Mid (51-150)' : 'High (151+)'}
-					label="defence"
+					text={defenceFilter === 'ALL' ? t('map/faction/members_list/filter_all_levels') : defenceFilter === 'LOW' ? t('map/faction/members_list/filter_low') : defenceFilter === 'MID' ? t('map/faction/members_list/filter_mid') : t('map/faction/members_list/filter_high')}
+					label={t('map/common/defence')}
 					top={0}
 					left={0}
 					width={150}
 					height={44}
 					dropdownContainer={dropdownContainerRef.current}
-					options={[ 'All levels', 'Low (1-50)', 'Mid (51-150)', 'High (151+)' ]}
+					options={[ t('map/faction/members_list/filter_all_levels'), t('map/faction/members_list/filter_low'), t('map/faction/members_list/filter_mid'), t('map/faction/members_list/filter_high') ]}
 					onChange={(val) => {
-						if (val.startsWith('Low')) setDefenceFilter('LOW');
-						else if (val.startsWith('Mid')) setDefenceFilter('MID');
-						else if (val.startsWith('High')) setDefenceFilter('HIGH');
+						if (val.includes('1-50')) setDefenceFilter('LOW');
+						else if (val.includes('51-150')) setDefenceFilter('MID');
+						else if (val.includes('151+')) setDefenceFilter('HIGH');
 						else setDefenceFilter('ALL');
 					}}
 				/>
@@ -635,15 +640,23 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			
 			<div style={{ position: 'absolute', top: 20, left: 340, zIndex: 10 }}>
 				<Selector 
-					text={roleFilter === 'ALL' ? 'All' : roleFilter}
-					label="role"
+					text={roleFilter === 'ALL' ? t('map/faction/members_list/filter_all') : roleFilter === 'OWNER' ? t('map/faction/members_list/role_owner') : roleFilter === 'OFFICER' ? t('map/faction/members_list/role_officer') : t('map/faction/members_list/role_member')}
+					label={t('map/faction/members_list/label_role')}
 					top={0}
 					left={0}
 					width={150}
 					height={44}
 					dropdownContainer={dropdownContainerRef.current}
-					options={[ 'All', 'OWNER', 'OFFICER', 'MEMBER' ]}
-					onChange={(val) => setRoleFilter(val === 'All' ? 'ALL' : (val as 'OWNER' | 'OFFICER' | 'MEMBER'))}
+					options={[ t('map/faction/members_list/filter_all'), t('map/faction/members_list/role_owner'), t('map/faction/members_list/role_officer'), t('map/faction/members_list/role_member') ]}
+					onChange={(val) => {
+						const allText = t('map/faction/members_list/filter_all');
+						const ownerText = t('map/faction/members_list/role_owner');
+						const officerText = t('map/faction/members_list/role_officer');
+						if (val === allText) setRoleFilter('ALL');
+						else if (val === ownerText) setRoleFilter('OWNER');
+						else if (val === officerText) setRoleFilter('OFFICER');
+						else setRoleFilter('MEMBER');
+					}}
 				/>
 			</div>
 		</div>
@@ -659,7 +672,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 	>
 		{/* Loading / Error */}
 		{isLoading && (
-			<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>Loading...</div>
+			<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>{t('map/faction/members_list/loading')}</div>
 		)}
 		{error && !isLoading && (
 			<div style={{ padding: 16, color: colors.red, fontFamily: 'Bowlby One SC' }}>{error}</div>
@@ -696,27 +709,34 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			});
 			return (
 				<div style={{ position: 'relative', width: '100%', height: Math.max(10, top) }}>
-					{items.map((it, idx) => (
-						<MemberCard
-							key={it.m.user_id}
-							top={it.top}
-							badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
-							avatar={idx === 0 ? top1Photo : idx === 1 ? top2Photo : idx === 2 ? top3Photo : top3Photo}
-							name={it.m.first_name || it.m.user_id.slice(0, 8)}
-							role={(it.m.role || 'MEMBER').toLowerCase()}
-							level={1}
-							status={`Joined ${new Date(it.m.joined_at as any).toLocaleString()}`}
-							attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
-							defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
-							contribution={it.m.gold_balance ?? 0}
-							rank={idx + 1}
-							userId={it.m.user_id}
-							navigate={navigate}
-							onSelectMember={onSelectMember}
-							showActions={it.showActions}
-							containerHeight={it.height}
-						/>
-					))}
+					{items.map((it, idx) => {
+						const rawRole = (it.m.role || 'MEMBER');
+						const roleKey = rawRole === 'OWNER' ? 'map/faction/members_list/role_owner' : rawRole === 'OFFICER' ? 'map/faction/members_list/role_officer' : 'map/faction/members_list/role_member';
+						const localizedRole = t(roleKey);
+						const joinedDate = new Date(it.m.joined_at as any).toLocaleString();
+						const joinedStatus = t('map/faction/members_list/joined', { date: joinedDate });
+						return (
+							<MemberCard
+								key={it.m.user_id}
+								top={it.top}
+								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
+								avatar={idx === 0 ? top1Photo : idx === 1 ? top2Photo : idx === 2 ? top3Photo : top3Photo}
+								name={it.m.first_name || it.m.user_id.slice(0, 8)}
+								role={localizedRole}
+								level={1}
+								status={joinedStatus}
+								attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
+								defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
+								contribution={it.m.gold_balance ?? 0}
+								rank={idx + 1}
+								userId={it.m.user_id}
+								navigate={navigate}
+								onSelectMember={onSelectMember}
+								showActions={it.showActions}
+								containerHeight={it.height}
+							/>
+						);
+					})}
 				</div>
 			);
 		})()}

@@ -3,6 +3,7 @@ import React from 'react';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { Button } from '../../../shared/widgets';
 import { colors } from '../../../core/app_colors';
+import { useTranslation } from '../../../localization';
 
 interface CreateCoalitionModalProps {
     onClose: () => void;
@@ -10,30 +11,32 @@ interface CreateCoalitionModalProps {
 }
 
 export default function CreateCoalitionModal({ onClose, onCreate }: CreateCoalitionModalProps): ReactElement {
+    const { t, language } = useTranslation();
+    const isRussian = language === 'ru';
     const [name, setName] = React.useState('');
     const [creating, setCreating] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
     const handleCreate = async () => {
-        if (!name.trim()) { setError('Enter coalition name'); return; }
+        if (!name.trim()) { setError(t('coalitions/modal_create/error_empty')); return; }
         try {
             setCreating(true);
             setError(null);
             await onCreate(name.trim());
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Failed to create coalition');
+            setError(e instanceof Error ? e.message : t('coalitions/modal_create/error_failed'));
         } finally {
             setCreating(false);
         }
     };
 
     return (
-        <ModalContainer width={358} height={220} title="create coalition" onClose={onClose} animateAppear>
+        <ModalContainer width={358} height={220} title={t('coalitions/modal_create/title')} onClose={onClose} animateAppear>
             <div style={{ position: 'absolute', top: 62, left: 16, right: 16 }}>
                 <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter coalition name"
+                    placeholder={t('coalitions/modal_create/placeholder')}
                     maxLength={40}
                     style={{
                         width: '100%',
@@ -52,10 +55,10 @@ export default function CreateCoalitionModal({ onClose, onCreate }: CreateCoalit
                 )}
             </div>
             <div style={{ position: 'absolute', bottom: 16, left: 16 }}>
-                <Button text="cancel" width={159} height={44} palette="blue" onClick={onClose} />
+                <Button text={t('coalitions/modal_create/button_cancel')} width={159} height={44} palette="blue" fontSize={isRussian ? 13 : 15} onClick={onClose} />
             </div>
             <div style={{ position: 'absolute', bottom: 16, right: 16, opacity: creating ? 0.7 : 1, pointerEvents: creating ? 'none' : 'auto' }}>
-                <Button text="create" width={159} height={44} palette="green" onClick={handleCreate} />
+                <Button text={t('coalitions/modal_create/button_create')} width={159} height={44} palette="green" fontSize={isRussian ? 13 : 15} onClick={handleCreate} />
             </div>
         </ModalContainer>
     );

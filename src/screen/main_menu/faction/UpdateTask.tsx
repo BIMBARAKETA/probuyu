@@ -8,6 +8,7 @@ import { Button, Selector, ButtonMaskOverlay } from '../../../shared/widgets';
 import { colors } from '../../../core/app_colors';
 import { MediumValueTextFill } from '../../../core/text_styles';
 import coinIcon from '../../../assets/common/coin.png';
+import { useTranslation } from '../../../localization';
 
 interface UpdateTaskProps {
 	tile: ApiTile;
@@ -174,6 +175,7 @@ function InputPanel({ top, placeholder, value, onChange, label, showCoinIcon }: 
 }
 
 export default function UpdateTask({ onClose, navigate, initialTitle = '', initialCondition = '', initialReward = '' }: UpdateTaskProps): ReactElement {
+	const { t } = useTranslation();
 	const [title, setTitle] = useState(initialTitle ? ' ' + initialTitle : '');
 	const [condition, setCondition] = useState(initialCondition ? ' ' + initialCondition : '');
 	const [reward, setReward] = useState(initialReward ? ' ' + initialReward : '');
@@ -189,15 +191,15 @@ export default function UpdateTask({ onClose, navigate, initialTitle = '', initi
 		<ModalContainer
 			width={358}
 			height={480}
-			title="update task"
+			title={t('map/faction/update_task/title')}
 			onClose={onClose}
 			showCloseButton={true}
 			animateAppear={true}
 		>
 			{/* Панели ввода */}
-			<InputPanel top={80} placeholder="Enter the title" value={title} onChange={setTitle} label="title" />
-			<InputPanel top={164} placeholder="Enter the condition" value={condition} onChange={setCondition} label="condition" />
-			<InputPanel top={248} placeholder="Enter the reward" value={reward} onChange={setReward} label="reward" showCoinIcon={true} />
+			<InputPanel top={80} placeholder={t('map/faction/update_task/placeholder_title')} value={title} onChange={setTitle} label={t('map/faction/update_task/label_title')} />
+			<InputPanel top={164} placeholder={t('map/faction/update_task/placeholder_condition')} value={condition} onChange={setCondition} label={t('map/faction/update_task/label_condition')} />
+			<InputPanel top={248} placeholder={t('map/faction/update_task/placeholder_reward')} value={reward} onChange={setReward} label={t('map/faction/update_task/label_reward')} showCoinIcon={true} />
 			
 			{/* Контейнер для селектора */}
 			<div style={{ position: 'absolute', top: 352, left: 15 }}>
@@ -212,7 +214,7 @@ export default function UpdateTask({ onClose, navigate, initialTitle = '', initi
 					fontWeight: 400,
 					lineHeight: '12px',
 				}}>
-					expiration
+					{t('map/faction/update_task/label_expiration')}
 				</div>
 				
 				{/* Селектор */}
@@ -235,7 +237,7 @@ export default function UpdateTask({ onClose, navigate, initialTitle = '', initi
 				overflow: 'hidden'
 			}}>
 				<Button
-					text="update"
+					text={t('map/faction/update_task/button_update')}
 					width={326}
 					height={44}
 					palette="green"

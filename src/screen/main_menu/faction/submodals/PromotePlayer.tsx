@@ -6,6 +6,7 @@ import '../../../../core/fonts';
 import { ModalContainer } from '../../../../shared/widgets/containers';
 import { Button } from '../../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../../core/text_styles';
+import { useTranslation } from '../../../../localization';
 
 interface PromotePlayerProps {
 	tile: ApiTile;
@@ -16,6 +17,10 @@ interface PromotePlayerProps {
 }
 
 export default function PromotePlayer({ onClose, navigate, userId }: PromotePlayerProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const playerName = 'Player Name'; // TODO: получить реальное имя игрока
+	
 	const handleBackToList = () => {
 		navigate('faction_members_list');
 	};
@@ -35,7 +40,7 @@ export default function PromotePlayer({ onClose, navigate, userId }: PromotePlay
 		<ModalContainer
 			width={358}
 			height={172}
-			title="promote player"
+			title={t('map/faction/promote_player/title')}
 			onClose={onClose}
 			showCloseButton={false}
 			animateAppear={true}
@@ -44,57 +49,35 @@ export default function PromotePlayer({ onClose, navigate, userId }: PromotePlay
 			<div style={{
 				position: 'absolute',
 				top: 52,
-				left: 16
+				left: 16,
+				width: 326,
 			}}>
-				{/* Строка 1 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+				<div style={{ position: 'relative' }}>
 					{/* Контур */}
 					<div style={{
 						...MediumValueTextStroke(),
-						fontSize: 14,
+						fontSize: isRussian ? 13 : 14,
+						lineHeight: isRussian ? '13px' : '14px',
+						width: '100%',
+						whiteSpace: 'normal',
 						position: 'absolute',
 						top: 0,
 						left: 0,
-						whiteSpace: 'nowrap'
+						zIndex: 1,
 					} as React.CSSProperties}>
-						Are you sure you want to promote
+						{t('map/faction/promote_player/text', { playerName })}
 					</div>
 					{/* Заливка */}
 					<div style={{
 						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
+						fontSize: isRussian ? 13 : 14,
+						lineHeight: isRussian ? '13px' : '14px',
+						width: '100%',
+						whiteSpace: 'normal',
+						position: 'relative',
+						zIndex: 2,
 					} as React.CSSProperties}>
-						Are you sure you want to promote
-					</div>
-				</div>
-				
-				{/* Строка 2 */}
-				<div style={{ position: 'relative', height: 24 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						Player Name to Officer?
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						Player Name to Officer?
+						{t('map/faction/promote_player/text', { playerName })}
 					</div>
 				</div>
 			</div>
@@ -106,7 +89,7 @@ export default function PromotePlayer({ onClose, navigate, userId }: PromotePlay
 				left: 16
 			}}>
 				<Button
-					text="cancel"
+					text={t('map/faction/promote_player/button_cancel')}
 					width={159}
 					height={44}
 					palette="blue"
@@ -121,7 +104,7 @@ export default function PromotePlayer({ onClose, navigate, userId }: PromotePlay
 				right: 16
 			}}>
 				<Button
-					text="promote"
+					text={t('map/faction/promote_player/button_promote')}
 					width={159}
 					height={44}
 					palette="green"

@@ -8,6 +8,7 @@ import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer, InnerContainerBlue, AdditionalBluePanel } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
+import { useTranslation } from '../../../localization';
 
 interface TileModalDefenceProps {
 	tile: ApiTile;
@@ -78,18 +79,18 @@ function HpProgressBar({ currentHp, maxHp }: { currentHp: number; maxHp: number 
 }
 
 // Внутренний контейнер
-function InnerContainer({ currentHp, maxHp, hpBonus }: { currentHp: number; maxHp: number; hpBonus: number }): ReactElement {
+function InnerContainer({ currentHp, maxHp, hpBonus, label }: { currentHp: number; maxHp: number; hpBonus: number; label: string }): ReactElement {
   return (
     <InnerContainerBlue top={128} left={16} height={112}>
       <HpText currentHp={currentHp} maxHp={maxHp} />
       <HpProgressBar currentHp={currentHp} maxHp={maxHp} />
-      <AdditionalRectangle hpBonus={hpBonus} />
+      <AdditionalRectangle hpBonus={hpBonus} label={label} />
     </InnerContainerBlue>
   );
 }
 
 // Текст Total HP
-function TotalHpText({ hpBonus }: { hpBonus: number }): ReactElement {
+function TotalHpText({ hpBonus, label }: { hpBonus: number; label: string }): ReactElement {
 	return (
 		<div style={{
 			...BoldTitle(),
@@ -101,21 +102,23 @@ function TotalHpText({ hpBonus }: { hpBonus: number }): ReactElement {
 			left: 12,
 			zIndex: 50,
 		} as React.CSSProperties}>
-			total hp: +{hpBonus}
+			{label}: +{hpBonus}
 		</div>
 	);
 }
 
 // Дополнительный прямоугольник
-function AdditionalRectangle({ hpBonus }: { hpBonus: number }): ReactElement {
+function AdditionalRectangle({ hpBonus, label }: { hpBonus: number; label: string }): ReactElement {
   return (
     <AdditionalBluePanel anchor="bottom" height={48} borderTop={{ enabled: true, color: colors.blue_elem_shadow_bright }}>
-      <TotalHpText hpBonus={hpBonus} />
+      <TotalHpText hpBonus={hpBonus} label={label} />
     </AdditionalBluePanel>
   );
 }
 
 export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, notification, onCloseNotification }: TileModalDefenceProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	const maxHp = getTileMaxHp(tile.level);
 	const currentHp = tile.hp;
 	const hpBonus = 5; // TODO: Получить реальное значение бонуса HP от защиты
@@ -138,14 +141,25 @@ export default function TileModalDefence({ tile, factions: _factions, onClose, o
 		}
 	};
 
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
+	const totalHpLabel = t('map/defence/total_hp_label');
+
 	return (
-		<ModalContainer onClose={onClose} width={358} height={323} animateAppear appearDurationMs={400} title="Defence tile">
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={323}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/defence/defence_tile_title')}
+			titleFontSize={titleFontSize}
+		>
 			<TimeWithBg top={62} left={16} hours={0} minutes={0} seconds={0} />
-			<InnerContainer currentHp={currentHp} maxHp={maxHp} hpBonus={hpBonus} />
+			<InnerContainer currentHp={currentHp} maxHp={maxHp} hpBonus={hpBonus} label={totalHpLabel} />
 			
 		{/* Кнопка Defend */}
 		<Button 
-			text="defend" 
+			text={t('map/defence/button_defend')}
 			top={259} 
 			left={16} 
 			onClick={handleDefendClick} 

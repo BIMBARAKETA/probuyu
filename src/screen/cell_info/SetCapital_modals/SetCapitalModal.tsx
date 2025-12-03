@@ -12,6 +12,7 @@ import capitalEast from '../../../assets/map/illustrations_webp/capitals/east/lv
 import capitalWest from '../../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
 import capitalNorth from '../../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import capitalSouth from '../../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
+import { useTranslation } from '../../../localization';
 
 interface SetCapitalModalProps {
 	tile: ApiTile;
@@ -24,34 +25,36 @@ interface SetCapitalModalProps {
 }
 
 export default function SetCapitalModal({ tile, onClose, onConfirm, notification, onCloseNotification, onSetNotification }: SetCapitalModalProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	const [isLoading, setIsLoading] = useState(false);
-	// Конфигурация для каждой зоны
+	// Конфигурация для каждой зоны (имена и бонусы через локализацию)
 	const capitalConfig = {
 		NORTH: {
-			name: 'Northern Capital',
+			name: t('map/set_capital/north_name'),
 			image: capitalNorth,
-			bonus: 'Defence',
+			bonus: t('map/set_capital/bonus_defence'),
 			bonusValue: '20%',
 		},
 		EAST: {
-			name: 'Eastern Capital',
+			name: t('map/set_capital/east_name'),
 			image: capitalEast,
-			bonus: 'Attack',
+			bonus: t('map/set_capital/bonus_attack'),
 			bonusValue: '10%',
 		},
 		SOUTH: {
-			name: 'Southern Capital',
+			name: t('map/set_capital/south_name'),
 			image: capitalSouth,
-			bonus: 'Gold',
+			bonus: t('map/set_capital/bonus_gold'),
 			bonusValue: '20%',
 		},
 		WEST: {
-			name: 'Western Capital',
+			name: t('map/set_capital/west_name'),
 			image: capitalWest,
-			bonus: 'Exp',
+			bonus: t('map/set_capital/bonus_exp'),
 			bonusValue: '5%',
 		},
-	};
+	} as const;
 
 	const config = capitalConfig[tile.zone];
 
@@ -67,9 +70,9 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 			console.log('🏰 Confirming capital placement on tile:', tile.id);
 			await setCapital(tile.id);
 			console.log('✅ Capital set successfully');
-			
+
 			// Показать успешное уведомление
-			onSetNotification?.({ text: 'Capital set successfully!', palette: 'green' });
+			onSetNotification?.({ text: t('map/set_capital/success'), palette: 'green' });
 			
 			// Закрыть модальное окно
 			onClose();
@@ -78,17 +81,28 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 			onConfirm?.();
 		} catch (err) {
 			console.error('❌ Failed to set capital:', err);
-			
+
 			// Показать уведомление об ошибке
-			const errorMessage = err instanceof Error ? err.message : 'Failed to set capital';
+			const errorMessage =
+				(err instanceof Error && err.message) || t('map/set_capital/error_generic');
 			onSetNotification?.({ text: errorMessage, palette: 'red' });
 		} finally {
 			setIsLoading(false);
 		}
 	};
 	
+	const titleFontSize = isRussian ? 'var(--font-size-title)' : undefined;
+
 	return (
-		<ModalContainer onClose={onClose} width={358} height={424} animateAppear appearDurationMs={400} title="Set the capital">
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={424}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/set_capital/title')}
+			titleFontSize={titleFontSize}
+		>
 			
 		{/* Основной контейнер */}
 		<div style={{
@@ -171,7 +185,7 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 			left={-1} 
 			width={162.5} 
 			height={58} 
-			leftLabel="territory" 
+			leftLabel={t('map/tile_info/territory')}
 			leftValue={tile.zone} 
 			rightLabel={config.bonus} 
 			rightValue={config.bonusValue} 
@@ -179,7 +193,7 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 		</div>
 
 			<Button 
-				text={isLoading ? "loading..." : "confirm"} 
+				text={isLoading ? t('map/set_capital/button_loading') : t('map/set_capital/button_confirm')} 
 				top={358} 
 				left={16} 
 				onClick={handleConfirm} 
