@@ -2,16 +2,15 @@ import type { ReactElement } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import background from '../../../assets/main_menu/menu_background.png';
-import ChatNavigationBar from './widgets/chat/ChatNavigationBar';
 import ChatMessageBubble from './widgets/chat/ChatMessageBubble';
 import ChatInputPanel from './widgets/chat/ChatInputPanel';
 import FactionHeader from './widgets/FactionHeader';
 import { type NavItemKey } from './widgets/MainMenuFooter';
 import { chatApi, type ChatMessage as ApiChatMessage } from '../../../api/chat';
 import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary } from '../../../api/fractions';
+import { getWebSocket, type MessageSentData } from '../../../api/websocket';
 
 interface FactionChatScreenProps {
-	onBackClick?: () => void;
 	onNavigate?: (item: NavItemKey) => void;
 }
 
@@ -23,7 +22,9 @@ interface Message {
 	isCurrentUser: boolean;
 }
 
-export default function FactionChatScreen({ onBackClick, onNavigate }: FactionChatScreenProps = {}): ReactElement {
+export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps = {}): ReactElement {
+	console.log('🚀 FactionChatScreen mounted - VERSION 2.0');
+	
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
@@ -51,16 +52,58 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 		return `${day}.${month} ${hours}:${minutes}`;
 	};
 
-	const convertApiMessage = (apiMsg: ApiChatMessage, currentUserId: string | null): Message => {
+	const convertApiMessage = (apiMsg: ApiChatMessage | MessageSentData, currentUserId: string | null): Message => {
 		const createdAt = new Date(apiMsg.created_at);
+		// Используем user_id из сообщения (он есть в data)
+		const messageUserId = apiMsg.user_id;
+		const isCurrentUser = messageUserId === currentUserId;
+		
+		console.log('💬 Converting message:', {
+			messageUserId,
+			currentUserId,
+			isCurrentUser,
+			text: apiMsg.text
+		});
+		
 		return {
 			id: apiMsg.id,
-			username: apiMsg.user_id === currentUserId ? 'You' : 'Username',
+			username: isCurrentUser ? 'You' : 'Username',
 			message: apiMsg.text,
 			timestamp: formatTime(createdAt),
-			isCurrentUser: apiMsg.user_id === currentUserId,
+			isCurrentUser,
 		};
 	};
+
+	// Загрузка currentUserId СРАЗУ при монтировании
+	useEffect(() => {
+		console.log('✅ useEffect [LOAD USER ID] triggered!');
+		console.log('🔐 Loading currentUserId from JWT...');
+		
+		// Отладка: проверяем все токены в localStorage
+		console.log('📦 localStorage keys:', Object.keys(localStorage));
+		console.log('📦 jwt:', localStorage.getItem('jwt'));
+		console.log('📦 auth_token:', localStorage.getItem('auth_token'));
+		console.log('📦 pxl_active_token:', localStorage.getItem('pxl_active_token'));
+		
+		try {
+			// Проверяем оба возможных ключа
+			let jwt = localStorage.getItem('jwt') || localStorage.getItem('auth_token');
+			console.log('JWT exists?', !!jwt);
+			
+			if (jwt) {
+				const payload = JSON.parse(atob(jwt.split('.')[1]));
+				console.log('JWT payload:', payload);
+				const userId = payload.sub || payload.user_id || payload.id;
+				console.log('🔑 Loaded currentUserId from JWT:', userId);
+				setCurrentUserId(userId);
+			} else {
+				console.warn('⚠️ No JWT token found in localStorage');
+				console.warn('💡 Try selecting a user from Token Switcher in the top-left corner');
+			}
+		} catch (err) {
+			console.error('❌ Failed to decode JWT:', err);
+		}
+	}, []);
 
 	// Загрузка сообщений и данных фракции при монтировании
 	useEffect(() => {
@@ -80,17 +123,12 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 				setFactionData(factionResponse);
 				setMembersTotal(membersResponse.total);
 				
-				// TODO: В будущем получать реальный user_id из токена после декодирования
-				// Пока для тестирования используем фиксированный user_id для токена "test"
-				const testUserId = 'de4e0430-26af-4ad2-b883-6bd01dba815b';
-				setCurrentUserId(testUserId);
-					
-				// Сообщения приходят с новыми сверху, разворачиваем для отображения
-				const convertedMessages = messagesResponse.messages
-					.reverse()
-					.map(msg => convertApiMessage(msg, testUserId));
-					
-				setMessages(convertedMessages);
+			// Сообщения приходят с новыми сверху, разворачиваем для отображения
+			const convertedMessages = messagesResponse.messages
+				.reverse()
+				.map(msg => convertApiMessage(msg, currentUserId));
+				
+			setMessages(convertedMessages);
 			} catch (err) {
 				console.error('Failed to load data:', err);
 				setError(err instanceof Error ? err.message : 'Failed to load data');
@@ -102,23 +140,75 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 		};
 
 		loadData();
-	}, []);
+	}, [currentUserId]); // Загружаем сообщения ПОСЛЕ того, как currentUserId загрузится
+
+	// WebSocket подключение для реал-тайм сообщений
+	useEffect(() => {
+		console.log('✅ useEffect [WEBSOCKET HANDLER] triggered!');
+		console.log('🔧 Setting up WebSocket handler, currentUserId:', currentUserId);
+		
+		if (!currentUserId) {
+			console.log('⏳ Waiting for currentUserId to be loaded... (currentUserId is null/undefined)');
+			return;
+		}
+		
+		console.log('✅ currentUserId loaded, proceeding to setup handler...');
+		
+		const ws = getWebSocket();
+		
+		const messageHandler = (data: MessageSentData) => {
+			console.log('📨 WebSocket message handler called!', data);
+			
+			// Конвертируем и добавляем сообщение
+			const newMessage = convertApiMessage(data, currentUserId);
+			
+			console.log('✅ Converted message:', newMessage);
+			
+			setMessages(prev => {
+				console.log('📋 Current messages count:', prev.length);
+				
+				// Проверяем, нет ли уже такого сообщения (по ID)
+				if (prev.some(msg => msg.id === newMessage.id)) {
+					console.log('⚠️ Message already exists, skipping');
+					return prev;
+				}
+				
+				console.log('➕ Adding new message to list');
+				return [...prev, newMessage];
+			});
+		};
+		
+		// Настраиваем обработчик новых сообщений
+		ws.setHandlers({
+			onMessageSent: messageHandler
+		});
+		
+		console.log('✅ WebSocket handler set up successfully');
+
+		return () => {
+			console.log('🧹 Cleaning up WebSocket handler (component unmounting)');
+			// Не удаляем обработчик здесь, так как WebSocket глобальный
+			// и может использоваться в других местах
+			// ws.setHandlers({
+			// 	onMessageSent: undefined
+			// });
+		};
+	}, [currentUserId]); // Пересоздаем обработчик при изменении currentUserId
 
 	const handleSendMessage = async (message: string) => {
 		if (!message.trim()) return;
 		
 		try {
 			// Отправляем сообщение через API
-			const sentMessage = await chatApi.sendMessage(message);
+			await chatApi.sendMessage(message);
 			
-			// Добавляем новое сообщение в список
-			const newMessage = convertApiMessage(sentMessage, currentUserId);
-			setMessages(prev => [...prev, newMessage]);
+			// Сообщение добавится автоматически через WebSocket
+			// Не добавляем здесь, чтобы избежать дублирования
 		} catch (err) {
 			console.error('Failed to send message:', err);
 			setError(err instanceof Error ? err.message : 'Failed to send message');
 			
-			// Fallback: добавляем сообщение локально даже если API не сработал
+			// Fallback: добавляем сообщение локально если API не сработал
 			const newMessage: Message = {
 				id: Date.now().toString(),
 				username: 'You',
@@ -158,47 +248,40 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 			flexDirection: 'column',
 			overflow: 'hidden',
 		}}>
-			{/* Top Section with Navigation and Header */}
-			<div style={{
-				width: '100%',
-				backgroundColor: '#0E254D',
-				boxShadow: 'inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px rgba(1, 20, 55, 1)',
-				borderRadius: '0px 0px 12px 12px',
-			}}>
-				<ChatNavigationBar 
-					onBackClick={onBackClick || (() => console.log('Back clicked'))}
-					onMenuClick={() => console.log('Menu clicked')}
+		{/* Top Section with Navigation and Header */}
+		<div style={{
+			width: '100%',
+			backgroundColor: '#0E254D',
+			boxShadow: 'inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px rgba(1, 20, 55, 1)',
+			borderRadius: '0px 0px 12px 12px',
+		}}>
+			{factionData && factionData.faction.name && factionData.faction.owner_name ? (
+				<FactionHeader 
+					teamName={factionData.faction.name}
+					ownerName={factionData.faction.owner_name}
+					membersCount={membersTotal}
+					maxMembers={100}
 				/>
-				
+			) : (
 				<div style={{
-					padding: '8px 16px 16px',
+					padding: '20px',
+					textAlign: 'center',
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontSize: '14px',
+					color: colors.white,
+					backgroundColor: colors.blue_container,
+					borderRadius: '8px',
+					border: `1px solid ${colors.black}`,
 				}}>
-					{factionData && factionData.faction.name && factionData.faction.owner_name ? (
-						<FactionHeader 
-							teamName={factionData.faction.name}
-							ownerName={factionData.faction.owner_name}
-							membersCount={membersTotal}
-							maxMembers={100}
-						/>
-					) : (
-						<div style={{
-							padding: '20px',
-							textAlign: 'center',
-							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							fontSize: '14px',
-							color: colors.white,
-							backgroundColor: colors.blue_container,
-							borderRadius: '8px',
-							border: `1px solid ${colors.black}`,
-						}}>
-							{isLoading ? 'Loading faction data...' : 'Faction data unavailable'}
-						</div>
-					)}
+					{isLoading ? 'Loading faction data...' : 'Faction data unavailable'}
 				</div>
-			</div>
+			)}
+		</div>
 
-			{/* Chat Messages Area */}
-			<div style={{
+		{/* Chat Messages Area */}
+		<div 
+			className="chat-messages-scroll"
+			style={{
 				flex: 1,
 				overflowY: 'auto',
 				padding: '24px 0',
@@ -206,8 +289,18 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 				display: 'flex',
 				flexDirection: 'column',
 				gap: '12px',
-			}}>
-				{/* Loading indicator */}
+				scrollbarWidth: 'none', // Firefox
+				msOverflowStyle: 'none', // IE/Edge
+			} as React.CSSProperties}
+		>
+			<style>
+				{`
+					.chat-messages-scroll::-webkit-scrollbar {
+						display: none; /* Chrome, Safari, Opera */
+					}
+				`}
+			</style>
+			{/* Loading indicator */}
 				{isLoading && (
 					<div style={{
 						display: 'flex',
@@ -251,18 +344,20 @@ export default function FactionChatScreen({ onBackClick, onNavigate }: FactionCh
 				<div ref={messagesEndRef} />
 			</div>
 
-			{/* Fixed Bottom Section with Input Panel and Navigation Bar */}
-			<div style={{
-				position: 'fixed',
-				bottom: 0,
-				left: 0,
-				width: '100%',
-				display: 'flex',
-				flexDirection: 'column',
-				zIndex: 100,
-			}}>
-				{/* Input Panel */}
-				<ChatInputPanel onSendMessage={handleSendMessage} />
+		{/* Fixed Bottom Section with Input Panel and Navigation Bar */}
+		<div style={{
+			position: 'fixed',
+			bottom: '76px',
+			left: 0,
+			width: '100%',
+			display: 'flex',
+			flexDirection: 'column',
+			zIndex: 103,
+			gap: 0,
+			margin: 0,
+		}}>
+			{/* Input Panel */}
+			<ChatInputPanel onSendMessage={handleSendMessage} />
 
 				{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}
 			</div>

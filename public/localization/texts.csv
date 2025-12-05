@@ -1,5 +1,4 @@
-// Встроенный CSV контент для избежания проблем с загрузкой файлов
-export const csvContent = `locale,ru,en
+locale,ru,en
 player_header/title,Профиль,Profile
 player_header/talent,Таланты,Talent
 player_header/events,События,Events
@@ -348,4 +347,6 @@ map/donation/title,ДОНАТ В КЛЕТКУ,DONATION
 map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONORS
 map/donation/button_start_funding,начать сбор,START FUNDING
 map/donation/button_donate,донатить,DONATE
-map/donation/button_invest,инвестировать,INVEST`;
+map/donation/button_invest,инвестировать,INVEST
+
+

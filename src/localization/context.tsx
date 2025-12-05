@@ -10,10 +10,10 @@ import {
 import { 
   saveLanguageToStorage, 
   loadLanguageFromStorage,
-  isValidLanguage
+  isValidLanguage,
+  LOCALIZATION_FILE_PATH
 } from './utils';
 import { Localizator } from './localizator';
-import { csvContent } from './data/texts';
 
 // Интерфейс контекста
 interface LocalizationContextType {
@@ -51,10 +51,10 @@ export const LocalizationProvider: React.FC<LocalizationProviderProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Функция загрузки переводов из встроенного CSV
-  const loadTranslations = (): Localizator => {
+  // Функция загрузки переводов из внешнего CSV файла
+  const loadTranslations = async (): Promise<Localizator> => {
     try {
-      return new Localizator(csvContent);
+      return await Localizator.fromFile(LOCALIZATION_FILE_PATH);
     } catch (err) {
       console.error('Failed to load translations from CSV:', err);
       throw new Error('Failed to load translations from CSV');
@@ -86,14 +86,6 @@ export const LocalizationProvider: React.FC<LocalizationProviderProps> = ({
     document.documentElement.style.display = 'none';
     document.documentElement.offsetHeight; // Trigger reflow
     document.documentElement.style.display = '';
-    
-    // Отладка для проверки CSS переменных
-    setTimeout(() => {
-      console.log(`Language changed to: ${newLanguage}`);
-      console.log(`HTML classes: ${document.documentElement.className}`);
-      console.log(`CSS variable --font-size-title:`, getComputedStyle(document.documentElement).getPropertyValue('--font-size-title'));
-      console.log(`CSS variable --font-size-medium:`, getComputedStyle(document.documentElement).getPropertyValue('--font-size-medium'));
-    }, 50);
   };
 
   // Функция перевода
@@ -111,29 +103,25 @@ export const LocalizationProvider: React.FC<LocalizationProviderProps> = ({
 
   // Загрузка переводов при монтировании
   useEffect(() => {
-    try {
-      const localizatorInstance = loadTranslations();
-      setLocalizator(localizatorInstance);
-      
-      // Устанавливаем начальный CSS класс языка
-      document.documentElement.className = document.documentElement.className
-        .replace(/lang-\w+/g, '') // Удаляем старые языковые классы
-        .trim();
-      document.documentElement.classList.add(`lang-${language}`);
-      
-      // Отладка для проверки CSS переменных
-      console.log(`Initial language: ${language}`);
-      console.log(`Initial HTML classes: ${document.documentElement.className}`);
-      setTimeout(() => {
-        console.log(`Initial CSS variable --font-size-title:`, getComputedStyle(document.documentElement).getPropertyValue('--font-size-title'));
-        console.log(`Initial CSS variable --font-size-medium:`, getComputedStyle(document.documentElement).getPropertyValue('--font-size-medium'));
-      }, 100);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load translations');
-      console.error('Failed to load initial translations:', err);
-    } finally {
-      setIsLoading(false);
-    }
+    const initTranslations = async () => {
+      try {
+        const localizatorInstance = await loadTranslations();
+        setLocalizator(localizatorInstance);
+        
+        // Устанавливаем начальный CSS класс языка
+        document.documentElement.className = document.documentElement.className
+          .replace(/lang-\w+/g, '') // Удаляем старые языковые классы
+          .trim();
+        document.documentElement.classList.add(`lang-${language}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load translations');
+        console.error('Failed to load initial translations:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initTranslations();
   }, []);
 
   // Значение контекста

@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 import { useState } from 'react';
+import paperplaneIcon from '../../../../../assets/common/paperplane.png';
+import Button from '../../../../../shared/widgets/active_elements/Button';
 
 interface ChatInputPanelProps {
 	onSendMessage: (message: string) => void;
@@ -29,7 +31,7 @@ export default function ChatInputPanel({
 	return (
 		<div style={{
 			display: 'flex',
-			alignItems: 'center',
+			alignItems: 'flex-end',
 			width: '100%',
 			gap: '12px',
 			padding: '12px 16px',
@@ -46,14 +48,15 @@ export default function ChatInputPanel({
 				border: '1px solid #000000',
 				borderRadius: '8px',
 				boxShadow: 'inset 0px 3px 0px 0px rgba(0, 0, 0, 0.25)',
+				minHeight: '44px',
 			}}>
-				<input
-					type="text"
+				<textarea
 					value={message}
 					onChange={(e) => setMessage(e.target.value)}
 					onKeyDown={handleKeyDown}
 					placeholder={placeholder}
-					autoComplete="off"
+					rows={1}
+					className="chat-textarea-scroll"
 					style={{
 						fontFamily: 'Bowlby One SC, cursive, sans-serif',
 						fontWeight: 400,
@@ -65,90 +68,57 @@ export default function ChatInputPanel({
 						border: 'none',
 						outline: 'none',
 						width: '100%',
-						WebkitAppearance: 'none',
+						resize: 'none',
+						overflow: 'auto',
+						minHeight: '20px',
+						maxHeight: '100px',
+						scrollbarWidth: 'none',
+						msOverflowStyle: 'none',
 					} as React.CSSProperties}
+					onInput={(e) => {
+						const target = e.target as HTMLTextAreaElement;
+						target.style.height = 'auto';
+						target.style.height = `${Math.min(target.scrollHeight, 100)}px`;
+					}}
 				/>
 				<style>
 					{`
-						input::placeholder {
+						textarea::placeholder {
 							color: rgba(255, 255, 255, 0.45);
 							opacity: 1;
 						}
-						input::-webkit-input-placeholder {
+						textarea::-webkit-input-placeholder {
 							color: rgba(255, 255, 255, 0.45);
 							opacity: 1;
 						}
-						input::-moz-placeholder {
+						textarea::-moz-placeholder {
 							color: rgba(255, 255, 255, 0.45);
 							opacity: 1;
 						}
-						input:-ms-input-placeholder {
+						textarea:-ms-input-placeholder {
 							color: rgba(255, 255, 255, 0.45);
 							opacity: 1;
+						}
+						
+						.chat-textarea-scroll::-webkit-scrollbar {
+							display: none;
 						}
 					`}
 				</style>
 			</div>
 
-			{/* Send Button */}
-			<button
-				onClick={handleSend}
-				style={{
-					position: 'relative',
-					display: 'flex',
-					justifyContent: 'center',
-					alignItems: 'center',
-					width: '44px',
-					height: '44px',
-					background: 'linear-gradient(180deg, rgba(0, 120, 253, 1) 17%, rgba(1, 74, 203, 1) 100%)',
-					border: '1px solid #000000',
-					borderRadius: '8px',
-					boxShadow: 'inset 0px -5px 0px 0px rgba(255, 255, 255, 0.5), inset 0px -4px 0px 0px rgba(3, 58, 152, 1)',
-					cursor: 'pointer',
-					overflow: 'hidden',
-					padding: 0,
-				}}
-			>
-				{/* Shine effect */}
-				<div style={{
-					position: 'absolute',
-					top: 0,
-					left: '-44.4px',
-					width: '133.21px',
-					height: '24.44px',
-					background: 'rgba(255, 255, 255, 0.32)',
-					borderRadius: '8px 8px 0 0',
-					pointerEvents: 'none',
-				}} />
-
-				{/* Paper Plane Icon */}
-				<svg 
-					width="24" 
-					height="24" 
-					viewBox="0 0 24 24" 
-					fill="none"
-					style={{
-						position: 'relative',
-						zIndex: 1,
-					}}
-				>
-					<path 
-						d="M22.5 12.5625L3.75 2.8125L7.5 12.5625L22.5 12.5625ZM22.5 12.5625L3.75 22.3125L7.5 12.5625L22.5 12.5625Z" 
-						fill="#FFFFFF" 
-						stroke="#000000" 
-						strokeWidth="2"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					/>
-					<path 
-						d="M7.5 12.5625L22.5 12.5625" 
-						stroke="#000000" 
-						strokeWidth="2"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					/>
-				</svg>
-			</button>
+		{/* Send Button */}
+		<Button 
+			width={44}
+			height={44}
+			palette="blue"
+			iconSrc={paperplaneIcon}
+			iconAlt="Send"
+			iconWidth={24}
+			iconHeight={24}
+			iconOffsetTop={4}
+			onClick={handleSend}
+		/>
 		</div>
 	);
 }

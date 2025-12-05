@@ -8,6 +8,23 @@ export class Localizator {
   }
 
   /**
+   * Статический метод для создания Localizator из файла
+   */
+  static async fromFile(filePath: string): Promise<Localizator> {
+    try {
+      const response = await fetch(filePath);
+      if (!response.ok) {
+        throw new Error(`Failed to load CSV file: ${response.statusText}`);
+      }
+      const csvContent = await response.text();
+      return new Localizator(csvContent);
+    } catch (error) {
+      console.error('Error loading CSV file:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Парсит CSV контент и создает структуру переводов
    */
   private __parseCsv(csvContent: string): Record<string, Record<string, string>> {
@@ -20,12 +37,12 @@ export class Localizator {
     const headerLine = lines[0];
     const headers = this.__parseCsvLine(headerLine);
     
-    if (headers[0] !== 'locale') {
-      throw new Error('First column must be "locale"');
+    if (headers[0].trim() !== 'locale') {
+      throw new Error(`First column must be "locale", but got "${headers[0]}"`);
     }
 
     // Извлекаем языки (пропускаем первую колонку 'locale')
-    const languages = headers.slice(1);
+    const languages = headers.slice(1).map(lang => lang.trim());
     
     // Инициализируем структуру для каждого языка
     const langs: Record<string, Record<string, string>> = {};
@@ -45,11 +62,11 @@ export class Localizator {
         continue;
       }
 
-      const key = values[0];
+      const key = values[0].trim();
       
       // Добавляем переводы для каждого языка
       languages.forEach((lang, index) => {
-        const translation = values[index + 1] || '';
+        const translation = (values[index + 1] || '').trim();
         langs[lang.toLowerCase()][key] = translation;
       });
     }
@@ -97,7 +114,6 @@ export class Localizator {
     const normalizedLang = lang.toLowerCase();
     
     if (!this.__langs[normalizedLang] || !this.__langs[normalizedLang][key]) {
-      console.warn(`Translation not found for key "${key}" in language "${lang}"`);
       return key; // Fallback на ключ
     }
     

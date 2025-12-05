@@ -25,7 +25,8 @@ export type WSMessageType =
   | 'MINE_UPGRADE_FINISH'
   | 'MINE_UPGRADE_FAILED'
   | 'BALANCE_UPDATED'
-  | 'CAPITAL_SET';
+  | 'CAPITAL_SET'
+  | 'MESSAGE_SENT';
 
 // WebSocket message interfaces
 export interface TileCaptureInitiatedData {
@@ -230,6 +231,13 @@ export interface CapitalSetData {
   faction_name: string;
 }
 
+export interface MessageSentData {
+  id: string;
+  user_id: string;
+  text: string;
+  created_at: string;
+}
+
 export interface WSMessage<T = any> {
   type: WSMessageType;
   user_id: string | null;
@@ -263,6 +271,7 @@ export interface WSEventHandlers {
   onTileUpgradeFailed?: (data: TileUpgradeFailedData, message: WSMessage<TileUpgradeFailedData>) => void;
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
+  onMessageSent?: (data: MessageSentData, message: WSMessage<MessageSentData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
   onError?: (error: Event) => void;
@@ -395,10 +404,24 @@ export class GameWebSocket {
   }
 
   /**
-   * Register event handlers
+   * Register event handlers (merges with existing handlers)
    */
   setHandlers(handlers: WSEventHandlers): void {
-    this.handlers = { ...this.handlers, ...handlers };
+    // Объединяем обработчики вместо полной перезаписи
+    Object.keys(handlers).forEach((key) => {
+      const handlerKey = key as keyof WSEventHandlers;
+      const newHandler = handlers[handlerKey];
+      
+      if (newHandler === undefined) {
+        // Если передан undefined, удаляем обработчик
+        delete this.handlers[handlerKey];
+      } else {
+        // Иначе устанавливаем новый
+        this.handlers[handlerKey] = newHandler as any;
+      }
+    });
+    
+    console.log('🔧 [WebSocket] Handlers updated. Active handlers:', Object.keys(this.handlers).filter(k => k.startsWith('on')));
   }
 
   /**
@@ -676,6 +699,21 @@ export class GameWebSocket {
         console.log(`  - 🎬 Action: Calling handler onCapitalSet`);
         this.handlers.onCapitalSet?.(message.data, message);
         console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MESSAGE_SENT':
+        console.log('💬 [WebSocket] MESSAGE_SENT received');
+        console.log('  - Message ID:', message.data.id);
+        console.log('  - User ID:', message.data.user_id);
+        console.log('  - Text:', message.data.text);
+        console.log('  - Handler exists?', !!this.handlers.onMessageSent);
+        if (this.handlers.onMessageSent) {
+          console.log('  - 🎬 Calling onMessageSent handler...');
+          this.handlers.onMessageSent(message.data, message);
+          console.log('  - ✅ Handler called');
+        } else {
+          console.warn('  - ⚠️ No onMessageSent handler registered!');
+        }
         break;
 
       default:

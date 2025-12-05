@@ -2411,7 +2411,6 @@ useEffect(() => {
 	{/* Chat Screen */}
 	{showChat && (
 		<FactionChatScreen 
-			onBackClick={() => setShowChat(false)}
 			onNavigate={(item) => {
 				console.log('Chat navigation to:', item);
 				

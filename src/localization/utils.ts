@@ -43,7 +43,7 @@ export function loadLanguageFromStorage(): SupportedLanguage | null {
 /**
  * Загружает CSV файл
  */
-export async function loadCsvFile(filePath: string): Promise<string> {
+export async function loadCsvFile(filePath: string = '/localization/texts.csv'): Promise<string> {
   try {
     const response = await fetch(filePath);
     if (!response.ok) {
@@ -55,3 +55,8 @@ export async function loadCsvFile(filePath: string): Promise<string> {
     throw error;
   }
 }
+
+/**
+ * Путь к файлу локализации
+ */
+export const LOCALIZATION_FILE_PATH = '/localization/texts.csv';
