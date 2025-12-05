@@ -6,6 +6,7 @@ import '../../../../core/fonts';
 import { ModalContainer } from '../../../../shared/widgets/containers';
 import { Button } from '../../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../../core/text_styles';
+import { useTranslation } from '../../../../localization';
 
 interface RemovePlayerProps {
 	tile: ApiTile;
@@ -16,6 +17,10 @@ interface RemovePlayerProps {
 }
 
 export default function RemovePlayer({ navigate, userId }: RemovePlayerProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const playerName = 'Player Name'; // TODO: получить реальное имя игрока
+	
 	const handleBackToList = () => {
 		navigate('faction_members_list');
 	};
@@ -35,7 +40,7 @@ export default function RemovePlayer({ navigate, userId }: RemovePlayerProps): R
 		<ModalContainer
 			width={358}
 			height={190}
-			title="remove player"
+			title={t('map/faction/remove_player/title')}
 			onClose={handleBackToList}
 			showCloseButton={false}
 			animateAppear={true}
@@ -44,83 +49,35 @@ export default function RemovePlayer({ navigate, userId }: RemovePlayerProps): R
 			<div style={{
 				position: 'absolute',
 				top: 52,
-				left: 16
+				left: 16,
+				width: 326,
 			}}>
-				{/* Строка 1 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+				<div style={{ position: 'relative' }}>
 					{/* Контур */}
 					<div style={{
 						...MediumValueTextStroke(),
-						fontSize: 14,
+						fontSize: isRussian ? 13 : 14,
+						lineHeight: isRussian ? '13px' : '14px',
+						width: '100%',
+						whiteSpace: 'normal',
 						position: 'absolute',
 						top: 0,
 						left: 0,
-						whiteSpace: 'nowrap'
+						zIndex: 1,
 					} as React.CSSProperties}>
-						Are you sure you want to remove
+						{t('map/faction/remove_player/text', { playerName })}
 					</div>
 					{/* Заливка */}
 					<div style={{
 						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
+						fontSize: isRussian ? 13 : 14,
+						lineHeight: isRussian ? '13px' : '14px',
+						width: '100%',
+						whiteSpace: 'normal',
+						position: 'relative',
+						zIndex: 2,
 					} as React.CSSProperties}>
-						Are you sure you want to remove
-					</div>
-				</div>
-				
-				{/* Строка 2 */}
-				<div style={{ position: 'relative', height: 24, marginBottom: -6 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						Player Name from the faction?
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						Player Name from the faction?
-					</div>
-				</div>
-				
-				{/* Строка 3 */}
-				<div style={{ position: 'relative', height: 24 }}>
-					{/* Контур */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						This action cannot be undone.
-					</div>
-					{/* Заливка */}
-					<div style={{
-						...MediumValueTextFill(),
-						fontSize: 14,
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						whiteSpace: 'nowrap'
-					} as React.CSSProperties}>
-						This action cannot be undone.
+						{t('map/faction/remove_player/text', { playerName })}
 					</div>
 				</div>
 			</div>
@@ -132,7 +89,7 @@ export default function RemovePlayer({ navigate, userId }: RemovePlayerProps): R
 				left: 16
 			}}>
 				<Button
-					text="cancel"
+					text={t('map/faction/remove_player/button_cancel')}
 					width={159}
 					height={44}
 					palette="blue"
@@ -147,7 +104,7 @@ export default function RemovePlayer({ navigate, userId }: RemovePlayerProps): R
 				right: 16
 			}}>
 				<Button
-					text="remove"
+					text={t('map/faction/remove_player/button_remove')}
 					width={159}
 					height={44}
 					palette="red"

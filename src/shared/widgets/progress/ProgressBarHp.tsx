@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
+import { useTranslation } from '../../../localization';
 
 interface ProgressBarHpProps {
   currentHp?: number;  // Текущее HP (75) - также используется для расчета прогресса
@@ -9,6 +10,7 @@ interface ProgressBarHpProps {
   totalDamage?: number; // Общий урон, полученный от атак
   top?: number;
   left?: number;
+  valueFontSize?: number | string; // Кастомный размер шрифта для текста HP
 }
 
 // Фоновый контейнер для HP
@@ -29,7 +31,11 @@ function HpBackground(): ReactElement {
 }
 
 //  HP - двухслойный
-function HpText({ currentHp, maxHp, totalDamage }: { currentHp: number; maxHp: number; totalDamage?: number }): ReactElement {
+function HpText({ currentHp, maxHp, totalDamage, fontSize }: { currentHp: number; maxHp: number; totalDamage?: number; fontSize?: number | string }): ReactElement {
+  const { language } = useTranslation();
+  const isRussian = language === 'ru';
+  const effectiveFontSize = isRussian ? 'calc(var(--font-size-medium) + 2px)' : fontSize;
+
   const text = totalDamage !== undefined && totalDamage > 0 
     ? `HP ${maxHp}-${totalDamage}/${maxHp}` 
     : `HP: ${currentHp}/${maxHp}`;
@@ -38,6 +44,8 @@ function HpText({ currentHp, maxHp, totalDamage }: { currentHp: number; maxHp: n
       {/* Контур (stroke) */}
       <div style={{
         ...MediumValueTextStroke(),
+        ...(effectiveFontSize !== undefined ? { fontSize: effectiveFontSize } : {}),
+        ...(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-6px)',
         position: 'absolute',
         top: 16,
@@ -49,6 +57,8 @@ function HpText({ currentHp, maxHp, totalDamage }: { currentHp: number; maxHp: n
       {/* Заливка (fill) */}
       <div style={{
         ...MediumValueTextFill(),
+        ...(effectiveFontSize !== undefined ? { fontSize: effectiveFontSize } : {}),
+        ...(fontSize !== undefined ? { fontSize } : {}),
         transform: 'translateY(-6px)',
         position: 'absolute',
         top: 16,
@@ -110,7 +120,8 @@ export default function ProgressBarHp({
   maxHp = 100,
   totalDamage,
   top = 200, 
-  left = 14 
+  left = 14,
+  valueFontSize,
 }: ProgressBarHpProps): ReactElement {
   return (
     <div style={{
@@ -121,7 +132,7 @@ export default function ProgressBarHp({
       height: 74,
     }}>
       <HpBackground />
-      <HpText currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} />
+      <HpText currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} fontSize={valueFontSize} />
       <HpProgressBar currentHp={currentHp} maxHp={maxHp} />
     </div>
   );

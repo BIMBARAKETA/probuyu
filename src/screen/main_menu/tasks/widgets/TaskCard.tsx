@@ -4,6 +4,7 @@ import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextF
 import type { Task } from '../../../../api/tasks';
 import RewardBadge from './RewardBadge';
 import { ProgressBar } from '../../../../shared/widgets';
+import { useTranslation } from '../../../../localization';
 
 interface TaskCardProps {
 	task: Task;
@@ -13,6 +14,7 @@ interface TaskCardProps {
 export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactElement {
 	const isCompleted = task.status === 'completed';
   const isSocial = task.category === 'social';
+	const { t } = useTranslation();
 	const progressPercent = isCompleted
 		? 100
 		: task.progress
@@ -205,7 +207,7 @@ export default function TaskCard({ task, onStartClick }: TaskCardProps): ReactEl
 						WebkitTextStroke: `1px ${colors.black}`,
 						zIndex: 1,
 					}}>
-						{isCompleted ? 'Done' : 'Start'}
+						{isCompleted ? t('footer_menu/tasks/button/done') : t('footer_menu/tasks/button/start')}
 					</span>
 				</button>
 			</div>

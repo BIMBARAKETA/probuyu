@@ -16,6 +16,7 @@ import { ContentContainer } from '../../../shared/widgets/containers';
 import { TabSwitcher, MemberCardContainer } from '../../../shared/widgets';
 import ConfirmPurchase from '../boosts/submodals/confirm_purchase';
 import NotifyBanner from '../../../shared/widgets/active_elements/NotifyBanner';
+import { useTranslation } from '../../../localization';
 import attackIcon from '../../../assets/common/attack.png?url';
 import defenceIcon from '../../../assets/common/defend.png?url';
 import coinIcon from '../../../assets/common/coin.png?url';
@@ -40,6 +41,8 @@ import starCurrencyIcon from '../../../assets/common/star.png';
 }
 
 function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, priceLabel, priceIconSrc, showTalentIcon }: ShopCardProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	return (
 		<div style={{
 			position: 'absolute',
@@ -220,10 +223,10 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 						fontFamily: 'Bowlby One SC, cursive, sans-serif',
 						fontWeight: 400,
 						position: 'absolute',
-						top: 108,
+						top: 106,
 						left: '50%',
 						transform: 'translateX(-50%)',
-						fontSize: 14,
+						fontSize: 16,
 						color: 'transparent',
 						WebkitTextStroke: `2px ${colors.black}`,
 						textStroke: `2px ${colors.black}`,
@@ -233,16 +236,16 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 						gap: 6,
 					} as React.CSSProperties}>
 						{priceLabel}
-						{priceIconSrc && (<img src={priceIconSrc} alt="price" style={{ width: 16, height: 16, transform: 'translateY(-1px)' }} />)}
+						{priceIconSrc && (<img src={priceIconSrc} alt="price" style={{ width: 18, height: 18, transform: 'translateY(-1px)' }} />)}
 					</div>
 					<div style={{
 						fontFamily: 'Bowlby One SC, cursive, sans-serif',
 						fontWeight: 400,
 						position: 'absolute',
-						top: 108,
+						top: 106,
 						left: '50%',
 						transform: 'translateX(-50%)',
-						fontSize: 14,
+						fontSize: 16,
 						color: colors.white,
 						WebkitTextStroke: '0 transparent',
 						textStroke: '0 transparent',
@@ -252,18 +255,19 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 						gap: 6,
 					} as React.CSSProperties}>
 						{priceLabel}
-						{priceIconSrc && (<img src={priceIconSrc} alt="price" style={{ width: 16, height: 16, transform: 'translateY(-1px)' }} />)}
+						{priceIconSrc && (<img src={priceIconSrc} alt="price" style={{ width: 18, height: 18, transform: 'translateY(-1px)' }} />)}
 					</div>
 				</>
 			)}
 			
 			<Button
-				text="buy"
+				text={t('footer_menu/shop/shop/button/buy')}
 				width={91}
 				height={36}
 				left={8}
 				top={132}
 				palette="green"
+				fontSize={isRussian ? 14 : undefined}
 				onClick={onBuyClick || (() => {})}
 			/>
 		</div>
@@ -281,6 +285,7 @@ export default function ShopModal(): ReactElement {
     const [loadingBoosts, setLoadingBoosts] = React.useState<boolean>(true);
     const [selectedBoost, setSelectedBoost] = React.useState<Boost | null>(null);
     const [notify, setNotify] = React.useState<{ text: string; palette: 'green' | 'red'; visible: boolean }>({ text: '', palette: 'green', visible: false });
+	const { t, language } = useTranslation();
 
     React.useEffect(() => {
         const abort = new AbortController();
@@ -392,7 +397,7 @@ export default function ShopModal(): ReactElement {
                 borderRadius: '10px 10px 0 0',
             }}>
                 {/* Header внутри контента */}
-                <SubmenuHeader title="SHOP" />
+                <SubmenuHeader title={t('footer_menu/shop/shop/title')} />
 
                 {/* Переключатель SHOP/BOOSTS */}
                 <div style={{
@@ -405,8 +410,8 @@ export default function ShopModal(): ReactElement {
                     <TabSwitcher
                         width={358}
                         height={44}
-                        leftLabel="SHOP"
-                        rightLabel="BOOSTS"
+                        leftLabel={t('footer_menu/shop/shop/tab_title')}
+                        rightLabel={t('footer_menu/shop/boosts/tab_title')}
                         leftWidth={175}
                         rightWidth={175}
                         activeTab={activeTab === 'shop' ? 'left' : 'right'}
@@ -444,10 +449,11 @@ export default function ShopModal(): ReactElement {
                     }}>
 							{/* Контейнер "Premium Currency - Stars" */}
 							<ContentContainer
-								title="Premium Currency - Stars"
+								title={t('footer_menu/shop/shop/stars_container_title')}
 								width={358}
 								height={262}
 								top={0}
+								headerFontSize={language === 'ru' ? 14 : 18}
 							>
                                 <ShopCard top={12} left={12} text={packs[0]?.app_stars_amount ? String(packs[0].app_stars_amount) : '—'} priceLabel={packs[0] ? `${packs[0].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[0]) setConfirmPack(packs[0]); }} />
                                 <ShopCard top={12} left={125.5} text={packs[1]?.app_stars_amount ? String(packs[1].app_stars_amount) : '—'} priceLabel={packs[1] ? `${packs[1].xtr_amount} TGS` : undefined} onBuyClick={() => { if (packs[1]) setConfirmPack(packs[1]); }} />
@@ -456,7 +462,7 @@ export default function ShopModal(): ReactElement {
 
 							{/* Контейнер "In Game - Currencies" */}
 							<ContentContainer
-								title="In Game - Currencies"
+								title={t('footer_menu/shop/shop/game_currencies_title')}
 								width={358}
 								height={744}
 								top={286}
@@ -472,7 +478,7 @@ export default function ShopModal(): ReactElement {
 										WebkitTextStroke: `2px ${colors.black}`,
 										textStroke: `2px ${colors.black}`,
 									} as React.CSSProperties}>
-										gold
+										{t('footer_menu/shop/shop/gold_label')}
 									</div>
 									{/* Текст "gold" - заливка */}
 									<div style={{
@@ -485,7 +491,7 @@ export default function ShopModal(): ReactElement {
 										WebkitTextStroke: '0 transparent',
 										textStroke: '0 transparent',
 									} as React.CSSProperties}>
-										gold
+										{t('footer_menu/shop/shop/gold_label')}
 									</div>
 									
                                     <ShopCard top={42} left={12} text={goldItems[0] ? String(goldItems[0].amount) : '—'} currencyText="gold" priceLabel={goldItems[0] ? String(goldItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (goldItems[0]) setConfirmItem(goldItems[0]); }} />
@@ -503,7 +509,7 @@ export default function ShopModal(): ReactElement {
 										WebkitTextStroke: `2px ${colors.black}`,
 										textStroke: `2px ${colors.black}`,
 									} as React.CSSProperties}>
-										Talent XP
+										{t('footer_menu/shop/shop/talent_xp_label')}
 									</div>
 									{/* Текст "Talent XP" - заливка */}
 									<div style={{
@@ -516,7 +522,7 @@ export default function ShopModal(): ReactElement {
 										WebkitTextStroke: '0 transparent',
 										textStroke: '0 transparent',
 									} as React.CSSProperties}>
-										Talent XP
+										{t('footer_menu/shop/shop/talent_xp_label')}
 									</div>
 									
                                     <ShopCard top={268} left={12} text={userTalentItems[0] ? String(userTalentItems[0].amount) : '—'} currencyText="points" priceLabel={userTalentItems[0] ? String(userTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} showTalentIcon={true} onBuyClick={() => { if (userTalentItems[0]) setConfirmItem(userTalentItems[0]); }} />
@@ -534,7 +540,7 @@ export default function ShopModal(): ReactElement {
 										WebkitTextStroke: `2px ${colors.black}`,
 										textStroke: `2px ${colors.black}`,
 									} as React.CSSProperties}>
-										Faction Points
+										{t('footer_menu/shop/shop/faction_points_label')}
 									</div>
 									{/* Текст "Faction Points" - заливка */}
 									<div style={{
@@ -547,7 +553,7 @@ export default function ShopModal(): ReactElement {
 										WebkitTextStroke: '0 transparent',
 										textStroke: '0 transparent',
 									} as React.CSSProperties}>
-										Faction Points
+										{t('footer_menu/shop/shop/faction_points_label')}
 									</div>
 									
 									<ShopCard top={494} left={12} text={factionTalentItems[0] ? String(factionTalentItems[0].amount) : '—'} currencyText="points" priceLabel={factionTalentItems[0] ? String(factionTalentItems[0].star_cost) : undefined} priceIconSrc={starIcon} onBuyClick={() => { if (factionTalentItems[0]) setConfirmItem(factionTalentItems[0]); }} />
@@ -582,6 +588,16 @@ export default function ShopModal(): ReactElement {
                                             : boost.faction_attack_percentage != null
                                                 ? `+${boost.faction_attack_percentage}% FACTION ATTACK`
                                                 : 'BOOST';
+                                const titleKey =
+                                    boost.attack_percentage != null
+                                        ? 'footer_menu/shop/boosts/title/attack'
+                                        : boost.defense_percentage != null
+                                            ? 'footer_menu/shop/boosts/title/defence'
+                                            : boost.gold_percentage != null
+                                                ? 'footer_menu/shop/boosts/title/gold'
+                                                : boost.faction_attack_percentage != null
+                                                    ? 'footer_menu/shop/boosts/title/faction'
+                                                    : 'footer_menu/shop/boosts/title/random';
                                 const isLast = index === boosts.length - 1;
                                 return (
                                     <div key={boost.id} style={{ position: 'relative', width: 358, height: 64, marginBottom: isLast ? 0 : 12, flexShrink: 0 }}>
@@ -590,7 +606,7 @@ export default function ShopModal(): ReactElement {
                                             <div style={{
                                                 ...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
                                             } as React.CSSProperties}>
-                                                {boost.title}
+                                                {t(titleKey)}
                                             </div>
                                             <div style={{
                                                 ...SmallCursiveSubTitle(), position: 'absolute', bottom: 10, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.5px ${colors.black}`, letterSpacing: '0.3px',

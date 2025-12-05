@@ -15,6 +15,7 @@ import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
 import { ContentContainer } from '../../../shared/widgets/containers';
+import { useTranslation } from '../../../localization';
 
 interface EconomyModalProps {
     onClose?: () => void;
@@ -26,6 +27,8 @@ interface EconomyModalProps {
 export default function EconomyModal({ userProfile: _userProfile, activeMenuItem = 'SHOP', onNavigate }: EconomyModalProps): ReactElement {
     void activeMenuItem;
     void onNavigate;
+    const { t, language } = useTranslation();
+    const isRussian = language === 'ru';
     const [showWithdraw, setShowWithdraw] = useState(false);
     const [showWithdrawOverlay, setShowWithdrawOverlay] = useState(false);
     const [notifyVisible, setNotifyVisible] = useState(false);
@@ -117,7 +120,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 				overflow: 'hidden',
 				borderRadius: '10px 10px 0 0',
 			}}>
-				<SubmenuHeader title="ECONOMY" />
+				<SubmenuHeader title={t('player_header/economy/title')} />
 
 				{/* Блок баннеров */}
 				<div style={{ position: 'absolute', top: 86, left: 0, right: 0, zIndex: 100 }}>
@@ -151,7 +154,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 			>
 				{/* Currency Balance */}
 				<ContentContainer
-					title="Currency balance"
+					title={t('player_header/economy/currency_balance')}
 					width={358}
 					height={270}
 					variant="type1"
@@ -194,17 +197,17 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							position: 'absolute',
 							top: 6,
 							left: 46,
-							fontSize: 12,
-						} as React.CSSProperties}>Gold</div>
+							fontSize: isRussian ? 10 : 12,
+						} as React.CSSProperties}>{t('player_header/economy/gold')}</div>
 						<div style={{
 							...SmallTextFill(),
 							position: 'absolute',
 							top: 6,
 							left: 46,
-							fontSize: 12,
+							fontSize: isRussian ? 10 : 12,
 							color: colors.blue_font_outline,
 							textShadow: `0px 1px 0px ${colors.blue_font}`
-						} as React.CSSProperties}>Gold</div>
+						} as React.CSSProperties}>{t('player_header/economy/gold')}</div>
 						<div style={{
 							...MediumValueTextStroke(),
 							position: 'absolute',
@@ -254,17 +257,17 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							position: 'absolute',
 							top: 6,
 							left: 46,
-							fontSize: 12,
-						} as React.CSSProperties}>Stars</div>
+							fontSize: isRussian ? 10 : 12,
+						} as React.CSSProperties}>{t('player_header/economy/stars')}</div>
 						<div style={{
 							...SmallTextFill(),
 							position: 'absolute',
 							top: 6,
 							left: 46,
-							fontSize: 12,
+							fontSize: isRussian ? 10 : 12,
 							color: colors.blue_font_outline,
 							textShadow: `0px 1px 0px ${colors.blue_font}`
-						} as React.CSSProperties}>Stars</div>
+						} as React.CSSProperties}>{t('player_header/economy/stars')}</div>
 						<div style={{
 							...MediumValueTextStroke(),
 							position: 'absolute',
@@ -314,17 +317,17 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
                                 position: 'absolute',
                                 top: 6,
                                 left: 46,
-                                fontSize: 12,
-                            } as React.CSSProperties}>Talent Points</div>
+                                fontSize: isRussian ? 10 : 12,
+                            } as React.CSSProperties}>{t('player_header/economy/talent_points')}</div>
                             <div style={{
                                 ...SmallTextFill(),
                                 position: 'absolute',
                                 top: 6,
                                 left: 46,
-                                fontSize: 12,
+                                fontSize: isRussian ? 10 : 12,
                                 color: colors.blue_font_outline,
                                 textShadow: `0px 1px 0px ${colors.blue_font}`
-                            } as React.CSSProperties}>Talent Points</div>
+                            } as React.CSSProperties}>{t('player_header/economy/talent_points')}</div>
                             <div style={{
                                 ...MediumValueTextStroke(),
                                 position: 'absolute',
@@ -374,17 +377,17 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
                                 position: 'absolute',
                                 top: 6,
                                 left: 46,
-                                fontSize: 12,
-                            } as React.CSSProperties}>Faction Points</div>
+                                fontSize: isRussian ? 10 : 12,
+                            } as React.CSSProperties}>{t('player_header/economy/faction_points')}</div>
                             <div style={{
                                 ...SmallTextFill(),
                                 position: 'absolute',
                                 top: 6,
                                 left: 46,
-                                fontSize: 12,
+                                fontSize: isRussian ? 10 : 12,
                                 color: colors.blue_font_outline,
                                 textShadow: `0px 1px 0px ${colors.blue_font}`
-                            } as React.CSSProperties}>Faction Points</div>
+                            } as React.CSSProperties}>{t('player_header/economy/faction_points')}</div>
                             <div style={{
                                 ...MediumValueTextStroke(),
                                 position: 'absolute',
@@ -424,7 +427,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 								left: 12,
 								fontSize: 18,
 							} as React.CSSProperties}>
-								{profile?.experience ?? 0} XP
+								<span style={{ fontSize: 18 }}>{profile?.experience ?? 0}</span> <span style={{ fontSize: isRussian ? 16 : 18 }}>{t('player_header/economy/xp')}</span>
 							</div>
 							{/* Текст "XP" - заливка */}
 							<div style={{
@@ -434,7 +437,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 								left: 12,
 								fontSize: 18,
 							} as React.CSSProperties}>
-								{profile?.experience ?? 0} XP
+								<span style={{ fontSize: 18 }}>{profile?.experience ?? 0}</span> <span style={{ fontSize: isRussian ? 16 : 18 }}>{t('player_header/economy/xp')}</span>
 							</div>
 							{/* Прогресс-бар 318x12 (top: 40, left: 12) */}
 							<ProgressBar progress={Math.min(100, ((profile?.experience ?? 0) / 100) * 100)} top={40} left={11} length={320} height={14} zIndex={50} />
@@ -462,7 +465,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							left: 12,
 							fontSize: 18,
 						} as React.CSSProperties}>
-							Withdraw stars
+							{t('player_header/economy/withdraw_section_title')}
 						</div>
 						{/* Текст "Withdraw stars" - заливка */}
 						<div style={{
@@ -472,12 +475,12 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							left: 12,
 							fontSize: 18,
 						} as React.CSSProperties}>
-							Withdraw stars
+							{t('player_header/economy/withdraw_section_title')}
 						</div>
 						
 						{/* Кнопка "Withdraw" */}
                         <Button
-							text="Withdraw"
+							text={t('player_header/economy/withdraw_button')}
 							width={334}
 							height={44}
 							top={54}
@@ -495,7 +498,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
                             zIndex={20}
                             onClick={() => {
                                 setNotifyPalette('red');
-                                setNotifyText('Withdrawal unavailable.\n\n21-day holding period has not yet passed.');
+                                setNotifyText(t('player_header/economy/notify_unavailable'));
                                 setNotifyVisible(true);
                             }}
                         />
@@ -516,9 +519,9 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							position: 'absolute',
 							top: 126,
 							left: 12,
-							fontSize: 18,
+							fontSize: isRussian ? 16 : 18,
 						} as React.CSSProperties}>
-							Holding Period Rules
+							{t('player_header/economy/holding_rules_title')}
 						</div>
 						{/* Текст "Holding Period Rules" - заливка */}
 						<div style={{
@@ -526,9 +529,9 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							position: 'absolute',
 							top: 126,
 							left: 12,
-							fontSize: 18,
+							fontSize: isRussian ? 16 : 18,
 						} as React.CSSProperties}>
-							Holding Period Rules
+							{t('player_header/economy/holding_rules_title')}
 						</div>
 						
 						{/* Контейнер для текста правил */}
@@ -544,15 +547,15 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 							{/* Текст правил - контур */}
 							<div style={{
 								...MediumValueTextStroke(),
-								fontSize: 12,
+								fontSize: isRussian ? 11 : 12,
 								lineHeight: '1.4',
 								color: 'transparent',
 								WebkitTextStroke: `2px ${colors.black}`
 							} as React.CSSProperties}>
-								• Stars must be held for 21 days before withdrawal<br/>
-								• Exchange rates may fluctuate during holding period<br/>
-								• Minimum withdrawal: 50 Stars<br/>
-								Processing time: 2-4 hours after completion
+								{t('player_header/economy/holding_rules_line1')}<br/>
+								{t('player_header/economy/holding_rules_line2')}<br/>
+								{t('player_header/economy/holding_rules_line3')}<br/>
+								{t('player_header/economy/holding_rules_line4')}
 							</div>
 							{/* Текст правил - заливка */}
 							<div style={{
@@ -560,15 +563,15 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 								position: 'absolute',
 								top: 0,
 								left: 0,
-								fontSize: 12,
+								fontSize: isRussian ? 11 : 12,
 								lineHeight: '1.4',
 								WebkitTextStroke: '0 transparent',
 								textShadow: 'none'
 							} as React.CSSProperties}>
-								• Stars must be held for 21 days before withdrawal<br/>
-								• Exchange rates may fluctuate during holding period<br/>
-								• Minimum withdrawal: 50 Stars<br/>
-								Processing time: 2-4 hours after completion
+								{t('player_header/economy/holding_rules_line1')}<br/>
+								{t('player_header/economy/holding_rules_line2')}<br/>
+								{t('player_header/economy/holding_rules_line3')}<br/>
+								{t('player_header/economy/holding_rules_line4')}
                             </div>
                 </div>
                     </div>
@@ -583,7 +586,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
                             setShowWithdraw(false);
                             setShowWithdrawOverlay(true);
                             setNotifyPalette('green');
-                            setNotifyText('Withdrawal successful. Funds will arrive shortly.');
+                            setNotifyText(t('player_header/economy/notify_success'));
                             setNotifyVisible(true);
                             window.setTimeout(() => {
                                 setNotifyVisible(false);

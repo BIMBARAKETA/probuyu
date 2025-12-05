@@ -7,6 +7,7 @@ import { Button } from '../../../shared/widgets';
 import { proposeTruce } from '../../../api/diplomacy';
 import { fetchCoalitionByFactionId } from '../../../api/coalitions';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { useTranslation } from '../../../localization';
 
 interface SignPactProps {
   tile: ApiTile;
@@ -42,6 +43,8 @@ interface SignPactProps {
 }
 
 export default function SignPact({ tile, navigate, onSetDiplomacy }: SignPactProps): ReactElement {
+  const { t, language } = useTranslation();
+  const isRussian = language === 'ru';
   const handleBack = () => navigate('armistice');
   const handleConfirm = async () => {
     try {
@@ -59,54 +62,65 @@ export default function SignPact({ tile, navigate, onSetDiplomacy }: SignPactPro
   };
 
   const line = (text: string, idx: number) => (
-    <div key={idx} style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+    <div key={idx} style={{ position: 'relative', marginBottom: 0 }}>
       <div style={{
         ...MediumValueTextStroke(),
-        fontSize: 14,
+        fontSize: isRussian ? 14 : 16,
+        lineHeight: isRussian ? '15px' : '17px',
         position: 'absolute',
         top: 0,
         left: 0,
-        whiteSpace: 'nowrap'
+        width: '100%',
+        whiteSpace: 'normal'
       } as React.CSSProperties}>{text}</div>
       <div style={{
         ...MediumValueTextFill(),
-        fontSize: 14,
-        position: 'absolute',
+        fontSize: isRussian ? 14 : 16,
+        lineHeight: isRussian ? '15px' : '17px',
+        position: 'relative',
         top: 0,
         left: 0,
-        whiteSpace: 'nowrap'
+        width: '100%',
+        whiteSpace: 'normal'
       } as React.CSSProperties}>{text}</div>
     </div>
   );
 
-  const textLines = [
-    'You propose to form an alliance with',
-    'this faction. The Pact provides support,',
-    'joint bonuses, and a cessation of all',
-    'hostilities. After signing the pact, war',
-    'cannot be declared until it expires or',
-    'the agreement is broken.'
-  ];
+  const textLines = [t('map/diplomacy/sign_pact_text')];
 
   return (
     <ModalContainer
       width={358}
       height={254}
-      title="sign pact"
+      title={t('map/diplomacy/sign_pact_title')}
       onClose={handleBack}
       showCloseButton={false}
       animateAppear={true}
     >
-      <div style={{ position: 'absolute', top: 52, left: 16 }}>
+      <div style={{ position: 'absolute', top: 52, left: 16, width: 326 }}>
         {textLines.map((t, i) => line(t, i))}
       </div>
 
       {/* Кнопки */}
       <div style={{ position: 'absolute', bottom: 16, left: 16 }}>
-        <Button text="cancel" width={159} height={44} palette="blue" onClick={handleBack} />
+        <Button
+          text={t('map/diplomacy/button_cancel')}
+          width={159}
+          height={44}
+          palette="blue"
+          onClick={handleBack}
+          fontSize={isRussian ? 13 : 15}
+        />
       </div>
       <div style={{ position: 'absolute', bottom: 16, right: 16 }}>
-        <Button text="sign pact" width={159} height={44} palette="green" onClick={handleConfirm} />
+        <Button
+          text={t('map/diplomacy/button_sign_pact')}
+          width={159}
+          height={44}
+          palette="green"
+          onClick={handleConfirm}
+          fontSize={isRussian ? 13 : 15}
+        />
       </div>
     </ModalContainer>
   );

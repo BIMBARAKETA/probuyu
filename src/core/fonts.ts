@@ -17,6 +17,32 @@ export const fontStyles = `
     font-style: normal;
     unicode-range: U+0000-00FF, U+0100-024F, U+0250-02AF, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+25A0-25FF;
   }
+
+  /* CSS переменные для размеров шрифтов */
+  
+  /* Английский язык - базовые размеры (по умолчанию) */
+  :root,
+  :root.lang-en {
+    --font-size-title: 25px;
+    --font-size-medium: 20px;
+    --font-size-small: 13px;
+    --font-size-button: 15px;
+    --font-size-hp-bar: 10px;
+    --font-size-mode: 14px;
+    --font-size-extremely-low: 14px;
+  }
+
+  /* Русский язык - размеры на 4px меньше */
+  html.lang-ru,
+  :root.lang-ru {
+    --font-size-title: 17px !important;
+    --font-size-medium: 16px !important;
+    --font-size-small: 9px !important;
+    --font-size-button: 11px !important;
+    --font-size-hp-bar: 6px !important;
+    --font-size-mode: 10px !important;
+    --font-size-extremely-low: 10px !important;
+  }
 `;
 
 // Функция для добавления стилей шрифтов в head
@@ -29,6 +55,9 @@ export const addFontStyles = () => {
       style.id = 'font-styles';
       style.textContent = fontStyles;
       document.head.appendChild(style);
+      console.log('Font styles added to head:', fontStyles);
+    } else {
+      console.log('Font styles already exist in head');
     }
   }
 };

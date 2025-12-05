@@ -13,6 +13,7 @@ import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke
 import defaultMine from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import epicMine from '../../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
 import arrow from '../../../assets/tile-info/arrow.svg';
+import { useTranslation } from '../../../localization';
 
 type MineLevel = 'default' | 'improved' | 'epic';
 
@@ -25,6 +26,8 @@ interface TileModalMineInfoProps {
 }
 
 export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInfoProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	const [mineLevel, setMineLevel] = useState<MineLevel>('default');
 	const [current, setCurrent] = useState(0);
 	const [textScale, setTextScale] = useState(1);
@@ -36,18 +39,18 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 	const max = 3;
 	const progress = (current / max) * 100;
 
-	// Конфигурация для каждого уровня шахты
+	// Конфигурация для каждого уровня шахты (имена через локализацию)
 	const mineConfig = {
 		default: {
-			name: 'Default mine',
+			name: t('map/mine/level_default'),
 			image: defaultMine,
 		},
 		improved: {
-			name: 'Improved mine',
+			name: t('map/mine/level_improved'),
 			image: defaultMine, // Оставляем default mine
 		},
 		epic: {
-			name: 'Epic mine',
+			name: t('map/mine/level_epic'),
 			image: epicMine,
 		},
 	};
@@ -117,11 +120,11 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 			console.log(`🔧 Initiating mine upgrade for mine ID: ${mineId}`);
 			const response = await initiateMineUpgrade(mineId);
 			console.log('✅ Mine upgrade response:', response);
-			
+
 			// Показываем зеленое уведомление при успехе
 			setNotification({
-				text: 'The fundraising for mine improvements has begun successfully',
-				palette: 'green'
+				text: t('map/mine/upgrade_success'),
+				palette: 'green',
 			});
 			
 			// Обновляем прогресс для визуализации (опционально)
@@ -130,18 +133,28 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 			}
 		} catch (error: any) {
 			console.error('❌ Mine upgrade failed:', error);
-			
+
 			// Показываем красное уведомление с текстом из поля detail ошибки
-			const errorMessage = error?.detail || 'Failed to initiate mine upgrade';
+			const errorMessage = error?.detail || t('map/mine/upgrade_failed');
 			setNotification({
 				text: errorMessage,
-				palette: 'red'
+				palette: 'red',
 			});
 		}
 	};
 	
-	return (
-		<ModalContainer onClose={onClose} width={358} height={537} animateAppear appearDurationMs={400} title="Mine info">
+		const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
+
+		return (
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={537}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/mine/title')}
+			titleFontSize={titleFontSize}
+		>
 			
 		{/* Основной контейнер */}
 		<div style={{
@@ -294,10 +307,11 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 		left={-1} 
 		width={162.5} 
 		height={58} 
-		leftLabel="hp" 
+		leftLabel={t('map/common/hp')}
 		leftValue="5000" 
-		rightLabel="gold" 
-		rightValue="+25/hr" 
+		rightLabel={t('map/common/gold_label')}
+		rightValue="+25/hr"
+		labelFontSize={isRussian ? 'calc(var(--font-size-small) + 4px)' : undefined}
 	/>
 		</div>
 
@@ -320,7 +334,7 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 			...ButtonText({ position: { top: 12, left: 12 } }),
 			color: 'transparent',
 		} as React.CSSProperties}>
-			capture mines: 1/3
+			{t('map/mine/capture_mines', { captured: 1, total: 3 })}
 		</div>
 		{/* Текст "capture mines: 1/3" - заливка */}
 		<div style={{
@@ -329,7 +343,7 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 			textShadow: 'none',
 			zIndex: 1,
 		} as React.CSSProperties}>
-			capture mines: 1/3
+			{t('map/mine/capture_mines', { captured: 1, total: 3 })}
 		</div>
 
 		{/* Текст "faction income: +8/hr" - контур */}
@@ -337,7 +351,7 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 			...ButtonText({ position: { top: 38, left: 12 } }),
 			color: 'transparent',
 		} as React.CSSProperties}>
-			faction income: +8/hr
+			{t('map/mine/faction_income', { income: 8 })}
 		</div>
 		{/* Текст "faction income: +8/hr" - заливка */}
 		<div style={{
@@ -346,12 +360,12 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 			textShadow: 'none',
 			zIndex: 1,
 		} as React.CSSProperties}>
-			faction income: +8/hr
+			{t('map/mine/faction_income', { income: 8 })}
 		</div>
 			</div>
 
 			<Button 
-				text="upgrade" 
+				text={t('map/mine/button_upgrade')} 
 				top={473} 
 				left={16} 
 				onClick={handleUpgrade} 

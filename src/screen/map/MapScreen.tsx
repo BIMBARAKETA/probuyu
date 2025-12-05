@@ -63,12 +63,14 @@ import ReferalModal from '../main_menu/referal/ReferalModal';
 import SettingsModal from '../main_menu/settings/SettingsModal';
 import SeasonalPrizeScreen from '../main_menu/events/SeasonalPrizeScreen';
 import EventsModal from '../main_menu/events/EventsModal';
+import { useTranslation } from '../../localization';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
 interface SelectedTileState { tile: ApiTile | null; mineId?: string; }
 
 export default function MapScreen() {
+	const { t } = useTranslation();
 	const {
 		currentScreen,
 		activeItem: activeMenuItem,
@@ -1943,8 +1945,14 @@ useEffect(() => {
 				}}
 				role={role}
 				navigate={(t: ModalType) => setModalType(t)}
-				teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
-				ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}
+				teamName={
+					factions.find(f => f.id === selected.tile!.faction_id)?.name
+					|| t('map/tile_info/unknown')
+				}
+				ownerName={
+					factions.find(f => f.id === selected.tile!.faction_id)?.owner_name
+					|| t('map/tile_info/unknown')
+				}
 			/>
 		)}
 
@@ -1960,8 +1968,14 @@ useEffect(() => {
 					navigate={(t: ModalType) => setModalType(t)}
 					diplomacyStatus={armisticeOverride?.status ?? 'war'}
 					onResetDiplomacy={() => setArmisticeOverride(null)}
-					teamName={(factions.find(f => f.id === selected.tile!.faction_id)?.name) || 'Unknown team'}
-					ownerName={(factions.find(f => f.id === selected.tile!.faction_id)?.owner_name) || 'Unknown owner'}
+					teamName={
+						factions.find(f => f.id === selected.tile!.faction_id)?.name
+						|| t('map/tile_info/unknown')
+					}
+					ownerName={
+						factions.find(f => f.id === selected.tile!.faction_id)?.owner_name
+						|| t('map/tile_info/unknown')
+					}
 				/>
 			)}
 
@@ -2397,7 +2411,6 @@ useEffect(() => {
 	{/* Chat Screen */}
 	{showChat && (
 		<FactionChatScreen 
-			onBackClick={() => setShowChat(false)}
 			onNavigate={(item) => {
 				console.log('Chat navigation to:', item);
 				

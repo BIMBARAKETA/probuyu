@@ -7,6 +7,7 @@ import { Button } from '../../../shared/widgets';
 import { declareWar as apiDeclareWar } from '../../../api/diplomacy';
 import { fetchCoalitionByFactionId } from '../../../api/coalitions';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { useTranslation } from '../../../localization';
 
 interface DeclareWarProps {
   tile: ApiTile;
@@ -41,6 +42,8 @@ interface DeclareWarProps {
 }
 
 export default function DeclareWar({ tile, navigate, onSetDiplomacy }: DeclareWarProps): ReactElement {
+  const { t, language } = useTranslation();
+  const isRussian = language === 'ru';
   const handleBack = () => navigate('armistice');
   const handleConfirm = async () => {
     try {
@@ -58,55 +61,51 @@ export default function DeclareWar({ tile, navigate, onSetDiplomacy }: DeclareWa
   };
 
   const line = (text: string, idx: number) => (
-    <div key={idx} style={{ position: 'relative', height: 24, marginBottom: -6 }}>
+    <div key={idx} style={{ position: 'relative', marginBottom: 0 }}>
       <div style={{
         ...MediumValueTextStroke(),
-        fontSize: 14,
+        fontSize: isRussian ? 13 : 15,
+        lineHeight: isRussian ? '13px' : '15px',
         position: 'absolute',
         top: 0,
         left: 0,
-        whiteSpace: 'nowrap'
+        width: '100%',
+        whiteSpace: 'normal'
       } as React.CSSProperties}>{text}</div>
       <div style={{
         ...MediumValueTextFill(),
-        fontSize: 14,
-        position: 'absolute',
+        fontSize: isRussian ? 13 : 15,
+        lineHeight: isRussian ? '13px' : '15px',
+        position: 'relative',
         top: 0,
         left: 0,
-        whiteSpace: 'nowrap'
+        width: '100%',
+        whiteSpace: 'normal'
       } as React.CSSProperties}>{text}</div>
     </div>
   );
 
-  const textLines = [
-    'You are declaring war on this faction.',
-    'After 1 hour of preparation, a full-',
-    'scale war will begin and combat',
-    'actions will become active. Once',
-    'declared, the war can only be resolved',
-    'after the truce period has passed or',
-    'the current battle cycle is over.'
-  ];
+  const textLines = [t('map/diplomacy/declare_war_text')];
 
   return (
     <ModalContainer
       width={358}
       height={254}
-      title="declare war"
+      title={t('map/diplomacy/declare_war_title')}
       onClose={handleBack}
       showCloseButton={false}
       animateAppear={true}
     >
-      <div style={{ position: 'absolute', top: 52, left: 16 }}>
+      <div style={{ position: 'absolute', top: 52, left: 16, width: 326 }}>
         {textLines.map((t, i) => line(t, i))}
       </div>
 
       {/* Кнопки */}
       <div style={{ position: 'absolute', bottom: 16, left: 16 }}>
-        <Button text="cancel" width={159} height={44} palette="blue" onClick={handleBack} />
+        <Button text={t('map/diplomacy/button_cancel')} width={159} height={44} palette="blue" onClick={handleBack} />
       </div>
       <div style={{ position: 'absolute', bottom: 16, right: 16 }}>
-        <Button text="declare war" width={159} height={44} palette="red" onClick={handleConfirm} />
+        <Button text={t('map/diplomacy/button_declare_war')} width={159} height={44} palette="red" onClick={handleConfirm} />
       </div>
     </ModalContainer>
   );

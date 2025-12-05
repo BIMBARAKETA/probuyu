@@ -5,6 +5,7 @@ import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
+import { useTranslation } from '../../../localization';
 
 type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction';
 
@@ -20,6 +21,7 @@ interface TileModalUpgradeProps {
 }
 
 // Контейнер с уровнями и прогресс-баром
+// Для обеих локалей используем тот же текст и размер, что и в английской версии ("lvl")
 function LevelProgressContainer({ currentLevel, progress }: { currentLevel: number; progress: number }): ReactElement {
 	return (
 		<div style={{
@@ -35,6 +37,7 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 		{/* Левый текст */}
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 8px)',
 			flexShrink: 0,
 		} as React.CSSProperties}>
 			{currentLevel} lvl
@@ -73,6 +76,7 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 		{/* Правый текст */}
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 8px)',
 			flexShrink: 0,
 		} as React.CSSProperties}>
 			{currentLevel + 1} lvl
@@ -103,6 +107,9 @@ function InnerContainer({ currentLevel, upgradeTime, incomeBoost, autoRegen, pro
 
 // Текст "future bonuses:"
 function FutureBonusesText(): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/future_bonuses');
+
 	return (
 		<div style={{
 			...BoldTitle(),
@@ -116,52 +123,64 @@ function FutureBonusesText(): ReactElement {
 			textStroke: `1px ${colors.blue_font}`,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			future bonuses:
+			{text}
 		</div>
 	);
 }
 
 // Текст "Upgrade Time"
 function UpgradeTimeText({ time }: { time: string }): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/upgrade_time', { time });
+
 	return (
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
 			position: 'absolute',
 			top: 46,
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			Upgrade Time: {time}
+			{text}
 		</div>
 	);
 }
 
 // Текст "Income Boost"
 function IncomeBoostText({ boost }: { boost: number }): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/income_boost', { boost });
+
 	return (
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
 			position: 'absolute',
 			top: 72,
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			Income Boost: {boost}%
+			{text}
 		</div>
 	);
 }
 
 // Текст "Auto-Regen"
 function AutoRegenText({ regen }: { regen: number }): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/auto_regen', { regen });
+
 	return (
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
 			position: 'absolute',
 			top: 98,
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			Auto-Regen: {regen} HP/min
+			{text}
 		</div>
 	);
 }
@@ -190,6 +209,11 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 }
 
 export default function TileModalUpgrade({ onClose, navigate, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, initialProgress = 0 }: TileModalUpgradeProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	// Для русского слегка увеличиваем заголовок модалки (на 2px относительно базового title)
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
+
 	const [progress] = useState(initialProgress);
 
 	const handleUpgradeClick = () => {
@@ -202,13 +226,21 @@ export default function TileModalUpgrade({ onClose, navigate, currentLevel = 1, 
 	};
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={398} animateAppear appearDurationMs={400} title="Tile update">
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={398}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/upgrade/title')}
+			titleFontSize={titleFontSize}
+		>
 			<TimeWithBg top={70} left={16} hours={0} minutes={0} seconds={0} />
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			
 			{/* Кнопка Upgrade */}
 			<Button 
-				text="upgrade" 
+				text={t('map/upgrade/button_upgrade')}
 				top={398 - 48 - 16} 
 				left={16} 
 				onClick={handleUpgradeClick} 

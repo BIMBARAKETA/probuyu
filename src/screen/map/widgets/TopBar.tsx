@@ -327,8 +327,7 @@ export default function TopBar({
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
-					// TODO: Добавить модалку Help
-					console.log('Help clicked');
+					// Debug screen removed
 					setShowProfile(false);
 				}}
 				onQuit={() => { 

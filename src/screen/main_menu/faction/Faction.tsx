@@ -19,6 +19,7 @@ import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
 import penIcon from '../../../assets/tile-info/pen.svg';
 import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
+import { useTranslation } from '../../../localization';
 
 interface FactionProps {
     tile?: ApiTile;
@@ -32,6 +33,8 @@ interface FactionProps {
 }
 
 export default function Faction({ onClose, navigate, tasksCount, notification, onCloseNotification, onSetNotification }: FactionProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
     const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
@@ -89,28 +92,39 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 	const handleUpgradeCapital = async () => {
 		try {
 			await upgradeCapital();
-			onSetNotification?.({ text: 'capital successful upgraded', palette: 'green' });
+			onSetNotification?.({ text: t('map/faction/upgrade_success'), palette: 'green' });
 		} catch (error: any) {
-			const errorMessage = error?.detail || 'Failed to upgrade capital';
+			const errorMessage = error?.detail || t('map/faction/upgrade_failed');
 			onSetNotification?.({ text: errorMessage, palette: 'red' });
 		}
 	};
 	
 	const shortTeamName = data?.faction.name?.length && data?.faction.name.length > 12 ? data?.faction.name.substring(0, 12) : data?.faction.name;
 
-	const teamName = shortTeamName || 'Team Name';
-	const ownerName = data?.faction.owner_name || (data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : 'Owner Name');
+	const teamName = shortTeamName || t('map/faction/default_team_name');
+	const ownerName =
+		data?.faction.owner_name ||
+		(data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : t('map/faction/default_owner_name'));
 	const capitalTile = data?.tiles.find((t: ApiTile) => t.id === data?.faction.capital_tile_id) || null;
 	const territory = (capitalTile?.zone || 'SOUTH').toLowerCase();
 	const levelValue = String(capitalTile?.level ?? 1);
-	const mainCellText = capitalTile ? `main cell: ${capitalTile.x},${capitalTile.y}` : 'main cell: ???';
-	const cellsCountText = `number of cells: ${data?.tiles.length ?? 0}`;
-	const minesCountText = `number of mines: ${(data?.mines.length ?? 0)}/3`;
-	const treasuryText = `treasury: ${data?.faction.gold_balance ?? 0}`;
+	const mainCellText = capitalTile
+		? t('map/faction/main_cell', { x: capitalTile.x, y: capitalTile.y })
+		: t('map/faction/main_cell_unknown');
+	const cellsCountText = t('map/faction/number_of_cells', { count: data?.tiles.length ?? 0 });
+	const minesCountText = t('map/faction/number_of_mines', { count: data?.mines.length ?? 0 });
+	const treasuryText = t('map/faction/treasury', { amount: data?.faction.gold_balance ?? 0 });
 	const participantsText = `${membersTotal || 0}/100`;
 	
-	return (
-		<ModalContainer onClose={onClose} width={358} height={580} animateAppear appearDurationMs={400} title="Faction">
+		return (
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={580}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/faction/title')}
+		>
 			
 			{/* Невидимый контейнер со скроллингом */}
 			<div style={{
@@ -147,10 +161,10 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						left={-1}
 						width={162.5}
 						height={58}
-						leftLabel="territory"
-							leftValue={territory}
-						rightLabel="level"
-							rightValue={levelValue}
+						leftLabel={t('map/tile_info/territory')}
+						leftValue={territory}
+						rightLabel={t('map/tile_info/level')}
+						rightValue={levelValue}
 						borderRadius={0}
 					/>
 					
@@ -383,10 +397,11 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 							left={0}
 							width={162.5}
 							height={58}
-							leftLabel="attack"
+							leftLabel={t('map/common/attack')}
 							leftValue={String(data?.attack ?? 0)}
-							rightLabel="defence"
+							rightLabel={t('map/common/defence')}
 							rightValue={String(data?.defense ?? 0)}
+							labelFontSize={isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined}
 						/>
 					</div>
 				</div>
@@ -403,20 +418,22 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									{/* Текст participants - контур */}
 							<div style={{
 								...SmallTextStroke(),
+								fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
 								position: 'absolute',
 								top: 2,
 								left: 16,
 							} as React.CSSProperties}>
-								participants
+								{t('map/faction/participants')}
 							</div>
 									{/* Текст participants - заливка */}
 							<div style={{
 								...SmallTextFill(),
+								fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
 								position: 'absolute',
 								top: 2,
 								left: 16,
 							} as React.CSSProperties}>
-								participants
+								{t('map/faction/participants')}
 							</div>
 							
 									{/* Текст participants count - контур */}
@@ -446,24 +463,30 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					flexDirection: 'column',
 					gap: 8
 				}}>
-                    {members.slice(0, 3).map((m, idx) => (
-						<DonorCard
-							key={m.user_id}
-							rank={idx + 1}
-                            name={m.first_name || m.user_id.slice(0, 8)}
-							owner={(m.role || 'MEMBER').toLowerCase()}
-                            amount={m.gold_balance ?? 0}
-							photo={idx === 0 ? top1don : idx === 1 ? top2don : top3don}
-							badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
-						/>
-					))}
+                    {members.slice(0, 3).map((m, idx) => {
+						const role = (m.role || 'MEMBER').toLowerCase();
+						const roleText = role === 'owner' 
+							? t('map/faction/role_owner') 
+							: t('map/faction/role_member');
+						return (
+							<DonorCard
+								key={m.user_id}
+								rank={idx + 1}
+								name={m.first_name || m.user_id.slice(0, 8)}
+								owner={roleText}
+								amount={m.gold_balance ?? 0}
+								photo={idx === 0 ? top1don : idx === 1 ? top2don : top3don}
+								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
+							/>
+						);
+					})}
 					{members.length === 0 && (
 						<div style={{
 							padding: 8,
 							color: colors.white,
 							fontFamily: 'Bowlby One SC, cursive, sans-serif'
 						}}>
-							No members yet
+							{t('map/faction/no_members_yet')}
 						</div>
 					)}
 				</div>
@@ -478,8 +501,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				height={36}
 				zIndex={100}
 				onClick={() => navigate('faction_members_list')}
+				fontSize={isRussian ? 13 : 15}
 			>
-				View list
+				{t('map/faction/button_view_list')}
 			</Button>
 				
 				{/* Контейнер tasks с двумя состояниями */}
@@ -498,20 +522,22 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					{/* Текст "tasks" - контур */}
 					<div style={{
 						...SmallTextStroke(),
+						fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
 						position: 'absolute',
 						top: 0,
 						left: 16,
 					} as React.CSSProperties}>
-						tasks
+						{t('map/faction/tasks')}
 					</div>
 					{/* Текст "tasks" - заливка */}
 					<div style={{
 						...SmallTextFill(),
+						fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
 						position: 'absolute',
 						top: 0,
 						left: 16,
 					} as React.CSSProperties}>
-						tasks
+						{t('map/faction/tasks')}
 					</div>
 					
 					{/* Текст с количеством задач - контур */}
@@ -547,8 +573,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								width={115}
 								height={36}
 								onClick={() => navigate('create_task')}
+								fontSize={isRussian ? 13 : 15}
 							>
-								add task
+								{t('map/faction/button_add_task')}
 							</Button>
 						</div>
 					)}
@@ -575,7 +602,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									transform: 'translateX(-50%)',
 									whiteSpace: 'nowrap',
 								} as React.CSSProperties}>
-									no contributions yet
+									{t('map/faction/no_tasks_yet')}
 								</div>
 								{/* Текст "no contributions yet" - заливка */}
 								<div style={{
@@ -586,7 +613,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									transform: 'translateX(-50%)',
 									whiteSpace: 'nowrap',
 								} as React.CSSProperties}>
-									no contributions yet
+									{t('map/faction/no_tasks_yet')}
 								</div>
 								
 								{/* Обёртка для кнопки с центрированием */}
@@ -601,8 +628,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 										width={115}
 										height={44}
 										onClick={() => navigate('create_task')}
+										fontSize={isRussian ? 13 : 15}
 									>
-										add task
+										{t('map/faction/button_add_task')}
 								</Button>
 							</div>
 							</>
@@ -617,9 +645,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									position: 'absolute',
 									top: 8,
 									left: 12,
-									fontSize: 18,
+									fontSize: 14,
 								} as React.CSSProperties}>
-									attack faction
+									{t('map/faction/task_mock_title')}
 								</div>
 								{/* Текст "attack faction" - заливка */}
 								<div style={{
@@ -627,9 +655,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									position: 'absolute',
 									top: 8,
 									left: 12,
-									fontSize: 18,
+									fontSize: 14,
 								} as React.CSSProperties}>
-									attack faction
+									{t('map/faction/task_mock_title')}
 								</div>
 								
 								{/* Текст "capture 3 factions" - контур */}
@@ -638,9 +666,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									position: 'absolute',
 									top: 24,
 									left: 12,
-									fontSize: 15,
+									fontSize: 13,
 								} as React.CSSProperties}>
-									capture 3 factions
+									{t('map/faction/task_mock_description')}
 								</div>
 								{/* Текст "capture 3 factions" - заливка */}
 								<div style={{
@@ -648,9 +676,9 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									position: 'absolute',
 									top: 24,
 									left: 12,
-									fontSize: 15,
+									fontSize: 13,
 								} as React.CSSProperties}>
-									capture 3 factions
+									{t('map/faction/task_mock_description')}
 								</div>
 								
 								<div style={{
@@ -743,22 +771,24 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								{/* Текст "Expires in: 24h" - контур */}
 								<div style={{
 									...SmallTextStroke(),
+									fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
 									position: 'absolute',
 									bottom: 14,
 									right: 12,
 									lineHeight: '18px',
 								} as React.CSSProperties}>
-									Expires in: 24h
+									{t('map/faction/expires_in', { time: '24h' })}
 								</div>
 								{/* Текст "Expires in: 24h" - заливка */}
 								<div style={{
 									...SmallTextFill(),
+									fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
 									position: 'absolute',
 									bottom: 14,
 									right: 12,
 									lineHeight: '18px',
 								} as React.CSSProperties}>
-									Expires in: 24h
+									{t('map/faction/expires_in', { time: '24h' })}
 								</div>
 							</MemberCardContainer>
 						)}
@@ -791,33 +821,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						paddingLeft: 12,
 						zIndex: 12,
 					}}>
-						{/* Контур текста */}
+					{/* Контур текста */}
+					<div style={{ 
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+						position: 'absolute',
+						top: '50%',
+						left: 12,
+						transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+						transition: 'transform 0.35s ease-in-out',
+					} as React.CSSProperties}>
+						{t('map/faction/button_gold_distribution')}
+					</div>
+						{/* Заливка текста */}
 						<div style={{ 
 							...ButtonText(),
-							color: 'transparent',
+							fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+							color: '#ffffff',
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
 							position: 'absolute',
 							top: '50%',
 							left: 12,
 							transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-							transition: 'transform 0.35s ease-in-out',
+							transition: 'transform 0.15s ease-in-out',
 						} as React.CSSProperties}>
-							gold distribution
+							{t('map/faction/button_gold_distribution')}
 						</div>
-							{/* Заливка текста */}
-							<div style={{ 
-								...ButtonText(),
-								color: '#ffffff',
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								position: 'absolute',
-								top: '50%',
-								left: 12,
-								transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-								transition: 'transform 0.15s ease-in-out',
-							} as React.CSSProperties}>
-								gold distribution
-							</div>
 						</div>
 						
 						{/* Треугольник - черный контур (больший) */}
@@ -896,33 +928,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						paddingLeft: 12,
 						zIndex: 12,
 					}}>
-						{/* Контур текста */}
+					{/* Контур текста */}
+					<div style={{ 
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+						position: 'absolute',
+						top: '50%',
+						left: 12,
+						transform: isGoldButton2Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+						transition: 'transform 0.35s ease-in-out',
+					} as React.CSSProperties}>
+						{t('map/faction/button_tax_management')}
+					</div>
+						{/* Заливка текста */}
 						<div style={{ 
 							...ButtonText(),
-							color: 'transparent',
+							fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+							color: '#ffffff',
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
 							position: 'absolute',
 							top: '50%',
 							left: 12,
 							transform: isGoldButton2Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-							transition: 'transform 0.35s ease-in-out',
+							transition: 'transform 0.15s ease-in-out',
 						} as React.CSSProperties}>
-							Tax management
+							{t('map/faction/button_tax_management')}
 						</div>
-							{/* Заливка текста */}
-							<div style={{ 
-								...ButtonText(),
-								color: '#ffffff',
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								position: 'absolute',
-								top: '50%',
-								left: 12,
-								transform: isGoldButton2Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-								transition: 'transform 0.15s ease-in-out',
-							} as React.CSSProperties}>
-								Tax management
-							</div>
 						</div>
 						
 						{/* Треугольник - черный контур (больший) */}
@@ -1001,33 +1035,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						paddingLeft: 12,
 						zIndex: 12,
 					}}>
-						{/* Контур текста */}
+					{/* Контур текста */}
+					<div style={{ 
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+						position: 'absolute',
+						top: '50%',
+						left: 12,
+						transform: isGoldButton3Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+						transition: 'transform 0.35s ease-in-out',
+					} as React.CSSProperties}>
+						{t('map/faction/button_appointment')}
+					</div>
+						{/* Заливка текста */}
 						<div style={{ 
 							...ButtonText(),
-							color: 'transparent',
+							fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+							color: '#ffffff',
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
 							position: 'absolute',
 							top: '50%',
 							left: 12,
 							transform: isGoldButton3Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-							transition: 'transform 0.35s ease-in-out',
+							transition: 'transform 0.15s ease-in-out',
 						} as React.CSSProperties}>
-							Appointment of officers
+							{t('map/faction/button_appointment')}
 						</div>
-							{/* Заливка текста */}
-							<div style={{ 
-								...ButtonText(),
-								color: '#ffffff',
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								position: 'absolute',
-								top: '50%',
-								left: 12,
-								transform: isGoldButton3Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-								transition: 'transform 0.15s ease-in-out',
-							} as React.CSSProperties}>
-								Appointment of officers
-							</div>
 						</div>
 						
 						{/* Треугольник - черный контур (больший) */}
@@ -1203,33 +1239,35 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						paddingLeft: 12,
 						zIndex: 12,
 					}}>
-						{/* Контур текста */}
-						<div style={{ 
-							...ButtonText(),
-							color: 'transparent',
-							position: 'absolute',
-							top: '50%',
-							left: 12,
-							transform: isUpgradeCapitalButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-							transition: 'transform 0.35s ease-in-out',
-						} as React.CSSProperties}>
-							UPGRADE CAPITAL
-						</div>
-						{/* Заливка текста */}
-						<div style={{ 
-							...ButtonText(),
-							color: '#ffffff',
-							WebkitTextStroke: '0 transparent',
-							textStroke: '0 transparent',
-							textShadow: 'none',
-							position: 'absolute',
-							top: '50%',
-							left: 12,
-							transform: isUpgradeCapitalButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-							transition: 'transform 0.15s ease-in-out',
-						} as React.CSSProperties}>
-							UPGRADE CAPITAL
-						</div>
+					{/* Контур текста */}
+					<div style={{ 
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+						position: 'absolute',
+						top: '50%',
+						left: 12,
+						transform: isUpgradeCapitalButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+						transition: 'transform 0.35s ease-in-out',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_capital')}
+					</div>
+					{/* Заливка текста */}
+					<div style={{ 
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: '#ffffff',
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						textShadow: 'none',
+						position: 'absolute',
+						top: '50%',
+						left: 12,
+						transform: isUpgradeCapitalButtonPressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
+						transition: 'transform 0.15s ease-in-out',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_capital')}
+					</div>
 					</div>
 					
 					{/* Треугольник - черный контур (больший) */}

@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { LocalizationProvider } from './localization';
 
 // Telegram WebApp initialization
 if (window.Telegram?.WebApp) {
@@ -42,6 +43,8 @@ window.addEventListener('orientationchange', () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LocalizationProvider defaultLanguage="en">
+      <App />
+    </LocalizationProvider>
   </StrictMode>,
 );

@@ -10,6 +10,7 @@ import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
+import { useTranslation } from '../../../localization';
 
 interface TalentModalProps {
   onClose?: () => void;
@@ -25,25 +26,26 @@ function ConfirmDistributeModal({
   onConfirm: (body: { attack: number; defense: number }) => void;
   getBody: () => { attack: number; defense: number };
 }): ReactElement {
+  const { t } = useTranslation();
   const lines = [
-    'You can redistribute points once every',
-    '2 hours.',
+    t('player_header/talent/redistribute_text_1'),
+    t('player_header/talent/redistribute_text_2'),
   ];
   return (
-    <ModalContainer width={358} height={174} title="distribute points" onClose={onClose} showCloseButton={false} animateAppear>
+    <ModalContainer width={358} height={174} title={t('player_header/talent/distribute_points')} onClose={onClose} showCloseButton={false} animateAppear>
       <div style={{ position: 'absolute', top: 60, left: 16 }}>
-        {lines.map((t, i) => (
+        {lines.map((text, i) => (
           <div key={i} style={{ position: 'relative', height: 24, marginBottom: -6 }}>
-            <div style={{ ...MediumValueTextStroke(), fontSize: 14, position: 'absolute', top: 0, left: 0, whiteSpace: 'nowrap' } as React.CSSProperties}>{t}</div>
-            <div style={{ ...MediumValueTextFill(), fontSize: 14, position: 'absolute', top: 0, left: 0, whiteSpace: 'nowrap' } as React.CSSProperties}>{t}</div>
+            <div style={{ ...MediumValueTextStroke(), fontSize: 14, position: 'absolute', top: 0, left: 0, whiteSpace: 'nowrap' } as React.CSSProperties}>{text}</div>
+            <div style={{ ...MediumValueTextFill(), fontSize: 14, position: 'absolute', top: 0, left: 0, whiteSpace: 'nowrap' } as React.CSSProperties}>{text}</div>
           </div>
         ))}
       </div>
       <div style={{ position: 'absolute', bottom: 16, left: 16 }}>
-        <Button text="cancel" width={159} height={44} palette="blue" onClick={onClose} />
+        <Button text={t('player_header/talent/cancel')} width={159} height={44} palette="blue" onClick={onClose} />
       </div>
       <div style={{ position: 'absolute', bottom: 16, right: 16 }}>
-        <Button text="apply" width={159} height={44} palette="green" onClick={() => onConfirm(getBody())} />
+        <Button text={t('player_header/talent/apply')} width={159} height={44} palette="green" onClick={() => onConfirm(getBody())} />
       </div>
     </ModalContainer>
   );
@@ -149,6 +151,8 @@ function renderLevelGroup(
 }
 
 export default function TalentModal({ onClose }: TalentModalProps): ReactElement {
+  const { t, language } = useTranslation();
+  const isRussian = language === 'ru';
   const [attack, setAttack] = React.useState(0);
   const [defence, setDefence] = React.useState(0);
   const [initialAttack, setInitialAttack] = React.useState(0);
@@ -730,7 +734,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
         overflow: 'hidden',
         borderRadius: '10px 10px 0 0',
       }}>
-        <SubmenuHeader title="TALENT" />
+        <SubmenuHeader title={t('player_header/talent/title')} />
 
         {/* CSS для скрытия scrollbar в скролл-панели */}
         <style>{`
@@ -783,7 +787,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
                   WebkitTextStroke: `1.5px ${colors.blue_font}`,
                   textStroke: `1.5px ${colors.blue_font}`,
                 } as React.CSSProperties}>
-                  Total Points
+                  {t('player_header/talent/total_points')}
                 </div>
                 {/* Заголовок "Total Points" - заливка (синий) */}
                 <div style={{
@@ -793,7 +797,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
                   left: 16,
                   fontSize: 14,
                 } as React.CSSProperties}>
-                  Total Points
+                  {t('player_header/talent/total_points')}
                 </div>
                 {/* Текст "80" - контур (черный) */}
                 <div style={{
@@ -826,12 +830,13 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
                   overflow: 'hidden',
                 }}>
                   <Button
-                    text="save"
+                    text={t('player_header/talent/save')}
                     width={82}
                     height={36}
                     top={0}
                     left={0}
                     palette="blue"
+                    fontSize={isRussian ? 9 : undefined}
                     onClick={() => {
                       if (!isSaveButtonDisabled) {
                         setShowConfirm(true);
@@ -859,7 +864,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
               left: 12,
               fontSize: 16,
             } as React.CSSProperties}>
-              attack
+              {t('player_header/talent/attack')}
             </div>
             {/* Текст "attack" - заливка */}
             <div style={{
@@ -869,7 +874,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
               left: 12,
               fontSize: 16,
             } as React.CSSProperties}>
-              attack
+              {t('player_header/talent/attack')}
             </div>
 
             {/* Текст "Defence" - контур */}
@@ -880,7 +885,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
               left: 12,
               fontSize: 16,
             } as React.CSSProperties}>
-              Defence
+              {t('player_header/talent/defence')}
             </div>
             {/* Текст "Defence" - заливка */}
             <div style={{
@@ -890,7 +895,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
               left: 12,
               fontSize: 16,
             } as React.CSSProperties}>
-              Defence
+              {t('player_header/talent/defence')}
             </div>
 
             {/* Горизонтальная линия - top 84 относительно внутреннего прямоугольника */}
@@ -1202,7 +1207,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
                   left: 16,
                   fontSize: 16,
                 } as React.CSSProperties}>
-                  Level progression chart
+                  {t('player_header/talent/level_progression')}
         </div>
                 {/* Заголовок "Level progression chart" - заливка (белый) */}
                 <div style={{
@@ -1212,7 +1217,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
                   left: 16,
                   fontSize: 16,
                 } as React.CSSProperties}>
-                  Level progression chart
+                  {t('player_header/talent/level_progression')}
           </div>
               </>
             }
@@ -1221,7 +1226,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             {levelItems.length > 0 ? levelItems.map((item, index) => {
               const groupTop = 12 + index * 50;
               const lineTop = 50 + index * 50;
-              const levelText = `${item.level} lvl`;
+              const levelText = `${item.level} ${t('player_header/talent/lvl')}`;
               const xpText = `${item.xp.toLocaleString('en-US')} XP`;
               const pointsText = `${item.talent_points} points`;
               return (
@@ -1239,7 +1244,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
                 transform: 'translate(-50%, -50%)',
                 fontSize: 14,
               } as React.CSSProperties}>
-                Loading...
+                {t('player_header/talent/loading')}
               </div>
             )}
           </ContentContainer>

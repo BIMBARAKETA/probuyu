@@ -25,22 +25,10 @@ export default function FactionHeader({
 			alignItems: 'center',
 			gap: '12px',
 			padding: '8px 12px 14px 8px',
-			backgroundColor: colors.blue_container,
+			backgroundColor: '#0E254D',
 			borderRadius: '8px',
-			border: `1px solid ${colors.black}`,
-			boxShadow: `0px 4px 16px 0px rgba(0, 0, 0, 0.16), inset 0px -7px 0px 0px rgba(255, 255, 255, 0.2), inset 0px -6px 0px 0px ${colors.blue_shadow}`,
+			boxShadow: 'inset 0px -6px 0px 0px #011437, inset 0px -7px 0px 0px #3e5171',
 		}}>
-			{/* Shine Effect - TitleBar-Shine полукругом */}
-			<div style={{
-				position: 'absolute',
-				top: 0,
-				left: 0,
-				width: '100%',
-				height: '30px',
-				background: 'radial-gradient(ellipse 100% 60% at 50% 0%, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 70%)',
-				pointerEvents: 'none',
-				borderRadius: '8px 8px 0 0',
-			}} />
 
 			{/* Team Emblem - 39x48 */}
 			<div style={{

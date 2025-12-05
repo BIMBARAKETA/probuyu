@@ -9,13 +9,15 @@ interface GoalProgressProps {
   max?: number;      // Максимальное значение цели
   top?: number;
   left?: number;
+  fontSize?: number | string; // Кастомный размер шрифта подписи Goal
 }
 
 export default function GoalProgress({ 
   current = 100,
   max = 1000,
   top = 200, 
-  left = 14 
+  left = 14,
+  fontSize,
 }: GoalProgressProps): ReactElement {
   return (
     <div style={{
@@ -41,6 +43,7 @@ export default function GoalProgress({
           {/* Контур (stroke) */}
           <div style={{
             ...MediumValueTextStroke(),
+            ...(fontSize !== undefined ? { fontSize } : {}),
             whiteSpace: 'nowrap',
             position: 'absolute',
             top: 0,
@@ -52,6 +55,7 @@ export default function GoalProgress({
           {/* Заливка (fill) */}
           <div style={{
             ...MediumValueTextFill(),
+            ...(fontSize !== undefined ? { fontSize } : {}),
             whiteSpace: 'nowrap',
             position: 'absolute',
             top: 0,
@@ -63,6 +67,7 @@ export default function GoalProgress({
           {/* Невидимый текст для сохранения размера */}
           <div style={{
             ...MediumValueTextFill(),
+            ...(fontSize !== undefined ? { fontSize } : {}),
             whiteSpace: 'nowrap',
             visibility: 'hidden'
           } as React.CSSProperties}>

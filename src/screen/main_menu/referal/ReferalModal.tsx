@@ -19,6 +19,7 @@ import type { UserProfile, Referral } from '../../../api/game';
 import { fetchReferrals, fetchUserProfile } from '../../../api/game';
 import { ContentContainer } from '../../../shared/widgets/containers';
 import { tokenManager } from '../../../mock/tokens';
+import { useTranslation } from '../../../localization';
 
 interface ReferalModalProps {
     onClose?: () => void;
@@ -30,6 +31,8 @@ interface ReferalModalProps {
 export default function ReferalModal({ userProfile: initialUserProfile, activeMenuItem = 'SHOP', onNavigate }: ReferalModalProps): ReactElement {
 	void activeMenuItem;
 	void onNavigate;
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	const [userProfile, setUserProfile] = React.useState<UserProfile | null>(initialUserProfile || null);
 	const [referrals, setReferrals] = React.useState<Referral[]>([]);
 	const [loadingReferrals, setLoadingReferrals] = React.useState<boolean>(true);
@@ -214,7 +217,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			overflow: 'hidden',
 			borderRadius: '10px 10px 0 0',
 		}}>
-			<SubmenuHeader title="REFERAL" />
+			<SubmenuHeader title={t('player_header/referral/title')} />
 		
 			{/* Scrollable Content */}
 			<div 
@@ -266,18 +269,18 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 8,
 								left: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 							} as React.CSSProperties}>
-								Your referral link
+								{t('player_header/referral/your_link')}
 							</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 8,
 								left: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 							} as React.CSSProperties}>
-								Your referral link
+								{t('player_header/referral/your_link')}
 							</div>
 
 							{/* Текст "Share with friends to earn rewards" */}
@@ -286,20 +289,20 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 26,
 								left: 12,
-								fontSize: 12,
+								fontSize: isRussian ? 10 : 12,
 							} as React.CSSProperties}>
-								Share with friends to earn rewards
+								{t('player_header/referral/share_description')}
 							</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 26,
 								left: 12,
-								fontSize: 12,
+								fontSize: isRussian ? 10 : 12,
 								color: colors.blue_font_outline,
 								textShadow: `0px 1px 0px ${colors.blue_font}`
 							} as React.CSSProperties}>
-								Share with friends to earn rewards
+								{t('player_header/referral/share_description')}
 							</div>
 
 						{/* Зеленая кнопка "Invite friends" */}
@@ -312,7 +315,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							height: 44,
 						}}>
 							<Button
-								text="Invite friends"
+								text={t('player_header/referral/invite_button')}
 								width={335}
 								height={44}
 								palette="green"
@@ -354,7 +357,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 										textOverflow: 'ellipsis',
 										paddingRight: '32px', // Место для иконки
 									} as React.CSSProperties}>
-										{isCopied ? 'the link is copied' : (referralLink || 'Loading...')}
+										{isCopied ? t('player_header/referral/link_copied') : (referralLink || t('player_header/referral/loading'))}
 									</div>
 									<img
 										src={copyIcon}
@@ -397,30 +400,30 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							position: 'absolute',
 							top: 6,
 							left: 16,
-							fontSize: 12,
-						} as React.CSSProperties}>Referrals</div>
+							fontSize: isRussian ? 10 : 12,
+						} as React.CSSProperties}>{t('player_header/referral/stats/referrals')}</div>
 						<div style={{
 							...SmallTextFill(),
 							position: 'absolute',
 							top: 6,
 							left: 16,
-							fontSize: 12,
+							fontSize: isRussian ? 10 : 12,
 							color: colors.blue_font_outline,
 							textShadow: `0px 1px 0px ${colors.blue_font}`
-						} as React.CSSProperties}>Referrals</div>
+						} as React.CSSProperties}>{t('player_header/referral/stats/referrals')}</div>
 						<div style={{
 							...MediumValueTextStroke(),
 							position: 'absolute',
 							top: 30,
 							left: 16,
-							fontSize: 24,
+							fontSize: isRussian ? 22 : 24,
 						} as React.CSSProperties}>{userProfile?.referrals_count ?? 0}</div>
 						<div style={{
 							...MediumValueTextFill(),
 							position: 'absolute',
 							top: 30,
 							left: 16,
-							fontSize: 24,
+							fontSize: isRussian ? 22 : 24,
 						} as React.CSSProperties}>{userProfile?.referrals_count ?? 0}</div>
 							</div>
 
@@ -438,30 +441,30 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 6,
 								left: 16,
-								fontSize: 12,
-							} as React.CSSProperties}>Stars earned</div>
+								fontSize: isRussian ? 10 : 12,
+							} as React.CSSProperties}>{t('player_header/referral/stats/stars_earned')}</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 6,
 								left: 16,
-								fontSize: 12,
+								fontSize: isRussian ? 10 : 12,
 								color: colors.blue_font_outline,
 								textShadow: `0px 1px 0px ${colors.blue_font}`
-							} as React.CSSProperties}>Stars earned</div>
+							} as React.CSSProperties}>{t('player_header/referral/stats/stars_earned')}</div>
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
-								fontSize: 24,
+								fontSize: isRussian ? 22 : 24,
 							} as React.CSSProperties}>{userProfile?.referral_total_income ?? 0}</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
-								fontSize: 24,
+								fontSize: isRussian ? 22 : 24,
 							} as React.CSSProperties}>{userProfile?.referral_total_income ?? 0}</div>
 							</div>
 
@@ -479,30 +482,30 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 6,
 								left: 16,
-								fontSize: 12,
-							} as React.CSSProperties}>Available Stars</div>
+								fontSize: isRussian ? 10 : 12,
+							} as React.CSSProperties}>{t('player_header/referral/stats/available_stars')}</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 6,
 								left: 16,
-								fontSize: 12,
+								fontSize: isRussian ? 10 : 12,
 								color: colors.blue_font_outline,
 								textShadow: `0px 1px 0px ${colors.blue_font}`
-							} as React.CSSProperties}>Available Stars</div>
+							} as React.CSSProperties}>{t('player_header/referral/stats/available_stars')}</div>
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
-								fontSize: 24,
+								fontSize: isRussian ? 22 : 24,
 							} as React.CSSProperties}>{userProfile?.referral_available_income ?? 0}</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
-								fontSize: 24,
+								fontSize: isRussian ? 22 : 24,
 							} as React.CSSProperties}>{userProfile?.referral_available_income ?? 0}</div>
 							</div>
 
@@ -520,30 +523,30 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 6,
 								left: 16,
-								fontSize: 12,
-							} as React.CSSProperties}>Stars Held</div>
+								fontSize: isRussian ? 10 : 12,
+							} as React.CSSProperties}>{t('player_header/referral/stats/stars_held')}</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 6,
 								left: 16,
-								fontSize: 12,
+								fontSize: isRussian ? 10 : 12,
 								color: colors.blue_font_outline,
 								textShadow: `0px 1px 0px ${colors.blue_font}`
-							} as React.CSSProperties}>Stars Held</div>
+							} as React.CSSProperties}>{t('player_header/referral/stats/stars_held')}</div>
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
-								fontSize: 24,
+								fontSize: isRussian ? 22 : 24,
 							} as React.CSSProperties}>{userProfile?.referral_pending_income ?? 0}</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 30,
 								left: 16,
-								fontSize: 24,
+								fontSize: isRussian ? 22 : 24,
 							} as React.CSSProperties}>{userProfile?.referral_pending_income ?? 0}</div>
 							</div>
 						</div>
@@ -565,36 +568,36 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 8,
 								left: 12,
-								fontSize: 18,
+								fontSize: isRussian ? 14 : 18,
 							} as React.CSSProperties}>
-								Referral rate progress
+								{t('player_header/referral/progress/title')}
 							</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 8,
 								left: 12,
-								fontSize: 18,
+								fontSize: isRussian ? 14 : 18,
 							} as React.CSSProperties}>
-								Referral rate progress
+								{t('player_header/referral/progress/title')}
 							</div>
 
 							{/* Текст "10%" слева */}
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
-								top: 50,
+								top: 46,
 								left: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 							} as React.CSSProperties}>
 								10%
 							</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
-								top: 50,
+								top: 46,
 								left: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 							} as React.CSSProperties}>
 								10%
 							</div>
@@ -603,18 +606,18 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							<div style={{
 								...MediumValueTextStroke(),
 								position: 'absolute',
-								top: 50,
+								top: 46,
 								right: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 							} as React.CSSProperties}>
 								25%
 							</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
-								top: 50,
+								top: 46,
 								right: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 							} as React.CSSProperties}>
 								25%
 							</div>
@@ -635,22 +638,22 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 80,
 								left: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 								WebkitTextStroke: `2px ${colors.black}`,
 								textStroke: `2px ${colors.black}`,
 							} as React.CSSProperties}>
-								Your current rate: {userProfile?.referral_percentage ?? 10}%.
+								{t('player_header/referral/progress/current_rate', { rate: userProfile?.referral_percentage ?? 10 })}
 							</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 80,
 								left: 12,
-								fontSize: 16,
+								fontSize: isRussian ? 14 : 16,
 								color: colors.white,
 								textShadow: 'none',
 							} as React.CSSProperties}>
-								Your current rate: {userProfile?.referral_percentage ?? 10}%.
+								{t('player_header/referral/progress/current_rate', { rate: userProfile?.referral_percentage ?? 10 })}
 							</div>
 
 							{/* Текст "Earn more as you level up! Referral rewards grow from 10% to 25%." слева, синий */}
@@ -659,24 +662,24 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 108,
 								left: 12,
-								fontSize: 12,
+								fontSize: isRussian ? 8 : 12,
 								lineHeight: '16px',
 								textAlign: 'left',
 							} as React.CSSProperties}>
-								Earn more as you level up! Referral rewards grow from 10% to 25%.
+								{t('player_header/referral/progress/description')}
 							</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 108,
 								left: 12,
-								fontSize: 12,
+								fontSize: isRussian ? 8 : 12,
 								lineHeight: '16px',
 								color: colors.blue_font_outline,
 								textShadow: `0px 1px 0px ${colors.blue_font}`,
 								textAlign: 'left',
 							} as React.CSSProperties}>
-								Earn more as you level up! Referral rewards grow from 10% to 25%.
+								{t('player_header/referral/progress/description')}
 							</div>
 						</div>
 
@@ -697,18 +700,18 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 4,
 								left: 12,
-								fontSize: 18,
+								fontSize: isRussian ? 14 : 18,
 							} as React.CSSProperties}>
-								Get a Elite Chest
+								{t('player_header/referral/reward/title')}
 							</div>
 							<div style={{
 								...MediumValueTextFill(),
 								position: 'absolute',
 								top: 4,
 								left: 12,
-								fontSize: 18,
+								fontSize: isRussian ? 14 : 18,
 							} as React.CSSProperties}>
-								Get a Elite Chest
+								{t('player_header/referral/reward/title')}
 							</div>
 
 							{/* Текст "Invite 5 friends to get your reward" */}
@@ -717,22 +720,22 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								position: 'absolute',
 								top: 24,
 								left: 12,
-								fontSize: 12,
+								fontSize: isRussian ? 8 : 12,
 								WebkitTextStroke: `1.5px ${colors.blue_font}`,
 								textStroke: `1.5px ${colors.blue_font}`,
 							} as React.CSSProperties}>
-								Invite 5 friends to get your reward
+								{t('player_header/referral/reward/description')}
 							</div>
 							<div style={{
 								...SmallTextFill(),
 								position: 'absolute',
 								top: 24,
 								left: 12,
-								fontSize: 12,
+								fontSize: isRussian ? 8 : 12,
 								color: colors.blue_font_outline,
 								textShadow: 'none',
 							} as React.CSSProperties}>
-								Invite 5 friends to get your reward
+								{t('player_header/referral/reward/description')}
 							</div>
 
 							{/* Иконка Elite Chest */}
@@ -760,12 +763,13 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 
 						{/* Четвертый внутренний контейнер - Your referrals */}
 						<ContentContainer
-							title="Your referrals"
+							title={t('player_header/referral/list/title')}
 							width={358}
 							minHeight={containerHeight}
 							position="relative"
 							marginBottom={0}
 							enableScroll={true}
+							headerFontSize={isRussian ? 16 : 18}
 							>
 								{loadingReferrals ? (
 									<div style={{
@@ -774,10 +778,10 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 										top: '50%',
 										left: '50%',
 										transform: 'translate(-50%, -50%)',
-										fontSize: 18,
+										fontSize: isRussian ? 16 : 18,
 										color: colors.white,
 									} as React.CSSProperties}>
-										Loading...
+										{t('player_header/referral/loading')}
 									</div>
 								) : referralCards.length > 0 ? (
 									/* Карточки рефералов */
@@ -943,9 +947,9 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 											top: '50%',
 											left: '50%',
 											transform: 'translate(-50%, -50%)',
-											fontSize: 18,
+											fontSize: isRussian ? 16 : 18,
 										} as React.CSSProperties}>
-											No referrals yet
+											{t('player_header/referral/list/empty')}
 										</div>
 										<div style={{
 											...MediumValueTextFill(),
@@ -953,11 +957,11 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 											top: '50%',
 											left: '50%',
 											transform: 'translate(-50%, -50%)',
-											fontSize: 18,
+											fontSize: isRussian ? 16 : 18,
 											color: colors.white,
 											textShadow: 'none',
 										} as React.CSSProperties}>
-											No referrals yet
+											{t('player_header/referral/list/empty')}
 										</div>
 									</>
 								)}

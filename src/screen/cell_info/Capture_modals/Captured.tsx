@@ -11,6 +11,7 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBar } from '../../../shared/widgets/progress';
 import { TimeWithBg } from '../../../shared/widgets/status';
+import { useTranslation } from '../../../localization';
 
 interface TileModalCapturedProps {
         tile: ApiTile;
@@ -40,21 +41,33 @@ function InnerContainer(): ReactElement {
 	);
 }
 
-// Надпись Grip Pressure
+// Надпись "прогресс захвата" — делаем в том же стиле, что и прогресс-текст в TasksScreen
 function GripPressureLabel(): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/capture/grip_pressure'); // "Прогресс захвата"
 	return (
-		<div style={{
-			...BoldTitle(),
-			fontSize: 20,
-			letterSpacing: '-1px',
-			position: 'absolute',
-			top: 164 + 12, // 12px от верха внутреннего контейнера
-			left: 15 + 12, // 12px от левой стороны внутреннего контейнера
-			transform: 'translateY(-6px)',
-			zIndex: 100,
-			whiteSpace: 'nowrap',
-		} as React.CSSProperties}>
-			grip pressure
+		<div
+			style={{
+				position: 'absolute',
+				top: 164 + 12, // 12px от верха внутреннего контейнера
+				left: 15 + 12, // 12px от левой стороны внутреннего контейнера
+				zIndex: 100,
+			}}
+		>
+			<div
+				style={{
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontWeight: 400,
+					fontSize: '18px',
+					lineHeight: '22px',
+					color: colors.white,
+					textShadow: `0px 0.5px 0px ${colors.black}`,
+					WebkitTextStroke: `1px ${colors.black}`,
+					whiteSpace: 'nowrap',
+				} as React.CSSProperties}
+			>
+				{text}
+			</div>
 		</div>
 	);
 }
@@ -105,12 +118,30 @@ function ProgressBarElement({ currentHp = 80, maxHp = 100 }: { currentHp?: numbe
 
 // HP Info Block
 function HpInfoBlockElement({ currentHp = 80, maxHp = 100, totalDamage = 0 }: { currentHp?: number; maxHp?: number; totalDamage?: number }): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const labelFontSize = isRussian ? 'calc(var(--font-size-small) + 4px)' : undefined;
+
 	return (
-    <InfoBlock top={236} left={15} width={162.5} height={58} zIndex={45} leftLabel="HP" rightLabel="damage" rightValue={totalDamage.toString()} leftValue={`${currentHp}/${maxHp}`} />
+    <InfoBlock
+			top={236}
+			left={15}
+			width={162.5}
+			height={58}
+			zIndex={45}
+			leftLabel={t('map/common/hp')}
+			rightLabel={t('map/common/damage')}
+			rightValue={totalDamage.toString()}
+			leftValue={`${currentHp}/${maxHp}`}
+			labelFontSize={labelFontSize}
+		/>
 	);
 }
 
 export default function TileModal_Captured({ onClose, notification, onCloseNotification, tile, totalDamage = 0, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+
 	const currentHp = tile.hp;
 	const maxHp = getTileMaxHp(tile.level); // Вычисляем максимальное HP на основе уровня
 	const [isMaskActive, setIsMaskActive] = useState(false);
@@ -154,18 +185,28 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 		}
 	};
 	
-	return (
-		<ModalContainer onClose={onClose} width={358} height={375} animateAppear appearDurationMs={400} title="Capture tile">
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 
-			<TopStatText text={`attack 1 tiles per hour`} top={62} left={16} />
+	return (
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={375}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/capture/capture_tile_title')}
+			titleFontSize={titleFontSize}
+		>
+
+			<TopStatText text={t('map/capture/attack_tiles_per_hour', { count: 1 })} top={62} left={16} />
 			<TimeWithBg hours={timeRemaining.hours} minutes={timeRemaining.minutes} seconds={timeRemaining.seconds} top={102} left={16} />
 
 		<InnerContainer />
 		<GripPressureLabel />
-            <ProgressBarElement currentHp={currentHp} maxHp={maxHp} />
-			<HpInfoBlockElement currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} />
+        <ProgressBarElement currentHp={currentHp} maxHp={maxHp} />
+		<HpInfoBlockElement currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} />
 
-			<Button text="capture" top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
+			<Button text={t('map/capture/button_capture')} top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
 		<ButtonMaskOverlay top={311} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
 		{notification && (

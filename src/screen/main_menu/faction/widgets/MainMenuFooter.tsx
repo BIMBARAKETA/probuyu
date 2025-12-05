@@ -8,13 +8,14 @@ import shopIcon from '../../../../assets/main_menu/shop_icon.png';
 import chestIcon from '../../../../assets/main_menu/chest_icon.png';
 import eventIcon from '../../../../assets/main_menu/event_icon.png';
 import triangleIcon from '../../../../assets/main_menu/triangle.png';
+import { useTranslation } from '../../../../localization';
 
 const navItems = [
-	{ key: 'FACTION', label: 'FACTION', icon: factionIcon, text: 'faction' },
-	{ key: 'EVENT', label: 'EVENT', icon: eventIcon, text: 'tasks' },
-	{ key: 'MAP', label: 'MAP', icon: mapIcon, text: 'map' },
-	{ key: 'CHEST', label: 'CHEST', icon: chestIcon, text: 'chests' },
-	{ key: 'SHOP', label: 'SHOP', icon: shopIcon, text: 'shop' },
+	{ key: 'FACTION', label: 'FACTION', icon: factionIcon, textKey: 'footer_menu/main_footer/faction' as const },
+	{ key: 'EVENT', label: 'EVENT', icon: eventIcon, textKey: 'footer_menu/main_footer/tasks' as const },
+	{ key: 'MAP', label: 'MAP', icon: mapIcon, textKey: 'footer_menu/main_footer/map' as const },
+	{ key: 'CHEST', label: 'CHEST', icon: chestIcon, textKey: 'footer_menu/main_footer/chests' as const },
+	{ key: 'SHOP', label: 'SHOP', icon: shopIcon, textKey: 'footer_menu/main_footer/shop' as const },
 ] as const;
 
 export type NavItemKey = typeof navItems[number]['key'];
@@ -26,6 +27,8 @@ interface MainMenuFooterProps {
 }
 
 export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
     const [isAnimating, setIsAnimating] = useState(false);
     const previousActiveItemRef = useRef<NavItemKey | null>(null);
     const [hasInitialized, setHasInitialized] = useState(false);
@@ -164,7 +167,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 												? 'translateX(-50%) scale(1)' 
 												: 'translateX(-50%) scale(0)',
 											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: 12,
+											fontSize: isRussian ? 10 : 12,
 											color: 'transparent',
 											WebkitTextStroke: `1.5px ${colors.black}`,
 											textStroke: `1.5px ${colors.black}`,
@@ -175,7 +178,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 											pointerEvents: 'none',
 											textTransform: 'uppercase',
 										} as React.CSSProperties}>
-											{item.text}
+											{t(item.textKey)}
 										</div>
 										{/* Fill text - белый верхний слой */}
 										<div style={{
@@ -186,7 +189,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 												? 'translateX(-50%) scale(1)' 
 												: 'translateX(-50%) scale(0)',
 											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: 12,
+											fontSize: isRussian ? 10 : 12,
 											color: colors.white,
 											WebkitTextStroke: '0 transparent',
 											textStroke: '0 transparent',
@@ -198,7 +201,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 											pointerEvents: 'none',
 											textTransform: 'uppercase',
 										} as React.CSSProperties}>
-											{item.text}
+											{t(item.textKey)}
 										</div>
 									</>
 								)}

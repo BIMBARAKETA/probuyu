@@ -10,6 +10,7 @@ import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
 import type { TileUpgradeContributor } from '../../../api/game';
+import { useTranslation } from '../../../localization';
 
 // Стили для скрытия полосы прокрутки при сохранении возможности скролла
 const donorsScrollCss = `
@@ -56,6 +57,7 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 		{/* Левый текст */}
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 8px)',
 			flexShrink: 0,
 		} as React.CSSProperties}>
 			{currentLevel} lvl
@@ -94,6 +96,7 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 		{/* Правый текст */}
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 8px)',
 			flexShrink: 0,
 		} as React.CSSProperties}>
 			{currentLevel + 1} lvl
@@ -124,6 +127,8 @@ function InnerContainer({ currentLevel, upgradeTime, incomeBoost, autoRegen, pro
 
 // Текст "future bonuses:"
 function FutureBonusesText(): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/future_bonuses');
 	return (
 		<div style={{
 			...BoldTitle(),
@@ -137,52 +142,61 @@ function FutureBonusesText(): ReactElement {
 			textStroke: `1px ${colors.blue_font}`,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			future bonuses:
+			{text}
 		</div>
 	);
 }
 
 // Текст "Upgrade Time"
 function UpgradeTimeText({ time }: { time: string }): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/upgrade_time', { time });
 	return (
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
 			position: 'absolute',
 			top: 46,
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			Upgrade Time: {time}
+			{text}
 		</div>
 	);
 }
 
 // Текст "Income Boost"
 function IncomeBoostText({ boost }: { boost: number }): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/income_boost', { boost });
 	return (
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
 			position: 'absolute',
 			top: 72,
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			Income Boost: {boost}%
+			{text}
 		</div>
 	);
 }
 
 // Текст "Auto-Regen"
 function AutoRegenText({ regen }: { regen: number }): ReactElement {
+	const { t } = useTranslation();
+	const text = t('map/upgrade/auto_regen', { regen });
 	return (
 		<div style={{
 			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
 			position: 'absolute',
 			top: 98,
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			Auto-Regen: {regen} HP/min
+			{text}
 		</div>
 	);
 }
@@ -212,6 +226,8 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 
 // Текст Goal без фона
 function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: number }): ReactElement {
+	const { t } = useTranslation();
+	const label = t('map/gold_contribution/goal_label');
 	return (
 		<div style={{
 			position: 'absolute',
@@ -228,7 +244,7 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 				letterSpacing: '-1px',
 				whiteSpace: 'nowrap',
 			} as React.CSSProperties}>
-				Goal: {currentGoal}/{maxGoal}
+				{label}: {currentGoal}/{maxGoal}
 			</div>
 			<div style={{
 				width: 20,
@@ -455,7 +471,7 @@ function SecondInnerContainer({
 				top: 12,
 				left: 16,
 			} as React.CSSProperties}>
-				list of top donors
+				{useTranslation().t('map/donation/top_donors')}
 			</div>
             </div>
         </div>
@@ -463,6 +479,9 @@ function SecondInnerContainer({
 }
 
 export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [], notification, onCloseNotification }: TileModalDonationProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
 	const [isPressed, setIsPressed] = React.useState(false);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(false);
@@ -516,7 +535,16 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
     };
 
 	return (
-		<ModalContainer onClose={onClose} width={358} height={isExpanded ? 678 : 442} heightTransitionDuration={0.5} animateAppear appearDurationMs={400} title="Donation">
+		<ModalContainer
+			onClose={onClose}
+			width={358}
+			height={isExpanded ? 678 : 442}
+			heightTransitionDuration={0.5}
+			animateAppear
+			appearDurationMs={400}
+			title={t('map/donation/title')}
+			titleFontSize={titleFontSize}
+		>
 			<TimeWithBg top={70} left={16} hours={hours} minutes={minutes} seconds={seconds} />
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />
@@ -595,6 +623,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 				{/* Стартовый текст: базово по центру; после свопа уходит вниз на 74px */}
 				<div style={{
 					...DonationThinText(),
+					fontSize: 'calc(var(--font-size-button) + 4px)',
 					position: 'absolute',
 					top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
 					left: '50%',
@@ -602,11 +631,12 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					whiteSpace: 'nowrap',
 					transition: 'top 1s ease-in-out, transform 1s ease-in-out',
 			} as React.CSSProperties}>
-				{isActiveUpgrade ? 'donate' : 'start funding'}
+				{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
 			</div>
 				{/* Новый текст: базово top:-50 (выше кнопки), затем в центр */}
 				<div style={{
 					...DonationThinText(),
+					fontSize: 'calc(var(--font-size-button) + 4px)',
 					position: 'absolute',
 					top: isTextSwapped ? '50%' : '-50px',
 					left: '50%',
@@ -614,7 +644,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					whiteSpace: 'nowrap',
                     transition: 'top 1s ease-in-out, transform 1s ease-in-out',
 				} as React.CSSProperties}>
-					invest
+					{t('map/donation/button_invest')}
 				</div>
 				</div>
 			</button>

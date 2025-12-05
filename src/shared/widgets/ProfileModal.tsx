@@ -10,7 +10,7 @@ import iconReferral from '../../assets/main_menu/profile_menu/referral.png';
 import iconSettings from '../../assets/main_menu/profile_menu/settings.png';
 import iconEvents from '../../assets/main_menu/profile_menu/events.png';
 import iconHelp from '../../assets/main_menu/profile_menu/help.png';
-import iconQuit from '../../assets/main_menu/profile_menu/quit.png';
+import { useTranslation } from '../../localization';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };
 
@@ -35,17 +35,18 @@ interface ProfileModalProps {
 
 export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onQuit }: ProfileModalProps): ReactElement {
   void onQuit;
+  const { t } = useTranslation();
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
-  const rows = [ 'Talent', 'Events', 'Economy', 'Referral', 'Settings', 'Help', 'Quit' ];
-  const icons: Record<string, string> = {
-    Talent: iconTalent,
-    Events: iconEvents,
-    Economy: iconEconomy,
-    Referral: iconReferral,
-    Settings: iconSettings,
-    Help: iconHelp,
-    Quit: iconQuit,
-  };
+  
+  const menuItems = [
+    { key: 'talent', label: t('player_header/talent'), icon: iconTalent, onClick: onOpenTalent },
+    { key: 'events', label: t('player_header/events'), icon: iconEvents, onClick: onOpenEvents },
+    { key: 'economy', label: t('player_header/economy'), icon: iconEconomy, onClick: onOpenEconomy },
+    { key: 'referral', label: t('player_header/referral'), icon: iconReferral, onClick: onOpenReferral },
+    { key: 'settings', label: t('player_header/settings'), icon: iconSettings, onClick: onOpenSettings },
+    { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
+  ];
+  
   return (
     <>
       <style>{`
@@ -53,7 +54,7 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
           display: none; /* Chrome, Safari, Opera */
         }
       `}</style>
-      <ModalContainer onClose={onClose} width={358} height={470} title="Profile">
+      <ModalContainer onClose={onClose} width={358} height={470} title={t('player_header/title')}>
       {/* Avatar circle centered */}
       <div style={{ position: 'absolute', top: 56, left: '50%', transform: 'translateX(-50%)', width: 88, height: 88, borderRadius: '50%', backgroundColor: colors.gray1, border: `2px solid ${colors.black}`, backgroundImage: avatarUrl ? `url(${avatarUrl})` : 'none', backgroundSize: 'cover', backgroundPosition: 'center' }} />
 
@@ -90,12 +91,12 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
         } as React.CSSProperties}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {rows.filter(label => label !== 'Quit').map((label, idx) => {
+          {menuItems.map((item, idx) => {
             const isPressed = pressedIndex === idx;
             
             return (
               <div 
-                key={idx}
+                key={item.key}
                 style={{ position: 'relative' }}
                 onMouseDown={() => setPressedIndex(idx)}
                 onMouseUp={() => setPressedIndex(null)}
@@ -108,12 +109,7 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                   width={326} 
                   height={52} 
                   onClick={() => {
-                    if (label === 'Talent') onOpenTalent?.();
-                    if (label === 'Events') onOpenEvents?.();
-                    if (label === 'Economy') onOpenEconomy?.();
-                    if (label === 'Referral') onOpenReferral?.();
-                    if (label === 'Settings') onOpenSettings?.();
-                    if (label === 'Help') onOpenHelp?.();
+                    item.onClick?.();
                     onClose();
                   }}
                 >
@@ -123,8 +119,8 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                   }}>
                     {/* Left icon */}
                     <img 
-                      src={icons[label]}
-                      alt={`${label} icon`}
+                      src={item.icon}
+                      alt={`${item.label} icon`}
                       style={{
                         position: 'absolute',
                         top: '35%',
@@ -143,7 +139,7 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                     transform: isPressed ? 'translate(0, calc(-50% - 2px))' : 'translate(0, calc(-50% - 6px))',
                     transition: 'transform 0.35s ease-in-out',
                   } as React.CSSProperties}>
-                    {label}
+                    {item.label}
                   </div>
                   {/* Fill text */}
                   <div style={{
@@ -152,7 +148,7 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
                     transform: isPressed ? 'translate(0, calc(-50% - 2px))' : 'translate(0, calc(-50% - 6px))',
                     transition: 'transform 0.15s ease-in-out',
                   } as React.CSSProperties}>
-                    {label}
+                    {item.label}
                   </div>
                   </div>
                   {/* Right triangles */}
