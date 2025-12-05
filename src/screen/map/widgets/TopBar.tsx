@@ -27,7 +27,7 @@ function TopBarBackground(): ReactElement {
 	);
 }
 
-function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
+function CoinDisplay({ amount = 0, showChatButton = true }: { amount?: number; showChatButton?: boolean }): ReactElement {
 	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
 	const formatAmount = (num: number): string => {
 		if (num >= 10000) {
@@ -42,8 +42,11 @@ function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
 	
 	const formattedAmount = formatAmount(amount);
 	
+	// Если кнопка чата скрыта, сдвигаем панель вправо
+	const rightPosition = showChatButton ? '68px' : '16px';
+	
 	return (
-		<div style={{ position: 'absolute', right: '68px', top: '16px', zIndex: 2 }}>
+		<div style={{ position: 'absolute', right: rightPosition, top: '16px', zIndex: 2, transition: 'right 0.3s ease' }}>
 			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
 				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
 				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
@@ -68,7 +71,10 @@ function CoinDisplay({ amount = 0 }: { amount?: number }): ReactElement {
 	);
 }
 
-function CoinIcon(): ReactElement {
+function CoinIcon({ showChatButton = true }: { showChatButton?: boolean }): ReactElement {
+	// Если кнопка чата скрыта, сдвигаем иконку вправо
+	const rightPosition = showChatButton ? 'calc(68px + 79px - 12px)' : 'calc(16px + 79px - 12px)';
+	
 	return (
 		<img 
 			src={coinIcon} 
@@ -76,11 +82,12 @@ function CoinIcon(): ReactElement {
 			style={{ 
 				position: 'absolute', 
 				top: 15, 
-				right: 'calc(68px + 79px - 12px)',
+				right: rightPosition,
 				transform: 'scaleX(-1)', 
 				width: 32, 
 				height: 32, 
-				zIndex: 3 
+				zIndex: 3,
+				transition: 'right 0.3s ease'
 			}} 
 		/>
 	);
@@ -222,6 +229,7 @@ export default function TopBar({
 	avatarUrl,
 	attack,
 	defense,
+	isUserInFaction = true,
 	onOpenClans,
 	onOpenSeasonalPrize,
 	onOpenSeason7,
@@ -234,6 +242,7 @@ export default function TopBar({
 	avatarUrl?: string;
 	attack?: number;
 	defense?: number;
+	isUserInFaction?: boolean;
 	onOpenClans?: () => void;
 	onOpenSeasonalPrize?: () => void;
 	onOpenSeason7?: () => void;
@@ -257,8 +266,8 @@ export default function TopBar({
 		<>
 			<div style={{ position: 'relative', width: '100%' }}>
 				<TopBarBackground />
-				<CoinDisplay amount={goldBalance} />
-				<CoinIcon />
+				<CoinDisplay amount={goldBalance} showChatButton={isUserInFaction} />
+				<CoinIcon showChatButton={isUserInFaction} />
 				
 				{/* Player Avatar */}
 				{username && (
@@ -280,7 +289,7 @@ export default function TopBar({
 				gap: 8,
 				zIndex: 3
 			}}>
-				{onOpenClans && (
+				{onOpenClans && isUserInFaction && (
 					<GreenButton 
 						onClick={onOpenClans}
 						iconSrc={cloudIcon}

@@ -6,7 +6,7 @@ import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgr
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
-import { createFraction, getMyFaction } from '../../api/fractions';
+import { createFraction, getMyFaction, fetchMyFaction } from '../../api/fractions';
 import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, type TileCombatStatus } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
@@ -103,6 +103,7 @@ export default function MapScreen() {
 	const [showChat, setShowChat] = useState(false);
 	const [showEconomyModal, setShowEconomyModal] = useState(false);
 	const [showSeason7Modal, setShowSeason7Modal] = useState(false);
+	const [isUserInFaction, setIsUserInFaction] = useState<boolean>(false);
 
 	// Armistice override for preview after confirm modals (not persisted)
 	const [armisticeOverride, setArmisticeOverride] = useState<{ status: 'pact' | 'war'; timer: string } | null>(null);
@@ -255,6 +256,21 @@ export default function MapScreen() {
 	return () => abort.abort();
 }, [clientFactionId]);
 
+// Check if user is in a faction (re-check when clientFactionId changes)
+useEffect(() => {
+	const abort = new AbortController();
+	fetchMyFaction(abort.signal)
+		.then(() => {
+			console.log('✅ User IS in a faction, showing chat button');
+			setIsUserInFaction(true);
+		})
+		.catch(() => {
+			console.log('❌ User is NOT in a faction, hiding chat button');
+			setIsUserInFaction(false);
+		});
+	return () => abort.abort();
+}, [clientFactionId]); // Пересчитываем при изменении clientFactionId (после join/leave)
+
 // Sync clientFactionId from localStorage when returning to map (after join/leave faction)
 useEffect(() => {
 	// Проверяем только когда возвращаемся на карту (modalType === 'basic' и меню закрыто)
@@ -266,6 +282,17 @@ useEffect(() => {
 		}
 	}
 }, [modalType, showMainMenu, clientFactionId]);
+
+// Also sync when currentScreen changes (e.g., returning from FactionList)
+useEffect(() => {
+	if (currentScreen === 'MAP') {
+		const storedFactionId = localStorage.getItem('fraction_id');
+		if (storedFactionId !== clientFactionId) {
+			setClientFactionId(storedFactionId);
+			console.log(`🔄 [currentScreen=MAP] Updated clientFactionId from localStorage: ${storedFactionId}`);
+		}
+	}
+}, [currentScreen, clientFactionId]);
 
 // Декремент таймеров каждую секунду и очистка истекших событий
 useEffect(() => {
@@ -1652,6 +1679,7 @@ useEffect(() => {
 								avatarUrl={userProfile?.photo_url}
 								attack={userProfile?.attack || 0}
 								defense={userProfile?.defense || 0}
+								isUserInFaction={isUserInFaction}
 								onOpenClans={() => { setShowChat(true); }}
 								onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
 								onOpenSeason7={() => setShowSeason7Modal(true)}
