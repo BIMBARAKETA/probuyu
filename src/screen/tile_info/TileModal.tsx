@@ -4,6 +4,8 @@ import type { ApiTile } from '../../api/map';
 import type { FractionListItem } from '../../api/fractions';
 import { fetchFractionsList } from '../../api/fractions';
 import { colors } from '../../core/app_colors';
+import { useTranslation } from '../../localization';
+import { getLocalizedZone } from '../../utils/zoneLocalization';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -25,6 +27,7 @@ function outlinedTextStyle(color: string, strokeColor: string, strokeWidth: numb
 }
 
 export default function TileModal({ tile, onClose, role, defaultFractionId, onSetCapital }: { tile: ApiTile; onClose: () => void; role: Role; defaultFractionId?: string; onSetCapital: (tileId: string, fractionId: string) => Promise<void> }): ReactElement {
+	const { t } = useTranslation();
 	const [fractions, setFractions] = useState<FractionListItem[]>([]);
 	const [loadingFractions, setLoadingFractions] = useState<boolean>(false);
 	const [fractionsError, setFractionsError] = useState<string>('');
@@ -70,13 +73,13 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 						</div>
 					</div>
 
-					{/* Meta block */}
-					<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12, color: '#fff', textShadow: '0 1px 0 rgba(0,0,0,0.5)' }}>
-						<div><b>Координаты:</b> x={tile.x}, y={tile.y}</div>
-						<div><b>Зона:</b> {tile.zone}</div>
-						<div><b>Уровень:</b> {tile.level}</div>
-						<div><b>Защита:</b> {(tile.defense * 100).toFixed(0)}%</div>
-					</div>
+				{/* Meta block */}
+				<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 12, color: '#fff', textShadow: '0 1px 0 rgba(0,0,0,0.5)' }}>
+					<div><b>Координаты:</b> x={tile.x}, y={tile.y}</div>
+					<div><b>Зона:</b> {getLocalizedZone(tile.zone, t)}</div>
+					<div><b>Уровень:</b> {tile.level}</div>
+					<div><b>Защита:</b> {(tile.defense * 100).toFixed(0)}%</div>
+				</div>
 
 					{/* Streamer action */}
 					{role === 'streamer' && (

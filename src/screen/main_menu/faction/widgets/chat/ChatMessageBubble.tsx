@@ -6,16 +6,19 @@ interface ChatMessageBubbleProps {
 	message: string;
 	timestamp: string;
 	isCurrentUser?: boolean;
+	isUnknownUser?: boolean;
 }
 
 export default function ChatMessageBubble({ 
 	username, 
 	message, 
 	timestamp,
-	isCurrentUser = false 
+	isCurrentUser = false,
+	isUnknownUser = false
 }: ChatMessageBubbleProps): ReactElement {
 	const bubbleColor = isCurrentUser ? colors.blue_font_outline : colors.blue_container;
 	const alignment = isCurrentUser ? 'flex-end' : 'flex-start';
+	const bubbleOpacity = isUnknownUser ? 0.5 : 1;
 
 	return (
 		<div 
@@ -57,6 +60,7 @@ export default function ChatMessageBubble({
 				display: 'flex',
 				alignItems: 'flex-end',
 				maxWidth: '257px',
+				opacity: bubbleOpacity,
 			}}>
 				{/* Message Bubble */}
 				<div style={{
@@ -100,12 +104,11 @@ export default function ChatMessageBubble({
 					fontSize: '16px',
 					lineHeight: '20px',
 					color: colors.blue_font_outline,
-					textShadow: `0px 0.5px 0px ${colors.blue_font}`,
-					WebkitTextStroke: `1px ${colors.blue_font}`,
+					textShadow: `-1px -1px 0 ${colors.blue_font}, 1px -1px 0 ${colors.blue_font}, -1px 1px 0 ${colors.blue_font}, 1px 1px 0 ${colors.blue_font}`,
 					alignSelf: 'stretch',
 					position: 'relative',
 					zIndex: 2,
-				}}>
+				} as React.CSSProperties}>
 					{username}
 				</div>
 
@@ -117,14 +120,13 @@ export default function ChatMessageBubble({
 				fontSize: '16px',
 				lineHeight: '20px',
 				color: '#FFFFFF',
-				textShadow: `0px 0.5px 0px ${colors.black}`,
-				WebkitTextStroke: `0.7px ${colors.black}`,
+				textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
 				alignSelf: 'stretch',
 				position: 'relative',
 				zIndex: 2,
 				wordBreak: 'break-word',
 				overflowWrap: 'break-word',
-			}}>
+			} as React.CSSProperties}>
 				{message}
 			</div>
 
@@ -135,12 +137,11 @@ export default function ChatMessageBubble({
 					fontSize: '12px',
 					lineHeight: '14px',
 					color: colors.blue_font_outline,
-					textShadow: `0px 0.5px 0px ${colors.blue_font}`,
-					WebkitTextStroke: `0.5px ${colors.blue_font}`,
+					textShadow: `-0.5px -0.5px 0 ${colors.blue_font}, 0.5px -0.5px 0 ${colors.blue_font}, -0.5px 0.5px 0 ${colors.blue_font}, 0.5px 0.5px 0 ${colors.blue_font}`,
 					alignSelf: 'stretch',
 					position: 'relative',
 					zIndex: 2,
-				}}>
+				} as React.CSSProperties}>
 					{timestamp}
 				</div>
 				</div>

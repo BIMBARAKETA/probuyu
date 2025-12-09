@@ -13,6 +13,7 @@ import capitalWest from '../../../assets/map/illustrations_webp/capitals/west/lv
 import capitalNorth from '../../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import capitalSouth from '../../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface SetCapitalModalProps {
 	tile: ApiTile;
@@ -186,7 +187,7 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 			width={162.5} 
 			height={58} 
 			leftLabel={t('map/tile_info/territory')}
-			leftValue={tile.zone} 
+			leftValue={getLocalizedZone(tile.zone, t)} 
 			rightLabel={config.bonus} 
 			rightValue={config.bonusValue} 
 		/>

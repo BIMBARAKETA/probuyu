@@ -43,6 +43,7 @@ import CreateTask from '../main_menu/faction/submodals/CreateTask';
 import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
 import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
+import CoalitionsList from '../main_menu/coalitions/CoalitionsList';
 import ChestModal from '../main_menu/chest/ChestModal';
 import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
 import ShopModal from '../main_menu/shop/ShopModal';
@@ -1677,15 +1678,16 @@ useEffect(() => {
 								username={userProfile?.first_name || 'Player'}
 								level={userProfile?.level || 1}
 								avatarUrl={userProfile?.photo_url}
-								attack={userProfile?.attack || 0}
-								defense={userProfile?.defense || 0}
-								isUserInFaction={isUserInFaction}
-								onOpenClans={() => { setShowChat(true); }}
-								onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
-								onOpenSeason7={() => setShowSeason7Modal(true)}
-								menuRef={menuRef}
-								onToggleMenu={() => { setCurrentScreen('FACTION'); }}
-							/>
+							attack={userProfile?.attack || 0}
+							defense={userProfile?.defense || 0}
+							isUserInFaction={isUserInFaction}
+							onOpenCoalitions={() => { setCurrentScreen('COALITIONS_LIST'); }}
+							onOpenClans={() => { setShowChat(true); }}
+							onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
+							onOpenSeason7={() => setShowSeason7Modal(true)}
+							menuRef={menuRef}
+							onToggleMenu={() => { setCurrentScreen('FACTION'); }}
+						/>
 						</div>
 					</div>
 
@@ -2241,6 +2243,13 @@ useEffect(() => {
 					setCurrentScreen('MAP');
 				}
 			}}
+			userProfile={userProfile}
+		/>
+	)}
+	
+	{/* CoalitionsList экран (COALITIONS_LIST) */}
+	{currentScreen === 'COALITIONS_LIST' && (
+		<CoalitionsList 
 			userProfile={userProfile}
 		/>
 	)}

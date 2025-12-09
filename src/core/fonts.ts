@@ -55,9 +55,6 @@ export const addFontStyles = () => {
       style.id = 'font-styles';
       style.textContent = fontStyles;
       document.head.appendChild(style);
-      console.log('Font styles added to head:', fontStyles);
-    } else {
-      console.log('Font styles already exist in head');
     }
   }
 };

@@ -43,6 +43,15 @@ import starCurrencyIcon from '../../../assets/common/star.png';
 function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, priceLabel, priceIconSrc, showTalentIcon }: ShopCardProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
+	
+	// Локализация текста валюты
+	const localizedCurrency = currencyText === 'stars' 
+		? t('footer_menu/shop/shop/currency/stars')
+		: currencyText === 'gold'
+			? t('footer_menu/shop/shop/currency/gold')
+			: currencyText === 'points'
+				? t('footer_menu/shop/shop/currency/points')
+				: currencyText;
 	return (
 		<div style={{
 			position: 'absolute',
@@ -185,22 +194,7 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 				</div>
 			)}
 			
-			{/* Текст валюты - контур */}
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				position: 'absolute',
-				top: 84,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				fontSize: 14,
-				color: 'transparent',
-				WebkitTextStroke: `3px ${colors.blue_font}`,
-				textStroke: `3px ${colors.blue_font}`,
-			} as React.CSSProperties}>
-				{currencyText}
-			</div>
-			{/* Текст валюты - заливка */}
+			{/* Текст валюты */}
 			<div style={{
 				fontFamily: 'Bowlby One SC, cursive, sans-serif',
 				fontWeight: 400,
@@ -210,10 +204,9 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 				transform: 'translateX(-50%)',
 				fontSize: 14,
 				color: colors.blue_font_outline,
-				WebkitTextStroke: '0 transparent',
-				textStroke: '0 transparent',
+				textShadow: `-1px -1px 0 ${colors.blue_font}, 1px -1px 0 ${colors.blue_font}, -1px 1px 0 ${colors.blue_font}, 1px 1px 0 ${colors.blue_font}`,
 			} as React.CSSProperties}>
-				{currencyText}
+				{localizedCurrency.toUpperCase()}
 			</div>
 			
 			{/* Стоимость */}
@@ -580,14 +573,14 @@ export default function ShopModal(): ReactElement {
                                                 ? miniLightningIcon
                                                 : chestIcon;
                                 const subtitle = boost.attack_percentage != null
-                                    ? `+${boost.attack_percentage}% ATTACK`
+                                    ? `+${boost.attack_percentage}% ${t('footer_menu/shop/boosts/subtitle/attack')}`
                                     : boost.defense_percentage != null
-                                        ? `+${boost.defense_percentage}% DEFENCE`
+                                        ? `+${boost.defense_percentage}% ${t('footer_menu/shop/boosts/subtitle/defence')}`
                                         : boost.gold_percentage != null
-                                            ? `+${boost.gold_percentage}% GOLD`
+                                            ? `+${boost.gold_percentage}% ${t('footer_menu/shop/boosts/subtitle/gold')}`
                                             : boost.faction_attack_percentage != null
-                                                ? `+${boost.faction_attack_percentage}% FACTION ATTACK`
-                                                : 'BOOST';
+                                                ? `+${boost.faction_attack_percentage}% ${t('footer_menu/shop/boosts/subtitle/faction_attack')}`
+                                                : t('footer_menu/shop/boosts/subtitle/random');
                                 const titleKey =
                                     boost.attack_percentage != null
                                         ? 'footer_menu/shop/boosts/title/attack'
@@ -604,12 +597,12 @@ export default function ShopModal(): ReactElement {
                                         <MemberCardContainer top={0} width={358} height={64}>
                                             <img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
                                             <div style={{
-                                                ...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
+                                                ...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 18, color: colors.white, textShadow: `0px 0.5px 0px ${colors.black}`,
                                             } as React.CSSProperties}>
                                                 {t(titleKey)}
                                             </div>
                                             <div style={{
-                                                ...SmallCursiveSubTitle(), position: 'absolute', bottom: 10, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.5px ${colors.black}`, letterSpacing: '0.3px',
+                                                ...SmallCursiveSubTitle(), position: 'absolute', bottom: 8, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, textShadow: `0px 0.3px 0px ${colors.black}`, letterSpacing: '0.3px',
                                             } as React.CSSProperties}>
                                                 {subtitle}
                                             </div>
@@ -617,7 +610,7 @@ export default function ShopModal(): ReactElement {
                                                 position: 'absolute', top: 8, right: 12, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap', cursor: 'pointer'
                                             }}>
                                                 <img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
-                                                <div style={{ ...DonationThinText(), fontSize: 13, textTransform: 'none' } as React.CSSProperties}>
+                                                <div style={{ ...DonationThinText(), fontSize: 15, textTransform: 'none' } as React.CSSProperties}>
                                                     {boost.cost}
                                                 </div>
                                             </div>

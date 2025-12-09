@@ -9,7 +9,7 @@ import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
 import attackIcon from '../../../assets/common/attack.png?url';
-import pactIcon from '../../../assets/main_menu/pact.svg?url';
+import pactIcon from '../../../assets/main_menu/pact.png?url';
 import whiteflagIcon from '../../../assets/main_menu/whiteflag.png?url';
 import InfoBlock from '../../../shared/widgets/info/InfoBlock';
 import RankBadge, { type RankBadgeType } from '../../../shared/widgets/RankBadge';

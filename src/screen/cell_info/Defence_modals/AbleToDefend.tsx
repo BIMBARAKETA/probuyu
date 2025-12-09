@@ -11,6 +11,7 @@ import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
 import { AttackTime } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface TileModalAbleToDefendProps {
 	tile: ApiTile;
@@ -31,7 +32,7 @@ export default function TileModal_AbleToDefend({ tile, factions, onClose, naviga
 	const fullTeamName = faction?.name ?? t('map/tile_info/unknown');
 	const teamName = fullTeamName.length > 12 ? fullTeamName.substring(0, 12) : fullTeamName;
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
-	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 	// Таймер до конца битвы
 	const [timeRemaining, setTimeRemaining] = useState({ hours: 0, minutes: 0, seconds: 0 });

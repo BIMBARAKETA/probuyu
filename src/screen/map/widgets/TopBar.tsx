@@ -7,6 +7,7 @@ import { colors } from '../../../core/app_colors';
 import coinIcon from '../../../assets/common/coin.png';
 import { Button as GreenButton } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
+import squareIcon from '../../../assets/top-bottom-bar-icons/square_but.svg';
 import ProfileModal from '../../../shared/widgets/ProfileModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
@@ -231,6 +232,7 @@ export default function TopBar({
 	defense,
 	isUserInFaction = true,
 	onOpenClans,
+	onOpenCoalitions,
 	onOpenSeasonalPrize,
 	onOpenSeason7,
 	menuRef,
@@ -244,6 +246,7 @@ export default function TopBar({
 	defense?: number;
 	isUserInFaction?: boolean;
 	onOpenClans?: () => void;
+	onOpenCoalitions?: () => void;
 	onOpenSeasonalPrize?: () => void;
 	onOpenSeason7?: () => void;
 	menuRef?: RefObject<HTMLDivElement | null>;
@@ -279,31 +282,43 @@ export default function TopBar({
 					/>
 				)}
 				
-				{/* Кнопка cloud - на месте монетки */}
-			<div style={{ 
-				position: 'absolute', 
-				right: '16px',
-				top: '8px', // Выравниваем центр кнопок с центром панели с монеткой (панель: top 16px, высота 28px, центр 30px; кнопки: высота 44px, центр 22px, значит top = 30 - 22 = 8px)
-				display: 'flex', 
-				alignItems: 'center', 
-				gap: 8,
-				zIndex: 3
-			}}>
-				{onOpenClans && isUserInFaction && (
-					<GreenButton 
-						onClick={onOpenClans}
-						iconSrc={cloudIcon}
-						iconAlt="Cloud"
-						iconWidth={24}
-						iconHeight={24}
-						width={44}
-						height={44}
-						iconOffsetTop={2}
-						palette="blue"
-						/>
-				)}
-				{/* Вторая кнопка с chad убрана по требованию дизайна */}
-			</div>
+			{/* Кнопки справа */}
+		<div style={{ 
+			position: 'absolute', 
+			right: '16px',
+			top: '8px', // Выравниваем центр кнопок с центром панели с монеткой (панель: top 16px, высота 28px, центр 30px; кнопки: высота 44px, центр 22px, значит top = 30 - 22 = 8px)
+			display: 'flex', 
+			alignItems: 'center', 
+			gap: 8,
+			zIndex: 3
+		}}>
+			{onOpenCoalitions && (
+				<GreenButton 
+					onClick={onOpenCoalitions}
+					iconSrc={squareIcon}
+					iconAlt="Coalitions"
+					iconWidth={24}
+					iconHeight={24}
+					width={44}
+					height={44}
+					iconOffsetTop={2}
+					palette="blue"
+					/>
+			)}
+			{onOpenClans && isUserInFaction && (
+				<GreenButton 
+					onClick={onOpenClans}
+					iconSrc={cloudIcon}
+					iconAlt="Cloud"
+					iconWidth={24}
+					iconHeight={24}
+					width={44}
+					height={44}
+					iconOffsetTop={2}
+					palette="blue"
+					/>
+			)}
+		</div>
 		</div>
 
 		{/* Profile Modal - рендерим через Portal для центрирования */}

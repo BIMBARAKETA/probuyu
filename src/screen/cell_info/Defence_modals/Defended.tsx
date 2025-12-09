@@ -11,6 +11,7 @@ import { ProgressBarHp } from '../../../shared/widgets/progress';
 import { AttackTime } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface TileModalDefendedProps {
 	tile: ApiTile;
@@ -42,7 +43,7 @@ export default function TileModal_Defended({ tile, onClose }: TileModalDefendedP
 	};
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
-	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 
 	return (

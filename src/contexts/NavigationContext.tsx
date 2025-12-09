@@ -10,6 +10,7 @@ export type ScreenKey =
 	| 'CHEST'
 	| 'SHOP'
 	| 'FACTION'
+	| 'COALITIONS_LIST'  // экран списка коалиций
 	| 'SEASONAL_PRIZE'
 	| 'TALENT'
 	| 'ECONOMY'          // экран экономики

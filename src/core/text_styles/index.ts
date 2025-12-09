@@ -162,19 +162,10 @@ export const DonationThinText = (props: TextStyleProps = {}) => {
     lineHeight: '20px',
     letterSpacing: '-0.2px',
     color: colors.white,
-    WebkitTextStroke: `0.5px ${colors.black}`,
-    textStroke: `0.5px ${colors.black}`,
     textTransform: 'uppercase' as const,
-    textShadow: `
-      -1px -1px 0 ${colors.black},
-      1px -1px 0 ${colors.black},
-      -1px 1px 0 ${colors.black},
-      1px 1px 0 ${colors.black},
-      0 -1px 0 ${colors.black},
-      0 1px 0 ${colors.black},
-      -1px 0 0 ${colors.black},
-      1px 0 0 ${colors.black}
-    `,
+    WebkitTextStroke: '0 transparent',
+    textStroke: '0 transparent',
+    textShadow: `0px 1px 0px ${colors.black}`,
     ...(position && {
       position: 'absolute' as const,
       ...position,

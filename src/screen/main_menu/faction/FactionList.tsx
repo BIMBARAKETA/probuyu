@@ -1380,32 +1380,31 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			</div>
 			)}
 
-			{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
-			{activeTab === 'factions' && (
-				<div style={{
-					position: 'absolute',
-					left: '50%',
-					bottom: 0,
-					transform: 'translateX(-50%)',
-					width: 390,
-					height: 80,
-					background: colors.blue_panel,
-					border: `1px solid ${colors.blue_divider}`,
-					zIndex: 100, // выше, чем карточки с фракциями
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-				}}>
-					<Button
-						width={358}
-						height={44}
-						palette="green"
-						onClick={() => setShowCreateFaction(true)}
-					>
-						{t('footer_menu/faction/create_faction_modal/footer_button')}
-					</Button>
-				</div>
-			)}
+		{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
+		{activeTab === 'factions' && (
+			<div style={{
+				position: 'absolute',
+				left: -2,
+				right: -2,
+				bottom: 0,
+				height: 80,
+				background: colors.blue_panel,
+				border: `1px solid ${colors.blue_divider}`,
+				zIndex: 100, // выше, чем карточки с фракциями
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+			}}>
+				<Button
+					width={358}
+					height={44}
+					palette="green"
+					onClick={() => setShowCreateFaction(true)}
+				>
+					{t('footer_menu/faction/create_faction_modal/footer_button')}
+				</Button>
+			</div>
+		)}
 
 		{/* Вертикальная скроллпанель - только для players */}
 		{activeTab === 'players' && (

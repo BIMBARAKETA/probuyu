@@ -6,6 +6,7 @@ import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface TileModalTileInfoProps {
 	tile: ApiTile;
@@ -27,7 +28,7 @@ export default function TileModal_TileInfo({ tile, factions, onClose, navigate }
 	const fullTeamName = faction?.name ?? t('map/tile_info/unknown');
 	const teamName = fullTeamName.length > 12 ? fullTeamName.substring(0, 12) : fullTeamName;
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
-	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 	
 	return (
