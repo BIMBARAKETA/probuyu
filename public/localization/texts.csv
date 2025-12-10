@@ -6,6 +6,7 @@ player_header/economy,Экономика,Economy
 player_header/referral,Рефералы,Referral
 player_header/settings,Настройки,Settings
 player_header/help,Помощь,Help
+player_header/tasks,Задания,Tasks
 player_header/quit,Выход,Quit
 player_header/settings/title,НАСТРОЙКИ,SETTINGS
 player_header/settings/name,ИМЯ,NAME
@@ -88,6 +89,9 @@ footer_menu/shop/shop/game_currencies_title,Игровые валюты,In Game 
 footer_menu/shop/shop/gold_label,золото,gold
 footer_menu/shop/shop/talent_xp_label,Очки талантов,Talent XP
 footer_menu/shop/shop/faction_points_label,Очки фракции,Faction Points
+footer_menu/shop/shop/currency/stars,звёзды,stars
+footer_menu/shop/shop/currency/gold,золото,gold
+footer_menu/shop/shop/currency/points,очки,points
 footer_menu/shop/shop/button/buy,КУПИТЬ,BUY
 footer_menu/shop/shop/button/cancel,ОТМЕНА,CANCEL
 footer_menu/shop/shop/button/confirm,ПОДТВЕРДИТЬ,CONFIRM
@@ -96,6 +100,11 @@ footer_menu/shop/boosts/title/defence,БОНУС К ЗАЩИТЕ,DEFENCE BONUS
 footer_menu/shop/boosts/title/gold,ЗОЛОТАЯ ЖИЛА,GOLD VEIN
 footer_menu/shop/boosts/title/faction,БОНУС ФРАКЦИИ,FACTION BONUS
 footer_menu/shop/boosts/title/random,РАНДОМ-БУСТ,RANDOM BOOST
+footer_menu/shop/boosts/subtitle/attack,АТАКА,ATTACK
+footer_menu/shop/boosts/subtitle/defence,ЗАЩИТА,DEFENCE
+footer_menu/shop/boosts/subtitle/gold,ЗОЛОТО,GOLD
+footer_menu/shop/boosts/subtitle/faction_attack,АТАКА ФРАКЦИИ,FACTION ATTACK
+footer_menu/shop/boosts/subtitle/random,БУСТ,BOOST
 footer_menu/faction/title,РЕЙТИНГ,RANKING
 footer_menu/faction/tabs/factions,ФРАКЦИИ,FACTIONS
 footer_menu/faction/tabs/players,ИГРОКИ,PLAYERS
@@ -163,6 +172,7 @@ footer_menu/chest/buy_modal/cancel,ОТМЕНА,CANCEL
 footer_menu/chest/buy_modal/continue,ПРОДОЛЖИТЬ,CONTINUE
 footer_menu/main_footer/map,КАРТА,MAP
 footer_menu/main_footer/faction,ФРАКЦИИ,FACTIONS
+footer_menu/main_footer/coalitions,КОАЛИЦИИ,COALITIONS
 footer_menu/main_footer/tasks,ЗАДАЧИ,TASKS
 footer_menu/main_footer/chests,СУНДУКИ,CHESTS
 footer_menu/main_footer/shop,МАГАЗИН,SHOP
@@ -171,6 +181,11 @@ map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
 map/tile_info/level,УРОВЕНЬ,LEVEL
 map/tile_info/upgrade_button,УЛУЧШИТЬ,UPGRADE
 map/tile_info/unknown,Неизвестно,Unknown
+map/tile_info/zone/north,СЕВЕР,NORTH
+map/tile_info/zone/east,ВОСТОК,EAST
+map/tile_info/zone/south,ЮГ,SOUTH
+map/tile_info/zone/west,ЗАПАД,WEST
+map/tile_info/zone/unknown,НЕИЗВЕСТНО,UNKNOWN
 map/contribute/title,ВЗНОС В КЛЕТКУ,CONTRIBUTE TO TILE
 map/contribute/button_contribute_gold,Внести золото,CONTRIBUTE GOLD
 map/defence/under_attack_title,Клетка атакована,TILE UNDER ATTACK
@@ -343,6 +358,53 @@ coalitions/modal_confirm/text_leave,Вы уверены что хотите по
 coalitions/modal_confirm/error_failed,Операция не удалась,Operation failed
 coalitions/modal_confirm/button_cancel,ОТМЕНА,cancel
 coalitions/modal_confirm/button_confirm,ПОДТВЕРДИТЬ,confirm
+coalitions/modal_exclude/title,ИСКЛЮЧИТЬ ФРАКЦИЮ,Exclude faction
+coalitions/modal_exclude/text,"Вы уверены, что хотите удалить {factionName} из коалиции? Это действие нельзя отменить.",Are you sure you want to remove {factionName} from the coalition? This action cannot be undone.
+coalitions/modal_exclude/error_failed,Не удалось исключить фракцию,Failed to exclude faction
+coalitions/modal_exclude/button_exclude,ИСКЛЮЧИТЬ,Exclude
+coalitions_list/title,КОАЛИЦИИ,COALITIONS
+coalitions_list/tabs/coalitions,КОАЛИЦИИ,COALITIONS
+coalitions_list/tabs/my_coalition,МОЯ КОАЛИЦИЯ,MY COALITION
+coalitions_list/status,СТАТУС,STATUS
+coalitions_list/participants,ЧЛЕНЫ,PARTICIPANTS
+coalitions_list/chat,ЧАТ,CHAT
+coalitions_list/owner,Владелец,Owner
+coalitions_list/loading,Загрузка...,Loading...
+coalitions_list/no_coalitions,Коалиций пока нет,No coalitions yet
+coalitions_list/players/loading,Загрузка...,Loading...
+coalitions_list/players/failed_load,Не удалось загрузить пользователей,Failed to load users
+coalitions_list/players/no_players,Игроков пока нет,No players yet
+coalitions_list/diplomacy/war,Идёт война с коалицией X,There is a war going on with the X coalition
+coalitions_list/diplomacy/defense_pact,Оборонительный союз с коалицией Z,Mutual Defense Pact with Z coalition
+coalitions_list/diplomacy/truce,Перемирие с коалицией Y,Truce with the Y Coalition
+coalitions_list/diplomacy/time_left,Осталось {time},"{time} minutes left"
+coalitions_list/bonuses,БОНУСЫ,BONUSES
+coalitions_list/exclude,ИСКЛЮЧИТЬ,EXCLUDE
+coalitions_list/promote,ПОВЫСИТЬ,INCREASE
+coalitions_list/unlock_bonus,"Повысьте ранг коалиции, чтобы разблокировать",Increase coalition rank to unlock
+coalitions_list/not_in_coalition,Ты не состоишь в коалиции,You are not in a coalition
+coalitions_list/create_coalition,СОЗДАТЬ КОАЛИЦИЮ,CREATE COALITION
+coalitions_list/create_coalition_title,Создать коалицию,Create coalition
+coalitions_list/create_coalition_desc,"Вы не состоите в коалиции. Станьте лидером новой коалиции!","No coalition has been formed yet. Be the first to become a leader!"
+coalitions_list/bonus/defense,"+10% к защите / 2 фракции","+10% defense / 2 factions"
+coalitions_list/bonus/gold,"+5% к золоту / 2 фракции","+5% gold / 2 factions"
+coalitions_list/bonus/attack,"+10% к атаке / 1 фракция","+10% attack / 1 faction"
+coalitions_list/rank,РАНГ,RANK
+coalitions_list/diplomacy_modal/title,ИНФОРМАЦИЯ О ДИПЛОМАТИИ,DIPLOMACY INFO
+coalitions_list/diplomacy_modal/status,СТАТУС,STATUS
+coalitions_list/diplomacy_modal/war,Война,War
+coalitions_list/diplomacy_modal/pact,Оборонительный союз,Defensive Alliance
+coalitions_list/diplomacy_modal/truce,Перемирие,Truce
+coalitions_list/diplomacy_modal/continue_war,Продолжить войну,Continue the war
+coalitions_list/diplomacy_modal/propose_truce,Предложить перемирие,Propose a truce
+coalitions_list/diplomacy_modal/declare_war,Объявить войну,Declare war
+coalitions_list/diplomacy_modal/sign_pact,Предложить союз,Sign a pact
+coalitions_list/diplomacy_modal/continue_pact,Продлить союз,Continue the pact
+coalitions_list/stats/cells,Количество клеток,Number of cells
+coalitions_list/stats/mines,Количество шахт,Number of mines
+coalitions_list/stats/gold,Золото,Gold
+coalitions_list/leave_coalition,ПОКИНУТЬ КОАЛИЦИЮ,LEAVE COALITION
+coalitions_list/disband_coalition,РАСПУСТИТЬ КОАЛИЦИЮ,DISBAND COALITION
 map/donation/title,ДОНАТ В КЛЕТКУ,DONATION
 map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONORS
 map/donation/button_start_funding,начать сбор,START FUNDING

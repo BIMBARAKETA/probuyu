@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, type ReactNode } from 'react';
 
-export type NavItemKey = 'FACTION' | 'EVENT' | 'MAP' | 'CHEST' | 'SHOP';
+export type NavItemKey = 'FACTION' | 'COALITIONS' | 'MAP' | 'CHEST' | 'SHOP';
 
 // Полный список экранов приложения (без модалок)
 export type ScreenKey =
@@ -10,6 +10,7 @@ export type ScreenKey =
 	| 'CHEST'
 	| 'SHOP'
 	| 'FACTION'
+	| 'COALITIONS_LIST'  // экран списка коалиций
 	| 'SEASONAL_PRIZE'
 	| 'TALENT'
 	| 'ECONOMY'          // экран экономики
@@ -78,18 +79,18 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 	const setShowMainMenu = (show: boolean) => {
 		// Для обратной совместимости: управляем currentScreen через showMainMenu
 		if (show) {
-			// Переходим на экран, соответствующий активной кнопке футера
-			if (activeItem === 'MAP') {
-				setCurrentScreen('MAP');
-			} else if (activeItem === 'EVENT') {
-				setCurrentScreen('EVENT');
-			} else if (activeItem === 'CHEST') {
-				setCurrentScreen('CHEST');
-			} else if (activeItem === 'SHOP') {
-				setCurrentScreen('SHOP');
-			} else if (activeItem === 'FACTION') {
-				setCurrentScreen('FACTION');
-			}
+		// Переходим на экран, соответствующий активной кнопке футера
+		if (activeItem === 'MAP') {
+			setCurrentScreen('MAP');
+		} else if (activeItem === 'COALITIONS') {
+			setCurrentScreen('COALITIONS_LIST');
+		} else if (activeItem === 'CHEST') {
+			setCurrentScreen('CHEST');
+		} else if (activeItem === 'SHOP') {
+			setCurrentScreen('SHOP');
+		} else if (activeItem === 'FACTION') {
+			setCurrentScreen('FACTION');
+		}
 		} else {
 			// showMainMenu = false означает возврат на карту
 			setCurrentScreen('MAP');

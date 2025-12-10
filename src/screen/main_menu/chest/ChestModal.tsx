@@ -315,7 +315,7 @@ export default function ChestModal({
 							{(() => {
 								if (!lb || !lb.config) {
 									return (
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>{t('footer_menu/chest/config_not_available')}</div>
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>{t('footer_menu/chest/config_not_available')}</div>
 									);
 								}
 								let rewardItems: Array<{ gift: any; probability: number }> = [];
@@ -331,15 +331,15 @@ export default function ChestModal({
 								}
 								if (rewardItems.length === 0) {
 									return (
-										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white } as React.CSSProperties}>{t('footer_menu/chest/no_rewards_configured')}</div>
+										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>{t('footer_menu/chest/no_rewards_configured')}</div>
 									);
 								}
 								return rewardItems.map((rewardItem, i2) => (
 									<div key={i2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: i2 < rewardItems.length - 1 ? 4 : 0 }}>
-										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, textTransform: 'uppercase' } as React.CSSProperties}>
+										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, textTransform: 'uppercase', WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
 											{formatReward(rewardItem.gift)}
 										</div>
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white } as React.CSSProperties}>
+										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
 											{Math.round((rewardItem.probability || 0) * 100)} %
 										</div>
 									</div>
@@ -358,45 +358,25 @@ export default function ChestModal({
 								alignItems: 'center',
 							}}
 						>
-							<div style={{ position: 'relative' }}>
-								{/* Контур */}
-								<div
-									style={{
-										...BoldTitle(),
-										fontSize: 20,
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										textShadow: 'none',
-										textTransform: 'none',
-									} as React.CSSProperties}
-								>
-									{getChestTitle(lb).toUpperCase()}
-								</div>
-								{/* Заливка */}
-								<div
-									style={{
-										...BoldTitle(),
-										fontSize: 20,
-										color: colors.white,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
-										position: 'absolute',
-										top: 0,
-										left: 0,
-										textTransform: 'none',
-									} as React.CSSProperties}
-								>
-									{getChestTitle(lb).toUpperCase()}
-								</div>
+							<div
+								style={{
+									...BoldTitle(),
+									fontSize: 20,
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textStroke: '0 transparent',
+									textShadow: '0px 1px 0px #000',
+									textTransform: 'none',
+								} as React.CSSProperties}
+							>
+								{getChestTitle(lb).toUpperCase()}
 							</div>
 						</div>
 
 						{/* Цена (звёзды вместо монеток) */}
 						<div style={{ position: 'absolute', left: 24, bottom: 16, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap' }}>
 							<div style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, backgroundImage: `url(${starIcon})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', transform: 'translateY(-50%)' }} />
-							<div style={{ ...DonationThinText(), fontSize: 20, textTransform: 'none' } as React.CSSProperties}>
+							<div style={{ ...DonationThinText(), fontSize: 20, textTransform: 'none', WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
 								{lb.config.price ?? 0}
 							</div>
 						</div>

@@ -7,7 +7,7 @@ import ChatInputPanel from './widgets/chat/ChatInputPanel';
 import FactionHeader from './widgets/FactionHeader';
 import { type NavItemKey } from './widgets/MainMenuFooter';
 import { chatApi, type ChatMessage as ApiChatMessage } from '../../../api/chat';
-import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary } from '../../../api/fractions';
+import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary, type FactionMember } from '../../../api/fractions';
 import { getWebSocket, type MessageSentData } from '../../../api/websocket';
 
 interface FactionChatScreenProps {
@@ -20,6 +20,7 @@ interface Message {
 	message: string;
 	timestamp: string;
 	isCurrentUser: boolean;
+	isUnknownUser?: boolean;
 }
 
 export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps = {}): ReactElement {
@@ -35,6 +36,8 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 	// Faction data
 	const [factionData, setFactionData] = useState<FactionSummary | null>(null);
 	const [membersTotal, setMembersTotal] = useState<number>(0);
+	const [, setMembers] = useState<FactionMember[]>([]);
+	const userIdToName = useRef<Record<string, string>>({});
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -54,23 +57,34 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 
 	const convertApiMessage = (apiMsg: ApiChatMessage | MessageSentData, currentUserId: string | null): Message => {
 		const createdAt = new Date(apiMsg.created_at);
-		// Используем user_id из сообщения (он есть в data)
 		const messageUserId = apiMsg.user_id;
 		const isCurrentUser = messageUserId === currentUserId;
 		
-		console.log('💬 Converting message:', {
-			messageUserId,
-			currentUserId,
-			isCurrentUser,
-			text: apiMsg.text
-		});
+		// Определяем имя пользователя:
+		// 1. Если это текущий пользователь - "You"
+		// 2. Если пользователь найден в текущих участниках - используем его имя
+		// 3. Если пользователь вышел из фракции - "Пидор"
+		let username = 'Пидор';
+		let isUnknownUser = false;
+		
+		if (isCurrentUser) {
+			username = 'You';
+		} else if (messageUserId && userIdToName.current[messageUserId]) {
+			// Пользователь состоит во фракции
+			username = userIdToName.current[messageUserId];
+		} else {
+			// Пользователь вышел из фракции
+			username = 'Пидор';
+			isUnknownUser = true;
+		}
 		
 		return {
 			id: apiMsg.id,
-			username: isCurrentUser ? 'You' : 'Username',
+			username: username,
 			message: apiMsg.text,
 			timestamp: formatTime(createdAt),
 			isCurrentUser,
+			isUnknownUser,
 		};
 	};
 
@@ -122,6 +136,22 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 				// Устанавливаем данные фракции
 				setFactionData(factionResponse);
 				setMembersTotal(membersResponse.total);
+				setMembers(membersResponse.members);
+				
+				// Populate userIdToName map
+				console.log('👥 Members loaded:', membersResponse.members);
+				const nameMap: Record<string, string> = {};
+				membersResponse.members.forEach(member => {
+					console.log('👤 Processing member:', {
+						user_id: member.user_id,
+						first_name: member.first_name
+					});
+					if (member.user_id && member.first_name) {
+						nameMap[member.user_id] = member.first_name;
+					}
+				});
+				console.log('📋 userIdToName map populated:', nameMap);
+				userIdToName.current = nameMap;
 				
 			// Сообщения приходят с новыми сверху, разворачиваем для отображения
 			const convertedMessages = messagesResponse.messages

@@ -20,7 +20,7 @@ interface TasksScreenProps {
 
 export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, userProfile }: TasksScreenProps = {}): ReactElement {
 	void onBackClick;
-	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'EVENT');
+	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'COALITIONS');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
 	const { t } = useTranslation();
 	

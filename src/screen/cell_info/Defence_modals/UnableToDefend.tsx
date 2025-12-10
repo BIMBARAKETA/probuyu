@@ -11,6 +11,7 @@ import { AttackTime } from '../../../shared/widgets/status';
 import { NotifyBanner, ButtonMaskOverlay } from '../../../shared/widgets';
 import React from 'react';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface TileModalUnableToDefendProps {
 	tile: ApiTile;
@@ -41,7 +42,7 @@ export default function TileModal_UnableToDefend({ tile, onClose }: TileModalUna
 	};
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
-	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 
 	return (

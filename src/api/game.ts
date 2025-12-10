@@ -279,7 +279,7 @@ export async function purchaseBoost(boostId: string, signal?: AbortSignal): Prom
 
 export interface UserProfile {
     // Main info
-    id?: string; // not present in new backend response
+    id: string;
     username?: string;
     first_name: string;
     last_name?: string;

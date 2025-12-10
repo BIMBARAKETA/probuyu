@@ -279,31 +279,30 @@ export default function TopBar({
 					/>
 				)}
 				
-				{/* Кнопка cloud - на месте монетки */}
-			<div style={{ 
-				position: 'absolute', 
-				right: '16px',
-				top: '8px', // Выравниваем центр кнопок с центром панели с монеткой (панель: top 16px, высота 28px, центр 30px; кнопки: высота 44px, центр 22px, значит top = 30 - 22 = 8px)
-				display: 'flex', 
-				alignItems: 'center', 
-				gap: 8,
-				zIndex: 3
-			}}>
-				{onOpenClans && isUserInFaction && (
-					<GreenButton 
-						onClick={onOpenClans}
-						iconSrc={cloudIcon}
-						iconAlt="Cloud"
-						iconWidth={24}
-						iconHeight={24}
-						width={44}
-						height={44}
-						iconOffsetTop={2}
-						palette="blue"
-						/>
-				)}
-				{/* Вторая кнопка с chad убрана по требованию дизайна */}
-			</div>
+			{/* Кнопки справа */}
+		<div style={{ 
+			position: 'absolute', 
+			right: '16px',
+			top: '8px', // Выравниваем центр кнопок с центром панели с монеткой (панель: top 16px, высота 28px, центр 30px; кнопки: высота 44px, центр 22px, значит top = 30 - 22 = 8px)
+			display: 'flex', 
+			alignItems: 'center', 
+			gap: 8,
+			zIndex: 3
+		}}>
+			{onOpenClans && isUserInFaction && (
+				<GreenButton 
+					onClick={onOpenClans}
+					iconSrc={cloudIcon}
+					iconAlt="Cloud"
+					iconWidth={24}
+					iconHeight={24}
+					width={44}
+					height={44}
+					iconOffsetTop={2}
+					palette="blue"
+					/>
+			)}
+		</div>
 		</div>
 
 		{/* Profile Modal - рендерим через Portal для центрирования */}
@@ -318,6 +317,10 @@ export default function TopBar({
 					{ icon: currencyIcons.icon3, amount: goldBalance || 0, type: 'gold' },
 				]}
 				avatarUrl={avatarUrl}
+				onOpenTasks={() => { 
+					setCurrentScreen('EVENT'); 
+					setShowProfile(false); 
+				}}
 				onOpenTalent={() => { setCurrentScreen('TALENT'); setShowProfile(false); }}
 				onOpenEvents={() => { 
 					setCurrentScreen('EVENTS'); 

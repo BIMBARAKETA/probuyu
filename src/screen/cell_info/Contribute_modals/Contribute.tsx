@@ -9,6 +9,7 @@ import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { GoalProgress } from '../../../shared/widgets/progress';
 import { initiateTileUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 // Функция для получения стоимости улучшения в зависимости от уровня
 function getUpgradeCost(currentLevel: number): number {
@@ -39,7 +40,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const fullTeamName = faction?.name ?? t('map/tile_info/unknown');
 	const teamName = fullTeamName.length > 12 ? fullTeamName.substring(0, 12) : fullTeamName;
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
-	const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 	const [isLoading, setIsLoading] = useState(false);
 	

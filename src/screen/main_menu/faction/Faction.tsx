@@ -20,6 +20,7 @@ import top3don from '../../../assets/profile_photos/top3don.jpg';
 import penIcon from '../../../assets/tile-info/pen.svg';
 import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface FactionProps {
     tile?: ApiTile;
@@ -106,7 +107,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 		data?.faction.owner_name ||
 		(data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : t('map/faction/default_owner_name'));
 	const capitalTile = data?.tiles.find((t: ApiTile) => t.id === data?.faction.capital_tile_id) || null;
-	const territory = (capitalTile?.zone || 'SOUTH').toLowerCase();
+	const territory = getLocalizedZone(capitalTile?.zone || 'SOUTH', t);
 	const levelValue = String(capitalTile?.level ?? 1);
 	const mainCellText = capitalTile
 		? t('map/faction/main_cell', { x: capitalTile.x, y: capitalTile.y })

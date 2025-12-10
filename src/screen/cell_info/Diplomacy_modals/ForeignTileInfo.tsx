@@ -7,6 +7,7 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface TileModalForeignTileInfoProps {
   tile: ApiTile;
@@ -35,7 +36,7 @@ export default function TileModal_ForeignTileInfo({ onClose, navigate, teamName,
   const { t, language } = useTranslation();
   const isRussian = language === 'ru';
   const shortTeamName = teamName.length > 12 ? teamName.substring(0, 12) : teamName;
-  const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+  const territory = getLocalizedZone(tile.zone, t);
   const level = String(tile.level ?? 1);
   const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
   return (

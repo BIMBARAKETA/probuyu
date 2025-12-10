@@ -7,6 +7,7 @@ export interface CoalitionListItemResponse {
     owner_name: string;
     name: string;
     created_at: string;
+    members_count: number;
 }
 
 export interface ListCoalitionsResponse {
@@ -20,6 +21,39 @@ export interface CoalitionByFactionResponse {
 	owner_faction_id?: string;
 	factions?: string[];
 	created_at?: string | number;
+}
+
+export interface CoalitionFactionInfo {
+	id: string;
+	name: string;
+	owner_name: string;
+	members_count: number;
+}
+
+export interface MyCoalitionResponse {
+	id: string;
+	owner_faction_id: string;
+	owner_name: string;
+	name: string;
+	created_at: string;
+	factions: CoalitionFactionInfo[];
+}
+
+export async function fetchMyCoalition(signal?: AbortSignal): Promise<MyCoalitionResponse | null> {
+	const url = `${API_URL}/api/coalitions/my`;
+	const res = await fetch(url, {
+		headers: {
+			Accept: 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (res.status === 404 || res.status === 400) return null;
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch my coalition failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
 }
 
 export async function fetchCoalitionByFactionId(factionId: string, signal?: AbortSignal): Promise<CoalitionByFactionResponse | null> {
@@ -80,7 +114,12 @@ export async function fetchCoalitionsList(limit = 50, offset = 0, signal?: Abort
         const text = await res.text().catch(() => '');
         throw new Error(`Fetch coalitions list failed: ${res.status} ${res.statusText} ${text}`);
     }
-    return res.json();
+    const data = await res.json();
+    console.log('🔍 Raw API response from /api/coalitions/list:', data);
+    if (data.coalitions && data.coalitions.length > 0) {
+        console.log('🔍 First coalition sample:', data.coalitions[0]);
+    }
+    return data;
 }
 
 export interface CreateCoalitionRequest {

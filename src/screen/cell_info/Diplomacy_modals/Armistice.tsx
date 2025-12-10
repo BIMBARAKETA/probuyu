@@ -10,6 +10,7 @@ import { InfoBlock, TeamInfo } from '../../../shared/widgets/info';
 import SecondaryInfoText from '../../../shared/widgets/info/SecondaryInfoText';
 import { BoldTitle } from '../../../core/text_styles';
 import { useTranslation } from '../../../localization';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 // Внутренний контейнер статуса (как InnerContainer в Donation)
 function StatusInnerContainer({ valueText }: { valueText: string }): React.ReactElement {
@@ -107,7 +108,7 @@ export default function TileModal_Armistice({ tile, onClose, navigate, diplomacy
   const isSignPactDisabled = statusValue === 'pact';
   const isDeclareWarDisabled = statusValue === 'war';
   const shortTeamName = teamName.length > 12 ? teamName.substring(0, 12) : teamName;
-  const territory = tile.zone?.toUpperCase() ?? 'UNKNOWN';
+  const territory = getLocalizedZone(tile.zone, t);
   const level = String(tile.level ?? 1);
   const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
   return (
