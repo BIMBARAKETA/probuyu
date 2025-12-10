@@ -16,6 +16,7 @@ interface ModalContainerProps {
   title?: string;
   showCloseButton?: boolean;
   titleFontSize?: number | string;
+  titleLineHeight?: number | string;
 }
 
 export default function ModalContainer({ 
@@ -28,7 +29,8 @@ export default function ModalContainer({
   appearDurationMs = 350,
   title,
   showCloseButton = true,
-  titleFontSize
+  titleFontSize,
+  titleLineHeight
 }: ModalContainerProps): ReactElement {
   return (
     <div 
@@ -74,7 +76,8 @@ export default function ModalContainer({
               WebkitTextStroke: `2.5px ${colors.black}`,
               textStroke: `2.5px ${colors.black}`,
               zIndex: 1,
-              ...(titleFontSize !== undefined && { fontSize: titleFontSize })
+              ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
+              ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>
             {/* Заливка (fill) */}
             <h3 style={{
@@ -89,7 +92,8 @@ export default function ModalContainer({
               textShadow: 'none',
               color: colors.white,
               zIndex: 2,
-              ...(titleFontSize !== undefined && { fontSize: titleFontSize })
+              ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
+              ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>
           </>
         )}

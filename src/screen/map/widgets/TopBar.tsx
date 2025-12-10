@@ -7,7 +7,6 @@ import { colors } from '../../../core/app_colors';
 import coinIcon from '../../../assets/common/coin.png';
 import { Button as GreenButton } from '../../../shared/widgets';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
-import squareIcon from '../../../assets/top-bottom-bar-icons/square_but.svg';
 import ProfileModal from '../../../shared/widgets/ProfileModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
@@ -232,7 +231,6 @@ export default function TopBar({
 	defense,
 	isUserInFaction = true,
 	onOpenClans,
-	onOpenCoalitions,
 	onOpenSeasonalPrize,
 	onOpenSeason7,
 	menuRef,
@@ -246,7 +244,6 @@ export default function TopBar({
 	defense?: number;
 	isUserInFaction?: boolean;
 	onOpenClans?: () => void;
-	onOpenCoalitions?: () => void;
 	onOpenSeasonalPrize?: () => void;
 	onOpenSeason7?: () => void;
 	menuRef?: RefObject<HTMLDivElement | null>;
@@ -292,19 +289,6 @@ export default function TopBar({
 			gap: 8,
 			zIndex: 3
 		}}>
-			{onOpenCoalitions && (
-				<GreenButton 
-					onClick={onOpenCoalitions}
-					iconSrc={squareIcon}
-					iconAlt="Coalitions"
-					iconWidth={24}
-					iconHeight={24}
-					width={44}
-					height={44}
-					iconOffsetTop={2}
-					palette="blue"
-					/>
-			)}
 			{onOpenClans && isUserInFaction && (
 				<GreenButton 
 					onClick={onOpenClans}
@@ -333,6 +317,10 @@ export default function TopBar({
 					{ icon: currencyIcons.icon3, amount: goldBalance || 0, type: 'gold' },
 				]}
 				avatarUrl={avatarUrl}
+				onOpenTasks={() => { 
+					setCurrentScreen('EVENT'); 
+					setShowProfile(false); 
+				}}
 				onOpenTalent={() => { setCurrentScreen('TALENT'); setShowProfile(false); }}
 				onOpenEvents={() => { 
 					setCurrentScreen('EVENTS'); 

@@ -230,6 +230,10 @@ export default function UserProfileHeader({
                 avatarUrl={avatarUrl}
 				// Открываем все экраны профиля через глобальную навигацию,
 				// чтобы меню работало одинаково на всех экранах
+				onOpenTasks={() => { 
+					setCurrentScreen('EVENT'); 
+					setShowProfile(false); 
+				}}
 				onOpenTalent={onOpenTalent ?? (() => { 
 					setCurrentScreen('TALENT'); 
 					setShowProfile(false); 

@@ -1678,11 +1678,10 @@ useEffect(() => {
 								username={userProfile?.first_name || 'Player'}
 								level={userProfile?.level || 1}
 								avatarUrl={userProfile?.photo_url}
-							attack={userProfile?.attack || 0}
-							defense={userProfile?.defense || 0}
-							isUserInFaction={isUserInFaction}
-							onOpenCoalitions={() => { setCurrentScreen('COALITIONS_LIST'); }}
-							onOpenClans={() => { setShowChat(true); }}
+						attack={userProfile?.attack || 0}
+						defense={userProfile?.defense || 0}
+						isUserInFaction={isUserInFaction}
+						onOpenClans={() => { setShowChat(true); }}
 							onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
 							onOpenSeason7={() => setShowSeason7Modal(true)}
 							menuRef={menuRef}
@@ -2173,7 +2172,7 @@ useEffect(() => {
 		/>
 	)}
 	
-	{/* TasksScreen (EVENT screen) */}
+	{/* TasksScreen (EVENT screen - открывается через кнопку ЗАДАНИЯ в профиле) */}
 	{currentScreen === 'EVENT' && (
 		<TasksScreen 
 			onBackClick={() => {
@@ -2213,8 +2212,8 @@ useEffect(() => {
 					setModalType('faction_list');
 				}
 				
-				// Закрываем предыдущую модалку если переходим на EVENT или другие экраны
-				if ((item === 'EVENT' || item === 'CHEST') && modalType === 'faction_list') {
+				// Закрываем предыдущую модалку если переходим на CHEST или другие экраны
+				if (item === 'CHEST' && modalType === 'faction_list') {
 					setSelected({ tile: null });
 					setModalType('basic');
 				}
@@ -2337,18 +2336,30 @@ useEffect(() => {
 					return;
 				}
 
-				if (item === 'FACTION') {
-					// Ensure we have a tile context, unconditionally set pseudo tile
-					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
-					setModalType('faction_list');
-					setActiveMenuItem('FACTION');
-					setCurrentScreen('FACTION');
-					return;
-				}
+			if (item === 'FACTION') {
+				// Ensure we have a tile context, unconditionally set pseudo tile
+				setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+				setModalType('faction_list');
+				setActiveMenuItem('FACTION');
+				setCurrentScreen('FACTION');
+				return;
+			}
 
-				// Default: set active item, try to open main menu overlay if applicable
-				setActiveMenuItem(item);
-				setCurrentScreen(item);
+			if (item === 'SHOP') {
+				setActiveMenuItem('SHOP');
+				setCurrentScreen('SHOP');
+				return;
+			}
+
+			if (item === 'COALITIONS') {
+				setActiveMenuItem('COALITIONS');
+				setCurrentScreen('COALITIONS_LIST');
+				return;
+			}
+
+			// Default: set active item, try to open main menu overlay if applicable
+			setActiveMenuItem(item);
+			setCurrentScreen(item);
 			}}
 		/>
 	)}
@@ -2389,6 +2400,10 @@ useEffect(() => {
 				setActiveMenuItem(item);
 				if (item === 'MAP') {
 					setCurrentScreen('MAP');
+				} else if (item === 'SHOP') {
+					setCurrentScreen('SHOP');
+				} else if (item === 'COALITIONS') {
+					setCurrentScreen('COALITIONS_LIST');
 				} else {
 					setCurrentScreen(item);
 				}
@@ -2429,18 +2444,30 @@ useEffect(() => {
 					return;
 				}
 
-				if (item === 'FACTION') {
-					// Ensure we have a tile context, unconditionally set pseudo tile
-					setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
-					setModalType('faction_list');
-					setActiveMenuItem('FACTION');
-					setShowMainMenu(true);
-					return;
-				}
+			if (item === 'FACTION') {
+				// Ensure we have a tile context, unconditionally set pseudo tile
+				setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+				setModalType('faction_list');
+				setActiveMenuItem('FACTION');
+				setShowMainMenu(true);
+				return;
+			}
 
-				// Default: открываем соответствующий экран
-				setActiveMenuItem(item);
-				setCurrentScreen(item);
+			if (item === 'SHOP') {
+				setActiveMenuItem('SHOP');
+				setCurrentScreen('SHOP');
+				return;
+			}
+
+			if (item === 'COALITIONS') {
+				setActiveMenuItem('COALITIONS');
+				setCurrentScreen('COALITIONS_LIST');
+				return;
+			}
+
+			// Default: открываем соответствующий экран
+			setActiveMenuItem(item);
+			setCurrentScreen(item);
 			}}
 		/>
 	)}
@@ -2459,11 +2486,17 @@ useEffect(() => {
 					return;
 				}
 				
-				if (item === 'CHEST' || item === 'SHOP' || item === 'EVENT' || item === 'FACTION') {
-					setShowChat(false);
-					setActiveMenuItem(item);
+			if (item === 'CHEST' || item === 'SHOP' || item === 'COALITIONS' || item === 'FACTION') {
+				setShowChat(false);
+				setActiveMenuItem(item);
+				// Открываем соответствующий экран
+				if (item === 'COALITIONS') {
+					// Кнопка COALITIONS открывает экран коалиций
+					setCurrentScreen('COALITIONS_LIST');
+				} else {
 					setCurrentScreen(item);
 				}
+			}
 			}}
 		/>
 	)}
@@ -2480,6 +2513,10 @@ useEffect(() => {
 				
 				if (item === 'MAP') {
 					setCurrentScreen('MAP');
+				} else if (item === 'SHOP') {
+					setCurrentScreen('SHOP');
+				} else if (item === 'COALITIONS') {
+					setCurrentScreen('COALITIONS_LIST');
 				} else {
 					setCurrentScreen(item);
 				}

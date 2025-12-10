@@ -10,7 +10,7 @@ import { fetchCoalitionsList, type CoalitionListItemResponse, createCoalition, j
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import { fetchMyCoalition, type MyCoalitionResponse } from '../../../api/game';
 import CreateCoalitionModal from './CreateCoalitionModal';
-import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
+import gerbIcon from '../../../assets/tile-info/gerb_with_flag.png';
 // ScrollPanel no longer used here; whole screen scrolls via parent container
 import DonorCard from '../../../shared/widgets/DonorCard';
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';

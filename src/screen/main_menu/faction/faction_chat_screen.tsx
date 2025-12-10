@@ -36,7 +36,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 	// Faction data
 	const [factionData, setFactionData] = useState<FactionSummary | null>(null);
 	const [membersTotal, setMembersTotal] = useState<number>(0);
-	const [members, setMembers] = useState<FactionMember[]>([]);
+	const [, setMembers] = useState<FactionMember[]>([]);
 	const userIdToName = useRef<Record<string, string>>({});
 
 	const scrollToBottom = () => {

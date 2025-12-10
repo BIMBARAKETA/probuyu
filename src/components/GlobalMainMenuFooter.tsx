@@ -22,32 +22,32 @@ export default function GlobalMainMenuFooter(): ReactElement | null {
 			return;
 		}
 
-		// Остальные кнопки открывают соответствующий экран
-		const screenMap: Record<NavItemKey, ScreenKey> = {
-			MAP: 'MAP',
-			EVENT: 'EVENT',
-			FACTION: 'FACTION',
-			CHEST: 'CHEST',
-			SHOP: 'SHOP',
-		};
-
-		const nextScreen = screenMap[item];
-
-		// Если уже на этом экране – ничего не делаем
-		if (currentScreen === nextScreen) {
-			return;
-		}
-
-		setCurrentScreen(nextScreen);
+	// Остальные кнопки открывают соответствующий экран
+	const screenMap: Record<NavItemKey, ScreenKey> = {
+		MAP: 'MAP',
+		COALITIONS: 'COALITIONS_LIST',  // Кнопка COALITIONS открывает экран коалиций
+		FACTION: 'FACTION',
+		CHEST: 'CHEST',
+		SHOP: 'SHOP',
 	};
 
-	// Футер теперь всегда виден, кроме случаев, когда его нужно скрыть явно (например, OpenChest)
-	if (isBottomBarHidden) {
-		return null;
+	const nextScreen = screenMap[item];
+
+	// Если уже на этом экране – ничего не делаем
+	if (currentScreen === nextScreen) {
+		return;
 	}
 
-	// Экраны, которые "принадлежат" футеру (открываются по его кнопкам)
-	const footerScreens: ScreenKey[] = ['MAP', 'EVENT', 'FACTION', 'CHEST', 'SHOP'];
+	setCurrentScreen(nextScreen);
+};
+
+// Футер теперь всегда виден, кроме случаев, когда его нужно скрыть явно (например, OpenChest)
+if (isBottomBarHidden) {
+	return null;
+}
+
+// Экраны, которые "принадлежат" футеру (открываются по его кнопкам)
+const footerScreens: ScreenKey[] = ['MAP', 'COALITIONS_LIST', 'FACTION', 'CHEST', 'SHOP'];
 	const isFooterScreen = footerScreens.includes(currentScreen);
 
 	// Если открыт экран, не принадлежащий футеру, или "нестандартная" модалка,

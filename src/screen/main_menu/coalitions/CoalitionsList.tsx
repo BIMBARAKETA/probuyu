@@ -7,21 +7,26 @@ import { TabSwitcher, MemberCardContainer } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
 import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
-import { fetchCoalitionsList, type CoalitionListItemResponse } from '../../../api/coalitions';
-import { fetchAllUsers, type AdminUser } from '../../../api/game';
+import { fetchCoalitionsList, fetchMyCoalition, type CoalitionListItemResponse, type MyCoalitionResponse } from '../../../api/coalitions';
+// import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import { BoldTitle, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText } from '../../../core/text_styles';
-import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
+import gerbIcon from '../../../assets/tile-info/gerb_with_flag.png';
+import gerbSimpleIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import Button from '../../../shared/widgets/active_elements/Button';
+import CreateCoalitionModal from './CreateCoalitionModal';
+import ExcludeFactionModal from './ExcludeFactionModal';
+import ViewCoalitionModal from './ViewCoalitionModal';
+import DiplomacyInfoWar from './DiplomacyInfoWar';
+import DiplomacyInfoPact from './DiplomacyInfoPact';
+import DiplomacyInfoTruce from './DiplomacyInfoTruce';
 import pactIcon from '../../../assets/main_menu/pact.png';
 import whiteflagIcon from '../../../assets/main_menu/whiteflag.png';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import coinIcon from '../../../assets/common/coin.png';
-import tasksIcon from '../../../assets/main_menu/tasks.png';
-import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import mineIcon from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
-import top1Photo from '../../../assets/profile_photos/top1don.jpg';
+import factionIcon from '../../../assets/main_menu/faction_icon.png';
 
 interface CoalitionsListProps {
 	userProfile?: UserProfile | null;
@@ -39,6 +44,9 @@ interface MemberCardProps {
 	mine: number;
 	rank: number;
 	containerHeight?: number;
+	showExcludeButton?: boolean;
+	factionId?: string;
+	onExclude?: (factionId: string, factionName: string) => void;
 }
 
 function MemberCard({
@@ -51,8 +59,12 @@ function MemberCard({
 	defence,
 	mine,
 	rank,
-	containerHeight
+	containerHeight,
+	showExcludeButton,
+	factionId,
+	onExclude
 }: MemberCardProps): ReactElement {
+	const { t } = useTranslation();
 	
 	// Определяем цвета бейджа в зависимости от badgeType
 	const getBadgeColors = () => {
@@ -72,11 +84,11 @@ function MemberCard({
 					gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
 					solid: colors.bronze
 				};
-			case 'common':
-				return {
-					gradient: colors.green,
-					solid: colors.green
-				};
+		case 'common':
+			return {
+				gradient: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
+				solid: colors.blue_container
+			};
 		}
 	};
 
@@ -127,7 +139,7 @@ function MemberCard({
 
 	{/* Иконка герба */}
 	<img
-		src={gerbIcon}
+		src={gerbSimpleIcon}
 		alt="Герб"
 		style={{
 			position: 'absolute',
@@ -379,35 +391,26 @@ function MemberCard({
 			</div>
 		</div>
 		
-		{/* Кнопка "exclude" */}
+		{/* Кнопка "exclude" - только для владельца коалиции */}
+	{showExcludeButton && (
 		<div style={{
 			position: 'absolute',
 			bottom: 16,
 			left: 12
 		}}>
 			<Button
-				text="EXCLUDE"
-				width={155}
+				text={t('coalitions_list/exclude')}
+				width={318}
 				height={36}
 				palette="red"
-				onClick={() => console.log('Exclude clicked')}
+				onClick={() => {
+					if (onExclude && factionId) {
+						onExclude(factionId, name);
+					}
+				}}
 			/>
 		</div>
-		
-		{/* Кнопка "increase" */}
-		<div style={{
-			position: 'absolute',
-			bottom: 16,
-			right: 12
-		}}>
-			<Button
-				text="INCREASE"
-				width={155}
-				height={36}
-				palette="green"
-				onClick={() => console.log('Increase clicked')}
-			/>
-		</div>
+	)}
 		</MemberCardContainer>
 	);
 }
@@ -441,7 +444,7 @@ function CoalitionGerb(): ReactElement {
 			alt="Gerb" 
 			style={{
 				position: 'absolute',
-				top: 3,
+				top: 5,
 				left: 26,
 				width: 70,
 				height: 84,
@@ -475,10 +478,9 @@ function CoalitionTexts({ name, ownerName }: { name: string; ownerName: string }
 					whiteSpace: 'nowrap',
 					maxWidth: '100%',
 					overflow: 'hidden',
-					color: 'transparent',
-					WebkitTextStroke: `2.5px ${colors.black}`,
-					textStroke: `2.5px ${colors.black}`,
-					letterSpacing: '0.5px',
+				color: 'transparent',
+				WebkitTextStroke: `2.5px ${colors.black}`,
+				letterSpacing: '0.5px',
 					zIndex: 1
 				} as React.CSSProperties}>
 					{name}
@@ -491,10 +493,9 @@ function CoalitionTexts({ name, ownerName }: { name: string; ownerName: string }
 					left: 0,
 					whiteSpace: 'nowrap',
 					maxWidth: '100%',
-					overflow: 'hidden',
-					WebkitTextStroke: '0 transparent',
-					textStroke: '0 transparent',
-					textShadow: 'none',
+				overflow: 'hidden',
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
 					color: colors.white,
 					letterSpacing: '0.5px',
 					zIndex: 2
@@ -506,10 +507,9 @@ function CoalitionTexts({ name, ownerName }: { name: string; ownerName: string }
 			{/* Имя владельца - двухслойное */}
 			<>
 				<div style={{
-					...SmallCursiveSubTitle(),
-					WebkitTextStroke: `2.5px ${colors.blue_font}`,
-					textStroke: `2.5px ${colors.blue_font}`,
-					transform: 'translateY(-2px)',
+				...SmallCursiveSubTitle(),
+				WebkitTextStroke: `2.5px ${colors.blue_font}`,
+				transform: 'translateY(-2px)',
 					position: 'absolute',
 					top: 28,
 					left: 0,
@@ -523,11 +523,10 @@ function CoalitionTexts({ name, ownerName }: { name: string; ownerName: string }
 					{ownerName}
 				</div>
 				<div style={{
-					...SmallCursiveSubTitle(),
-					WebkitTextStroke: '0 transparent',
-					textStroke: '0 transparent',
-					textShadow: 'none',
-					transform: 'translateY(-2px)',
+				...SmallCursiveSubTitle(),
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+				transform: 'translateY(-2px)',
 					position: 'absolute',
 					top: 28,
 					left: 0,
@@ -545,7 +544,7 @@ function CoalitionTexts({ name, ownerName }: { name: string; ownerName: string }
 	);
 }
 
-// Блок информации (территория/уровень)
+// Блок информации (уровень/ранг)
 function CoalitionInfoBlock({ leftLabel, leftValue, rightLabel, rightValue }: { leftLabel: string; leftValue: string; rightLabel: string; rightValue: string }): ReactElement {
 	const width = 178.5;
 	const height = 58;
@@ -756,6 +755,28 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Размер шрифта в зависимости от языка
 	const buttonTextFontSize = language === 'ru' ? 14 : 18;
 	
+	// Состояние для отладки: симуляция разных ролей пользователя
+	type UserRoleMode = 'owner_no_coalition' | 'owner_with_coalition' | 'owner_member' | 'member_in_coalition' | 'mimocrocodile';
+	const [debugRoleMode, setDebugRoleMode] = useState<UserRoleMode>('owner_with_coalition');
+	
+	const roleLabels: Record<UserRoleMode, string> = {
+		'owner_no_coalition': '👤 Владелец без коал.',
+		'owner_with_coalition': '👑 Владелец с коал.',
+		'owner_member': '🤝 Владелец-член',
+		'member_in_coalition': '👥 Член коалиции',
+		'mimocrocodile': '🐊 Мимокрокодил'
+	};
+	
+	const cycleDebugRole = () => {
+		setDebugRoleMode(prev => {
+			if (prev === 'owner_no_coalition') return 'owner_with_coalition';
+			if (prev === 'owner_with_coalition') return 'owner_member';
+			if (prev === 'owner_member') return 'member_in_coalition';
+			if (prev === 'member_in_coalition') return 'mimocrocodile';
+			return 'owner_no_coalition';
+		});
+	};
+	
 	// Состояние для переключения между COALITIONS и MY_COALITION
 	const [activeTab, setActiveTab] = useState<'coalitions' | 'my_coalition'>('my_coalition');
 	
@@ -764,15 +785,101 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	const [isLoadingCoalitions, setIsLoadingCoalitions] = useState(true);
 	const [coalitionsError, setCoalitionsError] = useState<string | null>(null);
 	
-	// Состояние для реальных данных пользователей
-	const [users, setUsers] = useState<AdminUser[]>([]);
-	const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-	const [usersError, setUsersError] = useState<string | null>(null);
+	// Состояние для своей коалиции и её фракций
+	const [myCoalition, setMyCoalition] = useState<MyCoalitionResponse | null>(null);
+	const [isLoadingMyCoalition, setIsLoadingMyCoalition] = useState(true);
+	const [myCoalitionError, setMyCoalitionError] = useState<string | null>(null);
+	
+	// Состояние для реальных данных пользователей (пока не используется)
+	// const [users, setUsers] = useState<AdminUser[]>([]);
+	// const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+	// const [usersError, setUsersError] = useState<string | null>(null);
 	
 	// Временные значения таймеров (в секундах) - позже будут приходить с бэка
 	const [timeRemaining1] = useState(3600); // 1 час для примера
 	const [timeRemaining2] = useState(7200); // 2 часа для примера
 	const [timeRemaining3] = useState(1800); // 30 минут для примера
+	
+	// Состояние для модалки создания коалиции
+	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+	
+	// Состояние для модалки исключения фракции
+	const [excludeFactionModal, setExcludeFactionModal] = useState<{ isOpen: boolean; factionId: string; factionName: string }>({
+		isOpen: false,
+		factionId: '',
+		factionName: ''
+	});
+	
+	// Состояние для модалки просмотра коалиции
+	const [viewCoalitionModal, setViewCoalitionModal] = useState<{ isOpen: boolean; coalition: CoalitionListItemResponse | null }>({
+		isOpen: false,
+		coalition: null
+	});
+	
+	// Состояния для модалок дипломатии
+	const [diplomacyWarModal, setDiplomacyWarModal] = useState(false);
+	const [diplomacyPactModal, setDiplomacyPactModal] = useState(false);
+	const [diplomacyTruceModal, setDiplomacyTruceModal] = useState(false);
+	
+	// Обработчик создания коалиции
+	const handleCreateCoalition = async (name: string) => {
+		console.log('Creating coalition with name:', name);
+		// TODO: Вызов API для создания коалиции
+		setIsCreateModalOpen(false);
+		// После успешного создания - изменить состояние на владелец с коалицией
+		setDebugRoleMode('owner_with_coalition');
+		// TODO: Перезагрузить данные коалиции
+	};
+	
+	// Обработчик исключения фракции
+	const handleExcludeFaction = async () => {
+		console.log('Excluding faction:', excludeFactionModal.factionId);
+		// TODO: Вызов API для исключения фракции
+		
+		// Удаляем фракцию из списка
+		if (myCoalition) {
+			const updatedFactions = myCoalition.factions.filter(f => f.id !== excludeFactionModal.factionId);
+			setMyCoalition({
+				...myCoalition,
+				factions: updatedFactions
+			});
+		}
+		
+		setExcludeFactionModal({ isOpen: false, factionId: '', factionName: '' });
+	};
+	
+	// Загрузка своей коалиции при монтировании компонента
+	useEffect(() => {
+		const loadMyCoalition = async () => {
+			try {
+				setIsLoadingMyCoalition(true);
+				setMyCoalitionError(null);
+				console.log('📊 Loading my coalition...');
+				
+				const myCoalitionData = await fetchMyCoalition();
+				console.log('✅ My coalition loaded:', myCoalitionData);
+				
+				// Добавляем моковую вторую фракцию для теста
+				if (myCoalitionData && myCoalitionData.factions.length > 0) {
+					myCoalitionData.factions.push({
+						id: 'mock-faction-2',
+						name: 'Second Faction',
+						owner_name: 'Игрок2',
+						members_count: 5
+					});
+				}
+				
+				setMyCoalition(myCoalitionData);
+			} catch (error) {
+				console.error('❌ Failed to load my coalition:', error);
+				setMyCoalitionError('Failed to load my coalition');
+			} finally {
+				setIsLoadingMyCoalition(false);
+			}
+		};
+		
+		loadMyCoalition();
+	}, []);
 	
 	// Загрузка коалиций при монтировании компонента
 	useEffect(() => {
@@ -784,6 +891,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				
 				const coalitionsData = await fetchCoalitionsList(100, 0);
 				console.log('✅ Coalitions loaded:', coalitionsData);
+				
+				// Логируем каждую коалицию для отладки
+				coalitionsData.coalitions.forEach(c => {
+					console.log(`Coalition "${c.name}": members_count = ${c.members_count}`);
+				});
 				
 				// Сортируем коалиции по количеству фракций (от большего к меньшему)
 				const sortedCoalitions = [...coalitionsData.coalitions].sort((a, b) => {
@@ -804,8 +916,8 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 		loadCoalitions();
 	}, []);
 	
-	// Загрузка пользователей при переключении на вкладку MY COALITION
-	useEffect(() => {
+	// Загрузка пользователей при переключении на вкладку MY COALITION (пока не используется)
+	/* useEffect(() => {
 		if (activeTab === 'my_coalition' && users.length === 0) {
 			const loadUsers = async () => {
 				try {
@@ -830,7 +942,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			
 			loadUsers();
 		}
-	}, [activeTab, users.length, t]);
+	}, [activeTab, users.length, t]); */
 	
 	return (
 	<>
@@ -882,7 +994,24 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 		overflow: 'hidden',
 		borderRadius: '10px 10px 0 0',
 	}}>
-				<SubmenuHeader title={t('coalitions_list/title')} />
+			<SubmenuHeader title={t('coalitions_list/title')} />
+			
+			{/* Кнопка переключения режима (для отладки) */}
+			<div style={{
+				position: 'absolute',
+				top: 20,
+				right: 16,
+				zIndex: 100
+			}}>
+				<Button
+					text={roleLabels[debugRoleMode]}
+					width={180}
+					height={32}
+					palette="blue"
+					onClick={cycleDebugRole}
+					fontSize={11}
+				/>
+			</div>
 
 		{/* Переключатель COALITIONS/PLAYERS */}
 		<div style={{
@@ -904,31 +1033,178 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			/>
 		</div>
 
-			{/* Список коалиций или игроков */}
-			<div style={{
-				position: 'absolute',
-				top: 152,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				overflowY: 'auto',
-				padding: '0 0 140px',
-				display: 'flex',
-				flexDirection: 'column',
-				alignItems: 'center',
-				gap: 12,
-				pointerEvents: 'auto',
-				scrollbarWidth: 'none',
-				msOverflowStyle: 'none'
-			} as React.CSSProperties}>
-				<style>{`
-					div::-webkit-scrollbar {
-						display: none;
-					}
-				`}</style>
-				{activeTab === 'my_coalition' && (
+			{/* Контейнер для владельца без коалиции */}
+			{activeTab === 'my_coalition' && debugRoleMode === 'owner_no_coalition' && (
+				<div style={{
+					position: 'absolute',
+					top: 152,
+					left: 0,
+					right: 0,
+					bottom: 0,
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					justifyContent: 'center',
+					pointerEvents: 'auto'
+				} as React.CSSProperties}>
+					<div style={{
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						gap: 0
+					}}>
+						{/* Заголовок */}
+						<div style={{
+							position: 'relative',
+							marginBottom: 8
+						}}>
+							{/* Черный контур */}
+							<div style={{
+								fontFamily: 'Bowlby One SC, cursive, sans-serif',
+								fontSize: 24,
+							color: 'transparent',
+							WebkitTextStroke: `2px ${colors.black}`,
+							zIndex: 20,
+							whiteSpace: 'nowrap'
+						}}>
+							{t('coalitions_list/create_coalition_title')}
+						</div>
+						{/* Белая заливка */}
+						<div style={{
+							position: 'absolute',
+							top: 0,
+							left: 0,
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: 24,
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textShadow: 'none',
+								zIndex: 21,
+								whiteSpace: 'nowrap'
+							}}>
+								{t('coalitions_list/create_coalition_title')}
+							</div>
+						</div>
+						
+						{/* Описание */}
+						<div style={{
+							position: 'relative',
+							marginBottom: 4
+						}}>
+							{/* Черный контур */}
+							<div style={{
+								fontFamily: 'Bowlby One SC, cursive, sans-serif',
+								fontSize: language === 'ru' ? 14 : 16,
+							color: 'transparent',
+							WebkitTextStroke: `2px ${colors.black}`,
+							zIndex: 20,
+							textAlign: 'center',
+							maxWidth: 340
+						}}>
+							{t('coalitions_list/create_coalition_desc')}
+						</div>
+						{/* Белая заливка */}
+						<div style={{
+							position: 'absolute',
+							top: 0,
+							left: 0,
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: language === 'ru' ? 14 : 16,
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textShadow: 'none',
+								zIndex: 21,
+								textAlign: 'center',
+								maxWidth: 340
+							}}>
+								{t('coalitions_list/create_coalition_desc')}
+							</div>
+						</div>
+						
+					<Button
+						text={t('coalitions_list/create_coalition')}
+						width={187}
+						height={44}
+						palette="green"
+						onClick={() => setIsCreateModalOpen(true)}
+						fontSize={language === 'ru' ? 14 : 16}
+					/>
+					</div>
+				</div>
+			)}
+			
+			{/* Контейнер для мимокрокодила */}
+			{activeTab === 'my_coalition' && debugRoleMode === 'mimocrocodile' && (
+				<div style={{
+					position: 'absolute',
+					top: 152,
+					left: 0,
+					right: 0,
+					bottom: 0,
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					justifyContent: 'center',
+					pointerEvents: 'auto'
+				} as React.CSSProperties}>
+					<div style={{
+						position: 'relative'
+					}}>
+						{/* Черный контур */}
+						<div style={{
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: 24,
+						color: 'transparent',
+						WebkitTextStroke: `2px ${colors.black}`,
+						zIndex: 20,
+						whiteSpace: 'nowrap'
+					}}>
+						{t('coalitions_list/not_in_coalition')}
+					</div>
+					{/* Белая заливка */}
+					<div style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontSize: 24,
+						color: colors.white,
+						WebkitTextStroke: '0 transparent',
+						textShadow: 'none',
+							zIndex: 21,
+							whiteSpace: 'nowrap'
+						}}>
+							{t('coalitions_list/not_in_coalition')}
+						</div>
+					</div>
+				</div>
+			)}
+			
+			{/* Список коалиций или игроков (скроллпанель) */}
+			{activeTab === 'my_coalition' && debugRoleMode !== 'owner_no_coalition' && debugRoleMode !== 'mimocrocodile' && (
+				<div style={{
+					position: 'absolute',
+					top: 152,
+					left: 0,
+					right: 0,
+					bottom: 0,
+					overflowY: 'auto',
+					padding: '0 0 16px',
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					gap: 12,
+					pointerEvents: 'auto',
+					scrollbarWidth: 'none',
+					msOverflowStyle: 'none'
+				} as React.CSSProperties}>
+					<style>{`
+						div::-webkit-scrollbar {
+							display: none;
+						}
+					`}</style>
 					<>
-					{isLoadingCoalitions && (
+					{isLoadingMyCoalition && (
 						<div style={{
 							padding: '40px',
 							textAlign: 'center',
@@ -940,9 +1216,9 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						}}>
 							{t('coalitions_list/loading')}
 						</div>
-					)}
-					{!isLoadingCoalitions && coalitionsError && (
-						<div style={{
+				)}
+				{!isLoadingMyCoalition && myCoalitionError && (
+					<div style={{
 							padding: '40px 20px',
 							textAlign: 'center',
 							fontFamily: 'Bowlby One SC, cursive, sans-serif',
@@ -954,11 +1230,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							border: `1px solid ${colors.black}`,
 							borderRadius: 8
 						}}>
-							{coalitionsError}
+							{myCoalitionError}
 						</div>
-					)}
-					{!isLoadingCoalitions && !coalitionsError && coalitions.length > 0 && (
-						<div style={{ display: 'flex', flexDirection: 'column', gap: 0, width: 358 }}>
+				)}
+				{!isLoadingMyCoalition && !myCoalitionError && myCoalition && (
+					<div style={{ display: 'flex', flexDirection: 'column', gap: 0, width: 358 }}>
 					<div style={{
 						position: 'relative',
 						width: 358,
@@ -968,13 +1244,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						<CoalitionContainer width={358} height={287}>
 								<CoalitionGerb />
 								<CoalitionTexts 
-									name={coalitions[0].name} 
-									ownerName={coalitions[0].owner_name} 
+									name={myCoalition.name} 
+									ownerName={myCoalition.owner_name} 
 								/>
 								<CoalitionInfoBlock
-									leftLabel={t('map/tile_info/territory')}
-									leftValue={t('map/tile_info/zone/north')}
-									rightLabel={t('map/tile_info/level')}
+									leftLabel={t('map/tile_info/level')}
+									leftValue="1"
+									rightLabel={t('coalitions_list/rank')}
 									rightValue="1"
 								/>
 								{/* Внутренний прямоугольник внизу */}
@@ -990,20 +1266,111 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								{/* Контейнер с прокруткой */}
 								<div style={{
 									position: 'absolute',
-									bottom: 9,
+									bottom: 11,
 									left: 12,
 									width: 334,
 									height: 112,
 									background: colors.blue_dark_container,
 									borderRadius: 8,
 									boxShadow: 'inset 0px 3px 0px rgba(0, 0, 0, 0.2)',
-									padding: '8px 12px',
+									padding: '0 12px',
+									display: 'flex',
+									flexDirection: 'column',
+									justifyContent: 'space-evenly',
 									overflowY: 'auto',
 									scrollbarWidth: 'none',
 									zIndex: 2
 								}}>
-										{/* Здесь будет контент */}
+									{/* Текст 1: Number of cells */}
+									<div style={{ position: 'relative', flexShrink: 0 }}>
+										<div style={{
+										fontSize: language === 'ru' ? 18 : 20,
+										fontFamily: 'Bowlby One SC, cursive, sans-serif',
+										color: 'transparent',
+										WebkitTextStroke: `2px ${colors.black}`,
+										position: 'absolute',
+										top: 0,
+										left: 0,
+										zIndex: 1
+									}}>
+										{t('coalitions_list/stats/cells')}: 30
 									</div>
+									<div style={{
+										fontSize: language === 'ru' ? 18 : 20,
+										fontFamily: 'Bowlby One SC, cursive, sans-serif',
+										color: colors.white,
+										WebkitTextStroke: '0 transparent',
+										textShadow: 'none',
+											position: 'absolute',
+											top: 0,
+											left: 0,
+											zIndex: 2
+										}}>
+											{t('coalitions_list/stats/cells')}: 30
+										</div>
+										<div style={{ fontSize: language === 'ru' ? 18 : 20, opacity: 0 }}>{t('coalitions_list/stats/cells')}: 30</div>
+									</div>
+									
+									{/* Текст 2: Number of mines */}
+									<div style={{ position: 'relative', flexShrink: 0 }}>
+										<div style={{
+										fontSize: language === 'ru' ? 18 : 20,
+										fontFamily: 'Bowlby One SC, cursive, sans-serif',
+										color: 'transparent',
+										WebkitTextStroke: `2px ${colors.black}`,
+										position: 'absolute',
+										top: 0,
+										left: 0,
+										zIndex: 1
+									}}>
+										{t('coalitions_list/stats/mines')}: 1/3
+									</div>
+									<div style={{
+										fontSize: language === 'ru' ? 18 : 20,
+										fontFamily: 'Bowlby One SC, cursive, sans-serif',
+										color: colors.white,
+										WebkitTextStroke: '0 transparent',
+										textShadow: 'none',
+											position: 'absolute',
+											top: 0,
+											left: 0,
+											zIndex: 2
+										}}>
+											{t('coalitions_list/stats/mines')}: 1/3
+										</div>
+										<div style={{ fontSize: language === 'ru' ? 18 : 20, opacity: 0 }}>{t('coalitions_list/stats/mines')}: 1/3</div>
+									</div>
+									
+									{/* Текст 3: Gold */}
+									<div style={{ position: 'relative', flexShrink: 0 }}>
+										<div style={{
+										fontSize: language === 'ru' ? 18 : 20,
+										fontFamily: 'Bowlby One SC, cursive, sans-serif',
+										color: 'transparent',
+										WebkitTextStroke: `2px ${colors.black}`,
+										position: 'absolute',
+										top: 0,
+										left: 0,
+										zIndex: 1
+									}}>
+										{t('coalitions_list/stats/gold')}: 400
+									</div>
+									<div style={{
+										fontSize: language === 'ru' ? 18 : 20,
+										fontFamily: 'Bowlby One SC, cursive, sans-serif',
+										color: colors.white,
+										WebkitTextStroke: '0 transparent',
+										textShadow: 'none',
+											position: 'absolute',
+											top: 0,
+											left: 0,
+											zIndex: 2
+										}}>
+											{t('coalitions_list/stats/gold')}: 400
+										</div>
+										<div style={{ fontSize: language === 'ru' ? 18 : 20, opacity: 0 }}>{t('coalitions_list/stats/gold')}: 400</div>
+									</div>
+								</div>
 								</div>
 							</CoalitionContainer>
 						</div>
@@ -1043,7 +1410,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								position: 'absolute',
 								top: 12,
 								left: 16,
-								fontSize: 14,
+								fontSize: 16,
 								fontFamily: 'Bowlby One SC, cursive, sans-serif',
 								color: colors.blue_font_outline,
 								textShadow: `0px 1px 0px ${colors.black}`,
@@ -1064,11 +1431,12 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							gap: 8,
 							width: 342
 						}}>
+						<div style={{ pointerEvents: debugRoleMode !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
 								palette="darkblue"
-								onClick={() => console.log('Button 1 clicked')}
+								onClick={() => setDiplomacyWarModal(true)}
 							>
 								<>
 									{/* Иконка attack */}
@@ -1092,30 +1460,28 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										left: 48,
 										right: 40,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: buttonTextFontSize,
-										lineHeight: '22px',
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										zIndex: 11,
-										wordWrap: 'break-word',
-										overflowWrap: 'break-word'
-									}}>
-										{t('coalitions_list/diplomacy/war')}
-									</div>
-									{/* Текст - белая заливка */}
-									<div style={{
-										position: 'absolute',
-										top: 8,
-										left: 48,
-										right: 40,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: buttonTextFontSize,
-										lineHeight: '22px',
-										color: colors.white,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
+									fontSize: buttonTextFontSize,
+									lineHeight: '22px',
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11,
+									wordWrap: 'break-word',
+									overflowWrap: 'break-word'
+								}}>
+									{t('coalitions_list/diplomacy/war')}
+								</div>
+								{/* Текст - белая заливка */}
+								<div style={{
+									position: 'absolute',
+									top: 8,
+									left: 48,
+									right: 40,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: buttonTextFontSize,
+									lineHeight: '22px',
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
 										zIndex: 12,
 										wordWrap: 'break-word',
 										overflowWrap: 'break-word'
@@ -1128,27 +1494,25 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										position: 'absolute',
 										bottom: 12,
 										left: 48,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: 14,
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										zIndex: 11,
-										whiteSpace: 'nowrap'
-									}}>
-										{t('coalitions_list/diplomacy/time_left', { time: formatTimeRemaining(timeRemaining1) })}
-									</div>
-									{/* Таймер - синяя заливка */}
-									<div style={{
-										position: 'absolute',
-										bottom: 12,
-										left: 48,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: 14,
-										color: colors.blue_font_outline,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: 14,
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11,
+									whiteSpace: 'nowrap'
+								}}>
+									{t('coalitions_list/diplomacy/time_left', { time: formatTimeRemaining(timeRemaining1) })}
+								</div>
+								{/* Таймер - синяя заливка */}
+								<div style={{
+									position: 'absolute',
+									bottom: 12,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: 14,
+									color: colors.blue_font_outline,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
 										zIndex: 12,
 										whiteSpace: 'nowrap'
 									}}>
@@ -1171,11 +1535,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									</svg>
 								</>
 							</Button>
+						</div>
+						<div style={{ pointerEvents: debugRoleMode !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
 								palette="darkblue"
-								onClick={() => console.log('Button 2 clicked')}
+								onClick={() => setDiplomacyPactModal(true)}
 							>
 								<>
 									{/* Иконка pact */}
@@ -1199,30 +1565,28 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										left: 48,
 										right: 40,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: buttonTextFontSize,
-										lineHeight: '22px',
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										zIndex: 11,
-										wordWrap: 'break-word',
-										overflowWrap: 'break-word'
-									}}>
-										{t('coalitions_list/diplomacy/defense_pact')}
-									</div>
-									{/* Текст - белая заливка */}
-									<div style={{
-										position: 'absolute',
-										top: 8,
-										left: 48,
-										right: 40,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: buttonTextFontSize,
-										lineHeight: '22px',
-										color: colors.white,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
+									fontSize: buttonTextFontSize,
+									lineHeight: '22px',
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11,
+									wordWrap: 'break-word',
+									overflowWrap: 'break-word'
+								}}>
+									{t('coalitions_list/diplomacy/defense_pact')}
+								</div>
+								{/* Текст - белая заливка */}
+								<div style={{
+									position: 'absolute',
+									top: 8,
+									left: 48,
+									right: 40,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: buttonTextFontSize,
+									lineHeight: '22px',
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
 										zIndex: 12,
 										wordWrap: 'break-word',
 										overflowWrap: 'break-word'
@@ -1235,27 +1599,25 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										position: 'absolute',
 										bottom: 12,
 										left: 48,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: 14,
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										zIndex: 11,
-										whiteSpace: 'nowrap'
-									}}>
-										{t('coalitions_list/diplomacy/time_left', { time: formatTimeRemaining(timeRemaining2) })}
-									</div>
-									{/* Таймер - синяя заливка */}
-									<div style={{
-										position: 'absolute',
-										bottom: 12,
-										left: 48,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: 14,
-										color: colors.blue_font_outline,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: 14,
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11,
+									whiteSpace: 'nowrap'
+								}}>
+									{t('coalitions_list/diplomacy/time_left', { time: formatTimeRemaining(timeRemaining2) })}
+								</div>
+								{/* Таймер - синяя заливка */}
+								<div style={{
+									position: 'absolute',
+									bottom: 12,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: 14,
+									color: colors.blue_font_outline,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
 										zIndex: 12,
 										whiteSpace: 'nowrap'
 									}}>
@@ -1278,11 +1640,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									</svg>
 								</>
 							</Button>
+						</div>
+						<div style={{ pointerEvents: debugRoleMode !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
 								palette="darkblue"
-								onClick={() => console.log('Button 3 clicked')}
+								onClick={() => setDiplomacyTruceModal(true)}
 							>
 								<>
 									{/* Иконка whiteflag */}
@@ -1306,30 +1670,28 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										left: 48,
 										right: 40,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: buttonTextFontSize,
-										lineHeight: '22px',
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										zIndex: 11,
-										wordWrap: 'break-word',
-										overflowWrap: 'break-word'
-									}}>
-										{t('coalitions_list/diplomacy/truce')}
-									</div>
-									{/* Текст - белая заливка */}
-									<div style={{
-										position: 'absolute',
-										top: 8,
-										left: 48,
-										right: 40,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: buttonTextFontSize,
-										lineHeight: '22px',
-										color: colors.white,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
+									fontSize: buttonTextFontSize,
+									lineHeight: '22px',
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11,
+									wordWrap: 'break-word',
+									overflowWrap: 'break-word'
+								}}>
+									{t('coalitions_list/diplomacy/truce')}
+								</div>
+								{/* Текст - белая заливка */}
+								<div style={{
+									position: 'absolute',
+									top: 8,
+									left: 48,
+									right: 40,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: buttonTextFontSize,
+									lineHeight: '22px',
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
 										zIndex: 12,
 										wordWrap: 'break-word',
 										overflowWrap: 'break-word'
@@ -1342,27 +1704,25 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										position: 'absolute',
 										bottom: 12,
 										left: 48,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: 14,
-										color: 'transparent',
-										WebkitTextStroke: `2px ${colors.black}`,
-										textStroke: `2px ${colors.black}`,
-										zIndex: 11,
-										whiteSpace: 'nowrap'
-									}}>
-										{t('coalitions_list/diplomacy/time_left', { time: formatTimeRemaining(timeRemaining3) })}
-									</div>
-									{/* Таймер - синяя заливка */}
-									<div style={{
-										position: 'absolute',
-										bottom: 12,
-										left: 48,
-										fontFamily: 'Bowlby One SC, cursive, sans-serif',
-										fontSize: 14,
-										color: colors.blue_font_outline,
-										WebkitTextStroke: '0 transparent',
-										textStroke: '0 transparent',
-										textShadow: 'none',
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: 14,
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11,
+									whiteSpace: 'nowrap'
+								}}>
+									{t('coalitions_list/diplomacy/time_left', { time: formatTimeRemaining(timeRemaining3) })}
+								</div>
+								{/* Таймер - синяя заливка */}
+								<div style={{
+									position: 'absolute',
+									bottom: 12,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: 14,
+									color: colors.blue_font_outline,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
 										zIndex: 12,
 										whiteSpace: 'nowrap'
 									}}>
@@ -1385,6 +1745,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									</svg>
 								</>
 							</Button>
+						</div>
 							</div>
 							</div>
 						</div>
@@ -1424,7 +1785,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							position: 'absolute',
 							top: 14,
 							left: 16,
-							fontSize: 12,
+							fontSize: 14,
 							fontFamily: 'Bowlby One SC, cursive, sans-serif',
 							color: colors.blue_font_outline,
 							textShadow: `0px 1px 0px ${colors.black}`,
@@ -1434,35 +1795,33 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							{t('coalitions_list/participants')}
 						</div>
 						
-						{/* Счетчик - черный контур */}
-						<div style={{
-							position: 'absolute',
-							top: 30,
-							left: 16,
-							fontSize: 16,
-							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							color: 'transparent',
-							WebkitTextStroke: `2px ${colors.black}`,
-							textStroke: `2px ${colors.black}`,
-							zIndex: 20
-						}}>
-							0/50
-						</div>
-					{/* Счетчик - белая заливка */}
+					{/* Счетчик - черный контур */}
 					<div style={{
 						position: 'absolute',
 						top: 30,
 						left: 16,
-						fontSize: 16,
-						fontFamily: 'Bowlby One SC, cursive, sans-serif',
-						color: colors.white,
-						WebkitTextStroke: '0 transparent',
-						textStroke: '0 transparent',
-						textShadow: 'none',
-						zIndex: 21
-					}}>
-						0/50
-					</div>
+					fontSize: 16,
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					zIndex: 20
+				}}>
+					{myCoalition ? myCoalition.factions.length : 0}/10
+				</div>
+			{/* Счетчик - белая заливка */}
+			<div style={{
+				position: 'absolute',
+				top: 30,
+				left: 16,
+				fontSize: 16,
+				fontFamily: 'Bowlby One SC, cursive, sans-serif',
+				color: colors.white,
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+					zIndex: 21
+				}}>
+					{myCoalition ? myCoalition.factions.length : 0}/10
+				</div>
 					
 				{/* Кнопка CHAT */}
 				<div style={{
@@ -1537,40 +1896,40 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					`}</style>
 					
 				{/* Контейнер с относительным позиционированием для карточек */}
-				<div style={{ position: 'relative', width: '100%', height: 344 }}>
-				{/* Первая карточка участника */}
-				<div style={{ position: 'absolute', top: 0, left: -9, width: 342, height: 168 }}>
-					<MemberCard
-						top={0}
-						badgeType="gold"
-						name="Стример"
-						role="СТРИМЕР"
-						status="24"
-						attack={648}
-						defence={1555}
-						mine={5}
-						rank={1}
-						containerHeight={168}
-					/>
+				<div style={{ position: 'relative', width: '100%', height: myCoalition && myCoalition.factions.length > 0 ? myCoalition.factions.length * (debugRoleMode === 'owner_with_coalition' ? 176 : 120) : 344 }}>
+				{isLoadingMyCoalition && <div style={{ color: colors.white }}>Loading...</div>}
+				{myCoalitionError && <div style={{ color: colors.white }}>Error: {myCoalitionError}</div>}
+				{myCoalition && myCoalition.factions.map((faction, index) => {
+					const badgeTypes: Array<'gold' | 'silver' | 'bronze' | 'common'> = ['gold', 'silver', 'bronze'];
+					const badgeType = badgeTypes[Math.min(index, 2)] || 'common';
+					const showExclude = debugRoleMode === 'owner_with_coalition';
+					const cardHeight = showExclude ? 168 : 112;
+					const cardSpacing = showExclude ? 176 : 120;
+					
+					return (
+						<div key={faction.id} style={{ position: 'absolute', top: index * cardSpacing, left: -9, width: 342, height: cardHeight }}>
+							<MemberCard
+								top={0}
+								badgeType={badgeType}
+								name={faction.name}
+								role={faction.owner_name}
+								status={String(faction.members_count)}
+								attack={0}
+								defence={0}
+								mine={0}
+								rank={index + 1}
+								containerHeight={cardHeight}
+								showExcludeButton={showExclude}
+								factionId={faction.id}
+								onExclude={(factionId, factionName) => {
+									setExcludeFactionModal({ isOpen: true, factionId, factionName });
+								}}
+							/>
+						</div>
+					);
+				})}
 				</div>
-				
-				{/* Вторая карточка участника */}
-				<div style={{ position: 'absolute', top: 176, left: -9, width: 342, height: 168 }}>
-					<MemberCard
-						top={0}
-						badgeType="silver"
-						name="Иван"
-						role="ОФИЦЕР"
-						status="18"
-						attack={500}
-						defence={1200}
-						mine={3}
-						rank={2}
-						containerHeight={168}
-					/>
-				</div>
-				</div>
-				</div>
+			</div>
 			</div>
 		</div>
 				
@@ -1609,7 +1968,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									position: 'absolute',
 									top: 12,
 									left: 16,
-									fontSize: 14,
+									fontSize: 16,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
 									color: colors.blue_font_outline,
 									textShadow: `0px 1px 0px ${colors.black}`,
@@ -1619,154 +1978,493 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									{t('coalitions_list/bonuses')}
 								</div>
 								
-								{/* Первая карточка */}
-								<div style={{ position: 'absolute', top: 56, left: 8, width: 342, height: 53 }}>
-									<MemberCardContainer top={0} width={342} height={53}>
-										<img src={defenceIcon} alt="defence" style={{ position: 'absolute', top: 8, left: 12, width: 28, height: 28 }} />
-										{/* Контур текста */}
-										<div style={{
-											position: 'absolute',
-											top: 10,
-											left: 48,
-											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: language === 'ru' ? 15 : 18,
-											color: 'transparent',
-											WebkitTextStroke: `2px ${colors.black}`,
-											zIndex: 11
-										} as React.CSSProperties}>
-											{t('coalitions_list/bonus/defense')}
-										</div>
-										{/* Заливка текста */}
-										<div style={{
-											position: 'absolute',
-											top: 10,
-											left: 48,
-											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: language === 'ru' ? 15 : 18,
-											color: colors.white,
-											WebkitTextStroke: '0 transparent',
-											textShadow: 'none',
-											zIndex: 12
-										} as React.CSSProperties}>
-											{t('coalitions_list/bonus/defense')}
-										</div>
-									</MemberCardContainer>
+						{/* Первая карточка */}
+						<div style={{ position: 'absolute', top: 56, left: 8, width: 342, height: 53 }}>
+							<MemberCardContainer top={0} width={342} height={53}>
+								<img src={defenceIcon} alt="defence" style={{ position: 'absolute', top: 8, left: 12, width: 28, height: 28, zIndex: 10 }} />
+								{/* Контур текста */}
+								<div style={{
+									position: 'absolute',
+									top: 10,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: language === 'ru' ? 15 : 18,
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11
+								} as React.CSSProperties}>
+									{t('coalitions_list/bonus/defense')}
 								</div>
+								{/* Заливка текста */}
+								<div style={{
+									position: 'absolute',
+									top: 10,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: language === 'ru' ? 15 : 18,
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
+									zIndex: 12
+								} as React.CSSProperties}>
+									{t('coalitions_list/bonus/defense')}
+								</div>
+								</MemberCardContainer>
+							</div>
 								
-								{/* Вторая карточка */}
-								<div style={{ position: 'absolute', top: 117, left: 8, width: 342, height: 53 }}>
-									<MemberCardContainer top={0} width={342} height={53}>
-										<img src={coinIcon} alt="gold" style={{ position: 'absolute', top: 8, left: 12, width: 28, height: 28 }} />
-										{/* Контур текста */}
-										<div style={{
-											position: 'absolute',
-											top: 10,
-											left: 48,
-											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: language === 'ru' ? 15 : 18,
-											color: 'transparent',
-											WebkitTextStroke: `2px ${colors.black}`,
-											zIndex: 11
-										} as React.CSSProperties}>
-											{t('coalitions_list/bonus/gold')}
-										</div>
-										{/* Заливка текста */}
-										<div style={{
-											position: 'absolute',
-											top: 10,
-											left: 48,
-											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: language === 'ru' ? 15 : 18,
-											color: colors.white,
-											WebkitTextStroke: '0 transparent',
-											textShadow: 'none',
-											zIndex: 12
-										} as React.CSSProperties}>
-											{t('coalitions_list/bonus/gold')}
-										</div>
-									</MemberCardContainer>
+						{/* Вторая карточка */}
+						<div style={{ position: 'absolute', top: 117, left: 8, width: 342, height: 53 }}>
+							<MemberCardContainer top={0} width={342} height={53}>
+								{/* Оверлей */}
+								<div style={{
+									position: 'absolute',
+									top: 0,
+									left: 0,
+									width: '100%',
+									height: '100%',
+									background: colors.blue_shadow,
+									opacity: 0.7,
+									borderRadius: 8,
+									zIndex: 20,
+									pointerEvents: 'none'
+								}} />
+							{/* Текст на оверлее - черный контур */}
+						<div style={{
+							position: 'absolute',
+							top: '50%',
+							left: '50%',
+							transform: 'translate(-50%, -50%)',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: 10,
+							color: 'transparent',
+							WebkitTextStroke: `2px ${colors.black}`,
+							zIndex: 21,
+							textAlign: 'center',
+							whiteSpace: 'normal',
+							width: 330,
+							lineHeight: '14px',
+							pointerEvents: 'none'
+						} as React.CSSProperties}>
+							{t('coalitions_list/unlock_bonus')}
+						</div>
+						{/* Текст на оверлее - белая заливка */}
+						<div style={{
+							position: 'absolute',
+							top: '50%',
+							left: '50%',
+							transform: 'translate(-50%, -50%)',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: 10,
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textShadow: 'none',
+							zIndex: 22,
+							textAlign: 'center',
+							whiteSpace: 'normal',
+							width: 330,
+							lineHeight: '14px',
+							pointerEvents: 'none'
+						} as React.CSSProperties}>
+							{t('coalitions_list/unlock_bonus')}
+						</div>
+							<img src={coinIcon} alt="gold" style={{ position: 'absolute', top: 8, left: 12, width: 28, height: 28, zIndex: 10 }} />
+								{/* Контур текста */}
+								<div style={{
+									position: 'absolute',
+									top: 10,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: language === 'ru' ? 15 : 18,
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11
+								} as React.CSSProperties}>
+									{t('coalitions_list/bonus/gold')}
 								</div>
+								{/* Заливка текста */}
+								<div style={{
+									position: 'absolute',
+									top: 10,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: language === 'ru' ? 15 : 18,
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
+									zIndex: 12
+								} as React.CSSProperties}>
+									{t('coalitions_list/bonus/gold')}
+								</div>
+								</MemberCardContainer>
+							</div>
 								
-								{/* Третья карточка */}
-								<div style={{ position: 'absolute', top: 178, left: 8, width: 342, height: 53 }}>
-									<MemberCardContainer top={0} width={342} height={53}>
-										<img src={attackIcon} alt="attack" style={{ position: 'absolute', top: 8, left: 12, width: 28, height: 28 }} />
-										{/* Контур текста */}
-										<div style={{
-											position: 'absolute',
-											top: 10,
-											left: 48,
-											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: language === 'ru' ? 15 : 18,
-											color: 'transparent',
-											WebkitTextStroke: `2px ${colors.black}`,
-											zIndex: 11
-										} as React.CSSProperties}>
-											{t('coalitions_list/bonus/attack')}
-										</div>
-										{/* Заливка текста */}
-										<div style={{
-											position: 'absolute',
-											top: 10,
-											left: 48,
-											fontFamily: 'Bowlby One SC, cursive, sans-serif',
-											fontSize: language === 'ru' ? 15 : 18,
-											color: colors.white,
-											WebkitTextStroke: '0 transparent',
-											textShadow: 'none',
-											zIndex: 12
-										} as React.CSSProperties}>
-											{t('coalitions_list/bonus/attack')}
-										</div>
-									</MemberCardContainer>
+						{/* Третья карточка */}
+						<div style={{ position: 'absolute', top: 178, left: 8, width: 342, height: 53 }}>
+							<MemberCardContainer top={0} width={342} height={53}>
+								{/* Оверлей */}
+								<div style={{
+									position: 'absolute',
+									top: 0,
+									left: 0,
+									width: '100%',
+									height: '100%',
+									background: colors.blue_shadow,
+									opacity: 0.7,
+									borderRadius: 8,
+									zIndex: 20,
+									pointerEvents: 'none'
+								}} />
+							{/* Текст на оверлее - черный контур */}
+						<div style={{
+							position: 'absolute',
+							top: '50%',
+							left: '50%',
+							transform: 'translate(-50%, -50%)',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: 10,
+							color: 'transparent',
+							WebkitTextStroke: `2px ${colors.black}`,
+							zIndex: 21,
+							textAlign: 'center',
+							whiteSpace: 'normal',
+							width: 330,
+							lineHeight: '14px',
+							pointerEvents: 'none'
+						} as React.CSSProperties}>
+							{t('coalitions_list/unlock_bonus')}
+						</div>
+						{/* Текст на оверлее - белая заливка */}
+						<div style={{
+							position: 'absolute',
+							top: '50%',
+							left: '50%',
+							transform: 'translate(-50%, -50%)',
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: 10,
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textShadow: 'none',
+							zIndex: 22,
+							textAlign: 'center',
+							whiteSpace: 'normal',
+							width: 330,
+							lineHeight: '14px',
+							pointerEvents: 'none'
+						} as React.CSSProperties}>
+							{t('coalitions_list/unlock_bonus')}
+						</div>
+							<img src={attackIcon} alt="attack" style={{ position: 'absolute', top: 8, left: 12, width: 28, height: 28, zIndex: 10 }} />
+								{/* Контур текста */}
+								<div style={{
+									position: 'absolute',
+									top: 10,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: language === 'ru' ? 15 : 18,
+									color: 'transparent',
+									WebkitTextStroke: `2px ${colors.black}`,
+									zIndex: 11
+								} as React.CSSProperties}>
+									{t('coalitions_list/bonus/attack')}
 								</div>
+								{/* Заливка текста */}
+								<div style={{
+									position: 'absolute',
+									top: 10,
+									left: 48,
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontSize: language === 'ru' ? 15 : 18,
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textShadow: 'none',
+									zIndex: 12
+								} as React.CSSProperties}>
+									{t('coalitions_list/bonus/attack')}
+								</div>
+								</MemberCardContainer>
+							</div>
 							</div>
 						</div>
 						
-						{/* Кнопка Leave Coalition */}
-						<div style={{
-							position: 'relative',
-							width: 358,
-							height: 44,
-							marginTop: 8
-						}}>
-							<div style={{
-								position: 'absolute',
-								top: 0,
-								left: '50%',
-								transform: 'translateX(-50%)'
-							}}>
-								<Button
-									text={t('coalitions_list/leave_coalition')}
-									width={358}
-									height={44}
-									palette="red"
-									onClick={() => console.log('Leave coalition clicked')}
-								/>
-							</div>
-						</div>
 						</div>
 					)}
-					{!isLoadingCoalitions && !coalitionsError && coalitions.length === 0 && (
+					
+					{/* Кнопка покинуть/распустить коалицию - внутри скролл-панели */}
+					{(debugRoleMode === 'owner_with_coalition' || debugRoleMode === 'owner_member') && myCoalition && (
 						<div style={{
-							padding: '40px 20px',
-							textAlign: 'center',
-							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							fontSize: 16,
-							color: colors.white,
-							textShadow: `0px 1px 0px ${colors.black}`,
-							WebkitTextStroke: `1px ${colors.black}`
+							width: 358,
+							marginTop: -16
 						}}>
-							{t('coalitions_list/no_coalitions')}
+							<Button
+								width={358}
+								height={48}
+								palette="red"
+								text={debugRoleMode === 'owner_with_coalition' 
+									? t('coalitions_list/disband_coalition')
+									: t('coalitions_list/leave_coalition')}
+								onClick={() => {
+									if (debugRoleMode === 'owner_with_coalition') {
+										console.log('Disband coalition clicked');
+										// TODO: Вызов API для роспуска коалиции
+									} else {
+										console.log('Leave coalition clicked');
+										setDebugRoleMode('owner_no_coalition');
+										// TODO: Вызов API для выхода из коалиции
+									}
+								}}
+							/>
 						</div>
 					)}
 					</>
-				)}
-
-			{activeTab === 'coalitions' && (
-				<></>
+				</div>
 			)}
+
+		{activeTab === 'coalitions' && (
+			<div style={{
+				position: 'absolute',
+				inset: '152px 0 0',
+				overflowY: 'auto',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				display: 'flex',
+				flexDirection: 'column',
+				alignItems: 'center',
+				gap: 8,
+				paddingTop: 12
+			} as React.CSSProperties}>
+				{/* Состояние загрузки */}
+				{isLoadingCoalitions && (
+					<div style={{ color: colors.white, marginTop: 100, fontFamily: 'Bowlby One SC, cursive, sans-serif' }}>
+						{t('coalitions_list/loading')}
+					</div>
+				)}
+				
+				{/* Ошибка загрузки */}
+				{coalitionsError && (
+					<div style={{ color: colors.white, marginTop: 100, fontFamily: 'Bowlby One SC, cursive, sans-serif' }}>
+						{coalitionsError}
+					</div>
+				)}
+				
+				{/* Пустой список */}
+				{!isLoadingCoalitions && !coalitionsError && coalitions.length === 0 && (
+					<div style={{ color: colors.white, marginTop: 100, fontFamily: 'Bowlby One SC, cursive, sans-serif' }}>
+						{t('coalitions_list/no_coalitions')}
+					</div>
+				)}
+				
+				{/* Карточки коалиций */}
+				{!isLoadingCoalitions && !coalitionsError && coalitions.map((coalition, index) => {
+					const rank = index + 1;
+					const getBadgeColors = () => {
+						if (rank === 1) {
+							return {
+								gradient: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
+								solid: colors.gold
+							};
+						} else if (rank === 2) {
+							return {
+								gradient: `linear-gradient(180deg, ${colors.silver_bright_grad} 0%, ${colors.silver_dark_grad} 100%)`,
+								solid: colors.silver
+							};
+						} else if (rank === 3) {
+							return {
+								gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
+								solid: colors.bronze
+							};
+						} else {
+							return {
+								gradient: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
+								solid: colors.blue_container
+							};
+						}
+					};
+					const badgeColors = getBadgeColors();
+					
+					// Отладочное логирование
+					console.log(`Rendering coalition card: "${coalition.name}", members_count = ${coalition.members_count}`);
+					
+					return (
+						<div
+							key={coalition.id}
+							onClick={() => setViewCoalitionModal({ isOpen: true, coalition })}
+							style={{
+								position: 'relative',
+								width: 358,
+								height: 70,
+								flexShrink: 0,
+								background: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
+								borderRadius: 8,
+								boxShadow: `inset 0 -3px 0 ${colors.blue_shadow}, inset 0 -4px 0 ${colors.blue_elem_shadow_bright}`,
+								border: `1px solid ${colors.black}`,
+								overflow: 'hidden',
+								cursor: 'pointer'
+							}}
+						>
+							{/* Радиальная тень сверху до 40% высоты */}
+							<div style={{
+								position: 'absolute',
+								top: 0,
+								left: 0,
+								width: '100%',
+								height: '40%',
+								background: `radial-gradient(ellipse at center top, ${colors.blue_light_bright_container} 0%, ${colors.blue_light_bright_container} 85%, transparent 86%)`,
+								pointerEvents: 'none'
+							}} />
+							
+							{/* Бейдж с рангом */}
+							<div style={{
+								position: 'absolute',
+								top: 12,
+								left: 12,
+								width: 40,
+								height: 40,
+								background: badgeColors.gradient,
+								border: `2px solid ${colors.blue_elem_shadow_bright}`,
+								borderRadius: 10,
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center'
+							}}>
+								<div style={{
+									width: 36,
+									height: 36,
+									background: badgeColors.solid,
+									borderRadius: 8,
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center'
+								}}>
+									<div style={{
+										...BoldTitle(),
+										fontSize: 20,
+										letterSpacing: '-1px',
+										textAlign: 'center'
+									} as React.CSSProperties}>
+										{rank}
+									</div>
+								</div>
+							</div>
+
+						{/* Герб вместо фото */}
+						<img
+							src={gerbSimpleIcon}
+							alt="Gerb"
+							style={{
+								position: 'absolute',
+								top: 9,
+								left: 60,
+								width: 39,
+								height: 48,
+							}}
+						/>
+
+						{/* Название коалиции */}
+						<div style={{
+							...DonationThinText(),
+							position: 'absolute',
+							top: 24,
+							left: 108,
+							textTransform: 'none',
+							fontSize: 16
+						} as React.CSSProperties}>
+							{coalition.name}
+						</div>
+
+							{/* Внутренний прямоугольник с количеством фракций */}
+							<div style={{
+								position: 'absolute',
+								top: 12,
+								right: 12,
+								width: 'auto',
+								height: 40,
+								background: colors.blue_shadow,
+								boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`,
+								borderRadius: 8,
+								display: 'inline-flex',
+								alignItems: 'center',
+								justifyContent: 'flex-end',
+								paddingRight: 8,
+								paddingLeft: 16,
+								whiteSpace: 'nowrap'
+							}}>
+								{/* Иконка фракции */}
+								<img src={factionIcon} alt="faction" style={{ position: 'absolute', top: '50%', left: -14, width: 28, height: 28, transform: 'translateY(-50%)' }} />
+							{/* Текст количества */}
+							<div style={{
+								...DonationThinText(),
+								fontSize: 15,
+								textTransform: 'none'
+							} as React.CSSProperties}>
+								{coalition.members_count || 0}/10
+							</div>
+							</div>
+						</div>
+					);
+				})}
 			</div>
+		)}
+		
+		{/* Модалка создания коалиции */}
+		{isCreateModalOpen && (
+			<CreateCoalitionModal
+				onClose={() => setIsCreateModalOpen(false)}
+				onCreate={handleCreateCoalition}
+			/>
+		)}
+		
+		{/* Модалка исключения фракции */}
+		{excludeFactionModal.isOpen && (
+			<ExcludeFactionModal
+				factionName={excludeFactionModal.factionName}
+				onClose={() => setExcludeFactionModal({ isOpen: false, factionId: '', factionName: '' })}
+				onConfirm={handleExcludeFaction}
+			/>
+		)}
+		
+		{/* Модалка просмотра коалиции */}
+		{viewCoalitionModal.isOpen && viewCoalitionModal.coalition && (
+			<ViewCoalitionModal
+				coalition={viewCoalitionModal.coalition}
+				onClose={() => setViewCoalitionModal({ isOpen: false, coalition: null })}
+				onJoin={() => {
+					setDebugRoleMode('owner_member');
+					setViewCoalitionModal({ isOpen: false, coalition: null });
+					setActiveTab('my_coalition');
+				}}
+				isOwnerWithCoalition={debugRoleMode === 'owner_with_coalition'}
+			/>
+		)}
+		
+		{/* Модалка информации о войне */}
+		{diplomacyWarModal && (
+			<DiplomacyInfoWar
+				coalitionName="Coalition X"
+				ownerName="Owner X"
+				timeLeft={formatTimeRemaining(timeRemaining1)}
+				onClose={() => setDiplomacyWarModal(false)}
+			/>
+		)}
+		
+		{/* Модалка информации о пакте */}
+		{diplomacyPactModal && (
+			<DiplomacyInfoPact
+				coalitionName="Coalition Z"
+				ownerName="Owner Z"
+				timeLeft={formatTimeRemaining(timeRemaining2)}
+				onClose={() => setDiplomacyPactModal(false)}
+			/>
+		)}
+		
+		{/* Модалка информации о перемирии */}
+		{diplomacyTruceModal && (
+			<DiplomacyInfoTruce
+				coalitionName="Coalition Y"
+				ownerName="Owner Y"
+				timeLeft={formatTimeRemaining(timeRemaining3)}
+				onClose={() => setDiplomacyTruceModal(false)}
+			/>
+		)}
 	</div>
 	</>
 	);
