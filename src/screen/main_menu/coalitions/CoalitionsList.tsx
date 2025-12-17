@@ -7,7 +7,18 @@ import { TabSwitcher, MemberCardContainer } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
 import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
-import { fetchCoalitionsList, fetchMyCoalition, type CoalitionListItemResponse, type MyCoalitionResponse } from '../../../api/coalitions';
+import { 
+	fetchCoalitionsStatsCurrent, 
+	fetchMyCoalition, 
+	createCoalition, 
+	joinCoalition, 
+	leaveCoalition, 
+	deleteCoalition,
+	excludeFactionFromCoalition,
+	type CoalitionListItemResponse, 
+	type MyCoalitionResponse 
+} from '../../../api/coalitions';
+import { useUserRole, type UserRoleMode } from '../../../utils/userRole';
 // import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import { BoldTitle, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText } from '../../../core/text_styles';
 import gerbIcon from '../../../assets/tile-info/gerb_with_flag.png';
@@ -16,6 +27,7 @@ import Button from '../../../shared/widgets/active_elements/Button';
 import CreateCoalitionModal from './CreateCoalitionModal';
 import ExcludeFactionModal from './ExcludeFactionModal';
 import ViewCoalitionModal from './ViewCoalitionModal';
+import ConfirmCoalitionActionModal from './ConfirmCoalitionActionModal';
 import DiplomacyInfoWar from './DiplomacyInfoWar';
 import DiplomacyInfoPact from './DiplomacyInfoPact';
 import DiplomacyInfoTruce from './DiplomacyInfoTruce';
@@ -755,11 +767,18 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Размер шрифта в зависимости от языка
 	const buttonTextFontSize = language === 'ru' ? 14 : 18;
 	
-	// Состояние для отладки: симуляция разных ролей пользователя
-	type UserRoleMode = 'owner_no_coalition' | 'owner_with_coalition' | 'owner_member' | 'member_in_coalition' | 'mimocrocodile';
-	const [debugRoleMode, setDebugRoleMode] = useState<UserRoleMode>('owner_with_coalition');
+	// Получаем реальную роль пользователя из хука
+	const { role: realUserRole, loading: roleLoading, error: roleError, refetch: refetchRole } = useUserRole();
 	
-	const roleLabels: Record<UserRoleMode, string> = {
+	// Состояние для отладки: симуляция разных ролей пользователя
+	type DebugRoleMode = UserRoleMode | 'auto';
+	const [debugRoleMode, setDebugRoleMode] = useState<DebugRoleMode>('auto');
+	
+	// Эффективная роль: используем реальную если режим 'auto', иначе debug-роль
+	const effectiveRole: UserRoleMode = debugRoleMode === 'auto' ? realUserRole : debugRoleMode;
+	
+	const roleLabels: Record<DebugRoleMode, string> = {
+		'auto': '🎯 Реальное',
 		'owner_no_coalition': '👤 Владелец без коал.',
 		'owner_with_coalition': '👑 Владелец с коал.',
 		'owner_member': '🤝 Владелец-член',
@@ -769,11 +788,12 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	
 	const cycleDebugRole = () => {
 		setDebugRoleMode(prev => {
+			if (prev === 'auto') return 'owner_no_coalition';
 			if (prev === 'owner_no_coalition') return 'owner_with_coalition';
 			if (prev === 'owner_with_coalition') return 'owner_member';
 			if (prev === 'owner_member') return 'member_in_coalition';
 			if (prev === 'member_in_coalition') return 'mimocrocodile';
-			return 'owner_no_coalition';
+			return 'auto';
 		});
 	};
 	
@@ -821,31 +841,76 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	const [diplomacyPactModal, setDiplomacyPactModal] = useState(false);
 	const [diplomacyTruceModal, setDiplomacyTruceModal] = useState(false);
 	
+	// Состояние для модалки подтверждения действий с коалицией
+	const [confirmActionModal, setConfirmActionModal] = useState<'leave' | 'delete' | null>(null);
+	
+	// Функция для обновления всех данных после действий
+	const refreshAllData = async () => {
+		console.log('[CoalitionsList] Refreshing all data...');
+		try {
+			// Обновляем роль пользователя
+			await refetchRole();
+			
+			// Обновляем данные коалиции
+			const myCoalitionData = await fetchMyCoalition();
+			setMyCoalition(myCoalitionData);
+			
+			// Обновляем список всех коалиций
+			const coalitionsStats = await fetchCoalitionsStatsCurrent(100, 0);
+			const mapped: CoalitionListItemResponse[] = coalitionsStats.coalitions_stats.map((c) => ({
+				id: c.id,
+				owner_faction_id: '',
+				owner_name: c.owner_name,
+				name: c.name,
+				created_at: '',
+				members_count: c.players,
+			}));
+			setCoalitions(mapped);
+			
+			console.log('[CoalitionsList] All data refreshed successfully');
+		} catch (error) {
+			console.error('[CoalitionsList] Failed to refresh data:', error);
+		}
+	};
+	
 	// Обработчик создания коалиции
 	const handleCreateCoalition = async (name: string) => {
-		console.log('Creating coalition with name:', name);
-		// TODO: Вызов API для создания коалиции
-		setIsCreateModalOpen(false);
-		// После успешного создания - изменить состояние на владелец с коалицией
-		setDebugRoleMode('owner_with_coalition');
-		// TODO: Перезагрузить данные коалиции
+		try {
+			console.log('[CoalitionsList] Creating coalition with name:', name);
+			
+			// Вызываем API для создания коалиции
+			const newCoalition = await createCoalition(name);
+			console.log('[CoalitionsList] Coalition created successfully:', newCoalition);
+			
+			setIsCreateModalOpen(false);
+			
+			// Обновляем все данные после создания
+			await refreshAllData();
+		} catch (error) {
+			console.error('[CoalitionsList] Failed to create coalition:', error);
+			// TODO: Показать уведомление об ошибке пользователю
+			alert(error instanceof Error ? error.message : 'Failed to create coalition');
+		}
 	};
 	
 	// Обработчик исключения фракции
 	const handleExcludeFaction = async () => {
-		console.log('Excluding faction:', excludeFactionModal.factionId);
-		// TODO: Вызов API для исключения фракции
-		
-		// Удаляем фракцию из списка
-		if (myCoalition) {
-			const updatedFactions = myCoalition.factions.filter(f => f.id !== excludeFactionModal.factionId);
-			setMyCoalition({
-				...myCoalition,
-				factions: updatedFactions
-			});
+		try {
+			console.log('[CoalitionsList] Excluding faction:', excludeFactionModal.factionId);
+			
+			// Вызываем API для исключения фракции из коалиции
+			await excludeFactionFromCoalition(excludeFactionModal.factionId);
+			console.log('[CoalitionsList] Faction excluded successfully');
+			
+			// Закрываем модалку
+			setExcludeFactionModal({ isOpen: false, factionId: '', factionName: '' });
+			
+			// Обновляем все данные после исключения
+			await refreshAllData();
+		} catch (error) {
+			console.error('[CoalitionsList] Failed to exclude faction:', error);
+			alert(error instanceof Error ? error.message : 'Failed to exclude faction');
 		}
-		
-		setExcludeFactionModal({ isOpen: false, factionId: '', factionName: '' });
 	};
 	
 	// Загрузка своей коалиции при монтировании компонента
@@ -858,16 +923,6 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				
 				const myCoalitionData = await fetchMyCoalition();
 				console.log('✅ My coalition loaded:', myCoalitionData);
-				
-				// Добавляем моковую вторую фракцию для теста
-				if (myCoalitionData && myCoalitionData.factions.length > 0) {
-					myCoalitionData.factions.push({
-						id: 'mock-faction-2',
-						name: 'Second Faction',
-						owner_name: 'Игрок2',
-						members_count: 5
-					});
-				}
 				
 				setMyCoalition(myCoalitionData);
 			} catch (error) {
@@ -889,25 +944,31 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				setCoalitionsError(null);
 				console.log('📊 Loading coalitions list...');
 				
-				const coalitionsData = await fetchCoalitionsList(100, 0);
-				console.log('✅ Coalitions loaded:', coalitionsData);
-				
-				// Логируем каждую коалицию для отладки
-				coalitionsData.coalitions.forEach(c => {
-					console.log(`Coalition "${c.name}": members_count = ${c.members_count}`);
-				});
-				
-				// Сортируем коалиции по количеству фракций (от большего к меньшему)
-				const sortedCoalitions = [...coalitionsData.coalitions].sort((a, b) => {
-					const aMembers = a.members_count || 0;
-					const bMembers = b.members_count || 0;
-					return bMembers - aMembers;
-				});
-				
-				setCoalitions(sortedCoalitions);
+				const coalitionsStats = await fetchCoalitionsStatsCurrent(100, 0);
+				console.log('✅ Coalitions stats loaded:', coalitionsStats);
+
+				// Map season stats -> UI list model.
+				// We don't have members_count (factions) in this endpoint, only players count.
+				const mapped: CoalitionListItemResponse[] = coalitionsStats.coalitions_stats.map((c) => ({
+					id: c.id,
+					owner_faction_id: '',
+					owner_name: c.owner_name,
+					name: c.name,
+					created_at: '',
+					members_count: c.players,
+				}));
+
+				// Keep backend ordering (rank ASC); UI renders rank by index.
+				setCoalitions(mapped);
 			} catch (error) {
 				console.error('❌ Failed to load coalitions:', error);
-				setCoalitionsError('Failed to load coalitions');
+				const message =
+					error instanceof Error
+						? error.message
+						: typeof error === 'string'
+							? error
+							: 'Failed to load coalitions';
+				setCoalitionsError(message);
 			} finally {
 				setIsLoadingCoalitions(false);
 			}
@@ -943,6 +1004,51 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			loadUsers();
 		}
 	}, [activeTab, users.length, t]); */
+	
+	// Показываем loader пока определяется роль пользователя
+	if (roleLoading && debugRoleMode === 'auto') {
+		return (
+			<>
+			{/* Синий фон */}
+			<div style={{
+				position: 'fixed',
+				top: 0,
+				left: 0,
+				right: 0,
+				bottom: 0,
+				backgroundColor: colors.blue_dark_container,
+				background: `url(${background}) repeat`,
+				backgroundSize: 'contain',
+				zIndex: 59,
+			}} />
+			
+			{/* Loader */}
+			<div style={{
+				position: 'fixed',
+				top: '50%',
+				left: '50%',
+				transform: 'translate(-50%, -50%)',
+				zIndex: 62,
+				textAlign: 'center'
+			}}>
+				<div style={{
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontSize: 20,
+					color: colors.white,
+					textShadow: `0px 2px 0px ${colors.black}`,
+					WebkitTextStroke: `1px ${colors.black}`
+				}}>
+					{t('coalitions_list/loading')}
+				</div>
+			</div>
+			</>
+		);
+	}
+	
+	// Логируем ошибку определения роли, но продолжаем работу
+	if (roleError) {
+		console.error('[CoalitionsList] Role determination error:', roleError);
+	}
 	
 	return (
 	<>
@@ -1034,7 +1140,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 		</div>
 
 			{/* Контейнер для владельца без коалиции */}
-			{activeTab === 'my_coalition' && debugRoleMode === 'owner_no_coalition' && (
+			{activeTab === 'my_coalition' && effectiveRole === 'owner_no_coalition' && (
 				<div style={{
 					position: 'absolute',
 					top: 152,
@@ -1134,7 +1240,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			)}
 			
 			{/* Контейнер для мимокрокодила */}
-			{activeTab === 'my_coalition' && debugRoleMode === 'mimocrocodile' && (
+			{activeTab === 'my_coalition' && effectiveRole === 'mimocrocodile' && (
 				<div style={{
 					position: 'absolute',
 					top: 152,
@@ -1181,7 +1287,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			)}
 			
 			{/* Список коалиций или игроков (скроллпанель) */}
-			{activeTab === 'my_coalition' && debugRoleMode !== 'owner_no_coalition' && debugRoleMode !== 'mimocrocodile' && (
+			{activeTab === 'my_coalition' && effectiveRole !== 'owner_no_coalition' && effectiveRole !== 'mimocrocodile' && (
 				<div style={{
 					position: 'absolute',
 					top: 152,
@@ -1431,7 +1537,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							gap: 8,
 							width: 342
 						}}>
-						<div style={{ pointerEvents: debugRoleMode !== 'owner_with_coalition' ? 'none' : 'auto' }}>
+						<div style={{ pointerEvents: effectiveRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
@@ -1536,7 +1642,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								</>
 							</Button>
 						</div>
-						<div style={{ pointerEvents: debugRoleMode !== 'owner_with_coalition' ? 'none' : 'auto' }}>
+						<div style={{ pointerEvents: effectiveRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
@@ -1641,7 +1747,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								</>
 							</Button>
 						</div>
-						<div style={{ pointerEvents: debugRoleMode !== 'owner_with_coalition' ? 'none' : 'auto' }}>
+						<div style={{ pointerEvents: effectiveRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
@@ -1896,13 +2002,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					`}</style>
 					
 				{/* Контейнер с относительным позиционированием для карточек */}
-				<div style={{ position: 'relative', width: '100%', height: myCoalition && myCoalition.factions.length > 0 ? myCoalition.factions.length * (debugRoleMode === 'owner_with_coalition' ? 176 : 120) : 344 }}>
+				<div style={{ position: 'relative', width: '100%', height: myCoalition && myCoalition.factions.length > 0 ? myCoalition.factions.length * (effectiveRole === 'owner_with_coalition' ? 176 : 120) : 344 }}>
 				{isLoadingMyCoalition && <div style={{ color: colors.white }}>Loading...</div>}
 				{myCoalitionError && <div style={{ color: colors.white }}>Error: {myCoalitionError}</div>}
 				{myCoalition && myCoalition.factions.map((faction, index) => {
 					const badgeTypes: Array<'gold' | 'silver' | 'bronze' | 'common'> = ['gold', 'silver', 'bronze'];
 					const badgeType = badgeTypes[Math.min(index, 2)] || 'common';
-					const showExclude = debugRoleMode === 'owner_with_coalition';
+					const showExclude = effectiveRole === 'owner_with_coalition';
 					const cardHeight = showExclude ? 168 : 112;
 					const cardSpacing = showExclude ? 176 : 120;
 					
@@ -2190,7 +2296,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					)}
 					
 					{/* Кнопка покинуть/распустить коалицию - внутри скролл-панели */}
-					{(debugRoleMode === 'owner_with_coalition' || debugRoleMode === 'owner_member') && myCoalition && (
+					{(effectiveRole === 'owner_with_coalition' || effectiveRole === 'owner_member') && myCoalition && (
 						<div style={{
 							width: 358,
 							marginTop: -16
@@ -2199,17 +2305,15 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								width={358}
 								height={48}
 								palette="red"
-								text={debugRoleMode === 'owner_with_coalition' 
+								text={effectiveRole === 'owner_with_coalition' 
 									? t('coalitions_list/disband_coalition')
 									: t('coalitions_list/leave_coalition')}
 								onClick={() => {
-									if (debugRoleMode === 'owner_with_coalition') {
-										console.log('Disband coalition clicked');
-										// TODO: Вызов API для роспуска коалиции
+									// Открываем модалку подтверждения
+									if (effectiveRole === 'owner_with_coalition') {
+										setConfirmActionModal('delete');
 									} else {
-										console.log('Leave coalition clicked');
-										setDebugRoleMode('owner_no_coalition');
-										// TODO: Вызов API для выхода из коалиции
+										setConfirmActionModal('leave');
 									}
 								}}
 							/>
@@ -2396,7 +2500,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								fontSize: 15,
 								textTransform: 'none'
 							} as React.CSSProperties}>
-								{coalition.members_count || 0}/10
+								{coalition.members_count || 0}
 							</div>
 							</div>
 						</div>
@@ -2427,12 +2531,71 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			<ViewCoalitionModal
 				coalition={viewCoalitionModal.coalition}
 				onClose={() => setViewCoalitionModal({ isOpen: false, coalition: null })}
-				onJoin={() => {
-					setDebugRoleMode('owner_member');
-					setViewCoalitionModal({ isOpen: false, coalition: null });
-					setActiveTab('my_coalition');
+				onJoin={async () => {
+					try {
+						// Проверяем, не состоит ли фракция уже в коалиции
+						const currentCoalition = await fetchMyCoalition();
+						if (currentCoalition) {
+							console.warn('[CoalitionsList] Cannot join: faction is already in a coalition');
+							alert('Ваша фракция уже состоит в коалиции. Сначала выйдите из текущей коалиции.');
+							return;
+						}
+						
+						if (!viewCoalitionModal.coalition) {
+							console.error('[CoalitionsList] No coalition selected');
+							return;
+						}
+						
+						console.log('[CoalitionsList] Joining coalition:', viewCoalitionModal.coalition.id);
+						
+						// Вызываем API для вступления в коалицию
+						await joinCoalition(viewCoalitionModal.coalition.id);
+						console.log('[CoalitionsList] Successfully joined coalition');
+						
+						setViewCoalitionModal({ isOpen: false, coalition: null });
+						setActiveTab('my_coalition');
+						
+						// Обновляем все данные после вступления
+						await refreshAllData();
+					} catch (error) {
+						console.error('[CoalitionsList] Failed to join coalition:', error);
+						alert(error instanceof Error ? error.message : 'Failed to join coalition');
+					}
 				}}
-				isOwnerWithCoalition={debugRoleMode === 'owner_with_coalition'}
+				isOwnerWithCoalition={effectiveRole === 'owner_with_coalition'}
+			/>
+		)}
+		
+		{/* Модалка подтверждения выхода/удаления коалиции */}
+		{confirmActionModal && (
+			<ConfirmCoalitionActionModal
+				action={confirmActionModal}
+				onClose={() => setConfirmActionModal(null)}
+				onConfirm={async () => {
+					try {
+						if (confirmActionModal === 'delete') {
+							// Распустить коалицию (только для владельца)
+							console.log('[CoalitionsList] Disbanding coalition');
+							await deleteCoalition();
+							console.log('[CoalitionsList] Coalition disbanded successfully');
+						} else {
+							// Выйти из коалиции
+							console.log('[CoalitionsList] Leaving coalition');
+							await leaveCoalition();
+							console.log('[CoalitionsList] Left coalition successfully');
+						}
+						
+						// Закрываем модалку
+						setConfirmActionModal(null);
+						
+						// Обновляем все данные после действия
+						await refreshAllData();
+					} catch (error) {
+						console.error('[CoalitionsList] Failed to leave/disband coalition:', error);
+						// Ошибка будет показана внутри модалки
+						throw error;
+					}
+				}}
 			/>
 		)}
 		

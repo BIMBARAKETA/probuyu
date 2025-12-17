@@ -15,6 +15,22 @@ export interface ListCoalitionsResponse {
     total: number;
 }
 
+export interface CoalitionStatsResponse {
+    id: string;
+    season: number;
+    name: string;
+    owner_name: string;
+    total_hp: number;
+    total_cells: number;
+    gold_balance: number;
+    rank: number;
+    players: number;
+}
+
+export interface CoalitionsStatsResponse {
+    coalitions_stats: CoalitionStatsResponse[];
+}
+
 export interface CoalitionByFactionResponse {
 	id: string;
 	name?: string;
@@ -122,6 +138,24 @@ export async function fetchCoalitionsList(limit = 50, offset = 0, signal?: Abort
     return data;
 }
 
+// NOTE: Backend routing currently makes `/api/coalitions/list` unreliable (can be parsed as `{coalition_id}`),
+// so we load the public leaderboard list from season statistics.
+export async function fetchCoalitionsStatsCurrent(limit = 50, offset = 0, signal?: AbortSignal): Promise<CoalitionsStatsResponse> {
+    const url = `${API_URL}/api/seasons/coalition-statistics/current?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
+    const res = await fetch(url, {
+        headers: {
+            Accept: 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Fetch coalitions stats failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
+
 export interface CreateCoalitionRequest {
     name: string;
 }
@@ -196,6 +230,22 @@ export async function deleteCoalition(signal?: AbortSignal): Promise<void> {
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         throw new Error(`Delete coalition failed: ${res.status} ${res.statusText} ${text}`);
+    }
+}
+
+export async function excludeFactionFromCoalition(factionId: string, signal?: AbortSignal): Promise<void> {
+    const url = `${API_URL}/api/coalitions/members/${encodeURIComponent(factionId)}`;
+    const res = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Exclude faction failed: ${res.status} ${res.statusText} ${text}`);
     }
 }
 
