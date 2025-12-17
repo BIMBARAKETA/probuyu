@@ -942,7 +942,7 @@ export default function ViewCoalitionModal({ coalition, onClose, onJoin, isOwner
                                 WebkitTextStroke: `2px ${colors.black}`,
                                 zIndex: 20
                             }}>
-                                {coalition.members_count || 0}/10
+                                {coalition.members_count || 0}
                             </div>
                             <div style={{
                                 position: 'absolute',
@@ -955,7 +955,7 @@ export default function ViewCoalitionModal({ coalition, onClose, onJoin, isOwner
                                 textShadow: 'none',
                                 zIndex: 21
                             }}>
-                                {coalition.members_count || 0}/10
+                                {coalition.members_count || 0}
                             </div>
                                 
                             <div style={{

@@ -351,9 +351,9 @@ coalitions/modal_join/text,Вы уверены что хотите вступи�
 coalitions/modal_join/error_failed,Не удалось вступить в коалицию,Failed to join coalition
 coalitions/modal_join/button_cancel,ОТМЕНА,cancel
 coalitions/modal_join/button_join,ВСТУПИТЬ,join
-coalitions/modal_confirm/title_delete,УДАЛИТЬ КОАЛИЦИЮ,delete coalition
+coalitions/modal_confirm/title_delete,РАСПУСТИТЬ КОАЛИЦИЮ,disband coalition
 coalitions/modal_confirm/title_leave,ПОКИНУТЬ КОАЛИЦИЮ,leave coalition
-coalitions/modal_confirm/text_delete,Вы уверены что хотите удалить эту коалицию?,Are you sure want to delete this coalition?
+coalitions/modal_confirm/text_delete,Вы уверены что хотите распустить эту коалицию?,Are you sure want to disband this coalition?
 coalitions/modal_confirm/text_leave,Вы уверены что хотите покинуть эту коалицию?,Are you sure want to leave this coalition?
 coalitions/modal_confirm/error_failed,Операция не удалась,Operation failed
 coalitions/modal_confirm/button_cancel,ОТМЕНА,cancel
