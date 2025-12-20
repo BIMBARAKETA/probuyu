@@ -409,7 +409,7 @@ export default function TileModalGoldContribution({
 	// НО не обновляем во время анимации вклада
 	React.useEffect(() => {
 		if (!isContributionAnimating) {
-			console.log(`🔄 [GoldContribution] Updating goalValue from ${goalValue} to ${currentGoal}`);
+			// console.log(`🔄 [GoldContribution] Updating goalValue from ${goalValue} to ${currentGoal}`);
 			setGoalValue(currentGoal);
 		}
 	}, [currentGoal, isContributionAnimating]);
@@ -418,7 +418,7 @@ export default function TileModalGoldContribution({
 	// НО не обновляем во время анимации вклада
 	React.useEffect(() => {
 		if (!isContributionAnimating) {
-			console.log(`💰 [GoldContribution] Updating balance from ${currentBalance} to ${balance}`);
+			// console.log(`💰 [GoldContribution] Updating balance from ${currentBalance} to ${balance}`);
 			setCurrentBalance(balance);
 		}
 	}, [balance, isContributionAnimating]);
@@ -458,14 +458,14 @@ export default function TileModalGoldContribution({
 		if (tileId || mineId) {
 			try {
 				if (tileId) {
-					console.log(`💰 Contributing ${currentInputValue} gold to tile ${tileId}`);
+					// console.log(`💰 Contributing ${currentInputValue} gold to tile ${tileId}`);
 					await contributeTileUpgrade(tileId, currentInputValue);
 				} else if (mineId) {
-					console.log(`💰 Contributing ${currentInputValue} gold to mine ${mineId}`);
+					// console.log(`💰 Contributing ${currentInputValue} gold to mine ${mineId}`);
 					await contributeMineUpgrade(mineId, currentInputValue);
 				}
 				
-				console.log('✅ Gold contribution successful');
+				// console.log('✅ Gold contribution successful');
 					
 					// После успешного запроса запускаем анимацию
 					setIsCoinSpinning(true);
@@ -508,7 +508,7 @@ export default function TileModalGoldContribution({
 						} else {
 							setIsCoinSpinning(false);
 							setIsContributionAnimating(false); // Разблокируем синхронизацию после анимации
-							console.log('✅ [GoldContribution] Animation finished, values will sync with props on next update');
+							// console.log('✅ [GoldContribution] Animation finished, values will sync with props on next update');
 						}
 					};
 					

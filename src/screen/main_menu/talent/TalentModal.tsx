@@ -392,7 +392,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
   // Listen for token changes and reload profile
   React.useEffect(() => {
     const unsubscribe = tokenManager.onTokenChange(() => {
-      console.log('🔄 [TalentModal] Token changed, reloading profile...');
+      // console.log('🔄 [TalentModal] Token changed, reloading profile...');
       const abort = new AbortController();
       
       loadProfile(abort.signal);

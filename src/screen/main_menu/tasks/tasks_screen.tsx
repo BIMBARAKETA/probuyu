@@ -75,7 +75,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 	};
 
 	const _handleNavigate = (item: NavItemKey) => {
-		console.log('Navigate to:', item);
+		// console.log('Navigate to:', item);
 		setActiveNavItem(item);
 		// Вызываем родительский колбэк навигации, если он передан
 		if (onNavigate) {

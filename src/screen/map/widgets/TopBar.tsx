@@ -344,7 +344,7 @@ export default function TopBar({
 				}}
 				onQuit={() => { 
 					// TODO: Добавить логику выхода
-					console.log('Quit clicked');
+					// console.log('Quit clicked');
 					setShowProfile(false);
 				}}
 			/>,

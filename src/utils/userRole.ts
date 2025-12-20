@@ -62,13 +62,13 @@ export async function determineUserRole(): Promise<UserRoleMode> {
 		// 2. Получить фракцию пользователя
 		const faction = await getMyFaction();
 		if (!faction) {
-			console.log('[userRole] User has no faction, returning mimocrocodile');
+			// console.log('[userRole] User has no faction, returning mimocrocodile');
 			return 'mimocrocodile';
 		}
 		
 		// 3. Определить, является ли пользователь владельцем фракции
 		const isOwner = userId === faction.owner_id;
-		console.log('[userRole] User is faction owner:', isOwner);
+		// console.log('[userRole] User is faction owner:', isOwner);
 		
 		// 4. Получить коалицию фракции
 		const coalition = await fetchMyCoalition();
@@ -77,10 +77,10 @@ export async function determineUserRole(): Promise<UserRoleMode> {
 		if (!coalition) {
 			// Нет коалиции
 			if (isOwner) {
-				console.log('[userRole] Owner without coalition');
+				// console.log('[userRole] Owner without coalition');
 				return 'owner_no_coalition';
 			} else {
-				console.log('[userRole] Member without coalition');
+				// console.log('[userRole] Member without coalition');
 				return 'member_in_coalition';
 			}
 		} else {
@@ -88,14 +88,14 @@ export async function determineUserRole(): Promise<UserRoleMode> {
 			if (isOwner) {
 				const isCoalitionOwner = faction.id === coalition.owner_faction_id;
 				if (isCoalitionOwner) {
-					console.log('[userRole] Owner with coalition (coalition owner)');
+					// console.log('[userRole] Owner with coalition (coalition owner)');
 					return 'owner_with_coalition';
 				} else {
-					console.log('[userRole] Owner member (member of another coalition)');
+					// console.log('[userRole] Owner member (member of another coalition)');
 					return 'owner_member';
 				}
 			} else {
-				console.log('[userRole] Member in coalition');
+				// console.log('[userRole] Member in coalition');
 				return 'member_in_coalition';
 			}
 		}

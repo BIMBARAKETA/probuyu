@@ -274,7 +274,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 									language: lang,
 									sound: true, // поле на бэке обязательно; UI для звука не отображается
 								});
-								console.log('Profile saved');
+								// console.log('Profile saved');
 							} catch (err) {
 								console.error(err);
 							}

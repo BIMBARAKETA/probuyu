@@ -115,20 +115,20 @@ function authHeaders() {
 		'Content-Type': 'application/json',
 	};
 	
-	console.log(`📤 API Request with token: ${currentToken.name} (${currentToken.description})`);
-	console.log('📤 Auth headers:', headers);
+	// console.log(`📤 API Request with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log('📤 Auth headers:', headers);
 	return headers;
 }
 
 export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
-	console.log('🌐 Fetching map from:', MAP_URL);
-	console.log('📡 Headers:', authHeaders());
+	// console.log('🌐 Fetching map from:', MAP_URL);
+	// console.log('📡 Headers:', authHeaders());
 	
 	try {
 		const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
 		
-		console.log('📊 Response status:', res.status, res.statusText);
-		console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
+		// console.log('📊 Response status:', res.status, res.statusText);
+		// console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
 		
 		if (!res.ok) {
 			const text = await res.text().catch(() => '');
@@ -142,9 +142,9 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 		}
 		
 		const data = await res.json();
-		console.log('✅ API Response data received');
-		console.log('📈 Tiles count:', data.tiles?.length || 0);
-		console.log('⛏️ Mines count:', data.mines?.length || 0);
+		// console.log('✅ API Response data received');
+		// console.log('📈 Tiles count:', data.tiles?.length || 0);
+		// console.log('⛏️ Mines count:', data.mines?.length || 0);
 		
 		// DEBUG: Analyze mine zones distribution
 		if (data.mines?.length > 0) {
@@ -152,12 +152,12 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 			data.mines.forEach((mine: any) => {
 				mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
 			});
-			console.log('🔍 Mine zones from server:', mineZones);
+			// console.log('🔍 Mine zones from server:', mineZones);
 			
 			// Show first few mines
-			console.log('🔍 First 5 mines from server:');
+			// console.log('🔍 First 5 mines from server:');
 			data.mines.slice(0, 5).forEach((mine: any, i: number) => {
-				console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+				// console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
 			});
 		}
 		
@@ -178,14 +178,14 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 }
 
 export async function fetchMapWithProgress(onProgress?: (loaded: number, total?: number) => void, signal?: AbortSignal): Promise<MapResponse> {
-	console.log('🌐 Fetching map with progress from:', MAP_URL);
-	console.log('📡 Headers:', authHeaders());
+	// console.log('🌐 Fetching map with progress from:', MAP_URL);
+	// console.log('📡 Headers:', authHeaders());
 	
 	try {
 		const res = await fetch(MAP_URL, { headers: authHeaders(), signal });
 		
-		console.log('📊 Response status:', res.status, res.statusText);
-		console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
+		// console.log('📊 Response status:', res.status, res.statusText);
+		// console.log('📋 Response headers:', Object.fromEntries(res.headers.entries()));
 		
 		if (!res.ok) {
 			const text = await res.text().catch(() => '');
@@ -200,16 +200,16 @@ export async function fetchMapWithProgress(onProgress?: (loaded: number, total?:
 
 		const totalHeader = res.headers.get('content-length');
 		const total = totalHeader ? parseInt(totalHeader, 10) : undefined;
-		console.log('📏 Content length:', total);
+		// console.log('📏 Content length:', total);
 
 		if (!res.body || typeof (res.body as any).getReader !== 'function') {
-			console.log('📄 Using simple JSON parsing (no streaming)');
+			// console.log('📄 Using simple JSON parsing (no streaming)');
 			const data = await res.json();
 			onProgress?.(1, 1);
 			
-			console.log('✅ API Response data received');
-			console.log('📈 Tiles count:', data.tiles?.length || 0);
-			console.log('⛏️ Mines count:', data.mines?.length || 0);
+			// console.log('✅ API Response data received');
+			// console.log('📈 Tiles count:', data.tiles?.length || 0);
+			// console.log('⛏️ Mines count:', data.mines?.length || 0);
 			
 			// DEBUG: Analyze mine zones distribution
 			if (data.mines?.length > 0) {
@@ -217,19 +217,19 @@ export async function fetchMapWithProgress(onProgress?: (loaded: number, total?:
 				data.mines.forEach((mine: any) => {
 					mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
 				});
-				console.log('🔍 Mine zones from server:', mineZones);
+				// console.log('🔍 Mine zones from server:', mineZones);
 				
 				// Show first few mines
-				console.log('🔍 First 5 mines from server:');
+				// console.log('🔍 First 5 mines from server:');
 				data.mines.slice(0, 5).forEach((mine: any, i: number) => {
-					console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+					// console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
 				});
 			}
 			
 			return data;
 		}
 
-		console.log('🔄 Using streaming JSON parsing');
+		// console.log('🔄 Using streaming JSON parsing');
 		const reader = res.body.getReader();
 		const decoder = new TextDecoder();
 		let received = 0;
@@ -243,12 +243,12 @@ export async function fetchMapWithProgress(onProgress?: (loaded: number, total?:
 		}
 		text += decoder.decode();
 		
-		console.log('📄 Parsing streamed JSON data');
+		// console.log('📄 Parsing streamed JSON data');
 		const data = JSON.parse(text);
 		
-		console.log('✅ API Response data received via streaming');
-		console.log('📈 Tiles count:', data.tiles?.length || 0);
-		console.log('⛏️ Mines count:', data.mines?.length || 0);
+		// console.log('✅ API Response data received via streaming');
+		// console.log('📈 Tiles count:', data.tiles?.length || 0);
+		// console.log('⛏️ Mines count:', data.mines?.length || 0);
 		
 		// DEBUG: Analyze mine zones distribution
 		if (data.mines?.length > 0) {
@@ -256,12 +256,12 @@ export async function fetchMapWithProgress(onProgress?: (loaded: number, total?:
 			data.mines.forEach((mine: any) => {
 				mineZones[mine.zone] = (mineZones[mine.zone] || 0) + 1;
 			});
-			console.log('🔍 Mine zones from server:', mineZones);
+			// console.log('🔍 Mine zones from server:', mineZones);
 			
 			// Show first few mines
-			console.log('🔍 First 5 mines from server:');
+			// console.log('🔍 First 5 mines from server:');
 			data.mines.slice(0, 5).forEach((mine: any, i: number) => {
-				console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
+				// console.log(`  Mine ${i}: x=${mine.x}, y=${mine.y}, zone=${mine.zone}, type=${mine.type}`);
 			});
 		}
 		
@@ -277,14 +277,14 @@ export async function fetchMapWithProgress(onProgress?: (loaded: number, total?:
 
 // Fetch events separately
 export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsResponse> {
-	console.log('⚔️ Fetching events from:', EVENTS_URL);
-	console.log('📡 Headers:', authHeaders());
+	// console.log('⚔️ Fetching events from:', EVENTS_URL);
+	// console.log('📡 Headers:', authHeaders());
 	
 	try {
 		const res = await fetch(EVENTS_URL, { headers: authHeaders(), signal });
 		
-		console.log('📊 Events response status:', res.status, res.statusText);
-		console.log('📋 Events response headers:', Object.fromEntries(res.headers.entries()));
+		// console.log('📊 Events response status:', res.status, res.statusText);
+		// console.log('📋 Events response headers:', Object.fromEntries(res.headers.entries()));
 		
 		if (!res.ok) {
 			const text = await res.text().catch(() => '');
@@ -298,8 +298,8 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 		}
 		
 		const data = await res.json();
-		console.log('✅ Events data received');
-		console.log('⚔️ Events count:', data.events?.length || 0);
+		// console.log('✅ Events data received');
+		// console.log('⚔️ Events count:', data.events?.length || 0);
 		
 		// DEBUG: Analyze event types distribution
 		if (data.events?.length > 0) {
@@ -307,12 +307,12 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 			data.events.forEach((event: any) => {
 				eventTypes[event.type] = (eventTypes[event.type] || 0) + 1;
 			});
-			console.log('🔍 Event types from server:', eventTypes);
+			// console.log('🔍 Event types from server:', eventTypes);
 			
 			// Show first few events
-			console.log('🔍 First 3 events from server:');
+			// console.log('🔍 First 3 events from server:');
 			data.events.slice(0, 3).forEach((event: any, i: number) => {
-				console.log(`  Event ${i}: tile_id=${event.tile_id}, type=${event.type}, end_time=${event.end_time}`);
+				// console.log(`  Event ${i}: tile_id=${event.tile_id}, type=${event.type}, end_time=${event.end_time}`);
 			});
 		}
 		
@@ -334,14 +334,14 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 
 // Fetch factions list
 export async function fetchFactionsList(signal?: AbortSignal): Promise<FactionsListResponse> {
-	console.log('🏰 Fetching factions list from:', FACTIONS_LIST_URL);
-	console.log('📡 Headers:', authHeaders());
+	// console.log('🏰 Fetching factions list from:', FACTIONS_LIST_URL);
+	// console.log('📡 Headers:', authHeaders());
 	
 	try {
 		const res = await fetch(FACTIONS_LIST_URL, { headers: authHeaders(), signal });
 		
-		console.log('📊 Factions response status:', res.status, res.statusText);
-		console.log('📋 Factions response headers:', Object.fromEntries(res.headers.entries()));
+		// console.log('📊 Factions response status:', res.status, res.statusText);
+		// console.log('📋 Factions response headers:', Object.fromEntries(res.headers.entries()));
 		
 		if (!res.ok) {
 			const text = await res.text().catch(() => '');
@@ -355,8 +355,8 @@ export async function fetchFactionsList(signal?: AbortSignal): Promise<FactionsL
 		}
 		
 		const data = await res.json();
-		console.log('✅ Factions data received');
-		console.log('🏰 Factions count:', data.factions?.length || 0);
+		// console.log('✅ Factions data received');
+		// console.log('🏰 Factions count:', data.factions?.length || 0);
 		
 		// TRANSFORM: Сервер возвращает "capital: { id, x, y, ... }", но нам нужен "capital_tile_id"
 		if (data.factions?.length > 0) {
@@ -368,9 +368,9 @@ export async function fetchFactionsList(signal?: AbortSignal): Promise<FactionsL
 		
 		// DEBUG: Show first few factions WITH capital_tile_id
 		if (data.factions?.length > 0) {
-			console.log('🔍 First 3 factions from server (after transform):');
+			// console.log('🔍 First 3 factions from server (after transform):');
 			data.factions.slice(0, 3).forEach((faction: any, i: number) => {
-				console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, owner_id=${faction.owner_id}, capital_tile_id=${faction.capital_tile_id || 'null'}`);
+				// console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, owner_id=${faction.owner_id}, capital_tile_id=${faction.capital_tile_id || 'null'}`);
 			});
 		}
 		
@@ -402,7 +402,7 @@ const STORAGE_KEYS = {
 export function saveMapDataToStorage(data: MapResponse): void {
 	try {
 		localStorage.setItem(STORAGE_KEYS.MAP_DATA, JSON.stringify(data));
-		console.log('💾 Map data saved to localStorage');
+		// console.log('💾 Map data saved to localStorage');
 	} catch (error) {
 		console.error('❌ Failed to save map data to localStorage:', error);
 	}
@@ -411,7 +411,7 @@ export function saveMapDataToStorage(data: MapResponse): void {
 export function saveEventsDataToStorage(data: EventsResponse): void {
 	try {
 		localStorage.setItem(STORAGE_KEYS.EVENTS_DATA, JSON.stringify(data));
-		console.log('💾 Events data saved to localStorage');
+		// console.log('💾 Events data saved to localStorage');
 	} catch (error) {
 		console.error('❌ Failed to save events data to localStorage:', error);
 	}
@@ -420,7 +420,7 @@ export function saveEventsDataToStorage(data: EventsResponse): void {
 export function saveFactionsDataToStorage(data: FactionsListResponse): void {
 	try {
 		localStorage.setItem(STORAGE_KEYS.FACTIONS_DATA, JSON.stringify(data));
-		console.log('💾 Factions data saved to localStorage');
+		// console.log('💾 Factions data saved to localStorage');
 	} catch (error) {
 		console.error('❌ Failed to save factions data to localStorage:', error);
 	}
@@ -430,10 +430,10 @@ export function saveClientFactionIdToStorage(factionId: string | null): void {
 	try {
 		if (factionId) {
 			localStorage.setItem(STORAGE_KEYS.CLIENT_FACTION_ID, factionId);
-			console.log('💾 Client faction ID saved to localStorage:', factionId);
+			// console.log('💾 Client faction ID saved to localStorage:', factionId);
 		} else {
 			localStorage.removeItem(STORAGE_KEYS.CLIENT_FACTION_ID);
-			console.log('🗑️ Client faction ID removed from localStorage');
+			// console.log('🗑️ Client faction ID removed from localStorage');
 		}
 	} catch (error) {
 		console.error('❌ Failed to save client faction ID to localStorage:', error);
@@ -446,7 +446,7 @@ export function loadMapDataFromStorage(): MapResponse | null {
 		const data = localStorage.getItem(STORAGE_KEYS.MAP_DATA);
 		if (data) {
 			const parsed = JSON.parse(data);
-			console.log('📂 Map data loaded from localStorage');
+			// console.log('📂 Map data loaded from localStorage');
 			return parsed;
 		}
 	} catch (error) {
@@ -460,7 +460,7 @@ export function loadEventsDataFromStorage(): EventsResponse | null {
 		const data = localStorage.getItem(STORAGE_KEYS.EVENTS_DATA);
 		if (data) {
 			const parsed = JSON.parse(data);
-			console.log('📂 Events data loaded from localStorage');
+			// console.log('📂 Events data loaded from localStorage');
 			return parsed;
 		}
 	} catch (error) {
@@ -474,7 +474,7 @@ export function loadFactionsDataFromStorage(): FactionsListResponse | null {
 		const data = localStorage.getItem(STORAGE_KEYS.FACTIONS_DATA);
 		if (data) {
 			const parsed = JSON.parse(data);
-			console.log('📂 Factions data loaded from localStorage');
+			// console.log('📂 Factions data loaded from localStorage');
 			return parsed;
 		}
 	} catch (error) {
@@ -487,7 +487,7 @@ export function loadClientFactionIdFromStorage(): string | null {
 	try {
 		const factionId = localStorage.getItem(STORAGE_KEYS.CLIENT_FACTION_ID);
 		if (factionId) {
-			console.log('📂 Client faction ID loaded from localStorage:', factionId);
+			// console.log('📂 Client faction ID loaded from localStorage:', factionId);
 			return factionId;
 		}
 	} catch (error) {
@@ -503,26 +503,26 @@ export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 	factionsData: FactionsListResponse;
 	allFactionTiles: Map<string, FactionTileInfo[]>; // Map: factionId -> tiles
 }> {
-	console.log('🚀 Starting combined data fetch...');
+	// console.log('🚀 Starting combined data fetch...');
 	const fetchStart = performance.now();
 	
 	try {
 		// Make all 3 requests in parallel with individual timing
 		const mapStart = performance.now();
 		const mapPromise = fetchMap(signal).then(data => {
-			console.log(`⏱️ [API] Map data fetched in ${((performance.now() - mapStart) / 1000).toFixed(2)}s`);
+			// console.log(`⏱️ [API] Map data fetched in ${((performance.now() - mapStart) / 1000).toFixed(2)}s`);
 			return data;
 		});
 		
 		const eventsStart = performance.now();
 		const eventsPromise = fetchMapEvents(signal).then(data => {
-			console.log(`⏱️ [API] Events data fetched in ${((performance.now() - eventsStart) / 1000).toFixed(2)}s`);
+			// console.log(`⏱️ [API] Events data fetched in ${((performance.now() - eventsStart) / 1000).toFixed(2)}s`);
 			return data;
 		});
 		
 		const factionsStart = performance.now();
 		const factionsPromise = fetchFactionsList(signal).then(data => {
-			console.log(`⏱️ [API] Factions data fetched in ${((performance.now() - factionsStart) / 1000).toFixed(2)}s`);
+			// console.log(`⏱️ [API] Factions data fetched in ${((performance.now() - factionsStart) / 1000).toFixed(2)}s`);
 			return data;
 		});
 		
@@ -532,7 +532,7 @@ export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 			factionsPromise,
 		]);
 		
-		console.log(`⏱️ [API] All requests completed in ${((performance.now() - fetchStart) / 1000).toFixed(2)}s`);
+		// console.log(`⏱️ [API] All requests completed in ${((performance.now() - fetchStart) / 1000).toFixed(2)}s`);
 		
 		// Create a map of faction tiles from regular map data
 		const allFactionTiles = createFactionTilesMap(mapData.tiles, factionsData.factions);
@@ -541,12 +541,12 @@ export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 		// localStorage cache is not used anywhere, so it only slows down the app
 		// If needed in the future, implement asynchronous caching with Web Workers
 		
-		console.log('✅ All game data fetched successfully');
-		console.log(`📊 Found ${factionsData.factions.length} factions with tiles:`, 
-			Array.from(allFactionTiles.entries()).map(([factionId, tiles]) => 
-				`${factionId}: ${tiles.length} tiles`
-			)
-		);
+		// console.log('✅ All game data fetched successfully');
+		// console.log(`📊 Found ${factionsData.factions.length} factions with tiles:`, 
+		// 	Array.from(allFactionTiles.entries()).map(([factionId, tiles]) => 
+		// 		`${factionId}: ${tiles.length} tiles`
+		// 	)
+		// );
 		
 		return { mapData, eventsData, factionsData, allFactionTiles };
 	} catch (error) {

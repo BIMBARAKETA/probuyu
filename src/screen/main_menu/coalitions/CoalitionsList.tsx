@@ -846,7 +846,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	
 	// Функция для обновления всех данных после действий
 	const refreshAllData = async () => {
-		console.log('[CoalitionsList] Refreshing all data...');
+		// console.log('[CoalitionsList] Refreshing all data...');
 		try {
 			// Обновляем роль пользователя
 			await refetchRole();
@@ -867,7 +867,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			}));
 			setCoalitions(mapped);
 			
-			console.log('[CoalitionsList] All data refreshed successfully');
+			// console.log('[CoalitionsList] All data refreshed successfully');
 		} catch (error) {
 			console.error('[CoalitionsList] Failed to refresh data:', error);
 		}
@@ -876,11 +876,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Обработчик создания коалиции
 	const handleCreateCoalition = async (name: string) => {
 		try {
-			console.log('[CoalitionsList] Creating coalition with name:', name);
+			// console.log('[CoalitionsList] Creating coalition with name:', name);
 			
 			// Вызываем API для создания коалиции
 			const newCoalition = await createCoalition(name);
-			console.log('[CoalitionsList] Coalition created successfully:', newCoalition);
+			// console.log('[CoalitionsList] Coalition created successfully:', newCoalition);
 			
 			setIsCreateModalOpen(false);
 			
@@ -896,11 +896,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Обработчик исключения фракции
 	const handleExcludeFaction = async () => {
 		try {
-			console.log('[CoalitionsList] Excluding faction:', excludeFactionModal.factionId);
+			// console.log('[CoalitionsList] Excluding faction:', excludeFactionModal.factionId);
 			
 			// Вызываем API для исключения фракции из коалиции
 			await excludeFactionFromCoalition(excludeFactionModal.factionId);
-			console.log('[CoalitionsList] Faction excluded successfully');
+			// console.log('[CoalitionsList] Faction excluded successfully');
 			
 			// Закрываем модалку
 			setExcludeFactionModal({ isOpen: false, factionId: '', factionName: '' });
@@ -919,10 +919,10 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			try {
 				setIsLoadingMyCoalition(true);
 				setMyCoalitionError(null);
-				console.log('📊 Loading my coalition...');
+				// console.log('📊 Loading my coalition...');
 				
 				const myCoalitionData = await fetchMyCoalition();
-				console.log('✅ My coalition loaded:', myCoalitionData);
+				// console.log('✅ My coalition loaded:', myCoalitionData);
 				
 				setMyCoalition(myCoalitionData);
 			} catch (error) {
@@ -942,10 +942,10 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			try {
 				setIsLoadingCoalitions(true);
 				setCoalitionsError(null);
-				console.log('📊 Loading coalitions list...');
+				// console.log('📊 Loading coalitions list...');
 				
 				const coalitionsStats = await fetchCoalitionsStatsCurrent(100, 0);
-				console.log('✅ Coalitions stats loaded:', coalitionsStats);
+				// console.log('✅ Coalitions stats loaded:', coalitionsStats);
 
 				// Map season stats -> UI list model.
 				// We don't have members_count (factions) in this endpoint, only players count.
@@ -984,10 +984,10 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				try {
 					setIsLoadingUsers(true);
 					setUsersError(null);
-					console.log('👥 Loading users list...');
+					// console.log('👥 Loading users list...');
 					
 					const usersData = await fetchAllUsers();
-					console.log('✅ Users loaded:', usersData);
+					// console.log('✅ Users loaded:', usersData);
 					
 					// Сортируем пользователей по атаке (от большего к меньшему)
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
@@ -1940,7 +1940,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						width={101}
 						height={36}
 						palette="blue"
-						onClick={() => console.log('Chat clicked')}
+						onClick={() => {/* console.log('Chat clicked') */}}
 					>
 						<div style={{
 							position: 'absolute',
@@ -2386,7 +2386,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					const badgeColors = getBadgeColors();
 					
 					// Отладочное логирование
-					console.log(`Rendering coalition card: "${coalition.name}", members_count = ${coalition.members_count}`);
+					// console.log(`Rendering coalition card: "${coalition.name}", members_count = ${coalition.members_count}`);
 					
 					return (
 						<div
@@ -2546,11 +2546,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							return;
 						}
 						
-						console.log('[CoalitionsList] Joining coalition:', viewCoalitionModal.coalition.id);
+						// console.log('[CoalitionsList] Joining coalition:', viewCoalitionModal.coalition.id);
 						
 						// Вызываем API для вступления в коалицию
 						await joinCoalition(viewCoalitionModal.coalition.id);
-						console.log('[CoalitionsList] Successfully joined coalition');
+						// console.log('[CoalitionsList] Successfully joined coalition');
 						
 						setViewCoalitionModal({ isOpen: false, coalition: null });
 						setActiveTab('my_coalition');
@@ -2575,14 +2575,14 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					try {
 						if (confirmActionModal === 'delete') {
 							// Распустить коалицию (только для владельца)
-							console.log('[CoalitionsList] Disbanding coalition');
+							// console.log('[CoalitionsList] Disbanding coalition');
 							await deleteCoalition();
-							console.log('[CoalitionsList] Coalition disbanded successfully');
+							// console.log('[CoalitionsList] Coalition disbanded successfully');
 						} else {
 							// Выйти из коалиции
-							console.log('[CoalitionsList] Leaving coalition');
+							// console.log('[CoalitionsList] Leaving coalition');
 							await leaveCoalition();
-							console.log('[CoalitionsList] Left coalition successfully');
+							// console.log('[CoalitionsList] Left coalition successfully');
 						}
 						
 						// Закрываем модалку

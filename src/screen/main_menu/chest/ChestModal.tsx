@@ -72,7 +72,7 @@ export default function ChestModal({
 			.then(data => {
 				// Проверяем, не был ли запрос отменен
 				if (!abort.signal.aborted) {
-					console.log('📦 Lootboxes loaded:', data);
+					// console.log('📦 Lootboxes loaded:', data);
 					setLootboxes(data);
 					setIsLoadingLootboxes(false);
 				}
@@ -80,7 +80,7 @@ export default function ChestModal({
 			.catch(err => {
 				// Игнорируем AbortError - это нормальное поведение при cleanup
 				if (err.name === 'AbortError') {
-					console.log('📦 Lootboxes fetch aborted (component unmounted)');
+					// console.log('📦 Lootboxes fetch aborted (component unmounted)');
 					return;
 				}
 				// Обрабатываем только реальные ошибки
@@ -109,11 +109,11 @@ export default function ChestModal({
 		
 		const abort = new AbortController();
 		try {
-			console.log(`🎁 Purchasing lootbox: ${target.code}`);
+			// console.log(`🎁 Purchasing lootbox: ${target.code}`);
 			
 			const result = await purchaseLootbox(target.code, abort.signal);
 			
-			console.log(`✅ Purchase successful:`, result);
+			// console.log(`✅ Purchase successful:`, result);
 			
 			// Закрываем модалку подтверждения
 			setShowBuyChestModal(false);

@@ -52,7 +52,7 @@ export class PerformanceProfiler {
     console.group('🔍 Performance Stats');
     this.stats.forEach((stat, label) => {
       const color = stat.avg > 16 ? 'color: red' : stat.avg > 8 ? 'color: orange' : 'color: green';
-      console.log(`%c${label}: ${stat.avg.toFixed(2)}ms avg (${stat.count} calls)`, color);
+      // console.log(`%c${label}: ${stat.avg.toFixed(2)}ms avg (${stat.count} calls)`, color);
     });
     console.groupEnd();
   }
@@ -141,7 +141,7 @@ export class MemoryMonitor {
   public logMemoryInfo(): void {
     const info = this.getMemoryInfo();
     if (info) {
-      console.log(`🧠 Memory: ${info.used}MB used / ${info.total}MB total (limit: ${info.limit}MB)`);
+      // console.log(`🧠 Memory: ${info.used}MB used / ${info.total}MB total (limit: ${info.limit}MB)`);
     }
   }
 }

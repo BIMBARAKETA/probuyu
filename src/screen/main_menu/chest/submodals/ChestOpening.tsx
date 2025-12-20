@@ -379,7 +379,7 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 			);
 			if (!bundleCardsExist) {
 				setCollectedCards(prev => [...prev, ...bundleCardsToAdd]);
-				console.log('-> Добавлены bundle карточки 1 уровня в финальный список:', bundleCardsToAdd.map(card => ({ configType: card.configType, amount: card.amount })));
+				// console.log('-> Добавлены bundle карточки 1 уровня в финальный список:', bundleCardsToAdd.map(card => ({ configType: card.configType, amount: card.amount })));
 			}
 			
 			// Создаем 4 карточки для bundle карточки 2 уровня
@@ -417,7 +417,7 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 			);
 			if (!bundleLevel2CardsExist) {
 				setCollectedCards(prev => [...prev, ...bundleLevel2CardsArray]);
-				console.log('-> Добавлены bundle карточки 2 уровня в финальный список:', bundleLevel2CardsArray.map(card => ({ configType: card.configType, amount: card.amount })));
+				// console.log('-> Добавлены bundle карточки 2 уровня в финальный список:', bundleLevel2CardsArray.map(card => ({ configType: card.configType, amount: card.amount })));
 			}
 		}
 
@@ -1235,7 +1235,7 @@ useEffect(() => {
 					if (!cardExists) {
 						const newCard = createCardWithType(realCard.configType, realCard.amount);
 						setCollectedCards(prev => [...prev, newCard]);
-						console.log('-> Добавлена карточка в финальный список:', { configType: newCard.configType, amount: newCard.amount });
+						// console.log('-> Добавлена карточка в финальный список:', { configType: newCard.configType, amount: newCard.amount });
 					}
 				} else {
 					// Для bundle карточек - добавляем содержимое bundle карточек в handleStartAnimation

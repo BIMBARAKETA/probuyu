@@ -60,13 +60,13 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
 	// Listen for token changes and reload profile
 	React.useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange(() => {
-			console.log('🔄 [BoostsModal] Token changed, reloading profile...');
+			// console.log('🔄 [BoostsModal] Token changed, reloading profile...');
 			const abort = new AbortController();
 			
 			fetchUserProfile(abort.signal)
 				.then(profile => {
 					setProfile(profile);
-					console.log(`✅ [BoostsModal] Profile updated: ${profile.first_name}`);
+					// console.log(`✅ [BoostsModal] Profile updated: ${profile.first_name}`);
 				})
 				.catch(error => {
 					if (abort.signal.aborted) return;

@@ -20,24 +20,24 @@ export class WebGLRenderer implements IMapRenderer {
 	 */
 	async initialize(canvas: HTMLCanvasElement): Promise<boolean> {
 		try {
-			console.log('🎮 [WebGL] Initializing WebGL renderer...');
+			// console.log('🎮 [WebGL] Initializing WebGL renderer...');
 			
 			this.canvas = canvas;
 			
 			// Создание PixiJS приложения
 			this.app = new PIXI.Application();
 			
-		await this.app.init({
-			canvas: canvas,
-			width: canvas.width,
-			height: canvas.height,
-			resolution: window.devicePixelRatio || 1,
-			autoDensity: true,
-			antialias: true, // Включаем для качества текста и графики
-			backgroundColor: 0x0E254D, // #0E254D
-			preserveDrawingBuffer: false, // Не нужно для производительности
-			powerPreference: 'high-performance',
-		});
+	await this.app.init({
+		canvas: canvas,
+		width: canvas.width,
+		height: canvas.height,
+		resolution: window.devicePixelRatio || 1,
+		autoDensity: false, // Управляем CSS размерами вручную
+		antialias: true,
+		backgroundColor: 0x0E254D,
+		preserveDrawingBuffer: false,
+		powerPreference: 'high-performance',
+	});
 			
 			// Проверка успешности создания WebGL контекста
 			if (!this.app.renderer) {
@@ -58,8 +58,8 @@ export class WebGLRenderer implements IMapRenderer {
 				}
 			});
 			
-			console.log('✅ [WebGL] WebGL renderer initialized successfully');
-			console.log(`   - Resolution: ${this.app.renderer.resolution}x`);
+			// console.log('✅ [WebGL] WebGL renderer initialized successfully');
+			// console.log(`   - Resolution: ${this.app.renderer.resolution}x`);
 			
 			return true;
 		} catch (error) {
@@ -89,7 +89,7 @@ export class WebGLRenderer implements IMapRenderer {
 	 * Очистить ресурсы
 	 */
 	destroy(): void {
-		console.log('🧹 [WebGL] Destroying WebGL renderer...');
+		// console.log('🧹 [WebGL] Destroying WebGL renderer...');
 		
 		// Удаляем обработчики событий
 		if (this.canvas) {
@@ -116,7 +116,7 @@ export class WebGLRenderer implements IMapRenderer {
 		this.canvas = null;
 		this.contextLostCallback = null;
 		
-		console.log('✅ [WebGL] WebGL renderer destroyed');
+		// console.log('✅ [WebGL] WebGL renderer destroyed');
 	}
 	
 	/**
@@ -161,9 +161,11 @@ export class WebGLRenderer implements IMapRenderer {
 	resize(width: number, height: number): void {
 		if (!this.app) return;
 		
+		// ВАЖНО: PixiJS renderer.resize принимает ЛОГИЧЕСКИЕ размеры
+		// Физический размер canvas будет автоматически width×resolution
 		this.app.renderer.resize(width, height);
 		
-		console.log(`🔄 [WebGL] Resized to ${width}x${height}`);
+		// console.log(`🔄 [WebGL] Resized to ${width}x${height} (physical: ${width * (window.devicePixelRatio || 1)}x${height * (window.devicePixelRatio || 1)})`);
 	}
 	
 	/**
@@ -188,7 +190,7 @@ export class WebGLRenderer implements IMapRenderer {
 	 * Обработчик восстановления контекста
 	 */
 	private onContextRestored = () => {
-		console.log('🟢 [WebGL] Context restored!');
+		// console.log('🟢 [WebGL] Context restored!');
 		
 		// Перезагружаем текстуры
 		if (this.hexGrid) {
