@@ -46,7 +46,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
                 // Загрузка профиля
                 const userProfile = await fetchUserProfile(controller.signal);
                 setProfile(userProfile);
-                console.log('📊 Economy: Profile loaded', userProfile);
+                // console.log('📊 Economy: Profile loaded', userProfile);
                 
             } catch (error) {
                 if (error instanceof Error && error.name !== 'AbortError') {

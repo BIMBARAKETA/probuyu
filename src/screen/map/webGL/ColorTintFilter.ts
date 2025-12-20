@@ -69,7 +69,7 @@ export class ColorTintFilter extends PIXI.Filter {
 			},
 		});
 		
-		console.log(`🎨 [ColorTintFilter] Created with color: 0x${color.toString(16).padStart(6, '0')}, strength: ${strength}`);
+		// console.log(`🎨 [ColorTintFilter] Created with color: 0x${color.toString(16).padStart(6, '0')}, strength: ${strength}`);
 	}
 	
 	/**
@@ -82,7 +82,7 @@ export class ColorTintFilter extends PIXI.Filter {
 		
 		const uniforms = this.resources.tintUniforms.uniforms;
 		uniforms.uTintColor = new Float32Array([r, g, b]);
-		console.log(`🎨 [ColorTintFilter] setColor: 0x${color.toString(16).padStart(6, '0')}`);
+		// console.log(`🎨 [ColorTintFilter] setColor: 0x${color.toString(16).padStart(6, '0')}`);
 	}
 	
 	/**
@@ -91,6 +91,6 @@ export class ColorTintFilter extends PIXI.Filter {
 	setStrength(strength: number): void {
 		const uniforms = this.resources.tintUniforms.uniforms;
 		uniforms.uTintStrength = strength;
-		console.log(`🎨 [ColorTintFilter] setStrength: ${strength}`);
+		// console.log(`🎨 [ColorTintFilter] setStrength: ${strength}`);
 	}
 }

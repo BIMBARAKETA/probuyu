@@ -2,9 +2,8 @@ import * as PIXI from 'pixi.js';
 import type { RenderData } from '../IMapRenderer';
 import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
-import { createHPBar, createHexBorder, createTextWithShadow, formatTime } from './HexGraphics';
+import { createHPBar, createHexBorder, createTextWithShadow, formatTime, createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
 import { MOCK_MODE } from '../../../config';
-// import { ColorTintFilter } from './ColorTintFilter'; // ВРЕМЕННО ОТКЛЮЧЕНО
 
 /**
  * Управляет hex grid сеткой на PixiJS
@@ -41,6 +40,9 @@ export class PixiHexGrid {
 	private tileDamage: Record<string, number> = {}; // tile_id/mine_id -> current HP
 	private timerUpdateInterval?: number;
 	private renderCallback?: () => void; // Callback для принудительной перерисовки
+
+	// Кэш данных для предотвращения лишних перерисовок
+	private lastDataHash: string = '';
 	
 	constructor(stage: PIXI.Container, renderCallback?: () => void) {
 		this.stage = stage;
@@ -56,7 +58,7 @@ export class PixiHexGrid {
 		this.stage.addChild(this.tilesContainer);
 		this.stage.addChild(this.eventsContainer);
 		
-		console.log('🏗️ [PixiHexGrid] Hex grid initialized');
+		// console.log('🏗️ [PixiHexGrid] Hex grid initialized');
 	}
 	
 	/**
@@ -77,22 +79,27 @@ export class PixiHexGrid {
 		this.stage.position.set(-this.viewX, -this.viewY);
 		this.stage.scale.set(this.viewScale, this.viewScale);
 		
-		// Обновляем слой тайлов
-		// Передаем ВСЕ тайлы - viewport culling применяется внутри updateTileLayer
-		// ПОСЛЕ построения океана для корректной работы
-		// ВАЖНО: столицы И ШАХТЫ теперь рисуются вместе с тайлами для правильного z-ordering
-		await this.updateTileLayer(data.tiles, data.factions, data.mines);
+		// Оптимизация: перерисовываем слой тайлов только если данные изменились 
+		// или если мы значительно сдвинулись/изменили масштаб
+		const moveThreshold = 200; // Пересчитываем видимость каждые 200px сдвига
+		const viewHash = `${Math.round(this.viewX / moveThreshold)}-${Math.round(this.viewY / moveThreshold)}-${this.viewScale}`;
+		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}`;
 		
-	// Сохраняем данные для обновления таймеров
-	this.currentEvents = data.events;
-	this.currentTiles = data.tiles;
-	this.currentMines = data.mines;
-	this.currentClientFactionId = data.clientFactionId;
-	this.currentFactions = data.factions;
-	this.tileDamage = data.tileDamage;
-	
-	// Обновляем слой событий (battles/upgrades)
-	this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
+		if (this.lastDataHash !== dataHash) {
+			this.lastDataHash = dataHash;
+			await this.updateTileLayer(data.tiles, data.factions, data.mines);
+		}
+		
+		// Сохраняем данные для обновления таймеров
+		this.currentEvents = data.events;
+		this.currentTiles = data.tiles;
+		this.currentMines = data.mines;
+		this.currentClientFactionId = data.clientFactionId;
+		this.currentFactions = data.factions;
+		this.tileDamage = data.tileDamage;
+		
+		// Обновляем слой событий (battles/upgrades)
+		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
 		// Запускаем таймер обновления событий (если еще не запущен)
 		this.startEventTimer();
@@ -125,7 +132,7 @@ export class PixiHexGrid {
 		const visibleTop = (this.viewY - paddingOffsetY) / this.viewScale;
 		const visibleBottom = (this.viewY + this.canvasHeight + paddingOffsetY) / this.viewScale;
 		
-		console.log(`🔍 [PixiHexGrid] Viewport bounds: L=${visibleLeft.toFixed(0)}, R=${visibleRight.toFixed(0)}, T=${visibleTop.toFixed(0)}, B=${visibleBottom.toFixed(0)}, scale=${this.viewScale.toFixed(2)}`);
+		// console.log(`🔍 [PixiHexGrid] Viewport bounds: L=${visibleLeft.toFixed(0)}, R=${visibleRight.toFixed(0)}, T=${visibleTop.toFixed(0)}, B=${visibleBottom.toFixed(0)}, scale=${this.viewScale.toFixed(2)}`);
 		
 		// Фильтруем элементы по видимости
 		let debugCount = 0;
@@ -143,7 +150,7 @@ export class PixiHexGrid {
 			
 			// DEBUG: Логируем первые 3 тайла
 			if (debugCount < 3 && item.type === 'tile') {
-				console.log(`  Tile (${item.x}, ${item.y}) -> world (${x.toFixed(0)}, ${y.toFixed(0)}) -> ${isVisible ? '✅ visible' : '❌ hidden'}`);
+				// console.log(`  Tile (${item.x}, ${item.y}) -> world (${x.toFixed(0)}, ${y.toFixed(0)}) -> ${isVisible ? '✅ visible' : '❌ hidden'}`);
 				debugCount++;
 			}
 			
@@ -164,7 +171,7 @@ export class PixiHexGrid {
 	): Promise<void> {
 		// Запускаем в фоне, не ждем завершения
 		setTimeout(async () => {
-			console.log(`🔄 [PixiHexGrid] Starting background texture preload for ${items.length} items...`);
+			// console.log(`🔄 [PixiHexGrid] Starting background texture preload for ${items.length} items...`);
 			let preloadedCount = 0;
 			
 			for (const item of items) {
@@ -198,7 +205,7 @@ export class PixiHexGrid {
 				}
 			}
 			
-			console.log(`✅ [PixiHexGrid] Preloaded ${preloadedCount}/${items.length} textures in background`);
+			// console.log(`✅ [PixiHexGrid] Preloaded ${preloadedCount}/${items.length} textures in background`);
 		}, 100); // Небольшая задержка чтобы не мешать основному рендерингу
 	}
 	
@@ -223,10 +230,10 @@ export class PixiHexGrid {
 		const minesWithoutTiles = mines.filter(m => !tileCoords.has(`${m.x},${m.y}`));
 		
 		// DEBUG: Логируем информацию о столицах
-		console.log(`🏰 [PixiHexGrid] Factions with capitals:`, factions.filter(f => f.capital_tile_id));
-		console.log(`🏰 [PixiHexGrid] Capital tile IDs:`, Array.from(capitalTileIds));
-		console.log(`⛏️ [PixiHexGrid] Mines count: ${mines.length}`);
-		console.log(`⛏️ [PixiHexGrid] Mines without tiles: ${minesWithoutTiles.length}`);
+		// console.log(`🏰 [PixiHexGrid] Factions with capitals:`, factions.filter(f => f.capital_tile_id));
+		// console.log(`🏰 [PixiHexGrid] Capital tile IDs:`, Array.from(capitalTileIds));
+		// console.log(`⛏️ [PixiHexGrid] Mines count: ${mines.length}`);
+		// console.log(`⛏️ [PixiHexGrid] Mines without tiles: ${minesWithoutTiles.length}`);
 		
 		// Создаем единый массив элементов для рендеринга
 		// Элементы могут быть: { type: 'tile' | 'mine' | 'ocean', data: tile/mine/null, x: number, y: number }
@@ -295,7 +302,7 @@ export class PixiHexGrid {
 			oceanTilesCount += 32;
 		});
 		
-		console.log(`🌊 [PixiHexGrid] Added ${oceanTilesCount} ocean tiles around ${rowBounds.size} rows and ${colBounds.size} columns`);
+		// console.log(`🌊 [PixiHexGrid] Added ${oceanTilesCount} ocean tiles around ${rowBounds.size} rows and ${colBounds.size} columns`);
 		
 		// Сортируем ВСЁ для правильного z-ordering (построчно)
 		// Сначала по Y (строки), потом по X (внутри строки)
@@ -308,18 +315,18 @@ export class PixiHexGrid {
 		// ===== VIEWPORT CULLING =====
 		// Фильтруем только видимые элементы (после построения океана!)
 		const visibleItems = this.filterVisibleItems(sortedItems);
-		console.log(`🔍 [PixiHexGrid] Viewport culling: rendering ${visibleItems.length}/${sortedItems.length} items`);
+		// console.log(`🔍 [PixiHexGrid] Viewport culling: rendering ${visibleItems.length}/${sortedItems.length} items`);
 		
 		// ===== ПРЕДЗАГРУЗКА ТЕКСТУР =====
 		// Загружаем текстуры для ВСЕХ элементов (полное устранение моргания)
-		console.log(`📦 [PixiHexGrid] Preloading textures for ALL ${sortedItems.length} items`);
+		// console.log(`📦 [PixiHexGrid] Preloading textures for ALL ${sortedItems.length} items`);
 		
 		// Предзагружаем текстуры в фоновом режиме (не блокируем рендеринг)
 		this.preloadTexturesInBackground(sortedItems, capitalTileIds, factions);
 		
 		const finalItems = visibleItems;
 		
-		console.log(`🎨 [PixiHexGrid] Rendering ${tiles.length} tiles + ${mines.length} mines + ${oceanTilesCount} ocean tiles in z-order (row by row)`);
+		// console.log(`🎨 [PixiHexGrid] Rendering ${tiles.length} tiles + ${mines.length} mines + ${oceanTilesCount} ocean tiles in z-order (row by row)`);
 		
 		// Загружаем текстуры параллельно, но сохраняем порядок
 		const loadPromises = finalItems.map(async (item, index) => {
@@ -335,7 +342,7 @@ export class PixiHexGrid {
 					
 					// DEBUG: Логируем загрузку столицы
 					if (isCapital) {
-						console.log(`🏰 [PixiHexGrid] Loading CAPITAL texture for tile ${tile.id} at (${tile.x}, ${tile.y}), zone: ${tile.zone}, level: ${tile.level}`);
+						// console.log(`🏰 [PixiHexGrid] Loading CAPITAL texture for tile ${tile.id} at (${tile.x}, ${tile.y}), zone: ${tile.zone}, level: ${tile.level}`);
 					}
 					
 					// Выбираем текстуру: столица или обычный тайл
@@ -348,26 +355,26 @@ export class PixiHexGrid {
 						texture = await this.textureLoader.loadTileTexture(tile.zone, tile.texture, tile.level);
 					}
 					
-					// DEBUG: Проверяем текстуру столицы
-					if (isCapital) {
-						console.log(`✅ [PixiHexGrid] Capital texture loaded successfully:`, {
-							tileId: tile.id,
-							zone: tile.zone,
-							level: tile.level,
-							textureSize: `${texture.width}x${texture.height}`,
-							position: { x: screenX, y: screenY }
-						});
-					}
-					
-					// Создаем спрайт тайла
-					const sprite = new PIXI.Sprite(texture);
-					sprite.anchor.set(0.5, 0.5);
-					sprite.position.set(screenX, screenY);
-					
-					// DEBUG: Логируем тайлы в районе экранных координат (9200-9500, 6150-6270)
-					if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
-						console.log(`🔍 [RENDER] Tile (${tile.x},${tile.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
-					}
+				// DEBUG: Проверяем текстуру столицы
+				if (isCapital) {
+					// console.log(`✅ [PixiHexGrid] Capital texture loaded successfully:`, {
+					// 	tileId: tile.id,
+					// 	zone: tile.zone,
+					// 	level: tile.level,
+					// 	textureSize: `${texture.width}x${texture.height}`,
+					// 	position: { x: screenX, y: screenY }
+					// });
+				}
+				
+				// Создаем спрайт тайла
+				const sprite = new PIXI.Sprite(texture);
+				sprite.anchor.set(0.5, 0.5);
+				sprite.position.set(screenX, screenY);
+				
+				// DEBUG: Логируем тайлы в районе экранных координат (9200-9500, 6150-6270)
+				if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
+					// console.log(`🔍 [RENDER] Tile (${tile.x},${tile.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
+				}
 					
 				// Масштабируем до размера тайла
 				// В моковом режиме используем меньший масштаб для создания отступов между тайлами
@@ -380,18 +387,37 @@ export class PixiHexGrid {
 						const faction = factions.find(f => f.id === tile.faction_id);
 						if (faction) {
 							const color = this.getFactionColor(faction);
-							sprite.tint = color;
 							
-							if (isCapital) {
-								console.log(`🎨 [PixiHexGrid] Applied TINT to capital:`, {
-									tileId: tile.id,
-									factionId: tile.faction_id,
-									factionName: faction.name,
-									color: `0x${color.toString(16).padStart(6, '0')}`,
-								});
-							}
+							// 1. Создаем слой с тинтом (будет снизу и окрасит всё, включая края и верхушки)
+							const tintedSprite = new PIXI.Sprite(texture);
+							tintedSprite.anchor.set(0.5, 0.5);
+							tintedSprite.scale.set(scale, scale);
+							tintedSprite.position.set(screenX, screenY);
+							tintedSprite.tint = color;
+							
+							// 2. Основной спрайт (оригинал) будет сверху
+							sprite.position.set(screenX, screenY);
+							
+							// 3. Создаем маску, которая ПОКАЖЕТ оригинал только в центре
+							const mask = createInnerHexFillMask(this.tileWidth, this.tileHeight, 4);
+							mask.position.set(screenX, screenY);
+							sprite.mask = mask;
+							
+							// Сохраняем основной спрайт в кэш
+							this.tileSprites.set(tile.id, sprite);
+							
+							// ВАЖНО: сначала добавляем тинтованный фон, потом оригинал с маской
+							return { 
+								sprite: tintedSprite, // Низ
+								item, 
+								index, 
+								isCapital, 
+								extraObjects: [sprite, mask] // Верх
+							};
 						}
 					}
+					
+					return { sprite, item, index, isCapital };
 					
 					// ВАЖНО: Шахты теперь НЕ рисуются поверх тайлов!
 					// Шахты теперь являются отдельными тайлами и рендерятся отдельно
@@ -409,33 +435,47 @@ export class PixiHexGrid {
 					mineSprite.anchor.set(0.5, 0.5);
 					mineSprite.position.set(screenX, screenY);
 					
-					// Масштабируем до размера тайла
-					const scaleMultiplier = MOCK_MODE ? 1.85 : 1.5;
-					const scale = Math.max(this.tileWidth / mineTexture.width, this.tileHeight / mineTexture.height) * scaleMultiplier;
-					mineSprite.scale.set(scale, scale);
-					
-					// Применить colorization к шахте, если она принадлежит фракции
-					if (mine.faction_id) {
-						const faction = factions.find(f => f.id === mine.faction_id);
-						if (faction) {
-							const color = this.getFactionColor(faction);
-							mineSprite.tint = color;
-							
-							console.log(`🎨 [PixiHexGrid] Applied TINT to mine:`, {
-								mineId: mine.id,
-								coords: `(${mine.x},${mine.y})`,
-								type: mine.type,
-								zone: mine.zone,
-								factionId: mine.faction_id,
-								factionName: faction.name,
-								color: `0x${color.toString(16).padStart(6, '0')}`,
-							});
-						}
+				// Масштабируем до размера тайла
+				const scaleMultiplier = MOCK_MODE ? 1.85 : 1.5;
+				const scale = Math.max(this.tileWidth / mineTexture.width, this.tileHeight / mineTexture.height) * scaleMultiplier;
+				mineSprite.scale.set(scale, scale);
+				
+				// Применить colorization к шахте, если она принадлежит фракции
+				if (mine.faction_id) {
+					const faction = factions.find(f => f.id === mine.faction_id);
+					if (faction) {
+						const color = this.getFactionColor(faction);
+						
+						// 1. Тинтованная шахта (низ)
+						const tintedMine = new PIXI.Sprite(mineTexture);
+						tintedMine.anchor.set(0.5, 0.5);
+						tintedMine.scale.set(scale, scale);
+						tintedMine.position.set(screenX, screenY);
+						tintedMine.tint = color;
+						
+						// 2. Оригинальная шахта (верх)
+						mineSprite.position.set(screenX, screenY);
+						
+						// 3. Маска центра
+						const mask = createInnerHexFillMask(this.tileWidth, this.tileHeight, 4);
+						mask.position.set(screenX, screenY);
+						mineSprite.mask = mask;
+						
+						return { 
+							sprite: tintedMine, 
+							item, 
+							index, 
+							isCapital: false, 
+							extraObjects: [mineSprite, mask] 
+						};
 					}
+				}
+					
+					return { sprite: mineSprite, item, index, isCapital: false };
 					
 					// DEBUG: Логируем шахты
 					if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
-						console.log(`⛏️ [RENDER] Mine (${mine.x},${mine.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
+						// console.log(`⛏️ [RENDER] Mine (${mine.x},${mine.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
 					}
 					
 					return { sprite: mineSprite, item, index, isCapital: false, mineSprite: null };
@@ -475,13 +515,22 @@ export class PixiHexGrid {
 		let oceanCount = 0;
 		loadedSprites
 			.sort((a, b) => a.index - b.index)
-			.forEach(({ sprite, item, isCapital }) => {
-				// Добавляем спрайт (тайл, шахта или океан)
-				this.tilesContainer.addChild(sprite);
-				
-				// Для тайлов сохраняем в map
-				if (item.type === 'tile') {
-					this.tileSprites.set(item.data.id, sprite);
+			.forEach(({ sprite, item, isCapital, extraObjects }: any) => {
+				if (sprite) {
+					this.tilesContainer.addChild(sprite);
+					
+					// Если есть дополнительные объекты (цветная рамка фракции), 
+					// добавляем их сразу после основного спрайта для сохранения z-order
+					if (extraObjects) {
+						extraObjects.forEach((obj: PIXI.Container) => {
+							this.tilesContainer.addChild(obj);
+						});
+					}
+					
+					// Для тайлов сохраняем в map
+					if (item.type === 'tile') {
+						this.tileSprites.set(item.data.id, sprite);
+					}
 				}
 				
 				if (isCapital) capitalsCount++;
@@ -489,19 +538,19 @@ export class PixiHexGrid {
 				if (item.type === 'ocean') oceanCount++;
 			});
 		
-		console.log(`✅ [PixiHexGrid] Loaded ${tiles.length} tiles + ${minesCount} mines + ${oceanCount} ocean tiles (including ${capitalsCount} capitals)`);
+		// console.log(`✅ [PixiHexGrid] Loaded ${tiles.length} tiles + ${minesCount} mines + ${oceanCount} ocean tiles (including ${capitalsCount} capitals)`);
 		
 		// DEBUG: Логируем тайлы в районе (85-92, 80-86) для отладки кликов
-		const debugTiles = tiles.filter(t => 
-			t.x >= 85 && t.x <= 92 && t.y >= 80 && t.y <= 86
-		);
-		if (debugTiles.length > 0) {
-			console.log(`🔍 [DEBUG] Tiles in area (85-92, 80-86):`, 
-				debugTiles.map(t => `(${t.x},${t.y})`).join(', '));
-		} else {
-			console.log(`⚠️ [DEBUG] NO tiles found in area (85-92, 80-86)`);
-		}
+	const debugTiles = tiles.filter(t => 
+		t.x >= 85 && t.x <= 92 && t.y >= 80 && t.y <= 86
+	);
+	if (debugTiles.length > 0) {
+		// console.log(`🔍 [DEBUG] Tiles in area (85-92, 80-86):`, 
+		// 	debugTiles.map(t => `(${t.x},${t.y})`).join(', '));
+	} else {
+		// console.log(`⚠️ [DEBUG] NO tiles found in area (85-92, 80-86)`);
 	}
+}
 	
 	/**
 	 * Создать fallback тайл (цветной прямоугольник)
@@ -543,26 +592,54 @@ export class PixiHexGrid {
 		events.forEach(event => {
 			let tile: ApiTile | undefined;
 			
-			// Для MINE_UPGRADE событий ищем шахту и создаем псевдо-тайл
-			if (event.type === 'MINE_UPGRADE') {
-				const mine = mineMap.get(event.tile_id);
+			// Проверяем, является ли это событием на шахте (tile_id начинается с "mine-")
+			const isMineEvent = event.tile_id && event.tile_id.startsWith('mine-');
+			
+			// Для событий на шахтах (MINE_UPGRADE или BATTLE с tile_id = "mine-123")
+			if (isMineEvent) {
+				// Извлекаем mine_id из tile_id (убираем префикс "mine-")
+				const mineId = event.tile_id.replace('mine-', '');
+				const mine = mineMap.get(mineId);
+				
 				if (mine) {
 					// Создаем псевдо-тайл для шахты с координатами из события
 					tile = {
-						id: `mine-${mine.id}`,
+						id: event.tile_id, // Используем полный ID с префиксом
 						x: event.x,
 						y: event.y,
 						level: 1,
 						hp: 1000,
 						faction_id: mine.faction_id
 					} as ApiTile;
+				} else {
+					console.warn(`⚠️ [PixiHexGrid] Mine not found for ID "${mineId}", creating tile from event coords`);
+					// Создаем псевдо-тайл даже если шахта не найдена (используем координаты из события)
+					tile = {
+						id: event.tile_id,
+						x: event.x,
+						y: event.y,
+						level: 1,
+						hp: 1000,
+						faction_id: null
+					} as ApiTile;
 				}
 			} else {
-				// Для обычных событий ищем тайл по ID
+				// Для обычных событий на тайлах ищем тайл по ID
 				tile = tileMap.get(event.tile_id);
+				
+				// 🔧 FALLBACK: Если не найден по ID, ищем по координатам из события
+				if (!tile && event.x !== undefined && event.y !== undefined) {
+					tile = tiles.find(t => t.x === event.x && t.y === event.y);
+					if (tile) {
+						console.warn(`⚠️ [PixiHexGrid] Tile not found by ID "${event.tile_id}", found by coords (${event.x}, ${event.y}):`, tile.id);
+					}
+				}
 			}
-			
-			if (!tile) return;
+		
+		if (!tile) {
+			console.error(`❌ [PixiHexGrid] Tile not found for event:`, event);
+			return;
+		}
 			
 			// Получаем экранные координаты тайла
 			const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
@@ -591,7 +668,7 @@ export class PixiHexGrid {
 			this.eventsContainer.addChild(eventContainer);
 		});
 		
-		console.log(`✅ [PixiHexGrid] Rendered ${events.length} events`);
+		// console.log(`✅ [PixiHexGrid] Rendered ${events.length} events`);
 	}
 	
 	/**
@@ -794,7 +871,7 @@ export class PixiHexGrid {
 		const tileX = Math.round(apiX);
 		const tileY = Math.round(apiY);
 		
-		console.log(`🔍 [PixiHexGrid] Screen (${screenX}, ${screenY}) → World (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) → Float (${apiX.toFixed(2)}, ${apiY.toFixed(2)}) → Tile (${tileX}, ${tileY})`);
+		// console.log(`🔍 [PixiHexGrid] Screen (${screenX}, ${screenY}) → World (${worldX.toFixed(1)}, ${worldY.toFixed(1)}) → Float (${apiX.toFixed(2)}, ${apiY.toFixed(2)}) → Tile (${tileX}, ${tileY})`);
 		
 		return { x: tileX, y: tileY };
 	}
@@ -803,7 +880,7 @@ export class PixiHexGrid {
 	 * Перезагрузить текстуры (после context restore)
 	 */
 	reloadTextures(): void {
-		console.log('🔄 [PixiHexGrid] Reloading textures...');
+		// console.log('🔄 [PixiHexGrid] Reloading textures...');
 		// TODO: Реализовать перезагрузку текстур
 		this.textures.clear();
 	}
@@ -835,7 +912,7 @@ export class PixiHexGrid {
 			}
 		}, 1000); // Обновляем каждую секунду
 		
-		console.log('⏰ [PixiHexGrid] Event timer started');
+		// console.log('⏰ [PixiHexGrid] Event timer started');
 	}
 	
 	/**
@@ -845,7 +922,7 @@ export class PixiHexGrid {
 		if (this.timerUpdateInterval !== undefined) {
 			clearInterval(this.timerUpdateInterval);
 			this.timerUpdateInterval = undefined;
-			console.log('⏰ [PixiHexGrid] Event timer stopped');
+			// console.log('⏰ [PixiHexGrid] Event timer stopped');
 		}
 	}
 	
@@ -862,7 +939,7 @@ export class PixiHexGrid {
 		this.textures.clear();
 		this.tileSprites.clear();
 		
-		console.log('🧹 [PixiHexGrid] Hex grid destroyed');
+		// console.log('🧹 [PixiHexGrid] Hex grid destroyed');
 	}
 	
 	/**

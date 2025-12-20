@@ -9,13 +9,24 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { BoldTitle, DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 import { Selector, ScrollPanel, Button, MemberCardContainer } from '../../../shared/widgets';
-import top1Photo from '../../../assets/profile_photos/top1don.jpg';
-import top2Photo from '../../../assets/profile_photos/top2don.jpg';
-import top3Photo from '../../../assets/profile_photos/top3don.jpg';
+import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import coinIcon from '../../../assets/common/coin.png';
 import { useTranslation } from '../../../localization';
+
+// Helper функция для получения URL фото участника
+const getMemberPhotoUrl = (photoUrl: string | null | undefined, fallback: string): string => {
+	// console.log(`🖼️ [getMemberPhotoUrl] Input: "${photoUrl}", Fallback: "${fallback}"`);
+	// Если есть реальный URL от API - используем его
+	if (photoUrl && photoUrl.trim() !== '') {
+		// console.log(`  ✅ Using API photo_url: "${photoUrl}"`);
+		return photoUrl;
+	}
+	// Иначе используем fallback
+	// console.log(`  ⚠️ Using fallback: "${fallback}"`);
+	return fallback;
+};
 
 interface FactionMembersListProps {
     tile?: ApiTile;
@@ -482,6 +493,13 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				setError(null);
 				const resp = await fetchMyFactionMembers(100, 0);
 				if (abort) return;
+				
+			// DEBUG: Логируем данные участников для проверки photo_url
+			// console.log('🔍 [FactionMembersList] Members data:', resp.members);
+			// resp.members.forEach((m, idx) => {
+			// 	console.log(`  Member ${idx}: ${m.first_name}, photo_url: "${m.photo_url}"`);
+			// });
+				
 				setMembers(resp.members);
 				setTotal(resp.total);
 
@@ -720,7 +738,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 								key={it.m.user_id}
 								top={it.top}
 								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
-								avatar={idx === 0 ? top1Photo : idx === 1 ? top2Photo : idx === 2 ? top3Photo : top3Photo}
+								avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
 								name={it.m.first_name || it.m.user_id.slice(0, 8)}
 								role={localizedRole}
 								level={1}

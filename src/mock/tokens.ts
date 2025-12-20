@@ -119,9 +119,9 @@ export class TokenManager {
     }
     
     const currentToken = this.getCurrentToken();
-    console.log(`🔐 TokenManager initialized:`);
-    console.log(`  Active token: ${currentToken.name} (${currentToken.description})`);
-    console.log(`  Authorization: ${this.getAuthHeader()}`);
+    // console.log(`🔐 TokenManager initialized:`);
+    // console.log(`  Active token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`  Authorization: ${this.getAuthHeader()}`);
   }
 
   public static getInstance(): TokenManager {
@@ -157,10 +157,10 @@ export class TokenManager {
     // Notify all listeners
     this.listeners.forEach(listener => listener(newToken));
     
-    console.log(`🔄 Token switched:`);
-    console.log(`  From: ${oldToken.name} (${oldToken.description})`);
-    console.log(`  To: ${newToken.name} (${newToken.description})`);
-    console.log(`  New Authorization: ${this.getAuthHeader()}`);
+    // console.log(`🔄 Token switched:`);
+    // console.log(`  From: ${oldToken.name} (${oldToken.description})`);
+    // console.log(`  To: ${newToken.name} (${newToken.description})`);
+    // console.log(`  New Authorization: ${this.getAuthHeader()}`);
     
     return newToken;
   }
@@ -175,10 +175,10 @@ export class TokenManager {
         localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
         const newToken = this.getCurrentToken();
         this.listeners.forEach(listener => listener(newToken));
-        console.log(`🎯 Token set by ID:`);
-        console.log(`  From: ${oldToken.name} (${oldToken.description})`);
-        console.log(`  To: ${newToken.name} (${newToken.description})`);
-        console.log(`  New Authorization: ${this.getAuthHeader()}`);
+        // console.log(`🎯 Token set by ID:`);
+        // console.log(`  From: ${oldToken.name} (${oldToken.description})`);
+        // console.log(`  To: ${newToken.name} (${newToken.description})`);
+        // console.log(`  New Authorization: ${this.getAuthHeader()}`);
         return newToken;
       }
       console.error('❌ Telegram token is not initialized');
@@ -199,10 +199,10 @@ export class TokenManager {
     const newToken = this.getCurrentToken();
     this.listeners.forEach(listener => listener(newToken));
     
-    console.log(`🎯 Token set by ID:`);
-    console.log(`  From: ${oldToken.name} (${oldToken.description})`);
-    console.log(`  To: ${newToken.name} (${newToken.description})`);
-    console.log(`  New Authorization: ${this.getAuthHeader()}`);
+    // console.log(`🎯 Token set by ID:`);
+    // console.log(`  From: ${oldToken.name} (${oldToken.description})`);
+    // console.log(`  To: ${newToken.name} (${newToken.description})`);
+    // console.log(`  New Authorization: ${this.getAuthHeader()}`);
     
     return newToken;
   }
@@ -224,8 +224,8 @@ export class TokenManager {
     localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
     const newToken = this.getCurrentToken();
     this.listeners.forEach(listener => listener(newToken));
-    console.log('✅ Activated Telegram token mode');
-    console.log(`  Authorization: ${this.getAuthHeader()}`);
+    // console.log('✅ Activated Telegram token mode');
+    // console.log(`  Authorization: ${this.getAuthHeader()}`);
     return newToken;
   }
 
@@ -235,7 +235,7 @@ export class TokenManager {
     localStorage.setItem(ACTIVE_MODE_KEY, this.activeMode);
     const newToken = this.getCurrentToken();
     this.listeners.forEach(listener => listener(newToken));
-    console.log('↩️ Switched back to mock tokens');
+    // console.log('↩️ Switched back to mock tokens');
     return newToken;
   }
 

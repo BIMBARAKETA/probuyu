@@ -13,9 +13,9 @@ export const API_URL = isDevelopment && !envApiUrl
 export const MOCK_MODE = false;
 
 // Debug logging
-console.log('🔧 API Configuration:');
-console.log('  - Environment:', isDevelopment ? 'Development' : 'Production');
-console.log('  - VITE_API_URL env var:', envApiUrl);
-console.log('  - Final API_URL:', API_URL);
-console.log('  - Using proxy:', isDevelopment && !envApiUrl ? 'Yes' : 'No');
-console.log('  - Mock mode:', MOCK_MODE ? '✅ ENABLED' : '❌ Disabled');
+// console.log('🔧 API Configuration:');
+// console.log('  - Environment:', isDevelopment ? 'Development' : 'Production');
+// console.log('  - VITE_API_URL env var:', envApiUrl);
+// console.log('  - Final API_URL:', API_URL);
+// console.log('  - Using proxy:', isDevelopment && !envApiUrl ? 'Yes' : 'No');
+// console.log('  - Mock mode:', MOCK_MODE ? '✅ ENABLED' : '❌ Disabled');

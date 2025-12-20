@@ -14,8 +14,8 @@ export class RendererManager {
 	 * Инициализировать WebGL рендерер
 	 */
 	async initializeRenderer(canvas: HTMLCanvasElement): Promise<RendererInitResult> {
-		console.log('🎮 [RendererManager] Initializing WebGL renderer...');
-		console.log(`   - Context lost count: ${this.contextLostCount}/${this.MAX_CONTEXT_LOST_ATTEMPTS}`);
+		// console.log('🎮 [RendererManager] Initializing WebGL renderer...');
+		// console.log(`   - Context lost count: ${this.contextLostCount}/${this.MAX_CONTEXT_LOST_ATTEMPTS}`);
 		
 		return await this.initializeWebGL(canvas);
 	}
@@ -36,7 +36,7 @@ export class RendererManager {
 			
 			if (success) {
 				this.renderer = renderer;
-				console.log('✅ [RendererManager] WebGL renderer initialized');
+				// console.log('✅ [RendererManager] WebGL renderer initialized');
 				return { success: true, renderer };
 			} else {
 				console.error('❌ [RendererManager] WebGL initialization failed');
@@ -99,7 +99,7 @@ export class RendererManager {
 	 */
 	resetContextLostCount(): void {
 		this.contextLostCount = 0;
-		console.log('🔄 [RendererManager] Context lost count reset');
+		// console.log('🔄 [RendererManager] Context lost count reset');
 	}
 }
 

@@ -131,9 +131,9 @@ export async function fetchCoalitionsList(limit = 50, offset = 0, signal?: Abort
         throw new Error(`Fetch coalitions list failed: ${res.status} ${res.statusText} ${text}`);
     }
     const data = await res.json();
-    console.log('🔍 Raw API response from /api/coalitions/list:', data);
+    // console.log('🔍 Raw API response from /api/coalitions/list:', data);
     if (data.coalitions && data.coalitions.length > 0) {
-        console.log('🔍 First coalition sample:', data.coalitions[0]);
+        // console.log('🔍 First coalition sample:', data.coalitions[0]);
     }
     return data;
 }

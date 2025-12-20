@@ -163,7 +163,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const topMarginPixels = topMarginTiles * tileScreenSize;
 		const bottomMarginPixels = bottomMarginTiles * tileScreenSize;
 		
-		console.log(`🗺️ [HexGridCanvasNew] Screen bounds BEFORE margin: X(${minScreenX.toFixed(0)} → ${maxScreenX.toFixed(0)}), Y(${minScreenY.toFixed(0)} → ${maxScreenY.toFixed(0)})`);
+		// console.log(`🗺️ [HexGridCanvasNew] Screen bounds BEFORE margin: X(${minScreenX.toFixed(0)} → ${maxScreenX.toFixed(0)}), Y(${minScreenY.toFixed(0)} → ${maxScreenY.toFixed(0)})`);
 		
 		// Добавляем отступы (независимо для каждой стороны)
 		const boundaries = {
@@ -173,13 +173,13 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			maxWorldY: maxScreenY + bottomMarginPixels
 		};
 		
-		console.log(`🔷 [HexGridCanvasNew] Boundaries WITH margin:`);
-		console.log(`   Left:   ${leftMarginTiles} tiles = ${leftMarginPixels}px`);
-		console.log(`   Right:  ${rightMarginTiles} tiles = ${rightMarginPixels}px`);
-		console.log(`   Top:    ${topMarginTiles} tiles = ${topMarginPixels}px`);
-		console.log(`   Bottom: ${bottomMarginTiles} tiles = ${bottomMarginPixels}px`);
-		console.log(`   Final X: ${boundaries.minWorldX.toFixed(0)} → ${boundaries.maxWorldX.toFixed(0)}`);
-		console.log(`   Final Y: ${boundaries.minWorldY.toFixed(0)} → ${boundaries.maxWorldY.toFixed(0)}`);
+		// console.log(`🔷 [HexGridCanvasNew] Boundaries WITH margin:`);
+		// console.log(`   Left:   ${leftMarginTiles} tiles = ${leftMarginPixels}px`);
+		// console.log(`   Right:  ${rightMarginTiles} tiles = ${rightMarginPixels}px`);
+		// console.log(`   Top:    ${topMarginTiles} tiles = ${topMarginPixels}px`);
+		// console.log(`   Bottom: ${bottomMarginTiles} tiles = ${bottomMarginPixels}px`);
+		// console.log(`   Final X: ${boundaries.minWorldX.toFixed(0)} → ${boundaries.maxWorldX.toFixed(0)}`);
+		// console.log(`   Final Y: ${boundaries.minWorldY.toFixed(0)} → ${boundaries.maxWorldY.toFixed(0)}`);
 		
 		return boundaries;
 	}, [apiTiles, mines, mapDimensions]);
@@ -243,10 +243,10 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const beforeConstraint = { x: centerX + offsetX, y: centerY + offsetY, scale };
 		const afterConstraint = constrainView(beforeConstraint);
 		
-		console.log(`🎯 [HexGridCanvasNew] Initial view:`);
-		console.log(`   Before constraint: x=${beforeConstraint.x.toFixed(0)}, y=${beforeConstraint.y.toFixed(0)}`);
-		console.log(`   After constraint:  x=${afterConstraint.x.toFixed(0)}, y=${afterConstraint.y.toFixed(0)}`);
-		console.log(`   Offset applied: offsetX=${offsetX}, offsetY=${offsetY}`);
+		// console.log(`🎯 [HexGridCanvasNew] Initial view:`);
+		// console.log(`   Before constraint: x=${beforeConstraint.x.toFixed(0)}, y=${beforeConstraint.y.toFixed(0)}`);
+		// console.log(`   After constraint:  x=${afterConstraint.x.toFixed(0)}, y=${afterConstraint.y.toFixed(0)}`);
+		// console.log(`   Offset applied: offsetX=${offsetX}, offsetY=${offsetY}`);
 		
 		return afterConstraint;
 	}, [minScale, mapDimensions, canvasSize, constrainView]);
@@ -254,12 +254,46 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	// View state (initialize with calculated initial view)
 	const [view, setView] = useState(initialView);
 	
-	// Update view when initial view changes
+	// Track if initial view has been set (to prevent resetting on data updates)
+	const initialViewSetRef = useRef(false);
+	
+	// Set initial view ONLY ONCE when canvas size becomes available
+	// DO NOT reset view when apiTiles, factions, or other data changes!
 	React.useEffect(() => {
-		if (canvasSize.width > 0 && canvasSize.height > 0) {
-			setView(initialView);
+		if (canvasSize.width > 0 && canvasSize.height > 0 && !initialViewSetRef.current) {
+			// console.log('🎯 [HexGridCanvasNew] Setting initial view (first time only)');
+			// Use functional update to access latest initialView without adding it to dependencies
+			setView(() => {
+				// Recalculate initial view at the moment of first render
+				const scale = MAX_SCALE / 2;
+				const scaledMapWidth = mapDimensions.mapWidth * scale;
+				const scaledMapHeight = mapDimensions.mapHeight * scale;
+				const centerX = (scaledMapWidth - canvasSize.width) / 2;
+				const centerY = (scaledMapHeight - canvasSize.height) / 2;
+				const offsetX = -1650;
+				const offsetY = 1050;
+				const calculatedView = { x: centerX + offsetX, y: centerY + offsetY, scale };
+				const constrainedView = constrainView(calculatedView);
+				// console.log('   View set to:', constrainedView);
+				return constrainedView;
+			});
+			initialViewSetRef.current = true;
 		}
-	}, [initialView, canvasSize.width, canvasSize.height]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [canvasSize.width, canvasSize.height]);
+	
+	// Debug: Log when props change (to verify view is NOT reset)
+	React.useEffect(() => {
+		if (initialViewSetRef.current) {
+			// console.log('📦 [HexGridCanvasNew] Props updated, but view should NOT reset:', {
+			// 	tilesCount: apiTiles.length,
+			// 	minesCount: mines.length,
+			// 	eventsCount: events.length,
+			// 	factionsCount: factions.length,
+			// 	currentView: { x: Math.round(view.x), y: Math.round(view.y), scale: view.scale.toFixed(2) }
+			// });
+		}
+	}, [apiTiles.length, mines.length, events.length, factions.length, view.x, view.y, view.scale]);
 	
 	// Инициализация рендерера
 	useEffect(() => {
@@ -267,7 +301,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		if (!canvas) return;
 		
 		const initRenderer = async () => {
-			console.log('🎨 [HexGridCanvas] Initializing renderer...');
+			// console.log('🎨 [HexGridCanvas] Initializing renderer...');
 			setRendererStatus('initializing');
 			
 			// Создаем renderer manager
@@ -280,7 +314,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			if (result.success && result.renderer) {
 				setRendererType(result.renderer.getType());
 				setRendererStatus('ready');
-				console.log(`✅ [HexGridCanvas] Renderer initialized: ${result.renderer.getType()}`);
+				// console.log(`✅ [HexGridCanvas] Renderer initialized: ${result.renderer.getType()}`);
 			} else {
 				setRendererStatus('error');
 				console.error(`❌ [HexGridCanvas] Failed to initialize renderer: ${result.error}`);
@@ -298,30 +332,55 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		};
 	}, []);
 	
-	// Обновление размера canvas
-	useEffect(() => {
-		const container = containerRef.current;
-		if (!container) return;
+// Обновление размера canvas
+useEffect(() => {
+	const container = containerRef.current;
+	if (!container) return;
+	
+	const updateSize = () => {
+		const width = container.clientWidth;
+		const height = container.clientHeight;
 		
-		const updateSize = () => {
-			const width = container.clientWidth;
-			const height = container.clientHeight;
-			setCanvasSize({ width, height });
-			
-			// Обновляем размер рендерера
-			const renderer = rendererManagerRef.current?.getRenderer();
-			if (renderer) {
-				renderer.resize(width, height);
-			}
-		};
+		// Сохраняем старый размер для пересчета view
+		const oldWidth = canvasSize.width;
+		const oldHeight = canvasSize.height;
 		
-		updateSize();
+		setCanvasSize({ width, height });
 		
-		const resizeObserver = new ResizeObserver(updateSize);
-		resizeObserver.observe(container);
+		// Обновляем размер рендерера
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (renderer) {
+			renderer.resize(width, height);
+		}
 		
-		return () => resizeObserver.disconnect();
-	}, []);
+		// ИСПРАВЛЕНИЕ: При resize НЕ меняем масштаб, только пересчитываем позицию
+		// чтобы сохранить видимую область карты
+		if (oldWidth > 0 && oldHeight > 0 && initialViewSetRef.current) {
+			setView(currentView => {
+				// Вычисляем какая точка мира была в центре старого экрана
+				const centerWorldX = (currentView.x + oldWidth / 2) / currentView.scale;
+				const centerWorldY = (currentView.y + oldHeight / 2) / currentView.scale;
+				
+				// Вычисляем новую позицию view чтобы эта же точка осталась в центре нового экрана
+				// МАСШТАБ НЕ МЕНЯЕМ - оставляем currentView.scale
+				const newX = centerWorldX * currentView.scale - width / 2;
+				const newY = centerWorldY * currentView.scale - height / 2;
+				
+				// Применяем ограничения view
+				const constrainedView = constrainView({ x: newX, y: newY, scale: currentView.scale });
+				
+				return constrainedView;
+			});
+		}
+	};
+	
+	updateSize();
+	
+	const resizeObserver = new ResizeObserver(updateSize);
+	resizeObserver.observe(container);
+	
+	return () => resizeObserver.disconnect();
+}, [mapDimensions, constrainView]);
 	
 	// Рендеринг карты
 	useEffect(() => {
@@ -561,20 +620,22 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 				overflow: 'hidden',
 			}}
 		>
-			<canvas
-				ref={canvasRef}
-				width={canvasSize.width}
-				height={canvasSize.height}
-				onWheel={handleWheel}
-				onPointerDown={handlePointerDown}
-				onPointerMove={handlePointerMove}
-				onPointerUp={handlePointerUp}
-				style={{
-					display: 'block',
-					touchAction: 'none',
-					cursor: isDragging ? 'grabbing' : 'pointer',
-				}}
-			/>
+		<canvas
+			ref={canvasRef}
+			width={canvasSize.width * (window.devicePixelRatio || 1)}
+			height={canvasSize.height * (window.devicePixelRatio || 1)}
+			onWheel={handleWheel}
+			onPointerDown={handlePointerDown}
+			onPointerMove={handlePointerMove}
+			onPointerUp={handlePointerUp}
+			style={{
+				display: 'block',
+				width: `${canvasSize.width}px`,
+				height: `${canvasSize.height}px`,
+				touchAction: 'none',
+				cursor: isDragging ? 'grabbing' : 'pointer',
+			}}
+		/>
 			
 			
 			

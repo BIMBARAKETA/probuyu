@@ -65,8 +65,8 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 	const setCurrentScreen = (screen: ScreenKey) => {
 		setCurrentScreenState((prev) => {
 			if (prev !== screen) {
-				console.log(`💛 закрыт экран ${prev}`);
-				console.log(`💛 открыт экран ${screen}`);
+				// console.log(`💛 закрыт экран ${prev}`);
+				// console.log(`💛 открыт экран ${screen}`);
 			}
 			return screen;
 		});
