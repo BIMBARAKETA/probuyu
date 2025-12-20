@@ -202,21 +202,21 @@ function generateMockFactions(tiles: ApiTile[], mines: ApiMine[]): FactionListIt
 
 // Основная функция генерации моковых данных
 export function generateMockMapData() {
-	console.log(`🎮 Generating mock map data: ${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows} (cols × rows)`);
+	// console.log(`🎮 Generating mock map data: ${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows} (cols × rows)`);
 	
 	const tiles = generateMockTiles();
 	const mines = generateMockMines();
 	const events = generateMockEvents(tiles, mines);
 	const factions = generateMockFactions(tiles, mines);
 	
-	console.log(`✅ Mock map generated:`, {
-		tiles: tiles.length,
-		mines: mines.length,
-		events: events.length,
-		factions: factions.length,
-		size: `${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows}`,
-		mockTile: 'mock_tile.webp'
-	});
+	// console.log(`✅ Mock map generated:`, {
+	// 	tiles: tiles.length,
+	// 	mines: mines.length,
+	// 	events: events.length,
+	// 	factions: factions.length,
+	// 	size: `${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows}`,
+	// 	mockTile: 'mock_tile.webp'
+	// });
 	
 	return {
 		mapData: { tiles, mines },

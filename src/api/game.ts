@@ -120,11 +120,11 @@ export interface PurchaseLootboxResponse {
 
 export async function purchaseLootbox(code: string, signal?: AbortSignal): Promise<PurchaseLootboxResponse> {
     const currentToken = getCurrentToken();
-    console.log(`🎁 Purchasing lootbox "${code}" with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🎁 Purchasing lootbox "${code}" with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/lootboxes/purchase`;
-    console.log(`🌐 Making purchase request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making purchase request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 
     const res = await fetch(url, {
         method: 'POST',
@@ -138,7 +138,7 @@ export async function purchaseLootbox(code: string, signal?: AbortSignal): Promi
         signal,
     });
 
-    console.log(`📡 Purchase response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Purchase response status: ${res.status} ${res.statusText}`);
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error('❌ Purchase request failed:', { status: res.status, statusText: res.statusText, response: text });
@@ -146,17 +146,17 @@ export async function purchaseLootbox(code: string, signal?: AbortSignal): Promi
     }
 
     const data: PurchaseLootboxResponse = await res.json();
-    console.log(`✅ Lootbox purchased successfully:`, data);
+    // console.log(`✅ Lootbox purchased successfully:`, data);
     return data;
 }
 
 export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
     const currentToken = getCurrentToken();
-    console.log(`⚡ Fetching boosts with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⚡ Fetching boosts with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/boosts`;
-    console.log(`🌐 Making boosts request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making boosts request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 
     const res = await fetch(url, {
         method: 'GET',
@@ -167,7 +167,7 @@ export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
         signal,
     });
 
-    console.log(`📡 Boosts response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Boosts response status: ${res.status} ${res.statusText}`);
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error('❌ Boosts request failed:', { status: res.status, statusText: res.statusText, response: text });
@@ -175,17 +175,17 @@ export async function fetchBoosts(signal?: AbortSignal): Promise<Boost[]> {
     }
 
     const data: BoostsResponse = await res.json();
-    console.log(`✅ Boosts loaded: ${data.boosts.length}`);
+    // console.log(`✅ Boosts loaded: ${data.boosts.length}`);
     return data.boosts;
 }
 
 export async function fetchUserBoosts(signal?: AbortSignal): Promise<UserBoost[]> {
     const currentToken = getCurrentToken();
-    console.log(`⚡ Fetching user boosts with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⚡ Fetching user boosts with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/boosts/my`;
-    console.log(`🌐 Making user boosts request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making user boosts request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 
     const res = await fetch(url, {
         method: 'GET',
@@ -196,7 +196,7 @@ export async function fetchUserBoosts(signal?: AbortSignal): Promise<UserBoost[]
         signal,
     });
 
-    console.log(`📡 User boosts response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 User boosts response status: ${res.status} ${res.statusText}`);
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error('❌ User boosts request failed:', { status: res.status, statusText: res.statusText, response: text });
@@ -204,17 +204,17 @@ export async function fetchUserBoosts(signal?: AbortSignal): Promise<UserBoost[]
     }
 
     const data: UserBoostsResponse = await res.json();
-    console.log(`✅ User boosts loaded: ${data.boosts.length}`);
+    // console.log(`✅ User boosts loaded: ${data.boosts.length}`);
     return data.boosts;
 }
 
 export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
     const currentToken = getCurrentToken();
-    console.log(`📦 Fetching lootboxes with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`📦 Fetching lootboxes with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/lootboxes`;
-    console.log(`🌐 Making lootboxes request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making lootboxes request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 
     const res = await fetch(url, {
         method: 'GET',
@@ -225,7 +225,7 @@ export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
         signal,
     });
 
-    console.log(`📡 Lootboxes response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Lootboxes response status: ${res.status} ${res.statusText}`);
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error('❌ Lootboxes request failed:', { status: res.status, statusText: res.statusText, response: text });
@@ -233,27 +233,27 @@ export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
     }
 
     const data: LootboxesResponse = await res.json();
-    console.log(`✅ Lootboxes loaded: ${data.length}`, data);
+    // console.log(`✅ Lootboxes loaded: ${data.length}`, data);
     
     // Детальное логирование структуры данных
     if (data && data.length > 0) {
-        console.log('📋 Detailed lootboxes structure:');
-        data.forEach((lb, idx) => {
-            console.log(`\n📦 Lootbox #${idx + 1} (${lb.code}):`, {
-                id: lb.id,
-                code: lb.code,
-                is_active: lb.is_active,
-                hasConfig: !!lb.config,
-                configStructure: lb.config ? {
-                    hasTitle: !!lb.config.title,
-                    hasDescription: !!lb.config.description,
-                    hasPrice: typeof lb.config.price === 'number',
-                    hasRewards: !!lb.config.rewards,
-                    rewardsType: Array.isArray(lb.config.rewards) ? 'array' : typeof lb.config.rewards,
-                    rewardsLength: Array.isArray(lb.config.rewards) ? lb.config.rewards.length : 'N/A',
-                    fullConfig: lb.config
-                } : 'No config'
-            });
+        // console.log('📋 Detailed lootboxes structure:');
+        data.forEach((_lb, _idx) => {
+            // console.log(`\n📦 Lootbox #${idx + 1} (${lb.code}):`, {
+            //     id: lb.id,
+            //     code: lb.code,
+            //     is_active: lb.is_active,
+            //     hasConfig: !!lb.config,
+            //     configStructure: lb.config ? {
+            //         hasTitle: !!lb.config.title,
+            //         hasDescription: !!lb.config.description,
+            //         hasPrice: typeof lb.config.price === 'number',
+            //         hasRewards: !!lb.config.rewards,
+            //         rewardsType: Array.isArray(lb.config.rewards) ? 'array' : typeof lb.config.rewards,
+            //         rewardsLength: Array.isArray(lb.config.rewards) ? lb.config.rewards.length : 'N/A',
+            //         fullConfig: lb.config
+            //     } : 'No config'
+            // });
         });
     }
     
@@ -262,7 +262,7 @@ export async function fetchLootboxes(signal?: AbortSignal): Promise<Lootbox[]> {
 
 export async function purchaseBoost(boostId: string, signal?: AbortSignal): Promise<void> {
     const currentToken = getCurrentToken();
-    console.log(`🛒 Purchasing boost ${boostId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🛒 Purchasing boost ${boostId} with token: ${currentToken.name} (${currentToken.description})`);
     const url = `${API_URL}/api/boosts/purchase`;
     const res = await fetch(url, {
         method: 'POST',
@@ -436,7 +436,7 @@ export interface TileCombatStatus {
 
 export async function setTileCapital(tileId: string, fractionId: string, signal?: AbortSignal): Promise<void> {
     const currentToken = getCurrentToken();
-    console.log(`🏛️ Setting tile capital for tile ${tileId}, fraction ${fractionId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🏛️ Setting tile capital for tile ${tileId}, fraction ${fractionId} with token: ${currentToken.name} (${currentToken.description})`);
     
     if (USE_MOCKS) {
         // simulate success
@@ -461,7 +461,7 @@ export async function setTileCapital(tileId: string, fractionId: string, signal?
 
 export async function attackTile(tileId: string, signal?: AbortSignal): Promise<AttackResponse> {
     const currentToken = getCurrentToken();
-    console.log(`⚔️ Attacking tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⚔️ Attacking tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
     // if (USE_MOCKS) {
     //     // simulate success
@@ -470,8 +470,8 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
     // }
     const url = `${API_URL}/api/combat/tile/${encodeURIComponent(tileId)}/attack`;
     
-    console.log(`🌐 Making attack request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making attack request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -482,7 +482,7 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -499,12 +499,12 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
     const response: AttackResponse = await res.json();
     
     console.group('📊 ATTACK API RESPONSE');
-    console.log(`🎯 Target tile: ${tileId}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`⚔️ Total damage: ${response.total_damage}`);
-    console.log(`⏰ Battle end time: ${response.battle_end_time} (${new Date(response.battle_end_time * 1000).toLocaleString()})`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target tile: ${tileId}`);
+    // console.log(`✅ Success: ${response.success}`);
+    // console.log(`📝 Message: ${response.message}`);
+    // console.log(`⚔️ Total damage: ${response.total_damage}`);
+    // console.log(`⏰ Battle end time: ${response.battle_end_time} (${new Date(response.battle_end_time * 1000).toLocaleString()})`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -512,12 +512,12 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
 
 export async function attackMine(mineId: string, signal?: AbortSignal): Promise<AttackResponse> {
     const currentToken = getCurrentToken();
-    console.log(`⚔️ Attacking mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⚔️ Attacking mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}/attack`;
     
-    console.log(`🌐 Making mine attack request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making mine attack request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -528,7 +528,7 @@ export async function attackMine(mineId: string, signal?: AbortSignal): Promise<
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -545,12 +545,12 @@ export async function attackMine(mineId: string, signal?: AbortSignal): Promise<
     const response: AttackResponse = await res.json();
     
     console.group('📊 MINE ATTACK API RESPONSE');
-    console.log(`🎯 Target mine: ${mineId}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`⚔️ Total damage: ${response.total_damage}`);
-    console.log(`⏰ Battle end time: ${response.battle_end_time} (${new Date(response.battle_end_time * 1000).toLocaleString()})`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target mine: ${mineId}`);
+    // console.log(`✅ Success: ${response.success}`);
+    // console.log(`📝 Message: ${response.message}`);
+    // console.log(`⚔️ Total damage: ${response.total_damage}`);
+    // console.log(`⏰ Battle end time: ${response.battle_end_time} (${new Date(response.battle_end_time * 1000).toLocaleString()})`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -558,12 +558,12 @@ export async function attackMine(mineId: string, signal?: AbortSignal): Promise<
 
 export async function defendTile(tileId: string, signal?: AbortSignal): Promise<DefenseResponse> {
     const currentToken = getCurrentToken();
-    console.log(`🛡️ Defending tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🛡️ Defending tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/combat/tile/${encodeURIComponent(tileId)}/defend`;
     
-    console.log(`🌐 Making defend request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making defend request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -574,7 +574,7 @@ export async function defendTile(tileId: string, signal?: AbortSignal): Promise<
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -591,11 +591,11 @@ export async function defendTile(tileId: string, signal?: AbortSignal): Promise<
     const response: DefenseResponse = await res.json();
     
     console.group('📊 DEFEND API RESPONSE');
-    console.log(`🎯 Target tile: ${tileId}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`💚 Heal amount: ${response.heal_amount}`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target tile: ${tileId}`);
+    // console.log(`✅ Success: ${response.success}`);
+    // console.log(`📝 Message: ${response.message}`);
+    // console.log(`💚 Heal amount: ${response.heal_amount}`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -603,12 +603,12 @@ export async function defendTile(tileId: string, signal?: AbortSignal): Promise<
 
 export async function defendMine(mineId: string, signal?: AbortSignal): Promise<DefenseResponse> {
 	const currentToken = getCurrentToken();
-	console.log(`🛡️ Defending mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`🛡️ Defending mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
 	const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}/defend`;
 	
-	console.log(`🌐 Making mine defend request to: ${url}`);
-	console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+	// console.log(`🌐 Making mine defend request to: ${url}`);
+	// console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 	
 	const res = await fetch(url, {
 		method: 'POST',
@@ -619,7 +619,7 @@ export async function defendMine(mineId: string, signal?: AbortSignal): Promise<
 		signal,
 	});
 	
-	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	// console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
 	
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
@@ -636,11 +636,11 @@ export async function defendMine(mineId: string, signal?: AbortSignal): Promise<
 	const response: DefenseResponse = await res.json();
 	
 	console.group('📊 MINE DEFEND API RESPONSE');
-	console.log(`🎯 Target mine: ${mineId}`);
-	console.log(`✅ Success: ${response.success}`);
-	console.log(`📝 Message: ${response.message}`);
-	console.log(`💚 Heal amount: ${response.heal_amount}`);
-	console.log(`📦 Full response:`, response);
+	// console.log(`🎯 Target mine: ${mineId}`);
+	// console.log(`✅ Success: ${response.success}`);
+	// console.log(`📝 Message: ${response.message}`);
+	// console.log(`💚 Heal amount: ${response.heal_amount}`);
+	// console.log(`📦 Full response:`, response);
 	console.groupEnd();
 	
 	return response;
@@ -648,10 +648,10 @@ export async function defendMine(mineId: string, signal?: AbortSignal): Promise<
 
 export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersResponse> {
 	const currentToken = getCurrentToken();
-	console.log(`👥 Fetching all users with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`👥 Fetching all users with token: ${currentToken.name} (${currentToken.description})`);
 
 	const url = `${API_URL}/api/admin/users/all`;
-	console.log(`🌐 Making request to: ${url}`);
+	// console.log(`🌐 Making request to: ${url}`);
 	
 	const res = await fetch(url, {
 		method: 'GET',
@@ -662,7 +662,7 @@ export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersRes
 		signal,
 	});
 	
-	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	// console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
 	
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
@@ -678,9 +678,9 @@ export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersRes
 	const response: AdminUsersResponse = await res.json();
 	
 	console.group('📊 ADMIN USERS API RESPONSE');
-	console.log(`👥 Total users: ${response.total}`);
-	console.log(`📝 Users count: ${response.users.length}`);
-	console.log(`📦 Full response:`, response);
+	// console.log(`👥 Total users: ${response.total}`);
+	// console.log(`📝 Users count: ${response.users.length}`);
+	// console.log(`📦 Full response:`, response);
 	console.groupEnd();
 	
 	return response;
@@ -688,12 +688,12 @@ export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersRes
 
 export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal): Promise<UpgradeResponse> {
     const currentToken = getCurrentToken();
-    console.log(`🔧 Initiating tile upgrade for ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🔧 Initiating tile upgrade for ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/tile/${encodeURIComponent(tileId)}/initiate`;
     
-    console.log(`🌐 Making upgrade request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making upgrade request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -704,7 +704,7 @@ export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal):
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -721,10 +721,10 @@ export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal):
     const response: UpgradeResponse = await res.json();
     
     console.group('📊 UPGRADE API RESPONSE');
-    console.log(`🎯 Target tile: ${tileId}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target tile: ${tileId}`);
+    // console.log(`✅ Success: ${response.success}`);
+    // console.log(`📝 Message: ${response.message}`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -732,13 +732,13 @@ export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal):
 
 export async function contributeTileUpgrade(tileId: string, gold: number, signal?: AbortSignal): Promise<ContributeResponse> {
     const currentToken = getCurrentToken();
-    console.log(`💰 Contributing ${gold} gold to tile upgrade for ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`💰 Contributing ${gold} gold to tile upgrade for ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/tile/${encodeURIComponent(tileId)}/contribute`;
     
-    console.log(`🌐 Making contribute request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
-    console.log(`💰 Gold amount: ${gold}`);
+    // console.log(`🌐 Making contribute request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`💰 Gold amount: ${gold}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -750,7 +750,7 @@ export async function contributeTileUpgrade(tileId: string, gold: number, signal
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -768,12 +768,12 @@ export async function contributeTileUpgrade(tileId: string, gold: number, signal
     const response: ContributeResponse = await res.json();
     
     console.group('📊 CONTRIBUTE API RESPONSE');
-    console.log(`🎯 Target tile: ${tileId}`);
-    console.log(`💰 Gold contributed: ${gold}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`💰 Confirmed contributed gold: ${response.contributed_gold}`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target tile: ${tileId}`);
+    // console.log(`💰 Gold contributed: ${gold}`);
+    // console.log(`✅ Success: ${response.success}`);
+    // console.log(`📝 Message: ${response.message}`);
+    // console.log(`💰 Confirmed contributed gold: ${response.contributed_gold}`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -781,13 +781,13 @@ export async function contributeTileUpgrade(tileId: string, gold: number, signal
 
 export async function contributeMineUpgrade(mineId: string, gold: number, signal?: AbortSignal): Promise<ContributeResponse> {
     const currentToken = getCurrentToken();
-    console.log(`💰 Contributing ${gold} gold to mine upgrade for ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`💰 Contributing ${gold} gold to mine upgrade for ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/mine/${encodeURIComponent(mineId)}/contribute`;
     
-    console.log(`🌐 Making contribute request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
-    console.log(`💰 Gold amount: ${gold}`);
+    // console.log(`🌐 Making contribute request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`💰 Gold amount: ${gold}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -799,7 +799,7 @@ export async function contributeMineUpgrade(mineId: string, gold: number, signal
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -817,12 +817,12 @@ export async function contributeMineUpgrade(mineId: string, gold: number, signal
     const response: ContributeResponse = await res.json();
     
     console.group('📊 CONTRIBUTE API RESPONSE');
-    console.log(`🎯 Target mine: ${mineId}`);
-    console.log(`💰 Gold contributed: ${gold}`);
-    console.log(`✅ Success: ${response.success}`);
-    console.log(`📝 Message: ${response.message}`);
-    console.log(`💰 Confirmed contributed gold: ${response.contributed_gold}`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target mine: ${mineId}`);
+    // console.log(`💰 Gold contributed: ${gold}`);
+    // console.log(`✅ Success: ${response.success}`);
+    // console.log(`📝 Message: ${response.message}`);
+    // console.log(`💰 Confirmed contributed gold: ${response.contributed_gold}`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -830,12 +830,12 @@ export async function contributeMineUpgrade(mineId: string, gold: number, signal
 
 export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfile> {
     const currentToken = getCurrentToken();
-    console.log(`👤 Fetching user profile with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`👤 Fetching user profile with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/user/profile`;
     
-    console.log(`🌐 Making profile request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making profile request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'GET',
@@ -846,7 +846,7 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -862,13 +862,13 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     const profile: UserProfile = await res.json();
     
     console.group('📊 USER PROFILE API RESPONSE');
-    console.log(`👤 User: ${profile.first_name} (${profile.id})`);
-    console.log(`💰 Gold balance: ${profile.gold_balance}`);
-    console.log(`👑 Is streamer: ${profile.is_streamer}`);
+    // console.log(`👤 User: ${profile.first_name} (${profile.id})`);
+    // console.log(`💰 Gold balance: ${profile.gold_balance}`);
+    // console.log(`👑 Is streamer: ${profile.is_streamer}`);
     if (profile.talent_points !== undefined) {
-        console.log(`🧠 Talent points: ${profile.talent_points}`);
+        // console.log(`🧠 Talent points: ${profile.talent_points}`);
     }
-    console.log(`📦 Full profile:`, profile);
+    // console.log(`📦 Full profile:`, profile);
     console.groupEnd();
     
     return profile;
@@ -882,7 +882,7 @@ export interface UpdateUserProfileBody {
 
 export async function updateUserProfile(body: UpdateUserProfileBody, signal?: AbortSignal): Promise<void> {
     const currentToken = getCurrentToken();
-    console.log(`🛠️ Updating user profile with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🛠️ Updating user profile with token: ${currentToken.name} (${currentToken.description})`);
     const url = `${API_URL}/api/user/profile`;
     const res = await fetch(url, {
         method: 'PUT',
@@ -898,12 +898,12 @@ export async function updateUserProfile(body: UpdateUserProfileBody, signal?: Ab
         console.error('❌ Profile update failed:', { status: res.status, statusText: res.statusText, response: text });
         throw new Error(`Profile update failed: ${res.status} ${res.statusText} ${text}`);
     }
-    console.log('✅ Profile updated successfully');
+    // console.log('✅ Profile updated successfully');
 }
 
 export async function uploadUserAvatar(file: File, signal?: AbortSignal): Promise<void> {
     const currentToken = getCurrentToken();
-    console.log(`🖼️ Uploading avatar (${file.name}, ${file.type}, ${file.size}b) with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🖼️ Uploading avatar (${file.name}, ${file.type}, ${file.size}b) with token: ${currentToken.name} (${currentToken.description})`);
     const url = `${API_URL}/api/user/profile/avatar`;
     const form = new FormData();
     form.append('file', file);
@@ -920,16 +920,16 @@ export async function uploadUserAvatar(file: File, signal?: AbortSignal): Promis
         console.error('❌ Avatar upload failed:', { status: res.status, statusText: res.statusText, response: text });
         throw new Error(`Avatar upload failed: ${res.status} ${res.statusText} ${text}`);
     }
-    console.log('✅ Avatar uploaded successfully');
+    // console.log('✅ Avatar uploaded successfully');
 }
 
 export async function fetchReferrals(signal?: AbortSignal): Promise<ReferralsResponse> {
     const currentToken = getCurrentToken();
-    console.log(`👥 Fetching referrals with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`👥 Fetching referrals with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/user/referrals`;
-    console.log(`🌐 Making referrals request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making referrals request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
 
     const res = await fetch(url, {
         method: 'GET',
@@ -940,7 +940,7 @@ export async function fetchReferrals(signal?: AbortSignal): Promise<ReferralsRes
         signal,
     });
 
-    console.log(`📡 Referrals response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Referrals response status: ${res.status} ${res.statusText}`);
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error('❌ Referrals request failed:', { status: res.status, statusText: res.statusText, response: text });
@@ -948,7 +948,7 @@ export async function fetchReferrals(signal?: AbortSignal): Promise<ReferralsRes
     }
 
     const data: ReferralsResponse = await res.json();
-    console.log(`✅ Referrals loaded: ${data.referrals.length} (total: ${data.total})`);
+    // console.log(`✅ Referrals loaded: ${data.referrals.length} (total: ${data.total})`);
     return data;
 }
 
@@ -1023,19 +1023,19 @@ export async function fetchMyCoalition(signal?: AbortSignal): Promise<MyCoalitio
     }
     const data: MyCoalitionResponse = await res.json();
     console.group('📊 MY COALITION API RESPONSE');
-    console.log(`👥 My coalition:`, data);
+    // console.log(`👥 My coalition:`, data);
     console.groupEnd();
     return data;
 }
 
 export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal): Promise<TileUpgradeStatus> {
     const currentToken = getCurrentToken();
-    console.log(`🔍 Checking upgrade status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🔍 Checking upgrade status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/tile/${encodeURIComponent(tileId)}`;
     
-    console.log(`🌐 Making upgrade status request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making upgrade status request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'GET',
@@ -1046,7 +1046,7 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -1064,14 +1064,14 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
     const status: TileUpgradeStatus = await res.json();
     
     console.group('📊 UPGRADE STATUS API RESPONSE');
-    console.log(`🎯 Tile ID: ${status.tile_id}`);
-    console.log(`🔧 Target level: ${status.target_level}`);
-    console.log(`💰 Gold collected: ${status.gold_collected}/${status.gold_cost}`);
-    console.log(`⏱️ Duration: ${status.duration}s`);
-    console.log(`⏳ Time left: ${status.time_left}s`);
-    console.log(`📊 Status: ${status.status}`);
-    console.log(`👥 Contributors: ${status.contributions?.length || 0}`);
-    console.log(`📦 Full status:`, status);
+    // console.log(`🎯 Tile ID: ${status.tile_id}`);
+    // console.log(`🔧 Target level: ${status.target_level}`);
+    // console.log(`💰 Gold collected: ${status.gold_collected}/${status.gold_cost}`);
+    // console.log(`⏱️ Duration: ${status.duration}s`);
+    // console.log(`⏳ Time left: ${status.time_left}s`);
+    // console.log(`📊 Status: ${status.status}`);
+    // console.log(`👥 Contributors: ${status.contributions?.length || 0}`);
+    // console.log(`📦 Full status:`, status);
     console.groupEnd();
     
     return status;
@@ -1079,12 +1079,12 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
 
 export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal): Promise<MineUpgradeStatus> {
     const currentToken = getCurrentToken();
-    console.log(`🔍 Checking upgrade status for mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🔍 Checking upgrade status for mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/mine/${encodeURIComponent(mineId)}`;
     
-    console.log(`🌐 Making upgrade status request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making upgrade status request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'GET',
@@ -1095,7 +1095,7 @@ export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal)
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -1113,14 +1113,14 @@ export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal)
     const status: MineUpgradeStatus = await res.json();
     
     console.group('📊 MINE UPGRADE STATUS API RESPONSE');
-    console.log(`🎯 Mine ID: ${status.mine_id}`);
-    console.log(`🔧 Target type: ${status.target_type}`);
-    console.log(`💰 Gold collected: ${status.gold_collected}/${status.gold_cost}`);
-    console.log(`⏱️ Duration: ${status.duration}s`);
-    console.log(`⏳ Time left: ${status.time_left}s`);
-    console.log(`📊 Status: ${status.status}`);
-    console.log(`👥 Contributors: ${status.contributions?.length || 0}`);
-    console.log(`📦 Full status:`, status);
+    // console.log(`🎯 Mine ID: ${status.mine_id}`);
+    // console.log(`🔧 Target type: ${status.target_type}`);
+    // console.log(`💰 Gold collected: ${status.gold_collected}/${status.gold_cost}`);
+    // console.log(`⏱️ Duration: ${status.duration}s`);
+    // console.log(`⏳ Time left: ${status.time_left}s`);
+    // console.log(`📊 Status: ${status.status}`);
+    // console.log(`👥 Contributors: ${status.contributions?.length || 0}`);
+    // console.log(`📦 Full status:`, status);
     console.groupEnd();
     
     return status;
@@ -1128,12 +1128,12 @@ export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal)
 
 export async function getTileCombatStatus(tileId: string, signal?: AbortSignal): Promise<TileCombatStatus> {
     const currentToken = getCurrentToken();
-    console.log(`⚔️ Checking combat status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⚔️ Checking combat status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/combat/tile/${encodeURIComponent(tileId)}`;
     
-    console.log(`🌐 Making combat status request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making combat status request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'GET',
@@ -1144,7 +1144,7 @@ export async function getTileCombatStatus(tileId: string, signal?: AbortSignal):
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -1162,17 +1162,17 @@ export async function getTileCombatStatus(tileId: string, signal?: AbortSignal):
     const combatStatus: TileCombatStatus = await res.json();
     
     console.group('⚔️ COMBAT STATUS API RESPONSE');
-    console.log(`🎯 Tile ID: ${combatStatus.tile_id}`);
-    console.log(`🛡️ Defending Faction ID: ${combatStatus.defending_faction_id}`);
-    console.log(`❤️ Current HP: ${combatStatus.current_hp}`);
-    console.log(`⏰ Start time: ${new Date(combatStatus.start_time * 1000).toLocaleString()}`);
-    console.log(`⏰ End time: ${new Date(combatStatus.end_time * 1000).toLocaleString()}`);
-    console.log(`📊 Is Active: ${combatStatus.is_active}`);
-    console.log(`💥 Total damages by factions:`, combatStatus.damages);
+    // console.log(`🎯 Tile ID: ${combatStatus.tile_id}`);
+    // console.log(`🛡️ Defending Faction ID: ${combatStatus.defending_faction_id}`);
+    // console.log(`❤️ Current HP: ${combatStatus.current_hp}`);
+    // console.log(`⏰ Start time: ${new Date(combatStatus.start_time * 1000).toLocaleString()}`);
+    // console.log(`⏰ End time: ${new Date(combatStatus.end_time * 1000).toLocaleString()}`);
+    // console.log(`📊 Is Active: ${combatStatus.is_active}`);
+    // console.log(`💥 Total damages by factions:`, combatStatus.damages);
     combatStatus.damages.forEach(d => {
-        console.log(`  - Faction ${d.faction_id}: ${d.total_damage} damage`);
+        // console.log(`  - Faction ${d.faction_id}: ${d.total_damage} damage`);
     });
-    console.log(`📦 Full combat status:`, combatStatus);
+    // console.log(`📦 Full combat status:`, combatStatus);
     console.groupEnd();
     
     return combatStatus;
@@ -1184,12 +1184,12 @@ export interface UpgradeCapitalResponse {
 
 export async function upgradeCapital(signal?: AbortSignal): Promise<UpgradeCapitalResponse> {
     const currentToken = getCurrentToken();
-    console.log(`🏛️ Upgrading capital with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🏛️ Upgrading capital with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/capital`;
     
-    console.log(`🌐 Making upgrade capital request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making upgrade capital request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -1200,7 +1200,7 @@ export async function upgradeCapital(signal?: AbortSignal): Promise<UpgradeCapit
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const errorData = await res.json().catch(() => ({ detail: `${res.status} ${res.statusText}` }));
@@ -1217,8 +1217,8 @@ export async function upgradeCapital(signal?: AbortSignal): Promise<UpgradeCapit
     const response: UpgradeCapitalResponse = await res.json();
     
     console.group('🏛️ UPGRADE CAPITAL API RESPONSE');
-    console.log(`✅ Capital upgraded successfully`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`✅ Capital upgraded successfully`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;
@@ -1230,12 +1230,12 @@ export interface InitiateMineUpgradeResponse {
 
 export async function initiateMineUpgrade(mineId: string, signal?: AbortSignal): Promise<InitiateMineUpgradeResponse> {
     const currentToken = getCurrentToken();
-    console.log(`⛏️ Initiating mine upgrade for ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⛏️ Initiating mine upgrade for ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
     const url = `${API_URL}/api/game/upgrade/mine/${encodeURIComponent(mineId)}/initiate`;
     
-    console.log(`🌐 Making mine upgrade request to: ${url}`);
-    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    // console.log(`🌐 Making mine upgrade request to: ${url}`);
+    // console.log(`🔑 Authorization header: ${getAuthHeader()}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -1246,7 +1246,7 @@ export async function initiateMineUpgrade(mineId: string, signal?: AbortSignal):
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const errorData = await res.json().catch(() => ({ detail: `${res.status} ${res.statusText}` }));
@@ -1264,9 +1264,9 @@ export async function initiateMineUpgrade(mineId: string, signal?: AbortSignal):
     const response: InitiateMineUpgradeResponse = await res.json();
     
     console.group('⛏️ MINE UPGRADE API RESPONSE');
-    console.log(`🎯 Target mine: ${mineId}`);
-    console.log(`✅ Mine upgrade initiated successfully`);
-    console.log(`📦 Full response:`, response);
+    // console.log(`🎯 Target mine: ${mineId}`);
+    // console.log(`✅ Mine upgrade initiated successfully`);
+    // console.log(`📦 Full response:`, response);
     console.groupEnd();
     
     return response;

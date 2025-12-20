@@ -408,7 +408,7 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 	
 	// Функция для скипа bundle анимаций
 	const skipBundleAnimation = React.useCallback(() => {
-		console.log('*** SKIP BUNDLE ANIMATION ***');
+		// console.log('*** SKIP BUNDLE ANIMATION ***');
 		
 		// Очищаем все таймеры bundle анимаций
 		allTimersRef.current.forEach(timer => clearTimeout(timer));

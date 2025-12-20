@@ -117,9 +117,9 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 
 	const handleUpgrade = async () => {
 		try {
-			console.log(`🔧 Initiating mine upgrade for mine ID: ${mineId}`);
+			// console.log(`🔧 Initiating mine upgrade for mine ID: ${mineId}`);
 			const response = await initiateMineUpgrade(mineId);
-			console.log('✅ Mine upgrade response:', response);
+			// console.log('✅ Mine upgrade response:', response);
 
 			// Показываем зеленое уведомление при успехе
 			setNotification({

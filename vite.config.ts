@@ -5,7 +5,6 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: true,
     port: 5173,
     strictPort: true,
     allowedHosts: ['.tuna.am'],
@@ -13,7 +12,7 @@ export default defineConfig({
       '/api': {
         target: 'https://api.1xpixelbattle.ru',
         changeOrigin: true,
-        secure: true,
+        secure: false,
         rewrite: (path) => path,
       },
     },

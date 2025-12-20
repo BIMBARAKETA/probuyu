@@ -44,7 +44,7 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
     const [confirmAction, setConfirmAction] = useState<'leave' | 'delete' | null>(null);
     const [myFactionId, setMyFactionId] = useState<string | null>(null);
     
-    console.log('CoalitionsScreen rendered, activeTab:', activeTab, 'myCoalition:', myCoalition ? 'exists' : 'null', 'confirmAction:', confirmAction);
+    // console.log('CoalitionsScreen rendered, activeTab:', activeTab, 'myCoalition:', myCoalition ? 'exists' : 'null', 'confirmAction:', confirmAction);
 
     useEffect(() => {
         const abort = new AbortController();
@@ -218,11 +218,11 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
                                 {/* Action button (leave/delete) fixed after participants */}
                                 <div style={{ marginTop: 16, marginBottom: 20, marginLeft: panelLeft, width: PANEL_WIDTH, position: 'relative', zIndex: 1, pointerEvents: 'auto' }}>
                                     <button 
-                                        onMouseEnter={() => console.log('Button hover')}
-                                        onClick={(e) => {
-                                            console.log('Button click event:', e);
+                                        onMouseEnter={() => {/* console.log('Button hover') */}}
+                                        onClick={(_e) => {
+                                            // console.log('Button click event:', e);
                                             const action = myFactionId && myCoalition?.owner_faction_id === myFactionId ? 'delete' : 'leave';
-                                            console.log('Button clicked, action:', action, 'myFactionId:', myFactionId, 'owner_faction_id:', myCoalition?.owner_faction_id);
+                                            // console.log('Button clicked, action:', action, 'myFactionId:', myFactionId, 'owner_faction_id:', myCoalition?.owner_faction_id);
                                             setConfirmAction(action);
                                         }} 
                                         style={{ width: '100%', padding: '12px 16px', background: '#D63E3E', border: `1px solid ${colors.black}`, borderRadius: 8, boxShadow: 'inset 0 -4px 0 rgba(0,0,0,0.25)', cursor: 'pointer', pointerEvents: 'auto' }}
@@ -279,15 +279,15 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
 
         {confirmAction && (
             <>
-                {console.log('Rendering ConfirmCoalitionActionModal with action:', confirmAction)}
+                {/* console.log('Rendering ConfirmCoalitionActionModal with action:', confirmAction) */}
                 <ConfirmCoalitionActionModal
                     action={confirmAction}
                     onClose={() => {
-                        console.log('Modal closed');
+                        // console.log('Modal closed');
                         setConfirmAction(null);
                     }}
                     onConfirm={async () => {
-                        console.log('Modal confirmed, action:', confirmAction);
+                        // console.log('Modal confirmed, action:', confirmAction);
                         if (confirmAction === 'delete') {
                             await deleteCoalition();
                         } else {

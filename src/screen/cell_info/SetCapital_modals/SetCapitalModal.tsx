@@ -68,9 +68,9 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 		onSetNotification?.(null);
 		
 		try {
-			console.log('🏰 Confirming capital placement on tile:', tile.id);
+			// console.log('🏰 Confirming capital placement on tile:', tile.id);
 			await setCapital(tile.id);
-			console.log('✅ Capital set successfully');
+			// console.log('✅ Capital set successfully');
 
 			// Показать успешное уведомление
 			onSetNotification?.({ text: t('map/set_capital/success'), palette: 'green' });

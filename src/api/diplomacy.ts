@@ -14,7 +14,7 @@ export interface BaseResponse {
 }
 
 export async function proposeTruce(body: ProposeTruceRequest, signal?: AbortSignal): Promise<BaseResponse> {
-  console.log("body: ", body);
+  // console.log("body: ", body);
   const res = await fetch(`${API_URL}/api/coalitions/diplomacy/propose-truce`, {
     method: 'POST',
     headers: {

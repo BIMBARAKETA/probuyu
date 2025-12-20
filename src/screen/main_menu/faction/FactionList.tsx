@@ -796,18 +796,18 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	useEffect(() => {
 		const loadMyFaction = async () => {
 			try {
-				console.log('🔍 Loading user faction...');
+				// console.log('🔍 Loading user faction...');
 				const myFactionData = await getMyFaction();
 				
 				if (myFactionData) {
-					console.log('✅ User faction loaded:', myFactionData);
+					// console.log('✅ User faction loaded:', myFactionData);
 					setMyFaction(myFactionData);
 					setFactionState('infraction'); // Пользователь в фракции
 					
 					// Добавляем фракцию пользователя в joinedFactions
 					setJoinedFactions(new Set([myFactionData.name]));
 				} else {
-					console.log('ℹ️ User is not in any faction');
+					// console.log('ℹ️ User is not in any faction');
 					setMyFaction(null);
 					setFactionState('notinfraction');
 				}
@@ -826,7 +826,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Логируем текущую фракцию пользователя для отладки
 	useEffect(() => {
 		if (myFaction) {
-			console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
+			// console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
 		}
 	}, [myFaction]);
 	
@@ -836,10 +836,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			try {
 				setIsLoadingFactions(true);
 				setFactionsError(null);
-				console.log('📊 Loading factions list...');
+				// console.log('📊 Loading factions list...');
 				
 				const factionsData = await fetchFactionsList();
-				console.log('✅ Factions loaded:', factionsData);
+				// console.log('✅ Factions loaded:', factionsData);
 				
 				// Сортируем фракции по количеству тайлов (от большего к меньшему)
 				const sortedFactions = [...factionsData.factions].sort((a, b) => {
@@ -867,10 +867,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				try {
 					setIsLoadingUsers(true);
 					setUsersError(null);
-					console.log('👥 Loading users list...');
+					// console.log('👥 Loading users list...');
 					
 					const usersData = await fetchAllUsers();
-					console.log('✅ Users loaded:', usersData);
+					// console.log('✅ Users loaded:', usersData);
 					
 					// Сортируем пользователей по атаке (от большего к меньшему)
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
@@ -995,12 +995,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик клика на кнопку Join
 	const handleJoinClick = async (factionName: string, factionId: string) => {
 		try {
-			console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
+			// console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
 			
 			// Отправляем запрос к API
 			const response = await joinFaction(factionId);
 			
-			console.log('📊 Join response:', response);
+			// console.log('📊 Join response:', response);
 			
 		if (response.success) {
 			// Успешное вступление - перезагружаем фракцию пользователя
@@ -1010,25 +1010,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			// Обновляем fraction_id в localStorage
 			if (myFactionData) {
 				localStorage.setItem('fraction_id', myFactionData.id);
-				console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
+				// console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
 			}
 			
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
 			
 			// Переподключаем WebSocket для получения событий новой фракции
-			console.log('🔌 Reconnecting WebSocket after joining faction...');
+			// console.log('🔌 Reconnecting WebSocket after joining faction...');
 			const ws = getWebSocket();
 			ws.reconnect();
 			
-			console.log('🎉 Setting joinNotification (success):', response.message);
+			// console.log('🎉 Setting joinNotification (success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully joined faction!',
 				palette: 'green'
 			});
 		} else {
 			// Ошибка вступления
-			console.log('❌ Setting joinNotification (error):', response.message);
+			// console.log('❌ Setting joinNotification (error):', response.message);
 			setJoinNotification({
 				text: response.message || 'Failed to join faction',
 				palette: 'red'
@@ -1036,7 +1036,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		}
 	} catch (error: any) {
 		console.error('❌ Error joining faction:', error);
-		console.log('❌ Setting joinNotification (exception):', error?.message);
+		// console.log('❌ Setting joinNotification (exception):', error?.message);
 		setJoinNotification({
 			text: error?.message || 'Failed to join faction',
 			palette: 'red'
@@ -1060,12 +1060,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик подтверждения выхода
 	const handleConfirmLeave = async () => {
 		try {
-			console.log('👋 Attempting to leave faction...');
+			// console.log('👋 Attempting to leave faction...');
 			
 			// Отправляем запрос к API
 			const response = await leaveFaction();
 			
-			console.log('📊 Leave response:', response);
+			// console.log('📊 Leave response:', response);
 			
 		if (response.success) {
 			// Успешный выход из фракции
@@ -1076,15 +1076,15 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			
 			// Очищаем fraction_id из localStorage
 			localStorage.removeItem('fraction_id');
-			console.log('🗑️ Removed fraction_id from localStorage');
+			// console.log('🗑️ Removed fraction_id from localStorage');
 			
 			// Переподключаем WebSocket после выхода из фракции
-			console.log('🔌 Reconnecting WebSocket after leaving faction...');
+			// console.log('🔌 Reconnecting WebSocket after leaving faction...');
 			const ws = getWebSocket();
 			ws.reconnect();
 			
 			// Показываем зеленое уведомление
-			console.log('🎉 Setting joinNotification (leave success):', response.message);
+			// console.log('🎉 Setting joinNotification (leave success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully left faction!',
 				palette: 'green'
@@ -1092,7 +1092,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
-				console.log('❌ Setting joinNotification (leave error):', response.message);
+				// console.log('❌ Setting joinNotification (leave error):', response.message);
 				setJoinNotification({
 					text: response.message || 'Failed to leave faction',
 					palette: 'red'
@@ -1101,7 +1101,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		} catch (error: any) {
 			console.error('❌ Error leaving faction:', error);
 			setShowLeaveFaction(false);
-			console.log('❌ Setting joinNotification (leave exception):', error?.message);
+			// console.log('❌ Setting joinNotification (leave exception):', error?.message);
 			setJoinNotification({
 				text: error?.message || 'Failed to leave faction',
 				palette: 'red'
@@ -1227,7 +1227,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={attackOptions}
 							onChange={(value: string) => {
-								console.log('🎯 Attack filter changed:', value);
+								// console.log('🎯 Attack filter changed:', value);
 								setAttackFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1242,7 +1242,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={defenseOptions}
 							onChange={(value: string) => {
-								console.log('🛡️ Defense filter changed:', value);
+								// console.log('🛡️ Defense filter changed:', value);
 								setDefenseFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1257,7 +1257,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={roleOptions}
 							onChange={(value: string) => {
-								console.log('👤 Role filter changed:', value);
+								// console.log('👤 Role filter changed:', value);
 								setRoleFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1557,7 +1557,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						try {
 							// Вызываем API для создания фракции
 							const response = await createFraction(factionName);
-							console.log('✅ Faction created:', response);
+							// console.log('✅ Faction created:', response);
 							
 							// Создаем новую карточку фракции
 							const newFaction: FactionListItem = {
@@ -1609,7 +1609,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		)}
 		
 		{joinNotification && (() => {
-			console.log('🔔 Rendering joinNotification:', joinNotification);
+			// console.log('🔔 Rendering joinNotification:', joinNotification);
 			return (
 				<div style={{
 					position: 'absolute',
@@ -1625,7 +1625,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							palette={joinNotification.palette}
 							isVisible={true}
 							onClose={() => {
-								console.log('🔕 Closing joinNotification');
+								// console.log('🔕 Closing joinNotification');
 								setJoinNotification(null);
 							}}
 						/>

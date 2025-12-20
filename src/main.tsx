@@ -20,9 +20,9 @@ if (window.Telegram?.WebApp) {
   // Enable closing confirmation (optional)
   tg.enableClosingConfirmation();
   
-  console.log('🚀 Telegram WebApp initialized');
-  console.log('Platform:', tg.platform);
-  console.log('Version:', tg.version);
+  // console.log('🚀 Telegram WebApp initialized');
+  // console.log('Platform:', tg.platform);
+  // console.log('Version:', tg.version);
 }
 
 // Mobile viewport height fix for iOS Safari and Android Chrome

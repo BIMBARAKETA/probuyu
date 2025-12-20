@@ -52,9 +52,9 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		
 		setIsLoading(true);
 		try {
-			console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
+			// console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
 			await initiateTileUpgrade(tile.id);
-			console.log('✅ Upgrade initiated successfully');
+			// console.log('✅ Upgrade initiated successfully');
 		} catch (error) {
 			console.error('❌ Failed to initiate upgrade (opening donation modal anyway for UX):', error);
 		} finally {
