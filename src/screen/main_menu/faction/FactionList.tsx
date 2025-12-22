@@ -23,7 +23,6 @@ import defaultMineIcon from '../../../assets/map/illustrations_webp/mine_tiles/e
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
-import tasksIcon from '../../../assets/main_menu/tasks.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
 import CreateFaction from './submodals/CreateFaction';
@@ -368,6 +367,7 @@ function FactionListMemberCard({
 	level,
 	attack,
 	defence,
+	contribution,
 	rank,
 	topOffset = 0,
 	height = 134
@@ -586,7 +586,7 @@ function FactionListMemberCard({
 				position: 'absolute',
 				bottom: 0,
 				left: 0,
-				width: 85,
+				width: 111,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderTopLeftRadius: 8,
@@ -630,8 +630,8 @@ function FactionListMemberCard({
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
-				left: 86,
-				width: 84,
+				left: 112,
+				width: 111,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderRadius: 0,
@@ -668,53 +668,12 @@ function FactionListMemberCard({
 				</div>
 			</div>
 			
-			{/* Третий прямоугольник - Tasks */}
+			{/* Правый прямоугольник - Contribution */}
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
-				left: 171,
-				width: 81,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={tasksIcon} alt="tasks" style={{
-					width: 20,
-					height: 20
-				}} />
-				{/* Контейнер для текста с обводкой */}
-				<div style={{ position: 'relative' }}>
-					{/* Контур текста */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						24
-					</div>
-					{/* Заливка текста */}
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						24
-					</div>
-				</div>
-			</div>
-			
-			{/* Правый прямоугольник - People */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 253,
-				width: 81,
+				left: 224,
+				width: 110,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderTopLeftRadius: 0,
@@ -727,7 +686,7 @@ function FactionListMemberCard({
 				gap: 8,
 				paddingLeft: 6
 			}}>
-				<img src={peopleIcon} alt="people" style={{
+				<img src={coinIcon} alt="contribution" style={{
 					width: 20,
 					height: 20
 				}} />
@@ -738,7 +697,7 @@ function FactionListMemberCard({
 						...MediumValueTextStroke(),
 						fontSize: 16
 					} as React.CSSProperties}>
-						+42
+						{contribution}
 					</div>
 					{/* Заливка текста */}
 					<div style={{
@@ -748,7 +707,7 @@ function FactionListMemberCard({
 						left: 0,
 						fontSize: 16
 					} as React.CSSProperties}>
-						+42
+						{contribution}
 					</div>
 				</div>
 			</div>
@@ -1497,7 +1456,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 									status={t('footer_menu/faction/players/online')}
 									attack={user.attack}
 									defence={user.defense}
-									contribution={user.faction_points}
+									contribution={user.gold_balance}
 									rank={index + 1}
 									onNavigate={() => {}}
 									topOffset={0}

@@ -249,4 +249,21 @@ export async function excludeFactionFromCoalition(factionId: string, signal?: Ab
     }
 }
 
+export async function fetchCoalitionDetails(coalitionId: string, signal?: AbortSignal): Promise<MyCoalitionResponse | null> {
+    const url = `${API_URL}/api/coalitions/${encodeURIComponent(coalitionId)}`;
+    const res = await fetch(url, {
+        headers: {
+            Accept: 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    if (res.status === 404 || res.status === 400) return null;
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Fetch coalition details failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    return res.json();
+}
+
 

@@ -597,12 +597,12 @@ export default function ShopModal(): ReactElement {
                                         <MemberCardContainer top={0} width={358} height={64}>
                                             <img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28 }} />
                                             <div style={{
-                                                ...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 18, color: colors.white, textShadow: `0px 0.5px 0px ${colors.black}`,
+                                                ...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 17, color: colors.white, textShadow: `0px 1.5px 0px ${colors.black}`,
                                             } as React.CSSProperties}>
                                                 {t(titleKey)}
                                             </div>
                                             <div style={{
-                                                ...SmallCursiveSubTitle(), position: 'absolute', bottom: 8, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, textShadow: `0px 0.3px 0px ${colors.black}`, letterSpacing: '0.3px',
+                                                ...SmallCursiveSubTitle(), position: 'absolute', bottom: 8, left: 52, fontSize: language === 'ru' ? 14 : 16, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.3px ${colors.black}`, letterSpacing: '0.3px',
                                             } as React.CSSProperties}>
                                                 {subtitle}
                                             </div>
