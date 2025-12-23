@@ -2356,9 +2356,16 @@ useEffect(() => {
 				return;
 			}
 
-			if (item === 'COALITIONS') {
-				setActiveMenuItem('COALITIONS');
-				setCurrentScreen('COALITIONS_LIST');
+
+			// if (item === 'COALITIONS') {
+			// 	setActiveMenuItem('COALITIONS');
+			// 	setCurrentScreen('COALITIONS_LIST');
+			// 	return;
+			// }
+
+			if (item === 'REFERRAL') {
+				setActiveMenuItem('REFERRAL');
+				setCurrentScreen('REFERRAL');
 				return;
 			}
 
@@ -2407,8 +2414,10 @@ useEffect(() => {
 					setCurrentScreen('MAP');
 				} else if (item === 'SHOP') {
 					setCurrentScreen('SHOP');
-				} else if (item === 'COALITIONS') {
-					setCurrentScreen('COALITIONS_LIST');
+				} else if (item === 'REFERRAL') {
+					setCurrentScreen('REFERRAL');
+				// } else if (item === 'COALITIONS') {
+				// 	setCurrentScreen('COALITIONS_LIST');
 				} else {
 					setCurrentScreen(item);
 				}
@@ -2464,9 +2473,15 @@ useEffect(() => {
 				return;
 			}
 
-			if (item === 'COALITIONS') {
-				setActiveMenuItem('COALITIONS');
-				setCurrentScreen('COALITIONS_LIST');
+			// if (item === 'COALITIONS') {
+			// 	setActiveMenuItem('COALITIONS');
+			// 	setCurrentScreen('COALITIONS_LIST');
+			// 	return;
+			// }
+
+			if (item === 'REFERRAL') {
+				setActiveMenuItem('REFERRAL');
+				setCurrentScreen('REFERRAL');
 				return;
 			}
 
@@ -2491,13 +2506,18 @@ useEffect(() => {
 					return;
 				}
 				
-			if (item === 'CHEST' || item === 'SHOP' || item === 'COALITIONS' || item === 'FACTION') {
+			// if (item === 'CHEST' || item === 'SHOP' || item === 'REFERRAL' || item === 'FACTION') {
+			if (item === 'CHEST' || item === 'SHOP' || item === 'REFERRAL' || item === 'FACTION') {
 				setShowChat(false);
 				setActiveMenuItem(item);
 				// Открываем соответствующий экран
-				if (item === 'COALITIONS') {
-					// Кнопка COALITIONS открывает экран коалиций
-					setCurrentScreen('COALITIONS_LIST');
+				// if (item === 'COALITIONS') {
+				// 	// Кнопка REFERRAL открывает экран рефералов
+				// 	setCurrentScreen('COALITIONS_LIST');
+
+				if (item === 'REFERRAL') {
+					// Кнопка REFERRAL открывает экран рефералов
+					setCurrentScreen('REFERRAL');
 				} else {
 					setCurrentScreen(item);
 				}
@@ -2520,8 +2540,10 @@ useEffect(() => {
 					setCurrentScreen('MAP');
 				} else if (item === 'SHOP') {
 					setCurrentScreen('SHOP');
-				} else if (item === 'COALITIONS') {
-					setCurrentScreen('COALITIONS_LIST');
+				// } else if (item === 'COALITIONS') {
+				// 	setCurrentScreen('COALITIONS_LIST');
+				} else if (item === 'REFERRAL') {
+					setCurrentScreen('REFERRAL');
 				} else {
 					setCurrentScreen(item);
 				}
