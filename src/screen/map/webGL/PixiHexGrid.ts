@@ -83,9 +83,22 @@ export class PixiHexGrid {
 		// или если мы значительно сдвинулись/изменили масштаб
 		const moveThreshold = 200; // Пересчитываем видимость каждые 200px сдвига
 		const viewHash = `${Math.round(this.viewX / moveThreshold)}-${Math.round(this.viewY / moveThreshold)}-${this.viewScale}`;
-		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}`;
 		
-		if (this.lastDataHash !== dataHash) {
+		// 1. Проверяем изменение данных по ссылкам (самый быстрый способ для React стейтов)
+		const dataChanged = this.currentTiles !== data.tiles || 
+						   this.currentMines !== data.mines || 
+						   this.currentFactions !== data.factions;
+
+		// 2. Дополнительный хеш для детекции изменений внутри массивов (на случай мутаций)
+		// и для детекции изменений при перемещении камеры
+		const sampleIndices = [0, Math.floor(data.tiles.length / 2), data.tiles.length - 1];
+		const samples = sampleIndices.map(i => data.tiles[i] ? `${data.tiles[i].id}:${data.tiles[i].faction_id}` : '').join('|');
+		const factionCount = data.tiles.reduce((acc, t) => acc + (t.faction_id ? 1 : 0), 0);
+		
+		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${samples}`;
+		
+		if (this.lastDataHash !== dataHash || dataChanged) {
+			// console.log(`🔄 [PixiHexGrid] Re-rendering tiles. Reason: ${dataChanged ? 'Data Ref Changed' : 'Hash/View Changed'}`);
 			this.lastDataHash = dataHash;
 			await this.updateTileLayer(data.tiles, data.factions, data.mines);
 		}
@@ -214,6 +227,10 @@ export class PixiHexGrid {
 	 * Столицы И ШАХТЫ рисуются вместе с тайлами для правильного изометрического z-ordering
 	 */
 	private async updateTileLayer(tiles: ApiTile[], factions: any[], mines: ApiMine[]): Promise<void> {
+		// console.log(`🎨 [PixiHexGrid] updateTileLayer called with ${tiles.length} tiles`);
+		const tilesWithFactions = tiles.filter(t => t.faction_id);
+		// console.log(`🏰 [PixiHexGrid] Tiles with faction_id in updateTileLayer: ${tilesWithFactions.length}`);
+		
 		// Очищаем старые спрайты
 		this.tilesContainer.removeChildren();
 		this.tileSprites.clear();
@@ -697,7 +714,7 @@ export class PixiHexGrid {
 		// Вычисляем прогресс атаки (оставшееся HP)
 		// В tileDamage теперь хранится current_hp (оставшееся HP)
 		const tileId = event.tile_id;
-		const currentHp = this.tileDamage[tileId] || event.goal;
+		const currentHp = this.tileDamage[tileId] ?? event.goal;
 		const hpPercent = currentHp / event.goal; // 0.0 - 1.0, где 1.0 = полное HP, 0.0 = нет HP
 		
 		// Определяем цвета

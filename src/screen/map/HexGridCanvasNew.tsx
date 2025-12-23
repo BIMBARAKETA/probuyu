@@ -417,39 +417,7 @@ useEffect(() => {
 		}
 	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, tileDamage, view, canvasSize, tileWidth, tileHeight, cols, rows]);
 	
-	// Обработка zoom (колесо мыши) с учетом позиции курсора
-	const handleWheel = useCallback((e: React.WheelEvent<HTMLCanvasElement>) => {
-		e.preventDefault();
-		
-		const canvas = canvasRef.current;
-		if (!canvas) return;
-		
-		const rect = canvas.getBoundingClientRect();
-		const mouseX = e.clientX - rect.left;
-		const mouseY = e.clientY - rect.top;
-		
-		const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-		
-		setView(prev => {
-			// Ограничиваем масштаб (максимум 2x)
-			const newScale = Math.max(minScale, Math.min(MAX_SCALE, prev.scale * zoomFactor));
-			
-			// Вычисляем world координаты под курсором
-			const worldX = (mouseX + prev.x) / prev.scale;
-			const worldY = (mouseY + prev.y) / prev.scale;
-			
-			// Вычисляем новую позицию view чтобы world точка осталась под курсором
-			const newX = worldX * newScale - mouseX;
-			const newY = worldY * newScale - mouseY;
-			
-			// Применяем ограничения границ
-			return constrainView({
-				x: newX,
-				y: newY,
-				scale: newScale,
-			});
-		});
-	}, [minScale, constrainView]);
+	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }
 	
 	// Обработка перетаскивания (pan)
 	const [isDragging, setIsDragging] = useState(false);
@@ -598,15 +566,41 @@ useEffect(() => {
 				touchStateRef.current = null;
 			}
 		};
+
+		const onWheel = (e: WheelEvent) => {
+			e.preventDefault();
+
+			const rect = canvas.getBoundingClientRect();
+			const mouseX = e.clientX - rect.left;
+			const mouseY = e.clientY - rect.top;
+
+			const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+
+			setView(prev => {
+				const newScale = Math.max(minScale, Math.min(MAX_SCALE, prev.scale * zoomFactor));
+				const worldX = (mouseX + prev.x) / prev.scale;
+				const worldY = (mouseY + prev.y) / prev.scale;
+				const newX = worldX * newScale - mouseX;
+				const newY = worldY * newScale - mouseY;
+
+				return constrainView({
+					x: newX,
+					y: newY,
+					scale: newScale,
+				});
+			});
+		};
 		
 		canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 		canvas.addEventListener('touchmove', onTouchMove, { passive: false });
 		canvas.addEventListener('touchend', onTouchEnd);
+		canvas.addEventListener('wheel', onWheel, { passive: false });
 		
 		return () => {
 			canvas.removeEventListener('touchstart', onTouchStart);
 			canvas.removeEventListener('touchmove', onTouchMove);
 			canvas.removeEventListener('touchend', onTouchEnd);
+			canvas.removeEventListener('wheel', onWheel);
 		};
 	}, [view, minScale, getTouchDistance, getTouchCenter, constrainView]);
 	
@@ -624,7 +618,6 @@ useEffect(() => {
 			ref={canvasRef}
 			width={canvasSize.width * (window.devicePixelRatio || 1)}
 			height={canvasSize.height * (window.devicePixelRatio || 1)}
-			onWheel={handleWheel}
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={handlePointerUp}
