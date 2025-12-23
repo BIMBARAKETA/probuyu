@@ -5,11 +5,11 @@ import { BoldTitle } from '../../../core/text_styles';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import coinIcon from '../../../assets/common/coin.png';
-import { Button as GreenButton } from '../../../shared/widgets';
-import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import ProfileModal from '../../../shared/widgets/ProfileModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import attackIcon from '../../../assets/common/attack.png';
+import defendIcon from '../../../assets/common/defend.png';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -27,26 +27,36 @@ function TopBarBackground(): ReactElement {
 	);
 }
 
-function CoinDisplay({ amount = 0, showChatButton = true }: { amount?: number; showChatButton?: boolean }): ReactElement {
+// Компонент для отображения значения с иконкой (как монетки)
+function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; iconSrc: string; iconAlt?: string }): ReactElement {
 	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
 	const formatAmount = (num: number): string => {
 		if (num >= 10000) {
-			// Если 10000 или больше, показываем в формате "12k"
 			const thousands = Math.floor(num / 1000);
 			return `${thousands}k`;
 		} else {
-			// Если меньше 10000, показываем как есть без пробелов
 			return num.toString();
 		}
 	};
 	
 	const formattedAmount = formatAmount(amount);
 	
-	// Если кнопка чата скрыта, сдвигаем панель вправо
-	const rightPosition = showChatButton ? '68px' : '16px';
-	
 	return (
-		<div style={{ position: 'absolute', right: rightPosition, top: '16px', zIndex: 2, transition: 'right 0.3s ease' }}>
+		<div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+			{/* Иконка */}
+			<img 
+				src={iconSrc} 
+				alt={iconAlt} 
+				style={{ 
+					position: 'absolute',
+					left: '-12px',
+					transform: iconSrc === coinIcon ? 'scaleX(-1)' : 'none',
+					width: 32, 
+					height: 32, 
+					zIndex: 3
+				}} 
+			/>
+			{/* Панель с значением */}
 			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
 				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
 				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
@@ -68,28 +78,6 @@ function CoinDisplay({ amount = 0, showChatButton = true }: { amount?: number; s
 				</div>
 			</div>
 		</div>
-	);
-}
-
-function CoinIcon({ showChatButton = true }: { showChatButton?: boolean }): ReactElement {
-	// Если кнопка чата скрыта, сдвигаем иконку вправо
-	const rightPosition = showChatButton ? 'calc(68px + 79px - 12px)' : 'calc(16px + 79px - 12px)';
-	
-	return (
-		<img 
-			src={coinIcon} 
-			alt="Coin" 
-			style={{ 
-				position: 'absolute', 
-				top: 15, 
-				right: rightPosition,
-				transform: 'scaleX(-1)', 
-				width: 32, 
-				height: 32, 
-				zIndex: 3,
-				transition: 'right 0.3s ease'
-			}} 
-		/>
 	);
 }
 
@@ -229,8 +217,6 @@ export default function TopBar({
 	avatarUrl,
 	attack,
 	defense,
-	isUserInFaction = true,
-	onOpenClans,
 	onOpenSeasonalPrize,
 	onOpenSeason7,
 	menuRef,
@@ -242,8 +228,6 @@ export default function TopBar({
 	avatarUrl?: string;
 	attack?: number;
 	defense?: number;
-	isUserInFaction?: boolean;
-	onOpenClans?: () => void;
 	onOpenSeasonalPrize?: () => void;
 	onOpenSeason7?: () => void;
 	menuRef?: RefObject<HTMLDivElement | null>;
@@ -266,8 +250,6 @@ export default function TopBar({
 		<>
 			<div style={{ position: 'relative', width: '100%' }}>
 				<TopBarBackground />
-				<CoinDisplay amount={goldBalance} showChatButton={isUserInFaction} />
-				<CoinIcon showChatButton={isUserInFaction} />
 				
 				{/* Player Avatar */}
 				{username && (
@@ -279,31 +261,30 @@ export default function TopBar({
 					/>
 				)}
 				
-			{/* Кнопки справа */}
-		<div style={{ 
-			position: 'absolute', 
-			right: '16px',
-			top: '8px', // Выравниваем центр кнопок с центром панели с монеткой (панель: top 16px, высота 28px, центр 30px; кнопки: высота 44px, центр 22px, значит top = 30 - 22 = 8px)
-			display: 'flex', 
-			alignItems: 'center', 
-			gap: 8,
-			zIndex: 3
-		}}>
-			{onOpenClans && isUserInFaction && (
-				<GreenButton 
-					onClick={onOpenClans}
-					iconSrc={cloudIcon}
-					iconAlt="Cloud"
-					iconWidth={24}
-					iconHeight={24}
-					width={44}
-					height={44}
-					iconOffsetTop={2}
-					palette="blue"
-					/>
-			)}
-		</div>
-		</div>
+				{/* Полоса с показателями: атака, защита, монетки */}
+				<div style={{ 
+					position: 'absolute', 
+					right: '16px',
+					top: '16px',
+					display: 'flex', 
+					alignItems: 'center', 
+					gap: '12px',
+					zIndex: 3
+				}}>
+					{/* Атака */}
+					{attack !== undefined && (
+						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
+					)}
+					
+					{/* Защита */}
+					{defense !== undefined && (
+						<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
+					)}
+					
+					{/* Монетки */}
+					<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
+				</div>
+			</div>
 
 		{/* Profile Modal - рендерим через Portal для центрирования */}
 		{showProfile && username && typeof document !== 'undefined' && createPortal(
