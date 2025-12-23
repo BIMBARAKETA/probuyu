@@ -41,7 +41,7 @@ import FactionMembersList from '../main_menu/faction/FactionMembersList';
 import RemovePlayer from '../main_menu/faction/submodals/RemovePlayer';
 import PromotePlayer from '../main_menu/faction/submodals/PromotePlayer';
 import CreateTask from '../main_menu/faction/submodals/CreateTask';
-import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
+// import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
 import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
 import CoalitionsList from '../main_menu/coalitions/CoalitionsList';
@@ -97,7 +97,7 @@ export default function MapScreen() {
 	type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions' | 'set_capital';
 	const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
-	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
+	// const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 
@@ -2082,7 +2082,7 @@ useEffect(() => {
 			}}
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
-			tasksCount={tasksCount}
+			// tasksCount={tasksCount}
 			notification={notification}
 			onCloseNotification={() => setNotification(null)}
 			onSetNotification={setNotification}
@@ -2100,7 +2100,7 @@ useEffect(() => {
 			}}
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
-			tasksCount={tasksCount}
+			// tasksCount={tasksCount}
 			notification={notification}
 			onCloseNotification={() => setNotification(null)}
 			onSetNotification={setNotification}
@@ -2154,7 +2154,7 @@ useEffect(() => {
 			navigate={(t) => setModalType(t)}
 		/>
 	)}
-	{selected.tile && modalType === 'delete_task' && (
+	{/* {selected.tile && modalType === 'delete_task' && (
 		<DeleteTask 
 			tile={selected.tile}
 			onClose={() => {
@@ -2165,7 +2165,7 @@ useEffect(() => {
 			navigate={(t) => setModalType(t)}
 			setTasksCount={setTasksCount}
 		/>
-	)}
+	)} */}
 	{selected.tile && modalType === 'update_task' && (
 		<UpdateTask 
 			tile={selected.tile}
@@ -2526,15 +2526,17 @@ useEffect(() => {
 		/>
 	)}
 
-	{/* Chat Screen */}
-	{showChat && (
+	{/* Chat Screen - открывается через showChat (старый способ) или через currentScreen === 'CHAT' */}
+	{(showChat || currentScreen === 'CHAT') && (
 		<FactionChatScreen 
 			onNavigate={(item) => {
 				// console.log('Chat navigation to:', item);
 				
-				// При навигации из чата закрываем чат и переключаем экран
+				// Закрываем чат
+				setShowChat(false);
+				
+				// При навигации из чата переключаем экран
 				if (item === 'MAP') {
-					setShowChat(false);
 					setActiveMenuItem('MAP');
 					setCurrentScreen('MAP');
 					return;
@@ -2542,7 +2544,6 @@ useEffect(() => {
 				
 			// if (item === 'CHEST' || item === 'SHOP' || item === 'REFERRAL' || item === 'FACTION') {
 			if (item === 'CHEST' || item === 'SHOP' || item === 'REFERRAL' || item === 'FACTION') {
-				setShowChat(false);
 				setActiveMenuItem(item);
 				// Открываем соответствующий экран
 				// if (item === 'COALITIONS') {

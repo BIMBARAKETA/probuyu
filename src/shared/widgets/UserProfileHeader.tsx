@@ -53,9 +53,9 @@ export default function UserProfileHeader({
     const [showProfile, setShowProfile] = React.useState(false);
     const { setCurrentScreen } = useNavigation();
     
-    // Если onOpenClans не передан, используем функцию по умолчанию для открытия экрана FACTION
+    // Если onOpenClans не передан, используем функцию по умолчанию для открытия экрана CHAT
     const handleOpenClans = onOpenClans || (() => {
-		setCurrentScreen('FACTION');
+		setCurrentScreen('CHAT');
 	});
 	
 	// Находим золото в currencies
