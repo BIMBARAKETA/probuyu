@@ -1247,7 +1247,12 @@ export async function initiateMineUpgrade(mineId: string, signal?: AbortSignal):
     // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ detail: `${res.status} ${res.statusText}` }));
+        let errorData: { detail?: string; message?: string };
+        try {
+            errorData = await res.json();
+        } catch {
+            errorData = { detail: `${res.status} ${res.statusText}` };
+        }
         console.error(`❌ Mine upgrade request failed:`, {
             status: res.status,
             statusText: res.statusText,
@@ -1256,7 +1261,12 @@ export async function initiateMineUpgrade(mineId: string, signal?: AbortSignal):
             mineId: mineId
         });
         
-        throw errorData;
+        // Создаем объект ошибки с полем detail для совместимости
+        const error = {
+            detail: errorData.detail || errorData.message || `Upgrade failed: ${res.status} ${res.statusText}`,
+            ...errorData
+        };
+        throw error;
     }
     
     const response: InitiateMineUpgradeResponse = await res.json();
