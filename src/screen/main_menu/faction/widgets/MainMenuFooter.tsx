@@ -12,7 +12,8 @@ import { useTranslation } from '../../../../localization';
 
 const navItems = [
 	{ key: 'FACTION', label: 'FACTION', icon: factionIcon, textKey: 'footer_menu/main_footer/faction' as const },
-	{ key: 'COALITIONS', label: 'COALITIONS', icon: eventIcon, textKey: 'footer_menu/main_footer/coalitions' as const },
+	{ key: 'REFERRAL', label: 'REFERRAL', icon: eventIcon, textKey: 'footer_menu/main_footer/referral' as const },
+	// { key: 'COALITIONS', label: 'COALITIONS', icon: eventIcon, textKey: 'footer_menu/main_footer/coalitions' as const },
 	{ key: 'MAP', label: 'MAP', icon: mapIcon, textKey: 'footer_menu/main_footer/map' as const },
 	{ key: 'CHEST', label: 'CHEST', icon: chestIcon, textKey: 'footer_menu/main_footer/chests' as const },
 	{ key: 'SHOP', label: 'SHOP', icon: shopIcon, textKey: 'footer_menu/main_footer/shop' as const },

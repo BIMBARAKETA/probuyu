@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, type ReactNode } from 'react';
 
-export type NavItemKey = 'FACTION' | 'COALITIONS' | 'MAP' | 'CHEST' | 'SHOP';
+// export type NavItemKey = 'FACTION' | 'COALITIONS' | 'MAP' | 'CHEST' | 'SHOP';
+export type NavItemKey = 'FACTION' | 'REFERRAL' | 'MAP' | 'CHEST' | 'SHOP';
 
 // Полный список экранов приложения (без модалок)
 export type ScreenKey =
@@ -82,8 +83,10 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 		// Переходим на экран, соответствующий активной кнопке футера
 		if (activeItem === 'MAP') {
 			setCurrentScreen('MAP');
-		} else if (activeItem === 'COALITIONS') {
-			setCurrentScreen('COALITIONS_LIST');
+		} else if (activeItem === 'REFERRAL') {
+			setCurrentScreen('REFERRAL');
+		// } else if (activeItem === 'COALITIONS') {
+		// 	setCurrentScreen('COALITIONS_LIST');
 		} else if (activeItem === 'CHEST') {
 			setCurrentScreen('CHEST');
 		} else if (activeItem === 'SHOP') {
