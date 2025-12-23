@@ -298,10 +298,10 @@ export default function TopBar({
 					{ icon: currencyIcons.icon3, amount: goldBalance || 0, type: 'gold' },
 				]}
 				avatarUrl={avatarUrl}
-				onOpenTasks={() => { 
-					setCurrentScreen('EVENT'); 
-					setShowProfile(false); 
-				}}
+				// onOpenTasks={() => { 
+				// 	setCurrentScreen('EVENT'); 
+				// 	setShowProfile(false); 
+				// }}
 				onOpenTalent={() => { setCurrentScreen('TALENT'); setShowProfile(false); }}
 				onOpenEvents={() => { 
 					setCurrentScreen('EVENTS'); 

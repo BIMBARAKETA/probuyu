@@ -25,7 +25,8 @@ export default function GlobalMainMenuFooter(): ReactElement | null {
 	// Остальные кнопки открывают соответствующий экран
 	const screenMap: Record<NavItemKey, ScreenKey> = {
 		MAP: 'MAP',
-		COALITIONS: 'COALITIONS_LIST',  // Кнопка COALITIONS открывает экран коалиций
+		// COALITIONS: 'COALITIONS_LIST',
+		REFERRAL: 'REFERRAL',  // Кнопка REFERRAL открывает экран рефералов
 		FACTION: 'FACTION',
 		CHEST: 'CHEST',
 		SHOP: 'SHOP',
@@ -47,7 +48,8 @@ if (isBottomBarHidden) {
 }
 
 // Экраны, которые "принадлежат" футеру (открываются по его кнопкам)
-const footerScreens: ScreenKey[] = ['MAP', 'COALITIONS_LIST', 'FACTION', 'CHEST', 'SHOP'];
+// const footerScreens: ScreenKey[] = ['MAP', 'COALITIONS_LIST', 'FACTION', 'CHEST', 'SHOP'];
+const footerScreens: ScreenKey[] = ['MAP', 'REFERRAL', 'FACTION', 'CHEST', 'SHOP'];
 	const isFooterScreen = footerScreens.includes(currentScreen);
 
 	// Если открыт экран, не принадлежащий футеру, или "нестандартная" модалка,
