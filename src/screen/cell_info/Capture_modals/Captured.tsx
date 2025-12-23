@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import React, { useState, useEffect } from 'react';
 import type { ApiTile } from '../../../api/map';
-import { getTileMaxHp } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
@@ -20,6 +19,7 @@ interface TileModalCapturedProps {
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 	totalDamage?: number;
+	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 }
@@ -138,12 +138,15 @@ function HpInfoBlockElement({ currentHp = 80, maxHp = 100, totalDamage = 0 }: { 
 	);
 }
 
-export default function TileModal_Captured({ onClose, notification, onCloseNotification, tile, totalDamage = 0, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
+export default function TileModal_Captured({ onClose, notification, onCloseNotification, tile, totalDamage = 0, currentHp, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
-	const currentHp = tile.hp;
-	const maxHp = getTileMaxHp(tile.level); // Вычисляем максимальное HP на основе уровня
+	// tile.hp - это максимальное HP из API
+	const maxHp = tile.hp; // Максимальное HP из API
+	// currentHp должен приходить из пропсов (tileDamage) или боевого статуса
+	// Если не передан, используем maxHp как fallback (клетка не повреждена)
+	const actualCurrentHp = currentHp ?? maxHp;
 	const [isMaskActive, setIsMaskActive] = useState(false);
 	
 	// State для таймера
@@ -203,8 +206,8 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 
 		<InnerContainer />
 		<GripPressureLabel />
-        <ProgressBarElement currentHp={currentHp} maxHp={maxHp} />
-		<HpInfoBlockElement currentHp={currentHp} maxHp={maxHp} totalDamage={totalDamage} />
+        <ProgressBarElement currentHp={actualCurrentHp} maxHp={maxHp} />
+		<HpInfoBlockElement currentHp={actualCurrentHp} maxHp={maxHp} totalDamage={totalDamage} />
 
 			<Button text={t('map/capture/button_capture')} top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
 		<ButtonMaskOverlay top={311} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
