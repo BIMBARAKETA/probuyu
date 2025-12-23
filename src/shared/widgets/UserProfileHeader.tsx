@@ -64,11 +64,12 @@ export default function UserProfileHeader({
 	
 	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
 	const formatAmount = (num: number): string => {
-		if (num >= 10000) {
-			const thousands = Math.floor(num / 1000);
+		const floored = Math.floor(num); // Округляем вниз до целого
+		if (floored >= 10000) {
+			const thousands = Math.floor(floored / 1000);
 			return `${thousands}k`;
 		} else {
-			return num.toString();
+			return floored.toString();
 		}
 	};
 	const formattedGold = formatAmount(goldAmount);
