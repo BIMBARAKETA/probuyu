@@ -181,7 +181,7 @@ map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
 map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
 map/tile_info/level,УРОВЕНЬ,LEVEL
 map/tile_info/upgrade_button,УЛУЧШИТЬ,UPGRADE
-map/tile_info/unknown,Неизвестно,Unknown
+map/tile_info/unknown,Свободная клетка,Free cell
 map/tile_info/zone/north,СЕВЕР,NORTH
 map/tile_info/zone/east,ВОСТОК,EAST
 map/tile_info/zone/south,ЮГ,SOUTH
