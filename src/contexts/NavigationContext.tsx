@@ -11,6 +11,7 @@ export type ScreenKey =
 	| 'CHEST'
 	| 'SHOP'
 	| 'FACTION'
+	| 'CHAT'             // экран чата
 	| 'COALITIONS_LIST'  // экран списка коалиций
 	| 'SEASONAL_PRIZE'
 	| 'TALENT'
