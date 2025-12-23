@@ -1,4 +1,4 @@
-{{ $allowedEnvs := list "production" }}
+{{ $allowedEnvs := list "production" "dev"}}
 {{ if not (has .Env $allowedEnvs) }}
   {{ fail "Env dependent build. current Env not allowd. please specifiy right one via WERF_ENV or --env"}}
 {{- end -}}
