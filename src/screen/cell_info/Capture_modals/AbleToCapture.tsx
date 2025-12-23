@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
-import { getTileMaxHp } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
@@ -19,11 +18,12 @@ interface TileModalAbleToCaptureProps {
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
 	totalDamage: number;
+	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, totalDamage, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -68,7 +68,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						/>
 					</div>
 				</TeamInfo>
-				<ProgressBarHp currentHp={tile.hp} maxHp={getTileMaxHp(tile.level)} totalDamage={totalDamage} top={264} left={14} />
+				<ProgressBarHp currentHp={currentHp ?? tile.hp} maxHp={tile.hp} totalDamage={totalDamage} top={264} left={14} />
                 
                 <Button text={t('map/capture/button_capture')} top={356} left={14} width={326} height={48} onClick={() => onCapture(tile)} />
 

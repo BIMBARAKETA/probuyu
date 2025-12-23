@@ -426,7 +426,7 @@ export interface TileCombatStatus {
     tile_id: string;
     start_time: number;
     end_time: number;
-    defending_faction_id: string;
+    defending_faction_id: string | null;
     is_active: boolean;
     current_hp: number;
     damages: TileCombatDamage[];
@@ -1171,6 +1171,58 @@ export async function getTileCombatStatus(tileId: string, signal?: AbortSignal):
         // console.log(`  - Faction ${d.faction_id}: ${d.total_damage} damage`);
     });
     // console.log(`📦 Full combat status:`, combatStatus);
+    console.groupEnd();
+    
+    return combatStatus;
+}
+
+export async function getMineCombatStatus(mineId: string, signal?: AbortSignal): Promise<TileCombatStatus> {
+    const currentToken = getCurrentToken();
+    console.log(`⚔️ Checking combat status for mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
+
+    const url = `${API_URL}/api/combat/mine/${encodeURIComponent(mineId)}`;
+    
+    console.log(`🌐 Making mine combat status request to: ${url}`);
+    console.log(`🔑 Authorization header: ${getAuthHeader()}`);
+    
+    const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+    
+    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error(`❌ Mine combat status request failed:`, {
+            status: res.status,
+            statusText: res.statusText,
+            response: text,
+            url: url,
+            mineId: mineId
+        });
+        
+        throw new Error(`Mine combat status check failed: ${res.status} ${res.statusText} ${text}`);
+    }
+    
+    const combatStatus: TileCombatStatus = await res.json();
+    
+    console.group('⚔️ MINE COMBAT STATUS API RESPONSE');
+    console.log(`🎯 Mine ID: ${combatStatus.tile_id}`);
+    console.log(`🛡️ Defending Faction ID: ${combatStatus.defending_faction_id}`);
+    console.log(`❤️ Current HP: ${combatStatus.current_hp}`);
+    console.log(`⏰ Start time: ${new Date(combatStatus.start_time * 1000).toLocaleString()}`);
+    console.log(`⏰ End time: ${new Date(combatStatus.end_time * 1000).toLocaleString()}`);
+    console.log(`📊 Is Active: ${combatStatus.is_active}`);
+    console.log(`💥 Total damages by factions:`, combatStatus.damages);
+    combatStatus.damages.forEach(d => {
+        console.log(`  - Faction ${d.faction_id}: ${d.total_damage} damage`);
+    });
+    console.log(`📦 Full combat status:`, combatStatus);
     console.groupEnd();
     
     return combatStatus;

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
+import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
 import { createFraction, getMyFaction } from '../../api/fractions';
-import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, type TileCombatStatus } from '../../api/game';
+import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
@@ -661,18 +661,12 @@ useEffect(() => {
 		// Set initial HP for HP bar rendering (remaining HP, not damage)
 		setTileDamage(prev => ({ ...prev, [pseudoTileId]: currentHp }));
 	},
-			onMineAttacked: (data) => {
-				// console.log('🎮 [MapScreen] Handling MINE_ATTACKED', data);
-				// console.log(`  - Updating mine ${data.mine_id} HP to ${data.current_hp}`);
-				
-				// Update mine HP
-				setMines(prevMines =>
-					prevMines.map(m =>
-						m.id === data.mine_id
-							? { ...m, hp: data.current_hp }
-							: m
-					)
-				);
+		onMineAttacked: (data) => {
+			// console.log('🎮 [MapScreen] Handling MINE_ATTACKED', data);
+			// console.log(`  - Current HP: ${data.current_hp}`);
+			
+			// НЕ обновляем mine.hp - это максимальное HP, оно не должно меняться
+			// Максимальное HP уже есть в mine.hp из исходных данных
 				
 				// Update event progress (damage dealt)
 				const pseudoTileId = `mine-${data.mine_id}`;
@@ -691,18 +685,16 @@ useEffect(() => {
 					})
 				);
 			},
-			onMineDefended: (data) => {
-				// console.log('🎮 [MapScreen] Handling MINE_DEFENDED', data);
-				// console.log(`  - Updating mine ${data.mine_id} HP to ${data.current_hp} (healed ${data.heal_amount})`);
-				// Update mine HP
-				setMines(prevMines =>
-					prevMines.map(m =>
-						m.id === data.mine_id
-							? { ...m, hp: data.current_hp }
-							: m
-					)
-				);
-			},
+		onMineDefended: (data) => {
+			// console.log('🎮 [MapScreen] Handling MINE_DEFENDED', data);
+			// console.log(`  - Current HP: ${data.current_hp}, Healed: ${data.heal_amount}`);
+			
+			// Обновляем tileDamage с текущим HP после защиты
+			const pseudoTileId = `mine-${data.mine_id}`;
+			setTileDamage(prev => ({ ...prev, [pseudoTileId]: data.current_hp }));
+			
+			// НЕ обновляем mine.hp - это максимальное HP, оно не должно меняться
+		},
 			onMineCaptured: (data) => {
 				// console.log('🎮 [MapScreen] Handling MINE_CAPTURED', data);
 				// Remove battle event for this mine
@@ -870,18 +862,12 @@ useEffect(() => {
 			// Set initial HP for HP bar rendering (remaining HP, not damage)
 			setTileDamage(prev => ({ ...prev, [data.tile_id]: currentHp }));
 		},
-			onTileAttacked: (data) => {
-				// console.log('🎮 [MapScreen] Handling TILE_ATTACKED', data);
-				// console.log(`  - Updating tile ${data.tile_id} HP to ${data.current_hp}`);
-				
-				// Update tile HP
-				setTiles(prevTiles =>
-					prevTiles.map(t =>
-						t.id === data.tile_id
-							? { ...t, hp: data.current_hp }
-							: t
-					)
-				);
+		onTileAttacked: (data) => {
+			// console.log('🎮 [MapScreen] Handling TILE_ATTACKED', data);
+			// console.log(`  - Current HP: ${data.current_hp}`);
+			
+			// НЕ обновляем tile.hp - это максимальное HP, оно не должно меняться
+			// Максимальное HP уже есть в tile.hp из исходных данных
 				
 				// Update event progress (damage dealt) based on event's goal (not tile's level)
 				setEvents(prevEvents =>
@@ -899,19 +885,17 @@ useEffect(() => {
 					})
 				);
 			},
-		onTileDefended: (data) => {
-			// console.log('🎮 [MapScreen] Handling TILE_DEFENDED', data);
-			// console.log(`  - Updating tile ${data.tile_id} HP to ${data.current_hp} (healed ${data.heal_amount})`);
-			// console.log(`  - Attackers: [${data.attacking_faction_ids.join(', ')}]`);
-			// console.log(`  - Defender: ${data.defending_faction_id}`);
-			setTiles(prevTiles =>
-				prevTiles.map(t =>
-					t.id === data.tile_id
-						? { ...t, hp: data.current_hp }
-						: t
-				)
-			);
-		},
+	onTileDefended: (data) => {
+		// console.log('🎮 [MapScreen] Handling TILE_DEFENDED', data);
+		// console.log(`  - Current HP: ${data.current_hp}, Healed: ${data.heal_amount}`);
+		// console.log(`  - Attackers: [${data.attacking_faction_ids.join(', ')}]`);
+		// console.log(`  - Defender: ${data.defending_faction_id}`);
+		
+		// Обновляем tileDamage с текущим HP после защиты
+		setTileDamage(prev => ({ ...prev, [data.tile_id]: data.current_hp }));
+		
+		// НЕ обновляем tile.hp - это максимальное HP, оно не должно меняться
+	},
 			onTileCaptured: (data, message) => {
 				// console.log('🎮 [MapScreen] Handling TILE_CAPTURED', data);
 				// console.log(`  - Winner faction: ${message.faction_id}`);
@@ -1324,6 +1308,19 @@ useEffect(() => {
 					const status = await getTileCombatStatus(tile.id);
 					// console.log('✅ Combat status fetched:', status);
 					setCombatStatus(status);
+					
+					// Обновляем tileDamage с актуальным current_hp из API
+					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+					
+					// Обновляем событие с актуальным прогрессом (общий урон)
+					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+					setEvents(prevEvents =>
+						prevEvents.map(e =>
+							e.tile_id === tile.id && e.type === 'BATTLE'
+								? { ...e, progress: totalDamage }
+								: e
+						)
+					);
 				} catch (error) {
 					console.error('❌ Failed to fetch combat status:', error);
 					setCombatStatus(null);
@@ -1423,15 +1420,34 @@ useEffect(() => {
 		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
 		const battleEvent = getBattleEventForTile(pseudoTile.id);
 		if (battleEvent && battleEvent.type === 'BATTLE') {
-			// Запрашиваем актуальную информацию о битве (для шахт используем псевдо-тайл ID)
-			// Примечание: API для шахт может быть другой, сейчас используем тот же эндпоинт
+			// Запрашиваем актуальную информацию о битве для шахты
 			try {
+<<<<<<< HEAD
 				// Для шахт используем mine.id вместо tile.id
 				// Но API endpoint - /api/combat/tile/{tile_id}, а не mine
 				// Если для шахт есть отдельный endpoint, нужно его использовать
 				// console.log('⚔️ Fetching combat status for mine battle...');
 				// Пока оставим null, так как endpoint для шахт не указан
 				setCombatStatus(null);
+=======
+				const status = await getMineCombatStatus(mine.id);
+				console.log('✅ Mine combat status fetched:', status);
+				setCombatStatus(status);
+				
+				// Обновляем tileDamage с актуальным current_hp из API (используем pseudo-tile ID)
+				const pseudoTileId = `mine-${mine.id}`;
+				setTileDamage(prev => ({ ...prev, [pseudoTileId]: status.current_hp }));
+				
+				// Обновляем событие с актуальным прогрессом (общий урон)
+				const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+				setEvents(prevEvents =>
+					prevEvents.map(e =>
+						e.tile_id === pseudoTileId && e.type === 'BATTLE'
+							? { ...e, progress: totalDamage }
+							: e
+					)
+				);
+>>>>>>> d124328 (fix-hp)
 			} catch (error) {
 				console.error('❌ Failed to fetch combat status for mine:', error);
 				setCombatStatus(null);
@@ -1515,17 +1531,19 @@ useEffect(() => {
 				return;
 			}
 			
-			// Вычисляем оставшееся HP после атаки
-			const newHp = Math.max(0, tile.hp - response.total_damage);
+			// Максимальное HP берем из tile.hp или mine.hp (из API) - оно НЕ должно меняться при атаке
+			const maxHp = isMine 
+				? (mines.find(m => m.id === targetId)?.hp ?? tile.hp)
+				: tile.hp;
+			
+			// Вычисляем оставшееся HP после атаки (текущее HP)
+			const newHp = Math.max(0, maxHp - response.total_damage);
 			
 			// Для шахты используем pseudo-tile ID
 			const tileIdForDamage = isMine ? `mine-${targetId}` : tile.id;
 			
 			// Сохраняем current_hp (оставшееся HP) для отображения в progress bar
 			setTileDamage(prev => ({ ...prev, [tileIdForDamage]: newHp }));
-			
-			// Вычисляем максимальное HP
-			const maxHp = getTileMaxHp(tile.level);
 			
 			// Вычисляем time_remaining = battle_end_time - server_time
 			const serverTime = response.server_time || Math.floor(Date.now() / 1000);
@@ -1538,38 +1556,15 @@ useEffect(() => {
 				type: 'BATTLE',
 				initiator_faction_id: initiatorFractionId,
 				end_time: response.battle_end_time, // Unix timestamp в секундах
-				goal: maxHp, // Максимальное HP тайла
+				goal: maxHp, // Максимальное HP тайла из API (не меняется)
 				progress: response.total_damage, // Нанесенный урон
 				time_remaining: timeRemaining
 			};
 			setEvents(prevEvents => [...prevEvents, newEvent]);
 			// console.log(`✅ ${isMine ? 'Mine' : 'Tile'} attack successful`);
 			
-			// Обновляем HP тайла в state tiles и selected
-			setTiles(prevTiles => 
-				prevTiles.map(t => 
-					t.id === tile.id 
-						? { ...t, hp: newHp }
-						: t
-				)
-			);
-			
-			// Обновляем selected tile с новым HP
-			setSelected(prev => ({
-				...prev,
-				tile: prev.tile ? { ...prev.tile, hp: newHp } : null
-			}));
-			
-			// Обновляем HP шахты если это шахта
-			if (isMine) {
-				setMines(prevMines =>
-					prevMines.map(m =>
-						m.id === targetId
-							? { ...m, hp: newHp }
-							: m
-					)
-				);
-			}
+			// НЕ обновляем tile.hp или mine.hp - это максимальное HP, оно не должно меняться
+			// Текущее HP хранится в tileDamage
 			
 			// Показываем уведомление об успешной атаке
 			setNotification({
@@ -1796,6 +1791,7 @@ useEffect(() => {
 					}} 
 					role={role}
 					navigate={(t) => setModalType(t)}
+					currentHp={tileDamage[selected.tile.id]}
 					battleTimeRemaining={battleEvent?.time_remaining}
 				/>
 			);
@@ -1813,23 +1809,31 @@ useEffect(() => {
 				/>
 			)}
 			
-		{selected.tile && modalType === 'capture' && (
-			<TileModal_AbleToCapture 
-				tile={selected.tile}
-				factions={factions}
-				onClose={() => {
-					setSelected({ tile: null, mineId: undefined });
-					setModalType('basic');
-					setNotification(null);
-				}}
-				role={role}
-				navigate={(t) => setModalType(t)}
-				onCapture={handleCapture}
-				totalDamage={tileDamage[selected.tile.id] || 0}
-				notification={notification}
-				onCloseNotification={() => setNotification(null)}
-			/>
-		)}
+		{selected.tile && modalType === 'capture' && (() => {
+			const battleEvent = getBattleEventForTile(selected.tile.id);
+			const currentHp = tileDamage[selected.tile.id];
+			const maxHp = selected.tile.hp;
+			// Вычисляем нанесенный урон: либо из события, либо как maxHp - currentHp
+			const totalDamage = battleEvent?.progress ?? (currentHp !== undefined ? maxHp - currentHp : 0);
+			return (
+				<TileModal_AbleToCapture 
+					tile={selected.tile}
+					factions={factions}
+					onClose={() => {
+						setSelected({ tile: null, mineId: undefined });
+						setModalType('basic');
+						setNotification(null);
+					}}
+					role={role}
+					navigate={(t) => setModalType(t)}
+					onCapture={handleCapture}
+					totalDamage={totalDamage}
+					currentHp={currentHp}
+					notification={notification}
+					onCloseNotification={() => setNotification(null)}
+				/>
+			);
+		})()}
 			
 			{selected.tile && modalType === 'defended' && (
         <TileModal_Defended 
@@ -1845,6 +1849,10 @@ useEffect(() => {
 			
 		{selected.tile && modalType === 'captured' && (() => {
 			const battleEvent = getBattleEventForTile(selected.tile.id);
+			const currentHp = tileDamage[selected.tile.id];
+			const maxHp = selected.tile.hp;
+			// Вычисляем нанесенный урон: либо из события, либо как maxHp - currentHp
+			const totalDamage = battleEvent?.progress ?? (currentHp !== undefined ? maxHp - currentHp : 0);
 			return (
 				<TileModal_Captured 
 					tile={selected.tile} 
@@ -1856,7 +1864,8 @@ useEffect(() => {
 					role={role}
 					notification={notification}
 					onCloseNotification={() => setNotification(null)}
-					totalDamage={tileDamage[selected.tile.id] || 0}
+					totalDamage={totalDamage}
+					currentHp={currentHp}
 					onCapture={handleCapture}
 					battleTimeRemaining={battleEvent?.time_remaining}
 				/>

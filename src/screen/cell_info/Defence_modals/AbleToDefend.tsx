@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
-import { getTileMaxHp } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
@@ -19,10 +18,11 @@ interface TileModalAbleToDefendProps {
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
+	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 }
 
-export default function TileModal_AbleToDefend({ tile, factions, onClose, navigate, battleTimeRemaining }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ tile, factions, onClose, navigate, currentHp, battleTimeRemaining }: TileModalAbleToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -97,8 +97,8 @@ export default function TileModal_AbleToDefend({ tile, factions, onClose, naviga
 			left={14}
 		/>
 		<ProgressBarHp
-			currentHp={tile.hp}
-			maxHp={getTileMaxHp(tile.level)}
+			currentHp={currentHp ?? tile.hp}
+			maxHp={tile.hp}
 			top={300}
 			left={14}
 			valueFontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
