@@ -33,6 +33,7 @@ import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
 import { SetCapitalModal } from '../cell_info/SetCapital_modals';
 import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTileInfo';
 import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
+import { NotifyBanner } from '../../shared/widgets';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
 import SignPact from '../cell_info/Diplomacy_modals/SignPact';
 import Faction from '../main_menu/faction/Faction';
@@ -1692,6 +1693,26 @@ useEffect(() => {
 						getBattleInteractionType={getBattleInteractionType}
 						getBattleTimeRemaining={getBattleTimeRemaining}
 					/>
+					
+					{/* Глобальное уведомление поверх всего интерфейса */}
+					{notification && (
+						<div style={{
+							position: 'fixed',
+							top: 100,
+							left: '50%',
+							transform: 'translateX(-50%)',
+							zIndex: 1000,
+							pointerEvents: 'none',
+						}}>
+							<NotifyBanner
+								text={notification.text}
+								palette={notification.palette}
+								isVisible={true}
+								onClose={() => setNotification(null)}
+								zIndex={1000}
+							/>
+						</div>
+					)}
 				</>
 			)}
 
@@ -1922,9 +1943,13 @@ useEffect(() => {
 				onClose={() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
+					setNotification(null);
 				}}
 				role={role}
 				navigate={(t) => setModalType(t)}
+				notification={notification}
+				onCloseNotification={() => setNotification(null)}
+				onSetNotification={setNotification}
 			/>
 		)}
 

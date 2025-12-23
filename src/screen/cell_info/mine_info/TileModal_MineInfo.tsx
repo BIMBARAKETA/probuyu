@@ -8,7 +8,7 @@ import { colors } from '../../../core/app_colors';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBar } from '../../../shared/widgets/progress';
-import { Button, LightEffect, NotifyBanner } from '../../../shared/widgets';
+import { Button, LightEffect } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke, ExtremelyLowValueTextFill, ButtonText } from '../../../core/text_styles';
 import defaultMine from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import epicMine from '../../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
@@ -23,9 +23,12 @@ interface TileModalMineInfoProps {
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info') => void;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
+	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 }
 
-export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInfoProps): ReactElement {
+export default function TileModal_MineInfo({ onClose, mineId, onSetNotification }: TileModalMineInfoProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [mineLevel, setMineLevel] = useState<MineLevel>('default');
@@ -35,7 +38,6 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 	const [isAnimating, setIsAnimating] = useState(false);
 	const [showLightEffect, setShowLightEffect] = useState(false);
 	const [triggerFade, setTriggerFade] = useState(false);
-	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
 	const max = 3;
 	const progress = (current / max) * 100;
 
@@ -116,13 +118,16 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 	}, [current, max, mineLevel, isAnimating]);
 
 	const handleUpgrade = async () => {
+		// Очищаем предыдущее уведомление
+		onSetNotification?.(null);
+		
 		try {
 			console.log(`🔧 Initiating mine upgrade for mine ID: ${mineId}`);
 			const response = await initiateMineUpgrade(mineId);
 			console.log('✅ Mine upgrade response:', response);
 
 			// Показываем зеленое уведомление при успехе
-			setNotification({
+			onSetNotification?.({
 				text: t('map/mine/upgrade_success'),
 				palette: 'green',
 			});
@@ -134,9 +139,21 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 		} catch (error: any) {
 			console.error('❌ Mine upgrade failed:', error);
 
-			// Показываем красное уведомление с текстом из поля detail ошибки
-			const errorMessage = error?.detail || t('map/mine/upgrade_failed');
-			setNotification({
+			// Извлекаем сообщение об ошибке из разных форматов ответа
+			let errorMessage = t('map/mine/upgrade_failed');
+			if (error) {
+				if (typeof error === 'string') {
+					errorMessage = error;
+				} else if (error.detail) {
+					errorMessage = error.detail;
+				} else if (error.message) {
+					errorMessage = error.message;
+				} else if (error.error) {
+					errorMessage = typeof error.error === 'string' ? error.error : error.error.message || error.error.detail || errorMessage;
+				}
+			}
+			
+			onSetNotification?.({
 				text: errorMessage,
 				palette: 'red',
 			});
@@ -371,16 +388,6 @@ export default function TileModal_MineInfo({ onClose, mineId }: TileModalMineInf
 				onClick={handleUpgrade} 
 				palette="green" 
 			/>
-
-			{notification && (
-				<NotifyBanner 
-					text={notification.text}
-					palette={notification.palette}
-					isVisible={true}
-					onClose={() => setNotification(null)}
-				/>
-			)}
-			
 		</ModalContainer>
 	);
 }
