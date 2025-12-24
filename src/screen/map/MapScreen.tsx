@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, getTileMaxHp } from '../../api/map';
+import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
-import { createFraction, getMyFaction, fetchMyFaction } from '../../api/fractions';
-import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, type TileCombatStatus } from '../../api/game';
+import { createFraction, getMyFaction } from '../../api/fractions';
+import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
@@ -33,6 +33,7 @@ import TileModal_MineInfo from '../cell_info/mine_info/TileModal_MineInfo';
 import { SetCapitalModal } from '../cell_info/SetCapital_modals';
 import TileModal_ForeignTileInfo from '../cell_info/Diplomacy_modals/ForeignTileInfo';
 import TileModal_Armistice from '../cell_info/Diplomacy_modals/Armistice';
+import { NotifyBanner } from '../../shared/widgets';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
 import SignPact from '../cell_info/Diplomacy_modals/SignPact';
 import Faction from '../main_menu/faction/Faction';
@@ -40,7 +41,7 @@ import FactionMembersList from '../main_menu/faction/FactionMembersList';
 import RemovePlayer from '../main_menu/faction/submodals/RemovePlayer';
 import PromotePlayer from '../main_menu/faction/submodals/PromotePlayer';
 import CreateTask from '../main_menu/faction/submodals/CreateTask';
-import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
+// import DeleteTask from '../main_menu/faction/submodals/DeleteTask';
 import UpdateTask from '../main_menu/faction/UpdateTask';
 import FactionList from '../main_menu/faction/FactionList';
 import CoalitionsList from '../main_menu/coalitions/CoalitionsList';
@@ -96,7 +97,7 @@ export default function MapScreen() {
 	type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'armistice' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions' | 'set_capital';
 	const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
-	const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
+	// const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 
@@ -108,7 +109,6 @@ export default function MapScreen() {
 	const [showChat, setShowChat] = useState(false);
 	const [showEconomyModal, setShowEconomyModal] = useState(false);
 	const [showSeason7Modal, setShowSeason7Modal] = useState(false);
-	const [isUserInFaction, setIsUserInFaction] = useState<boolean>(false);
 
 	// Armistice override for preview after confirm modals (not persisted)
 	const [armisticeOverride, setArmisticeOverride] = useState<{ status: 'pact' | 'war'; timer: string } | null>(null);
@@ -262,19 +262,19 @@ export default function MapScreen() {
 }, [clientFactionId]);
 
 // Check if user is in a faction (re-check when clientFactionId changes)
-useEffect(() => {
-	const abort = new AbortController();
-	fetchMyFaction(abort.signal)
-		.then(() => {
-			// console.log('✅ User IS in a faction, showing chat button');
-			setIsUserInFaction(true);
-		})
-		.catch(() => {
-			// console.log('❌ User is NOT in a faction, hiding chat button');
-			setIsUserInFaction(false);
-		});
-	return () => abort.abort();
-}, [clientFactionId]); // Пересчитываем при изменении clientFactionId (после join/leave)
+// useEffect(() => {
+// 	const abort = new AbortController();
+// 	fetchMyFaction(abort.signal)
+// 		.then(() => {
+// 			// console.log('✅ User IS in a faction, showing chat button');
+// 			setIsUserInFaction(true);
+// 		})
+// 		.catch(() => {
+// 			// console.log('❌ User is NOT in a faction, hiding chat button');
+// 			setIsUserInFaction(false);
+// 		});
+// 	return () => abort.abort();
+// }, [clientFactionId]); // Пересчитываем при изменении clientFactionId (после join/leave)
 
 // Sync clientFactionId from localStorage when returning to map (after join/leave faction)
 useEffect(() => {
@@ -665,14 +665,8 @@ useEffect(() => {
 				// console.log('🎮 [MapScreen] Handling MINE_ATTACKED', data);
 				// console.log(`  - Updating mine ${data.mine_id} HP to ${data.current_hp}`);
 				
-				// Update mine HP
-				setMines(prevMines =>
-					prevMines.map(m =>
-						m.id === data.mine_id
-							? { ...m, hp: data.current_hp }
-							: m
-					)
-				);
+				// НЕ обновляем mine.hp - это максимальное HP, оно не должно меняться
+				// Максимальное HP уже есть в mine.hp из исходных данных
 				
 				// Update event progress (damage dealt)
 				const pseudoTileId = `mine-${data.mine_id}`;
@@ -874,14 +868,8 @@ useEffect(() => {
 				// console.log('🎮 [MapScreen] Handling TILE_ATTACKED', data);
 				// console.log(`  - Updating tile ${data.tile_id} HP to ${data.current_hp}`);
 				
-				// Update tile HP
-				setTiles(prevTiles =>
-					prevTiles.map(t =>
-						t.id === data.tile_id
-							? { ...t, hp: data.current_hp }
-							: t
-					)
-				);
+				// НЕ обновляем tile.hp - это максимальное HP, оно не должно меняться
+				// Максимальное HP уже есть в tile.hp из исходных данных
 				
 				// Update event progress (damage dealt) based on event's goal (not tile's level)
 				setEvents(prevEvents =>
@@ -1324,6 +1312,19 @@ useEffect(() => {
 					const status = await getTileCombatStatus(tile.id);
 					// console.log('✅ Combat status fetched:', status);
 					setCombatStatus(status);
+					
+					// Обновляем tileDamage с актуальным current_hp из API
+					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+					
+					// Обновляем событие с актуальным прогрессом (общий урон)
+					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+					setEvents(prevEvents =>
+						prevEvents.map(e =>
+							e.tile_id === tile.id && e.type === 'BATTLE'
+								? { ...e, progress: totalDamage }
+								: e
+						)
+					);
 				} catch (error) {
 					console.error('❌ Failed to fetch combat status:', error);
 					setCombatStatus(null);
@@ -1423,15 +1424,25 @@ useEffect(() => {
 		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
 		const battleEvent = getBattleEventForTile(pseudoTile.id);
 		if (battleEvent && battleEvent.type === 'BATTLE') {
-			// Запрашиваем актуальную информацию о битве (для шахт используем псевдо-тайл ID)
-			// Примечание: API для шахт может быть другой, сейчас используем тот же эндпоинт
+			// Запрашиваем актуальную информацию о битве для шахты
 			try {
-				// Для шахт используем mine.id вместо tile.id
-				// Но API endpoint - /api/combat/tile/{tile_id}, а не mine
-				// Если для шахт есть отдельный endpoint, нужно его использовать
-				// console.log('⚔️ Fetching combat status for mine battle...');
-				// Пока оставим null, так как endpoint для шахт не указан
-				setCombatStatus(null);
+				const status = await getMineCombatStatus(mine.id);
+				console.log('✅ Mine combat status fetched:', status);
+				setCombatStatus(status);
+				
+				// Обновляем tileDamage с актуальным current_hp из API (используем pseudo-tile ID)
+				const pseudoTileId = `mine-${mine.id}`;
+				setTileDamage(prev => ({ ...prev, [pseudoTileId]: status.current_hp }));
+				
+				// Обновляем событие с актуальным прогрессом (общий урон)
+				const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+				setEvents(prevEvents =>
+					prevEvents.map(e =>
+						e.tile_id === pseudoTileId && e.type === 'BATTLE'
+							? { ...e, progress: totalDamage }
+							: e
+					)
+				);
 			} catch (error) {
 				console.error('❌ Failed to fetch combat status for mine:', error);
 				setCombatStatus(null);
@@ -1515,17 +1526,19 @@ useEffect(() => {
 				return;
 			}
 			
-			// Вычисляем оставшееся HP после атаки
-			const newHp = Math.max(0, tile.hp - response.total_damage);
+			// Максимальное HP берем из tile.hp или mine.hp (из API) - оно НЕ должно меняться при атаке
+			const maxHp = isMine 
+				? (mines.find(m => m.id === targetId)?.hp ?? tile.hp)
+				: tile.hp;
+			
+			// Вычисляем оставшееся HP после атаки (текущее HP)
+			const newHp = Math.max(0, maxHp - response.total_damage);
 			
 			// Для шахты используем pseudo-tile ID
 			const tileIdForDamage = isMine ? `mine-${targetId}` : tile.id;
 			
 			// Сохраняем current_hp (оставшееся HP) для отображения в progress bar
 			setTileDamage(prev => ({ ...prev, [tileIdForDamage]: newHp }));
-			
-			// Вычисляем максимальное HP
-			const maxHp = getTileMaxHp(tile.level);
 			
 			// Вычисляем time_remaining = battle_end_time - server_time
 			const serverTime = response.server_time || Math.floor(Date.now() / 1000);
@@ -1538,38 +1551,15 @@ useEffect(() => {
 				type: 'BATTLE',
 				initiator_faction_id: initiatorFractionId,
 				end_time: response.battle_end_time, // Unix timestamp в секундах
-				goal: maxHp, // Максимальное HP тайла
+				goal: maxHp, // Максимальное HP тайла из API (не меняется)
 				progress: response.total_damage, // Нанесенный урон
 				time_remaining: timeRemaining
 			};
 			setEvents(prevEvents => [...prevEvents, newEvent]);
 			// console.log(`✅ ${isMine ? 'Mine' : 'Tile'} attack successful`);
 			
-			// Обновляем HP тайла в state tiles и selected
-			setTiles(prevTiles => 
-				prevTiles.map(t => 
-					t.id === tile.id 
-						? { ...t, hp: newHp }
-						: t
-				)
-			);
-			
-			// Обновляем selected tile с новым HP
-			setSelected(prev => ({
-				...prev,
-				tile: prev.tile ? { ...prev.tile, hp: newHp } : null
-			}));
-			
-			// Обновляем HP шахты если это шахта
-			if (isMine) {
-				setMines(prevMines =>
-					prevMines.map(m =>
-						m.id === targetId
-							? { ...m, hp: newHp }
-							: m
-					)
-				);
-			}
+			// НЕ обновляем tile.hp или mine.hp - это максимальное HP, оно не должно меняться
+			// Текущее HP хранится в tileDamage
 			
 			// Показываем уведомление об успешной атаке
 			setNotification({
@@ -1687,8 +1677,6 @@ useEffect(() => {
 								avatarUrl={userProfile?.photo_url}
 						attack={userProfile?.attack || 0}
 						defense={userProfile?.defense || 0}
-						isUserInFaction={isUserInFaction}
-						onOpenClans={() => { setShowChat(true); }}
 							onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
 							onOpenSeason7={() => setShowSeason7Modal(true)}
 							menuRef={menuRef}
@@ -1716,6 +1704,26 @@ useEffect(() => {
 						getBattleInteractionType={getBattleInteractionType}
 						getBattleTimeRemaining={getBattleTimeRemaining}
 					/>
+					
+					{/* Глобальное уведомление поверх всего интерфейса */}
+					{notification && (
+						<div style={{
+							position: 'fixed',
+							top: 100,
+							left: '50%',
+							transform: 'translateX(-50%)',
+							zIndex: 1000,
+							pointerEvents: 'none',
+						}}>
+							<NotifyBanner
+								text={notification.text}
+								palette={notification.palette}
+								isVisible={true}
+								onClose={() => setNotification(null)}
+								zIndex={1000}
+							/>
+						</div>
+					)}
 				</>
 			)}
 
@@ -1778,6 +1786,7 @@ useEffect(() => {
 					}} 
 					role={role}
 					navigate={(t) => setModalType(t)}
+					currentHp={tileDamage[selected.tile.id]}
 					battleTimeRemaining={battleEvent?.time_remaining}
 				/>
 			);
@@ -1795,23 +1804,31 @@ useEffect(() => {
 				/>
 			)}
 			
-		{selected.tile && modalType === 'capture' && (
-			<TileModal_AbleToCapture 
-				tile={selected.tile}
-				factions={factions}
-				onClose={() => {
-					setSelected({ tile: null, mineId: undefined });
-					setModalType('basic');
-					setNotification(null);
-				}}
-				role={role}
-				navigate={(t) => setModalType(t)}
-				onCapture={handleCapture}
-				totalDamage={tileDamage[selected.tile.id] || 0}
-				notification={notification}
-				onCloseNotification={() => setNotification(null)}
-			/>
-		)}
+		{selected.tile && modalType === 'capture' && (() => {
+			const battleEvent = getBattleEventForTile(selected.tile.id);
+			const currentHp = tileDamage[selected.tile.id];
+			const maxHp = selected.tile.hp;
+			// Вычисляем нанесенный урон: либо из события, либо как maxHp - currentHp
+			const totalDamage = battleEvent?.progress ?? (currentHp !== undefined ? maxHp - currentHp : 0);
+			return (
+				<TileModal_AbleToCapture 
+					tile={selected.tile}
+					factions={factions}
+					onClose={() => {
+						setSelected({ tile: null, mineId: undefined });
+						setModalType('basic');
+						setNotification(null);
+					}}
+					role={role}
+					navigate={(t) => setModalType(t)}
+					onCapture={handleCapture}
+					totalDamage={totalDamage}
+					currentHp={currentHp}
+					notification={notification}
+					onCloseNotification={() => setNotification(null)}
+				/>
+			);
+		})()}
 			
 			{selected.tile && modalType === 'defended' && (
         <TileModal_Defended 
@@ -1827,6 +1844,10 @@ useEffect(() => {
 			
 		{selected.tile && modalType === 'captured' && (() => {
 			const battleEvent = getBattleEventForTile(selected.tile.id);
+			const currentHp = tileDamage[selected.tile.id];
+			const maxHp = selected.tile.hp;
+			// Вычисляем нанесенный урон: либо из события, либо как maxHp - currentHp
+			const totalDamage = battleEvent?.progress ?? (currentHp !== undefined ? maxHp - currentHp : 0);
 			return (
 				<TileModal_Captured 
 					tile={selected.tile} 
@@ -1838,7 +1859,8 @@ useEffect(() => {
 					role={role}
 					notification={notification}
 					onCloseNotification={() => setNotification(null)}
-					totalDamage={tileDamage[selected.tile.id] || 0}
+					totalDamage={totalDamage}
+					currentHp={currentHp}
 					onCapture={handleCapture}
 					battleTimeRemaining={battleEvent?.time_remaining}
 				/>
@@ -1946,9 +1968,13 @@ useEffect(() => {
 				onClose={() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
+					setNotification(null);
 				}}
 				role={role}
 				navigate={(t) => setModalType(t)}
+				notification={notification}
+				onCloseNotification={() => setNotification(null)}
+				onSetNotification={setNotification}
 			/>
 		)}
 
@@ -2051,7 +2077,7 @@ useEffect(() => {
 			}}
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
-			tasksCount={tasksCount}
+			// tasksCount={tasksCount}
 			notification={notification}
 			onCloseNotification={() => setNotification(null)}
 			onSetNotification={setNotification}
@@ -2069,7 +2095,7 @@ useEffect(() => {
 			}}
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
-			tasksCount={tasksCount}
+			// tasksCount={tasksCount}
 			notification={notification}
 			onCloseNotification={() => setNotification(null)}
 			onSetNotification={setNotification}
@@ -2123,7 +2149,7 @@ useEffect(() => {
 			navigate={(t) => setModalType(t)}
 		/>
 	)}
-	{selected.tile && modalType === 'delete_task' && (
+	{/* {selected.tile && modalType === 'delete_task' && (
 		<DeleteTask 
 			tile={selected.tile}
 			onClose={() => {
@@ -2134,7 +2160,7 @@ useEffect(() => {
 			navigate={(t) => setModalType(t)}
 			setTasksCount={setTasksCount}
 		/>
-	)}
+	)} */}
 	{selected.tile && modalType === 'update_task' && (
 		<UpdateTask 
 			tile={selected.tile}
@@ -2359,9 +2385,16 @@ useEffect(() => {
 				return;
 			}
 
-			if (item === 'COALITIONS') {
-				setActiveMenuItem('COALITIONS');
-				setCurrentScreen('COALITIONS_LIST');
+
+			// if (item === 'COALITIONS') {
+			// 	setActiveMenuItem('COALITIONS');
+			// 	setCurrentScreen('COALITIONS_LIST');
+			// 	return;
+			// }
+
+			if (item === 'REFERRAL') {
+				setActiveMenuItem('REFERRAL');
+				setCurrentScreen('REFERRAL');
 				return;
 			}
 
@@ -2410,8 +2443,10 @@ useEffect(() => {
 					setCurrentScreen('MAP');
 				} else if (item === 'SHOP') {
 					setCurrentScreen('SHOP');
-				} else if (item === 'COALITIONS') {
-					setCurrentScreen('COALITIONS_LIST');
+				} else if (item === 'REFERRAL') {
+					setCurrentScreen('REFERRAL');
+				// } else if (item === 'COALITIONS') {
+				// 	setCurrentScreen('COALITIONS_LIST');
 				} else {
 					setCurrentScreen(item);
 				}
@@ -2467,9 +2502,15 @@ useEffect(() => {
 				return;
 			}
 
-			if (item === 'COALITIONS') {
-				setActiveMenuItem('COALITIONS');
-				setCurrentScreen('COALITIONS_LIST');
+			// if (item === 'COALITIONS') {
+			// 	setActiveMenuItem('COALITIONS');
+			// 	setCurrentScreen('COALITIONS_LIST');
+			// 	return;
+			// }
+
+			if (item === 'REFERRAL') {
+				setActiveMenuItem('REFERRAL');
+				setCurrentScreen('REFERRAL');
 				return;
 			}
 
@@ -2480,27 +2521,33 @@ useEffect(() => {
 		/>
 	)}
 
-	{/* Chat Screen */}
-	{showChat && (
+	{/* Chat Screen - открывается через showChat (старый способ) или через currentScreen === 'CHAT' */}
+	{(showChat || currentScreen === 'CHAT') && (
 		<FactionChatScreen 
 			onNavigate={(item) => {
 				// console.log('Chat navigation to:', item);
 				
-				// При навигации из чата закрываем чат и переключаем экран
+				// Закрываем чат
+				setShowChat(false);
+				
+				// При навигации из чата переключаем экран
 				if (item === 'MAP') {
-					setShowChat(false);
 					setActiveMenuItem('MAP');
 					setCurrentScreen('MAP');
 					return;
 				}
 				
-			if (item === 'CHEST' || item === 'SHOP' || item === 'COALITIONS' || item === 'FACTION') {
-				setShowChat(false);
+			// if (item === 'CHEST' || item === 'SHOP' || item === 'REFERRAL' || item === 'FACTION') {
+			if (item === 'CHEST' || item === 'SHOP' || item === 'REFERRAL' || item === 'FACTION') {
 				setActiveMenuItem(item);
 				// Открываем соответствующий экран
-				if (item === 'COALITIONS') {
-					// Кнопка COALITIONS открывает экран коалиций
-					setCurrentScreen('COALITIONS_LIST');
+				// if (item === 'COALITIONS') {
+				// 	// Кнопка REFERRAL открывает экран рефералов
+				// 	setCurrentScreen('COALITIONS_LIST');
+
+				if (item === 'REFERRAL') {
+					// Кнопка REFERRAL открывает экран рефералов
+					setCurrentScreen('REFERRAL');
 				} else {
 					setCurrentScreen(item);
 				}
@@ -2523,8 +2570,10 @@ useEffect(() => {
 					setCurrentScreen('MAP');
 				} else if (item === 'SHOP') {
 					setCurrentScreen('SHOP');
-				} else if (item === 'COALITIONS') {
-					setCurrentScreen('COALITIONS_LIST');
+				// } else if (item === 'COALITIONS') {
+				// 	setCurrentScreen('COALITIONS_LIST');
+				} else if (item === 'REFERRAL') {
+					setCurrentScreen('REFERRAL');
 				} else {
 					setCurrentScreen(item);
 				}

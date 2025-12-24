@@ -173,6 +173,7 @@ footer_menu/chest/buy_modal/continue,ПРОДОЛЖИТЬ,CONTINUE
 footer_menu/main_footer/map,КАРТА,MAP
 footer_menu/main_footer/faction,ФРАКЦИИ,FACTIONS
 footer_menu/main_footer/coalitions,КОАЛИЦИИ,COALITIONS
+footer_menu/main_footer/referral,РЕФЕРАЛЫ,REFERRALS
 footer_menu/main_footer/tasks,ЗАДАЧИ,TASKS
 footer_menu/main_footer/chests,СУНДУКИ,CHESTS
 footer_menu/main_footer/shop,МАГАЗИН,SHOP
@@ -180,7 +181,7 @@ map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
 map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
 map/tile_info/level,УРОВЕНЬ,LEVEL
 map/tile_info/upgrade_button,УЛУЧШИТЬ,UPGRADE
-map/tile_info/unknown,Неизвестно,Unknown
+map/tile_info/unknown,Свободная клетка,Free cell
 map/tile_info/zone/north,СЕВЕР,NORTH
 map/tile_info/zone/east,ВОСТОК,EAST
 map/tile_info/zone/south,ЮГ,SOUTH

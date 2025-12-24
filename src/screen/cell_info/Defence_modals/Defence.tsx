@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
-import { getTileMaxHp } from '../../../api/map';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
 import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
@@ -119,8 +118,10 @@ function AdditionalRectangle({ hpBonus, label }: { hpBonus: number; label: strin
 export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, notification, onCloseNotification }: TileModalDefenceProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
-	const maxHp = getTileMaxHp(tile.level);
-	const currentHp = tile.hp;
+	// tile.hp - это максимальное HP из API
+	const maxHp = tile.hp;
+	// Для защиты используем максимальное HP, так как защита восстанавливает HP
+	const currentHp = maxHp;
 	const hpBonus = 5; // TODO: Получить реальное значение бонуса HP от защиты
 	
 	const [isButtonDisabled, setIsButtonDisabled] = useState(false);

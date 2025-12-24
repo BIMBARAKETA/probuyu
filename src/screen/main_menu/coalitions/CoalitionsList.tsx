@@ -1083,6 +1083,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
 				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
 			]}
+			isUserInFaction={!!localStorage.getItem('fraction_id')}
 		/>
 	</div>
 	
