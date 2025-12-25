@@ -520,9 +520,9 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 							color: colors.white,
 							fontFamily: 'Bowlby One SC, cursive, sans-serif'
 						}}>
-							{t('map/faction/no_members_yet')}
-						</div>
-					)}
+					{t('map/faction/no_members_yet')}
+				</div>
+			)}
 			</div>
 			</ScrollPanel>
 			
@@ -542,7 +542,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			</Button>
 		)}
 			
-				{/* Контейнер tasks с двумя состояниями - ЗАКОММЕНТИРОВАНО */}
+			{/* Контейнер tasks с двумя состояниями - ЗАКОММЕНТИРОВАНО */}
 				{/* 
 				<div style={{
 					position: 'absolute',
