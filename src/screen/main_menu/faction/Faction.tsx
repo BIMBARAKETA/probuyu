@@ -50,7 +50,7 @@ interface FactionProps {
 	targetFactionId?: string; // ID фракции для отображения (если не указан - показываем свою фракцию)
 }
 
-export default function Faction({ onClose,/* navigate, tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
+export default function Faction({ onClose, navigate, /* tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
@@ -531,7 +531,7 @@ export default function Faction({ onClose,/* navigate, tasksCount, */ notificati
 				</div>
 				</ScrollPanel>
 				
-			{/* Кнопка View list - скрыта для чужих фракций /}
+			{/* Кнопка View list - скрыта для чужих фракций */}
 			{!isForeignFaction && (
 				<Button
 					palette="blue"
