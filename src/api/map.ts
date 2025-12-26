@@ -8,6 +8,7 @@ export interface ApiTile {
 	defense: number;
 	faction_id: string | null;
 	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
+	is_attackable?: boolean; // Можно ли атаковать эту клетку
 }
 
 // Вычисляет максимальное HP тайла на основе его уровня
@@ -27,6 +28,7 @@ export interface ApiMine {
 	defense: number;
 	output: number;
 	faction_id: string | null;
+	is_attackable?: boolean; // Можно ли атаковать эту клетку
 }
 
 export interface ApiEvent {

@@ -400,6 +400,8 @@ export class PixiHexGrid {
 				sprite.scale.set(scale, scale);
 					
 					// Применить colorization для тайлов с faction_id
+					const extraObjects: PIXI.Container[] = [];
+					
 					if (tile.faction_id) {
 						const faction = factions.find(f => f.id === tile.faction_id);
 						if (faction) {
@@ -423,18 +425,29 @@ export class PixiHexGrid {
 							// Сохраняем основной спрайт в кэш
 							this.tileSprites.set(tile.id, sprite);
 							
+							extraObjects.push(sprite, mask);
+							
 							// ВАЖНО: сначала добавляем тинтованный фон, потом оригинал с маской
 							return { 
 								sprite: tintedSprite, // Низ
 								item, 
 								index, 
 								isCapital, 
-								extraObjects: [sprite, mask] // Верх
+								extraObjects: extraObjects // Верх + рамка атаки
 							};
 						}
 					}
 					
-					return { sprite, item, index, isCapital };
+					// Сохраняем основной спрайт в кэш
+					this.tileSprites.set(tile.id, sprite);
+					
+					return { 
+						sprite, 
+						item, 
+						index, 
+						isCapital,
+						extraObjects: extraObjects.length > 0 ? extraObjects : undefined
+					};
 					
 					// ВАЖНО: Шахты теперь НЕ рисуются поверх тайлов!
 					// Шахты теперь являются отдельными тайлами и рендерятся отдельно
@@ -458,6 +471,8 @@ export class PixiHexGrid {
 				mineSprite.scale.set(scale, scale);
 				
 				// Применить colorization к шахте, если она принадлежит фракции
+				const mineExtraObjects: PIXI.Container[] = [];
+				
 				if (mine.faction_id) {
 					const faction = factions.find(f => f.id === mine.faction_id);
 					if (faction) {
@@ -478,24 +493,25 @@ export class PixiHexGrid {
 						mask.position.set(screenX, screenY);
 						mineSprite.mask = mask;
 						
+						mineExtraObjects.push(mineSprite, mask);
+						
 						return { 
 							sprite: tintedMine, 
 							item, 
 							index, 
 							isCapital: false, 
-							extraObjects: [mineSprite, mask] 
+							extraObjects: mineExtraObjects 
 						};
 					}
 				}
 					
-					return { sprite: mineSprite, item, index, isCapital: false };
-					
-					// DEBUG: Логируем шахты
-					if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
-						// console.log(`⛏️ [RENDER] Mine (${mine.x},${mine.y}) → Screen (${screenX.toFixed(0)}, ${screenY.toFixed(0)})`);
-					}
-					
-					return { sprite: mineSprite, item, index, isCapital: false, mineSprite: null };
+				return { 
+					sprite: mineSprite, 
+					item, 
+					index, 
+					isCapital: false,
+					extraObjects: mineExtraObjects.length > 0 ? mineExtraObjects : undefined
+				};
 				} else {
 					// Обрабатываем океанский тайл (item.type === 'ocean')
 					const oceanTexture = await this.textureLoader.loadOceanTexture();
@@ -646,9 +662,28 @@ export class PixiHexGrid {
 				
 				// 🔧 FALLBACK: Если не найден по ID, ищем по координатам из события
 				if (!tile && event.x !== undefined && event.y !== undefined) {
+					// Сначала ищем тайл по координатам
 					tile = tiles.find(t => t.x === event.x && t.y === event.y);
 					if (tile) {
 						console.warn(`⚠️ [PixiHexGrid] Tile not found by ID "${event.tile_id}", found by coords (${event.x}, ${event.y}):`, tile.id);
+					} else {
+						// Если тайл не найден, возможно это событие на шахте (событие пришло с обычным tile_id вместо mine-)
+						const mine = mines.find(m => m.x === event.x && m.y === event.y);
+						if (mine) {
+							// console.warn(`⚠️ [PixiHexGrid] Event for mine at (${event.x}, ${event.y}) came with tile_id "${event.tile_id}", creating pseudo-tile`);
+							tile = {
+								id: `mine-${mine.id}`, // Используем правильный формат для шахты
+								x: mine.x,
+								y: mine.y,
+								zone: mine.zone,
+								level: 1,
+								hp: mine.hp,
+								defense: mine.defense,
+								faction_id: mine.faction_id,
+								texture: 0,
+								is_attackable: mine.is_attackable,
+							} as ApiTile;
+						}
 					}
 				}
 			}
@@ -670,6 +705,8 @@ export class PixiHexGrid {
 				eventContainer,
 				event,
 				tile,
+				tiles,
+				mines,
 				clientFactionId,
 				factions
 			);
@@ -695,6 +732,8 @@ export class PixiHexGrid {
 		container: PIXI.Container,
 		event: any,
 		tile: ApiTile,
+		tiles: ApiTile[],
+		mines: ApiMine[],
 		clientFactionId?: string | null,
 		factions?: any[]
 	): void {
@@ -711,11 +750,28 @@ export class PixiHexGrid {
 			}
 		}
 		
+		// Находим оригинальный тайл или шахту из данных карты для получения максимального HP
+		const isMineEvent = event.tile_id && event.tile_id.startsWith('mine-');
+		let maxHp: number;
+		
+		if (isMineEvent) {
+			// Для шахт: извлекаем mine_id и ищем шахту
+			const mineId = event.tile_id.replace('mine-', '');
+			const mine = mines.find(m => m.id === mineId);
+			maxHp = mine?.hp ?? tile.hp ?? event.goal;
+		} else {
+			// Для тайлов: ищем по ID или координатам
+			const originalTile = tiles.find(t => t.id === event.tile_id) 
+				?? tiles.find(t => t.x === event.x && t.y === event.y);
+			maxHp = originalTile?.hp ?? tile.hp ?? event.goal;
+		}
+		
 		// Вычисляем прогресс атаки (оставшееся HP)
-		// В tileDamage теперь хранится current_hp (оставшееся HP)
+		// currentHp берется из tileDamage (из эндпоинта боевки)
+		// maxHp берется из данных карты (tile.hp или mine.hp)
 		const tileId = event.tile_id;
-		const currentHp = this.tileDamage[tileId] ?? event.goal;
-		const hpPercent = currentHp / event.goal; // 0.0 - 1.0, где 1.0 = полное HP, 0.0 = нет HP
+		const currentHp = this.tileDamage[tileId] ?? maxHp;
+		const hpPercent = Math.max(0, Math.min(1, currentHp / maxHp)); // 0.0 - 1.0, где 1.0 = полное HP, 0.0 = нет HP
 		
 		// Определяем цвета
 		let hpColor = 0xFC2F27; // Красный по умолчанию

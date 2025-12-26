@@ -1,4 +1,5 @@
 import { getCurrentToken } from '../mock/tokens';
+import { getWebSocketUrl } from '../config';
 
 // WebSocket message types
 export type WSMessageType = 
@@ -79,6 +80,7 @@ export interface MineCapturedData {
   mine_id: string;
   x: number;
   y: number;
+  faction_id?: string; // ID фракции, которая захватила шахту
 }
 
 export interface MineLostData {
@@ -201,6 +203,7 @@ export interface TileCapturedData {
   tile_id: string;
   x: number;
   y: number;
+  faction_id?: string; // ID фракции, которая захватила тайл
 }
 
 export interface TileCaptureFailedData {
@@ -287,8 +290,8 @@ export class GameWebSocket {
   private isIntentionallyClosed = false;
   private wsUrl: string;
 
-  constructor(wsUrl: string = 'wss://api.1xpixelbattle.ru/api/game/ws') {
-    this.wsUrl = wsUrl;
+  constructor(wsUrl?: string) {
+    this.wsUrl = wsUrl || getWebSocketUrl();
   }
 
   /**

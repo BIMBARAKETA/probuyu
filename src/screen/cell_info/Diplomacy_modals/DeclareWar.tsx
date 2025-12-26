@@ -35,16 +35,15 @@ interface DeclareWarProps {
       | 'delete_task'
       | 'update_task'
       | 'foreign_tile_info'
-      | 'armistice'
       | 'declare_war'
   ) => void;
   onSetDiplomacy: (status: 'neutrality' | 'pact' | 'war', timer: string) => void;
 }
 
-export default function DeclareWar({ tile, navigate, onSetDiplomacy }: DeclareWarProps): ReactElement {
+export default function DeclareWar({ tile, navigate, onSetDiplomacy, onClose }: DeclareWarProps): ReactElement {
   const { t, language } = useTranslation();
   const isRussian = language === 'ru';
-  const handleBack = () => navigate('armistice');
+  const handleBack = () => onClose();
   const handleConfirm = async () => {
     try {
       const factionId = tile.faction_id;
@@ -56,7 +55,7 @@ export default function DeclareWar({ tile, navigate, onSetDiplomacy }: DeclareWa
     } catch (e) {
       console.error('Failed to declare war:', e);
     } finally {
-      navigate('armistice');
+      onClose();
     }
   };
 
