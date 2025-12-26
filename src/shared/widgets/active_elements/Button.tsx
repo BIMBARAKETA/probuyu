@@ -21,10 +21,11 @@ interface ButtonProps {
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
   zIndex?: number;
   fontSize?: number;
+  disabled?: boolean; // Отключить кнопку
 }
 
 // Контейнер для кнопки
-function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10 }: { 
+function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10, disabled = false }: { 
   top?: number; 
   left?: number;
   right?: number;
@@ -36,13 +37,14 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
   onMouseUp?: () => void;
   onMouseLeave?: () => void;
   zIndex?: number;
+  disabled?: boolean;
 }): ReactElement {
   return (
     <div 
-      onClick={onClick}
-      onMouseDown={onMouseDown}
-      onMouseUp={onMouseUp}
-      onMouseLeave={onMouseLeave}
+      onClick={disabled ? undefined : onClick}
+      onMouseDown={disabled ? undefined : onMouseDown}
+      onMouseUp={disabled ? undefined : onMouseUp}
+      onMouseLeave={disabled ? undefined : onMouseLeave}
       style={{
         position: top !== undefined || left !== undefined || right !== undefined ? 'absolute' : 'relative',
         top,
@@ -50,7 +52,8 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
         right,
         width,
         height,
-        cursor: onClick ? 'pointer' : 'default',
+        cursor: disabled ? 'not-allowed' : (onClick ? 'pointer' : 'default'),
+        opacity: disabled ? 0.45 : 1,
         zIndex,
       } as React.CSSProperties}>
       {children}
@@ -180,12 +183,14 @@ export default function Button({
   iconOffsetTop = 0,
   ensureAnimationMs = 350,
   zIndex,
-  fontSize
+  fontSize,
+  disabled = false
 }: ButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
 
   const handleMouseDown = () => {
+    if (disabled) return;
     pressStartRef.current = Date.now();
     setIsPressed(true);
   };
@@ -203,9 +208,8 @@ export default function Button({
   const handleMouseLeave = () => scheduleRelease();
 
   const handleClick = () => {
-    if (onClick) {
-      onClick();
-    }
+    if (disabled || !onClick) return;
+    onClick();
   };
   
   const displayText = children || text || "";
@@ -222,6 +226,7 @@ export default function Button({
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
       zIndex={zIndex}
+      disabled={disabled}
     >
       <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} />
       {iconSrc && (

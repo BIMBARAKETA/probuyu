@@ -70,7 +70,15 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				</TeamInfo>
 				<ProgressBarHp currentHp={currentHp ?? tile.hp} maxHp={tile.hp} totalDamage={totalDamage} top={264} left={14} />
                 
-                <Button text={t('map/capture/button_capture')} top={356} left={14} width={326} height={48} onClick={() => onCapture(tile)} />
+                <Button 
+					text={t('map/capture/button_capture')} 
+					top={356} 
+					left={14} 
+					width={326} 
+					height={48} 
+					onClick={() => onCapture(tile)} 
+					disabled={!tile.is_attackable}
+				/>
 
 		{notification && (
 			<NotifyBanner 
