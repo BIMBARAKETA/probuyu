@@ -94,11 +94,11 @@ function MemberCard({
 					gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
 					solid: colors.bronze
 				};
-		case 'common':
-			return {
-				gradient: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
-				solid: colors.blue_container
-			};
+			case 'common':
+				return {
+					gradient: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
+					solid: colors.blue_container
+				};
 		}
 	};
 

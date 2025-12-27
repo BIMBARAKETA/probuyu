@@ -21,6 +21,7 @@ interface ButtonProps {
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
   zIndex?: number;
   fontSize?: number;
+  borderRadius?: number;
 }
 
 // Контейнер для кнопки
@@ -59,7 +60,7 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
 }
 
 // Фон кнопки
-function ButtonBackground({ width, height, isPressed, palette }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue' }): ReactElement {
+function ButtonBackground({ width, height, isPressed, palette, borderRadius = 10 }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue'; borderRadius?: number }): ReactElement {
   const config = palette === 'green'
     ? {
         bg: `linear-gradient(180deg, ${colors.green_grad} 0%, ${colors.green_grad_dark} 100%)`,
@@ -95,7 +96,7 @@ function ButtonBackground({ width, height, isPressed, palette }: { width: number
       width,
       height,
       background: config.bg,
-      borderRadius: 10, // Такой же как у GreenButton
+      borderRadius,
       border: `1px solid ${colors.black}`,
       boxShadow: isPressed ? config.shadowPressed : config.shadowNormal,
       transition: 'box-shadow 0.15s ease-in-out',
@@ -180,7 +181,8 @@ export default function Button({
   iconOffsetTop = 0,
   ensureAnimationMs = 350,
   zIndex,
-  fontSize
+  fontSize,
+  borderRadius = 10
 }: ButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
@@ -223,7 +225,7 @@ export default function Button({
       onMouseLeave={handleMouseLeave}
       zIndex={zIndex}
     >
-      <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} />
+      <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} borderRadius={borderRadius} />
       {iconSrc && (
         <img 
           src={iconSrc}

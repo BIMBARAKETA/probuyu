@@ -23,6 +23,7 @@ import defaultMineIcon from '../../../assets/map/illustrations_webp/mine_tiles/e
 import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
+import tasksIcon from '../../../assets/main_menu/tasks.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
 import CreateFaction from './submodals/CreateFaction';
@@ -367,7 +368,6 @@ function FactionListMemberCard({
 	level,
 	attack,
 	defence,
-	contribution,
 	rank,
 	topOffset = 0,
 	height = 134
@@ -586,7 +586,7 @@ function FactionListMemberCard({
 				position: 'absolute',
 				bottom: 0,
 				left: 0,
-				width: 111,
+				width: 85,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderTopLeftRadius: 8,
@@ -630,8 +630,8 @@ function FactionListMemberCard({
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
-				left: 112,
-				width: 111,
+				left: 86,
+				width: 84,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderRadius: 0,
@@ -668,12 +668,53 @@ function FactionListMemberCard({
 				</div>
 			</div>
 			
-			{/* Правый прямоугольник - Contribution */}
+			{/* Третий прямоугольник - Tasks */}
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
-				left: 224,
-				width: 110,
+				left: 171,
+				width: 81,
+				height: 44,
+				background: colors.blue_grad_medium,
+				borderRadius: 0,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'flex-start',
+				gap: 8,
+				paddingLeft: 6
+			}}>
+				<img src={tasksIcon} alt="tasks" style={{
+					width: 20,
+					height: 20
+				}} />
+				{/* Контейнер для текста с обводкой */}
+				<div style={{ position: 'relative' }}>
+					{/* Контур текста */}
+					<div style={{
+						...MediumValueTextStroke(),
+						fontSize: 16
+					} as React.CSSProperties}>
+						24
+					</div>
+					{/* Заливка текста */}
+					<div style={{
+						...MediumValueTextFill(),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						fontSize: 16
+					} as React.CSSProperties}>
+						24
+					</div>
+				</div>
+			</div>
+			
+			{/* Правый прямоугольник - People */}
+			<div style={{
+				position: 'absolute',
+				bottom: 0,
+				left: 253,
+				width: 81,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderTopLeftRadius: 0,
@@ -686,7 +727,7 @@ function FactionListMemberCard({
 				gap: 8,
 				paddingLeft: 6
 			}}>
-				<img src={coinIcon} alt="contribution" style={{
+				<img src={peopleIcon} alt="people" style={{
 					width: 20,
 					height: 20
 				}} />
@@ -697,7 +738,7 @@ function FactionListMemberCard({
 						...MediumValueTextStroke(),
 						fontSize: 16
 					} as React.CSSProperties}>
-						{contribution}
+						+42
 					</div>
 					{/* Заливка текста */}
 					<div style={{
@@ -707,7 +748,7 @@ function FactionListMemberCard({
 						left: 0,
 						fontSize: 16
 					} as React.CSSProperties}>
-						{contribution}
+						+42
 					</div>
 				</div>
 			</div>
@@ -735,6 +776,38 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		updateLeft();
 		window.addEventListener('resize', updateLeft);
 		return () => window.removeEventListener('resize', updateLeft);
+	}, []);
+	
+	// Адаптивная высота для скроллпанелей (адаптация под размер модалки)
+	const [scrollPanelBottom, setScrollPanelBottom] = useState<number>(80);
+	useEffect(() => {
+		const updateScrollPanelBottom = () => {
+			// Размер модалки
+			const headerHeight = 84; // верхняя панель
+			const footerHeight = 76; // нижний футер
+			const modalHeight = window.innerHeight - headerHeight - footerHeight;
+			
+			// Отступы внутри модалки
+			const scrollPanelTop = 156; // положение скроллпанели от верха модалки
+			const createButtonHeight = 80; // высота кнопки создания фракции
+			const minScrollHeight = 200; // минимальная высота скроллпанели
+			
+			// Доступная высота для скроллпанели = высота модалки - отступ сверху
+			const availableHeight = modalHeight - scrollPanelTop;
+			
+			// Если места достаточно для скроллпанели + кнопки - оставляем 80px снизу
+			// Если нет - уменьшаем отступ, но сохраняем минимальную высоту скроллпанели
+			if (availableHeight >= minScrollHeight + createButtonHeight) {
+				setScrollPanelBottom(createButtonHeight);
+			} else {
+				// Оставляем столько места снизу, сколько возможно при минимальной высоте скроллпанели
+				setScrollPanelBottom(Math.max(0, modalHeight - scrollPanelTop - minScrollHeight));
+			}
+		};
+		
+		updateScrollPanelBottom();
+		window.addEventListener('resize', updateScrollPanelBottom);
+		return () => window.removeEventListener('resize', updateScrollPanelBottom);
 	}, []);
 	
 	// Состояние для реальных данных фракций
@@ -796,18 +869,18 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	useEffect(() => {
 		const loadMyFaction = async () => {
 			try {
-				// console.log('🔍 Loading user faction...');
+				console.log('🔍 Loading user faction...');
 				const myFactionData = await getMyFaction();
 				
 				if (myFactionData) {
-					// console.log('✅ User faction loaded:', myFactionData);
+					console.log('✅ User faction loaded:', myFactionData);
 					setMyFaction(myFactionData);
 					setFactionState('infraction'); // Пользователь в фракции
 					
 					// Добавляем фракцию пользователя в joinedFactions
 					setJoinedFactions(new Set([myFactionData.name]));
 				} else {
-					// console.log('ℹ️ User is not in any faction');
+					console.log('ℹ️ User is not in any faction');
 					setMyFaction(null);
 					setFactionState('notinfraction');
 				}
@@ -826,7 +899,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Логируем текущую фракцию пользователя для отладки
 	useEffect(() => {
 		if (myFaction) {
-			// console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
+			console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
 		}
 	}, [myFaction]);
 	
@@ -836,10 +909,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			try {
 				setIsLoadingFactions(true);
 				setFactionsError(null);
-				// console.log('📊 Loading factions list...');
+				console.log('📊 Loading factions list...');
 				
 				const factionsData = await fetchFactionsList();
-				// console.log('✅ Factions loaded:', factionsData);
+				console.log('✅ Factions loaded:', factionsData);
 				
 				// Сортируем фракции по количеству тайлов (от большего к меньшему)
 				const sortedFactions = [...factionsData.factions].sort((a, b) => {
@@ -867,10 +940,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				try {
 					setIsLoadingUsers(true);
 					setUsersError(null);
-					// console.log('👥 Loading users list...');
+					console.log('👥 Loading users list...');
 					
 					const usersData = await fetchAllUsers();
-					// console.log('✅ Users loaded:', usersData);
+					console.log('✅ Users loaded:', usersData);
 					
 					// Сортируем пользователей по атаке (от большего к меньшему)
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
@@ -995,12 +1068,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик клика на кнопку Join
 	const handleJoinClick = async (factionName: string, factionId: string) => {
 		try {
-			// console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
+			console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
 			
 			// Отправляем запрос к API
 			const response = await joinFaction(factionId);
 			
-			// console.log('📊 Join response:', response);
+			console.log('📊 Join response:', response);
 			
 		if (response.success) {
 			// Успешное вступление - перезагружаем фракцию пользователя
@@ -1010,25 +1083,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			// Обновляем fraction_id в localStorage
 			if (myFactionData) {
 				localStorage.setItem('fraction_id', myFactionData.id);
-				// console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
+				console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
 			}
 			
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
 			
 			// Переподключаем WebSocket для получения событий новой фракции
-			// console.log('🔌 Reconnecting WebSocket after joining faction...');
+			console.log('🔌 Reconnecting WebSocket after joining faction...');
 			const ws = getWebSocket();
 			ws.reconnect();
 			
-			// console.log('🎉 Setting joinNotification (success):', response.message);
+			console.log('🎉 Setting joinNotification (success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully joined faction!',
 				palette: 'green'
 			});
 		} else {
 			// Ошибка вступления
-			// console.log('❌ Setting joinNotification (error):', response.message);
+			console.log('❌ Setting joinNotification (error):', response.message);
 			setJoinNotification({
 				text: response.message || 'Failed to join faction',
 				palette: 'red'
@@ -1036,7 +1109,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		}
 	} catch (error: any) {
 		console.error('❌ Error joining faction:', error);
-		// console.log('❌ Setting joinNotification (exception):', error?.message);
+		console.log('❌ Setting joinNotification (exception):', error?.message);
 		setJoinNotification({
 			text: error?.message || 'Failed to join faction',
 			palette: 'red'
@@ -1060,12 +1133,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик подтверждения выхода
 	const handleConfirmLeave = async () => {
 		try {
-			// console.log('👋 Attempting to leave faction...');
+			console.log('👋 Attempting to leave faction...');
 			
 			// Отправляем запрос к API
 			const response = await leaveFaction();
 			
-			// console.log('📊 Leave response:', response);
+			console.log('📊 Leave response:', response);
 			
 		if (response.success) {
 			// Успешный выход из фракции
@@ -1076,15 +1149,15 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			
 			// Очищаем fraction_id из localStorage
 			localStorage.removeItem('fraction_id');
-			// console.log('🗑️ Removed fraction_id from localStorage');
+			console.log('🗑️ Removed fraction_id from localStorage');
 			
 			// Переподключаем WebSocket после выхода из фракции
-			// console.log('🔌 Reconnecting WebSocket after leaving faction...');
+			console.log('🔌 Reconnecting WebSocket after leaving faction...');
 			const ws = getWebSocket();
 			ws.reconnect();
 			
 			// Показываем зеленое уведомление
-			// console.log('🎉 Setting joinNotification (leave success):', response.message);
+			console.log('🎉 Setting joinNotification (leave success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully left faction!',
 				palette: 'green'
@@ -1092,7 +1165,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
-				// console.log('❌ Setting joinNotification (leave error):', response.message);
+				console.log('❌ Setting joinNotification (leave error):', response.message);
 				setJoinNotification({
 					text: response.message || 'Failed to leave faction',
 					palette: 'red'
@@ -1101,7 +1174,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		} catch (error: any) {
 			console.error('❌ Error leaving faction:', error);
 			setShowLeaveFaction(false);
-			// console.log('❌ Setting joinNotification (leave exception):', error?.message);
+			console.log('❌ Setting joinNotification (leave exception):', error?.message);
 			setJoinNotification({
 				text: error?.message || 'Failed to leave faction',
 				palette: 'red'
@@ -1162,7 +1235,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
 				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
 			]}
-			isUserInFaction={!!localStorage.getItem('fraction_id')}
 		/>
 	</div>
 	
@@ -1228,7 +1300,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={attackOptions}
 							onChange={(value: string) => {
-								// console.log('🎯 Attack filter changed:', value);
+								console.log('🎯 Attack filter changed:', value);
 								setAttackFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1243,7 +1315,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={defenseOptions}
 							onChange={(value: string) => {
-								// console.log('🛡️ Defense filter changed:', value);
+								console.log('🛡️ Defense filter changed:', value);
 								setDefenseFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1258,7 +1330,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={roleOptions}
 							onChange={(value: string) => {
-								// console.log('👤 Role filter changed:', value);
+								console.log('👤 Role filter changed:', value);
 								setRoleFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1281,7 +1353,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					top: 156,
 					left: panelLeft,
 					width: PANEL_WIDTH,
-					bottom: 80, // вплотную к контейнеру с кнопкой (его высота 80)
+					bottom: scrollPanelBottom,
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',
@@ -1457,7 +1529,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 									status={t('footer_menu/faction/players/online')}
 									attack={user.attack}
 									defence={user.defense}
-									contribution={user.gold_balance}
+									contribution={user.faction_points}
 									rank={index + 1}
 									onNavigate={() => {}}
 									topOffset={0}
@@ -1558,7 +1630,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						try {
 							// Вызываем API для создания фракции
 							const response = await createFraction(factionName);
-							// console.log('✅ Faction created:', response);
+							console.log('✅ Faction created:', response);
 							
 							// Создаем новую карточку фракции
 							const newFaction: FactionListItem = {
@@ -1610,7 +1682,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		)}
 		
 		{joinNotification && (() => {
-			// console.log('🔔 Rendering joinNotification:', joinNotification);
+			console.log('🔔 Rendering joinNotification:', joinNotification);
 			return (
 				<div style={{
 					position: 'absolute',
@@ -1626,7 +1698,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							palette={joinNotification.palette}
 							isVisible={true}
 							onClose={() => {
-								// console.log('🔕 Closing joinNotification');
+								console.log('🔕 Closing joinNotification');
 								setJoinNotification(null);
 							}}
 						/>

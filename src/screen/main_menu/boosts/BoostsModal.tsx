@@ -248,9 +248,9 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
                         const abort = new AbortController();
                         try {
                             await purchaseBoost(selectedBoost.id, abort.signal);
-                            setNotify({ text: `${selectedBoost.title} is activated`, palette: 'green', visible: true });
+                            setNotify({ text: `${selectedBoost.title} ${t('notifications/boost/activated')}`, palette: 'green', visible: true });
                         } catch (e: any) {
-                            setNotify({ text: e?.message || 'Purchase failed', palette: 'red', visible: true });
+                            setNotify({ text: e?.message || t('notifications/boost/purchase_failed'), palette: 'red', visible: true });
                         } finally {
                             setSelectedBoost(null);
                         }

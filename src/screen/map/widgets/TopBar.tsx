@@ -323,7 +323,7 @@ export default function TopBar({
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
-					// Debug screen removed
+					setCurrentScreen('HELP');
 					setShowProfile(false);
 				}}
 				onOpenNotifyDebug={() => {
