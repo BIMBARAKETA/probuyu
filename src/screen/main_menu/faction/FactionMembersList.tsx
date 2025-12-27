@@ -28,21 +28,12 @@ const getMemberPhotoUrl = (photoUrl: string | null | undefined, fallback: string
 	return fallback;
 };
 
-// Helper функция для определения, является ли текст английским
-const isEnglishText = (text: string): boolean => {
-	if (!text) return false;
-	// Проверяем, содержит ли текст хотя бы один латинский символ
-	const latinRegex = /[a-zA-Z]/;
-	return latinRegex.test(text);
-};
-
 interface FactionMembersListProps {
     tile?: ApiTile;
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player') => void;
 	onSelectMember: (userId: string) => void;
-	factionName?: string;
 }
 
 // Компонент карточки члена фракции
@@ -476,20 +467,8 @@ function MemberCard({
 	);
 }
 
-export default function FactionMembersList({ navigate, onSelectMember, factionName: factionNameProp }: FactionMembersListProps): ReactElement {
+export default function FactionMembersList({ navigate, onSelectMember }: FactionMembersListProps): ReactElement {
 	const { t } = useTranslation();
-	
-	// Получаем название фракции из пропса или localStorage
-	const [factionName, setFactionName] = useState<string>(factionNameProp || '');
-	
-	useEffect(() => {
-		if (!factionNameProp) {
-			const storedName = localStorage.getItem('current_faction_name');
-			if (storedName) {
-				setFactionName(storedName);
-			}
-		}
-	}, [factionNameProp]);
 	
 	const handleClose = () => {
 		navigate('faction');
@@ -505,26 +484,6 @@ export default function FactionMembersList({ navigate, onSelectMember, factionNa
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [error, setError] = useState<string | null>(null);
 	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-	
-	// Адаптивное масштабирование модалки
-	const [modalHeight, setModalHeight] = useState<number>(600);
-	
-	useEffect(() => {
-		const updateModalHeight = () => {
-			const topOffset = 72; // 68px топбар + 4px отступ
-			const bottomOffset = 84; // 80px футер + 4px отступ
-			const maxModalHeight = 600;
-			
-			const availableHeight = window.innerHeight - topOffset - bottomOffset;
-			const newModalHeight = Math.min(availableHeight, maxModalHeight);
-			
-			setModalHeight(Math.max(newModalHeight, 400)); // минимум 400px
-		};
-		
-		updateModalHeight();
-		window.addEventListener('resize', updateModalHeight);
-		return () => window.removeEventListener('resize', updateModalHeight);
-	}, []);
 
 	useEffect(() => {
 		let abort = false;
@@ -588,7 +547,7 @@ export default function FactionMembersList({ navigate, onSelectMember, factionNa
 
 	return (
 		<>
-		<ModalContainer onClose={handleClose} width={358} height={modalHeight} animateAppear appearDurationMs={400}>
+		<ModalContainer onClose={handleClose} width={358} height={600} animateAppear appearDurationMs={400}>
 			{/* Кастомный заголовок в две строки */}
 			<>
 				{/* Контур (stroke) - первая строка */}
@@ -617,39 +576,31 @@ export default function FactionMembersList({ navigate, onSelectMember, factionNa
 					zIndex: 2
 				} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
 				
-			{/* Контур (stroke) - вторая строка (название фракции) */}
+			{/* Контур (stroke) - вторая строка */}
 			<h3 style={{
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
 				top: 44,
 				left: 16,
-				right: 16,
 				color: 'transparent',
 				WebkitTextStroke: `2.5px ${colors.black}`,
 				textStroke: `2.5px ${colors.black}`,
-				wordWrap: 'break-word',
-				overflowWrap: 'break-word',
-				fontSize: isEnglishText(factionName) ? 'calc(var(--font-size-title) + 2px)' : 'var(--font-size-title)',
 				zIndex: 1
-			} as React.CSSProperties}>{factionName || 'Unknown Faction'}</h3>
-			{/* Заливка (fill) - вторая строка (название фракции) */}
+			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
+			{/* Заливка (fill) - вторая строка */}
 			<h3 style={{
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
 				top: 44,
 				left: 16,
-				right: 16,
 				WebkitTextStroke: '0 transparent',
 				textStroke: '0 transparent',
 				textShadow: 'none',
 				color: colors.white,
-				wordWrap: 'break-word',
-				overflowWrap: 'break-word',
-				fontSize: isEnglishText(factionName) ? 'calc(var(--font-size-title) + 2px)' : 'var(--font-size-title)',
 				zIndex: 2
-			} as React.CSSProperties}>{factionName || 'Unknown Faction'}</h3>
+			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
 		</>
 		
 	<ScrollPanel 
@@ -733,7 +684,7 @@ export default function FactionMembersList({ navigate, onSelectMember, factionNa
 		top={184} 
 		left={-1} 
 		width={356} 
-		height={modalHeight - 184 - 3}
+		height={413}
 		direction="vertical"
 		noBorder={true}
 	>

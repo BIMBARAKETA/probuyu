@@ -763,6 +763,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
+	
+	// Состояние для поиска фракций
+	const [factionSearchQuery, setFactionSearchQuery] = useState('');
+	
 
 	// Центрирование панелей на широком экране
 	const PANEL_WIDTH = 358;
@@ -776,38 +780,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		updateLeft();
 		window.addEventListener('resize', updateLeft);
 		return () => window.removeEventListener('resize', updateLeft);
-	}, []);
-	
-	// Адаптивная высота для скроллпанелей (адаптация под размер модалки)
-	const [scrollPanelBottom, setScrollPanelBottom] = useState<number>(80);
-	useEffect(() => {
-		const updateScrollPanelBottom = () => {
-			// Размер модалки
-			const headerHeight = 84; // верхняя панель
-			const footerHeight = 76; // нижний футер
-			const modalHeight = window.innerHeight - headerHeight - footerHeight;
-			
-			// Отступы внутри модалки
-			const scrollPanelTop = 156; // положение скроллпанели от верха модалки
-			const createButtonHeight = 80; // высота кнопки создания фракции
-			const minScrollHeight = 200; // минимальная высота скроллпанели
-			
-			// Доступная высота для скроллпанели = высота модалки - отступ сверху
-			const availableHeight = modalHeight - scrollPanelTop;
-			
-			// Если места достаточно для скроллпанели + кнопки - оставляем 80px снизу
-			// Если нет - уменьшаем отступ, но сохраняем минимальную высоту скроллпанели
-			if (availableHeight >= minScrollHeight + createButtonHeight) {
-				setScrollPanelBottom(createButtonHeight);
-			} else {
-				// Оставляем столько места снизу, сколько возможно при минимальной высоте скроллпанели
-				setScrollPanelBottom(Math.max(0, modalHeight - scrollPanelTop - minScrollHeight));
-			}
-		};
-		
-		updateScrollPanelBottom();
-		window.addEventListener('resize', updateScrollPanelBottom);
-		return () => window.removeEventListener('resize', updateScrollPanelBottom);
 	}, []);
 	
 	// Состояние для реальных данных фракций
@@ -835,6 +807,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		setDefenseFilter(t('footer_menu/faction/players/filters/defence/all_levels'));
 		setRoleFilter(t('footer_menu/faction/players/filters/role/all'));
 	}, [language, t]);
+	
+	// Очищаем поисковый запрос при переключении вкладок
+	useEffect(() => {
+		setFactionSearchQuery('');
+	}, [activeTab]);
 	
 	// Состояние для отображения модалки Join Faction
 	const [showJoinFaction, setShowJoinFaction] = useState(false);
@@ -1054,6 +1031,22 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Получаем отфильтрованных пользователей
 	const filteredUsers = getFilteredUsers();
 	
+	// Функция фильтрации фракций по поисковому запросу
+	const getFilteredFactions = (): FactionListItem[] => {
+		if (!factionSearchQuery.trim()) {
+			return factions; // Если запрос пустой, возвращаем все фракции
+		}
+		
+		const query = factionSearchQuery.toLowerCase().trim();
+		return factions.filter(faction => 
+			faction.name.toLowerCase().includes(query) ||
+			faction.owner_name.toLowerCase().includes(query)
+		);
+	};
+	
+	// Получаем отфильтрованные фракции
+	const filteredFactions = getFilteredFactions();
+	
 	// Очистка таймера при размонтировании
 	useEffect(() => {
 		return () => {
@@ -1254,12 +1247,50 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	}}>
 				<SubmenuHeader title={t('footer_menu/faction/title')} />
 
+		{/* Панель ввода для фильтров фракций */}
+		{activeTab === 'factions' && (
+			<div style={{
+				position: 'absolute',
+				top: 140,
+				left: panelLeft,
+				width: 356,
+				height: 44,
+				background: 'linear-gradient(180deg, rgba(4, 54, 144, 1) 0%, rgba(5, 61, 164, 1) 100%)',
+				border: `1px solid ${colors.black}`,
+				borderRadius: 12,
+				boxShadow: 'inset 0px 3px 0px 0px rgba(0, 0, 0, 0.25)',
+				display: 'flex',
+				alignItems: 'center',
+				padding: '0 12px',
+				zIndex: 5,
+			}}>
+				<input
+					type="text"
+					placeholder={t('footer_menu/faction/factions/search_placeholder')}
+					className="faction-search-input"
+					value={factionSearchQuery}
+					onChange={(e) => setFactionSearchQuery(e.target.value)}
+					style={{
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						fontSize: '14px',
+						lineHeight: '20px',
+						color: colors.white,
+						textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
+						backgroundColor: 'transparent',
+						border: 'none',
+						outline: 'none',
+						width: '100%',
+					}}
+				/>
+			</div>
+		)}
+
 		{/* Переключатель FACTIONS/PLAYERS */}
 		<div style={{
 			position: 'absolute',
 			top: 88,
-			left: '50%',
-			transform: 'translateX(-50%)',
+			left: panelLeft,
 			zIndex: 10,
 		}}>
 					<TabSwitcher
@@ -1268,7 +1299,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				leftLabel={t('footer_menu/faction/tabs/factions')}
 				rightLabel={t('footer_menu/faction/tabs/players')}
 				leftWidth={175}
-				rightWidth={175}
+				rightWidth={205}
 				activeTab={activeTab === 'factions' ? 'left' : 'right'}
 				onTabChange={(tab) => setActiveTab(tab === 'left' ? 'factions' : 'players')}
 			/>
@@ -1344,20 +1375,37 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		<style>{`
 			.factions-scroll-panel::-webkit-scrollbar { display: none; }
 			.scroll-panel::-webkit-scrollbar { display: none; }
+			.faction-search-input::placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
+			.faction-search-input::-webkit-input-placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
+			.faction-search-input::-moz-placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
+			.faction-search-input:-ms-input-placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
 		`}</style>
 		{activeTab === 'factions' && (
 			<div
 				className="factions-scroll-panel"
 				style={{
 					position: 'absolute',
-					top: 156,
+					top: 192,
 					left: panelLeft,
 					width: PANEL_WIDTH,
-					bottom: scrollPanelBottom,
+					bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',
 					msOverflowStyle: 'none',
+					zIndex: 10,
 				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{isLoadingFactions ? (
@@ -1388,10 +1436,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					}}>
 						{factionsError}
 					</div>
+				) : filteredFactions.length === 0 ? (
+					// Сообщение, если поиск не дал результатов
+					<div style={{
+						position: 'absolute',
+						top: 200,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						color: colors.white,
+						fontSize: 16,
+						fontFamily: 'Bowlby One SC',
+						textAlign: 'center',
+						padding: '0 20px',
+					}}>
+						{t('footer_menu/faction/factions/no_factions_found')}
+					</div>
 				) : (
 					<>
-						{/* Карточки фракций из API */}
-						{factions.map((faction, index) => (
+						{/* Карточки фракций из API (отфильтрованные) */}
+						{filteredFactions.map((faction, index) => (
 							<FactionCard
 								key={faction.id}
 								top={index * 192}
@@ -1413,7 +1476,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			)}
 
 		{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
-		{activeTab === 'factions' && (
+		{activeTab === 'factions' && !myFaction && (
 			<div style={{
 				position: 'absolute',
 				left: -2,

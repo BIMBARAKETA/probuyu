@@ -308,7 +308,7 @@ map/faction/delete_task/title,УДАЛИТЬ ЗАДАЧУ,delete task
 map/faction/delete_task/text,Вы уверены что хотите удалить задачу "{taskName}"? Это действие не может быть отменено.,Are you sure you want to delete the task "{taskName}"? This action cannot be undone.
 map/faction/delete_task/button_cancel,ОТМЕНА,cancel
 map/faction/delete_task/button_delete,УДАЛИТЬ,delete
-map/faction/members_list/title_line1,УЧАСТНИКИ ФРАКЦИИ,FACTION MEMBERS
+map/faction/members_list/title_line1,ФРАКЦИЯ,faction
 map/faction/members_list/title_line2,СПИСОК УЧАСТНИКОВ,member list
 map/faction/members_list/label_role,роль,role
 map/faction/members_list/filter_all,Все,All

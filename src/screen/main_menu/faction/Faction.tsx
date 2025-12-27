@@ -11,12 +11,17 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ScrollPanel, DonorCard, Button, MemberCardContainer, NotifyBanner } from '../../../shared/widgets';
-import { ProgressBar } from '../../../shared/widgets/progress';
+import { ScrollPanel, DonorCard, Button, /* MemberCardContainer, */ NotifyBanner } from '../../../shared/widgets';
+// import { ProgressBar } from '../../../shared/widgets/progress';
 import coin from '../../../assets/common/coin.png';
 import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
-import penIcon from '../../../assets/tile-info/pen.svg';
-import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
+// import penIcon from '../../../assets/tile-info/pen.svg';
+// import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
+// import top1don from '../../../assets/profile_photos/top1don.jpg';
+// import top2don from '../../../assets/profile_photos/top2don.jpg';
+// import top3don from '../../../assets/profile_photos/top3don.jpg';
+// import penIcon from '../../../assets/tile-info/pen.svg';
+// import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
@@ -37,28 +42,52 @@ interface FactionProps {
     tile?: ApiTile;
 	onClose: () => void;
 	role: Role;
-    navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'coalitions') => void;
-	tasksCount: number;
+    navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' /* | 'create_task' | 'delete_task' | 'update_task' | 'coalitions' */) => void;
+	// tasksCount: number;
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 	targetFactionId?: string; // ID фракции для отображения (если не указан - показываем свою фракцию)
 }
 
-export default function Faction({ onClose, navigate, tasksCount, notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
+export default function Faction({ onClose, navigate, /* tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
 	const [isGoldButton2Pressed, setIsGoldButton2Pressed] = React.useState(false);
     const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
-    const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
+    // const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
 	const [isUpgradeCapitalButtonPressed, setIsUpgradeCapitalButtonPressed] = React.useState(false);
 	const [data, setData] = useState<FactionSummary | null>(null);
 	const [membersTotal, setMembersTotal] = useState<number>(0);
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [, setLoading] = useState<boolean>(false);
     const [, setError] = useState<string | null>(null);
-    const [isOwner, setIsOwner] = useState<boolean>(false);
+    // const [isOwner, setIsOwner] = useState<boolean>(false);
+	
+	// Состояние для динамической высоты скролл-панели
+	const [scrollHeight, setScrollHeight] = useState<number>(513);
+
+	// Обновляем высоту скролл-панели при изменении размера окна
+	React.useEffect(() => {
+		const updateScrollHeight = () => {
+			const topOffset = 72; // 68px топбар + 4px отступ
+			const bottomOffset = 84; // 80px футер + 4px отступ
+			const maxModalHeight = 580;
+			const modalPadding = 16; // padding модалки
+			const contentTopOffset = 62; // отступ сверху внутри модалки
+			
+			const availableHeight = window.innerHeight - topOffset - bottomOffset;
+			const modalHeight = Math.min(availableHeight, maxModalHeight);
+			const newScrollHeight = Math.max(modalHeight - modalPadding - contentTopOffset, 200);
+			
+			setScrollHeight(newScrollHeight);
+		};
+
+		updateScrollHeight();
+		window.addEventListener('resize', updateScrollHeight);
+		return () => window.removeEventListener('resize', updateScrollHeight);
+	}, []);
 
 	useEffect(() => {
 		let abort = false;
@@ -99,15 +128,15 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                         const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
                         const uid: string | undefined = payload?.id;
                         if (uid && faction?.faction?.owner_id) {
-                            setIsOwner(uid === faction.faction.owner_id);
+                            // setIsOwner(uid === faction.faction.owner_id);
                         } else {
-                            setIsOwner(false);
+                            // setIsOwner(false);
                         }
                     } else {
-                        setIsOwner(false);
+                        // setIsOwner(false);
                     }
                 } catch {
-                    setIsOwner(false);
+                    // setIsOwner(false);
                 }
 			} catch (e) {
 				if (abort) return;
@@ -155,6 +184,10 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 			onClose={onClose}
 			width={358}
 			height={580}
+			maxHeight={580}
+			adaptiveHeight={true}
+			topOffset={72}
+			bottomOffset={84}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/faction/title')}
@@ -167,7 +200,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 358,
-				height: 513,
+				height: scrollHeight,
 				overflowY: 'auto',
 				overflowX: 'hidden',
 				// Прячем scrollbar
@@ -442,10 +475,10 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				
 				{/* Скроллируемая панель */}
 				<ScrollPanel
-					top={410}
+					top={400}
 					left={16}
 					width={326}
-					height={180}
+					height={232}
 					headerHeight={60}
 					headerContent={
 						<>
@@ -497,11 +530,18 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					flexDirection: 'column',
 					gap: 8
 				}}>
-                    {members.slice(0, 3).map((m, idx) => {
+                    {members.map((m, idx) => {
 						const role = (m.role || 'MEMBER').toLowerCase();
 						const roleText = role === 'owner' 
 							? t('map/faction/role_owner') 
 							: t('map/faction/role_member');
+						
+						// Определяем тип бейджа: золотой, серебряный, бронзовый, синий для остальных
+						let badgeType: 'gold' | 'silver' | 'bronze' | 'common' = 'common';
+						if (idx === 0) badgeType = 'gold';
+						else if (idx === 1) badgeType = 'silver';
+						else if (idx === 2) badgeType = 'bronze';
+						
 						return (
 							<DonorCard
 								key={m.user_id}
@@ -510,7 +550,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								owner={roleText}
 								amount={m.gold_balance ?? 0}
 								photo={getMemberPhotoUrl(m.photo_url, defaultAvatar)}
-								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
+								badgeType={badgeType}
 							/>
 						);
 					})}
@@ -542,7 +582,8 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				</Button>
 			)}
 				
-				{/* Контейнер tasks с двумя состояниями */}
+				{/* Контейнер tasks с двумя состояниями - ЗАКОММЕНТИРОВАНО */}
+				{/* 
 				<div style={{
 					position: 'absolute',
 					top: 666,
@@ -555,7 +596,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				overflow: 'hidden',
 				transition: 'height 0.3s ease-in-out 0.5s',
 			}}>
-					{/* Текст "tasks" - контур */}
+					{/* Текст "tasks" - контур }
 					<div style={{
 						...SmallTextStroke(),
 						fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
@@ -565,7 +606,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					} as React.CSSProperties}>
 						{t('map/faction/tasks')}
 					</div>
-					{/* Текст "tasks" - заливка */}
+					{/* Текст "tasks" - заливка }
 					<div style={{
 						...SmallTextFill(),
 						fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
@@ -576,7 +617,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						{t('map/faction/tasks')}
 					</div>
 					
-					{/* Текст с количеством задач - контур */}
+					{/* Текст с количеством задач - контур }
 					<div style={{
 						...MediumValueTextStroke(),
 						fontSize: 18,
@@ -586,7 +627,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					} as React.CSSProperties}>
 						{tasksCount}
 					</div>
-					{/* Текст с количеством задач - заливка */}
+					{/* Текст с количеством задач - заливка }
 					<div style={{
 						...MediumValueTextFill(),
 						fontSize: 18,
@@ -597,7 +638,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						{tasksCount}
 					</div>
 					
-					{/* Кнопка "add task" в состоянии с задачами - на основном контейнере - скрыта для чужих фракций */}
+					{/* Кнопка "add task" в состоянии с задачами - на основном контейнере - скрыта для чужих фракций /}
 					{tasksCount > 0 && !isForeignFaction && (
 						<div style={{
 							position: 'absolute',
@@ -616,7 +657,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 						</div>
 					)}
 					
-					{/* Внутренний прямоугольник - показывается всегда */}
+					{/* Внутренний прямоугольник - показывается всегда }
 					<div style={{
 						position: 'absolute',
 						bottom: 0,
@@ -626,10 +667,10 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					background: colors.blue_shadow,
 					transition: 'height 0.3s ease-in-out 0.5s',
 				}}>
-						{/* Контент для состояния когда нет задач - скрыт для чужих фракций */}
+						{/* Контент для состояния когда нет задач }
 						{tasksCount === 0 && !isForeignFaction && (
 							<>
-								{/* Текст "no contributions yet" - контур */}
+								{/* Текст "no contributions yet" - контур }
 								<div style={{
 									...MediumValueTextStroke(),
 									position: 'absolute',
@@ -640,7 +681,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								} as React.CSSProperties}>
 									{t('map/faction/no_tasks_yet')}
 								</div>
-								{/* Текст "no contributions yet" - заливка */}
+								{/* Текст "no contributions yet" - заливка }
 								<div style={{
 									...MediumValueTextFill(),
 									position: 'absolute',
@@ -652,7 +693,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									{t('map/faction/no_tasks_yet')}
 								</div>
 								
-								{/* Обёртка для кнопки с центрированием */}
+								{/* Обёртка для кнопки с центрированием }
 								<div style={{
 									position: 'absolute',
 									bottom: 12,
@@ -672,7 +713,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 							</>
 						)}
 						
-						{/* Сообщение для чужих фракций когда нет задач */}
+						{/* Сообщение для чужих фракций когда нет задач /}
 						{tasksCount === 0 && isForeignFaction && (
 							<div style={{
 								...MediumValueTextFill(),
@@ -686,10 +727,10 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 							</div>
 						)}
 						
-						{/* Контент для состояния когда есть задачи */}
+						{/* Контент для состояния когда есть задачи /}
 						{tasksCount > 0 && (
 							<MemberCardContainer top={12} width={310} height={131}>
-								{/* Текст "attack faction" - контур */}
+								{/* Текст "attack faction" - контур }
 								<div style={{
 									...MediumValueTextStroke(),
 									position: 'absolute',
@@ -699,7 +740,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								} as React.CSSProperties}>
 									{t('map/faction/task_mock_title')}
 								</div>
-								{/* Текст "attack faction" - заливка */}
+								{/* Текст "attack faction" - заливка }
 								<div style={{
 									...MediumValueTextFill(),
 									position: 'absolute',
@@ -710,7 +751,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									{t('map/faction/task_mock_title')}
 								</div>
 								
-								{/* Текст "capture 3 factions" - контур */}
+								{/* Текст "capture 3 factions" - контур }
 								<div style={{
 									...SmallTextStroke(),
 									position: 'absolute',
@@ -720,7 +761,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								} as React.CSSProperties}>
 									{t('map/faction/task_mock_description')}
 								</div>
-								{/* Текст "capture 3 factions" - заливка */}
+								{/* Текст "capture 3 factions" - заливка }
 								<div style={{
 									...SmallTextFill(),
 									position: 'absolute',
@@ -731,7 +772,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									{t('map/faction/task_mock_description')}
 								</div>
 								
-								{/* Кнопки редактирования и удаления задач - скрыты для чужих фракций */}
+								{/* Кнопки редактирования и удаления задач - скрыты для чужих фракций }
 								{!isForeignFaction && (
 									<>
 										<div style={{
@@ -776,7 +817,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									progress={50}
 								/>
 								
-								{/* Горизонтальная линия под прогрессбаром */}
+								{/* Горизонтальная линия под прогрессбаром }
 								<div style={{
 									position: 'absolute',
 									top: 86,
@@ -786,7 +827,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									background: colors.blue_light_bright_container
 								}} />
 								
-								{/* Монетка */}
+								{/* Монетка }
 								<img
 									src={coin}
 									alt="coin"
@@ -800,7 +841,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									}}
 								/>
 								
-								{/* Текст "20" - контур */}
+								{/* Текст "20" - контур }
 								<div style={{
 									...MediumValueTextStroke(),
 									position: 'absolute',
@@ -811,7 +852,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								} as React.CSSProperties}>
 									20
 								</div>
-								{/* Текст "20" - заливка */}
+								{/* Текст "20" - заливка }
 								<div style={{
 									...MediumValueTextFill(),
 									position: 'absolute',
@@ -823,7 +864,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 									20
 								</div>
 								
-								{/* Текст "Expires in: 24h" - контур */}
+								{/* Текст "Expires in: 24h" - контур 
 								<div style={{
 									...SmallTextStroke(),
 									fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
@@ -834,7 +875,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 								} as React.CSSProperties}>
 									{t('map/faction/expires_in', { time: '24h' })}
 								</div>
-								{/* Текст "Expires in: 24h" - заливка */}
+								{/* Текст "Expires in: 24h" - заливка 
 								<div style={{
 									...SmallTextFill(),
 									fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
@@ -852,7 +893,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				
 			{/* Кнопка gold distribution */}
 			<div 
-				style={{ position: 'absolute', top: tasksCount === 0 ? 838 : 902, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+				style={{ position: 'absolute', top: 640, left: 16 }}
 					onMouseDown={() => setIsGoldButton1Pressed(true)}
 					onMouseUp={() => setIsGoldButton1Pressed(false)}
 					onMouseLeave={() => setIsGoldButton1Pressed(false)}
@@ -959,7 +1000,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				
 			{/* Кнопка Tax management */}
 			<div 
-				style={{ position: 'absolute', top: tasksCount === 0 ? 898 : 962, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+				style={{ position: 'absolute', top: 700, left: 16 }}
 					onMouseDown={() => setIsGoldButton2Pressed(true)}
 					onMouseUp={() => setIsGoldButton2Pressed(false)}
 					onMouseLeave={() => setIsGoldButton2Pressed(false)}
@@ -1066,7 +1107,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 				
 			{/* Кнопка Appointment of officers */}
 			<div 
-				style={{ position: 'absolute', top: tasksCount === 0 ? 958 : 1022, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+				style={{ position: 'absolute', top: 760, left: 16 }}
 					onMouseDown={() => setIsGoldButton3Pressed(true)}
 					onMouseUp={() => setIsGoldButton3Pressed(false)}
 					onMouseLeave={() => setIsGoldButton3Pressed(false)}
@@ -1171,10 +1212,11 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 					</Button>
 				</div>
 				
-            {/* Кнопка Coalitions (только для владельца) */}
+            {/* Кнопка Coalitions (только для владельца) - ЗАКОММЕНТИРОВАНО */}
+            {/* 
             {isOwner && (
                 <div 
-                    style={{ position: 'absolute', top: tasksCount === 0 ? 1018 : 1082, left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+                    style={{ position: 'absolute', top: 1018, left: 16 }}
                     onMouseDown={() => setIsCoalitionsButtonPressed(true)}
                     onMouseUp={() => setIsCoalitionsButtonPressed(false)}
                     onMouseLeave={() => setIsCoalitionsButtonPressed(false)}
@@ -1188,7 +1230,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                         onClick={() => navigate('coalitions')}
                     >
                         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', alignItems: 'center', paddingLeft: 12, zIndex: 12 }}>
-                            {/* Контур текста */}
+                            {/* Контур текста }
                             <div style={{ 
                                 ...ButtonText(),
                                 color: 'transparent',
@@ -1200,7 +1242,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                             } as React.CSSProperties}>
                                 COALITIONS
                             </div>
-                            {/* Заливка текста */}
+                            {/* Заливка текста }
                             <div style={{ 
                                 ...ButtonText(),
                                 color: '#ffffff',
@@ -1217,7 +1259,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                             </div>
                         </div>
 
-                        {/* Треугольник - черный контур (больший) */}
+                        {/* Треугольник - черный контур (больший) }
                         <svg
                             width="15"
                             height="21"
@@ -1241,7 +1283,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                             />
                         </svg>
 
-                        {/* Треугольник - белая заливка (меньший) */}
+                        {/* Треугольник - белая заливка (меньший) }
                         <svg
                             width="11"
                             height="17"
@@ -1267,10 +1309,11 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
                     </Button>
                 </div>
             )}
+            */}
 
 			{/* Кнопка Upgrade Capital (зеленая, последняя) */}
 			<div 
-				style={{ position: 'absolute', top: tasksCount === 0 ? (isOwner ? 1078 : 1018) : (isOwner ? 1142 : 1082), left: 16, transition: 'top 0.3s ease-in-out 0.5s' }}
+				style={{ position: 'absolute', top: 820, left: 16 }}
 				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
 				onMouseUp={() => setIsUpgradeCapitalButtonPressed(false)}
 				onMouseLeave={() => setIsUpgradeCapitalButtonPressed(false)}
@@ -1376,7 +1419,7 @@ export default function Faction({ onClose, navigate, tasksCount, notification, o
 			</div>
 
             {/* Пустой блок для возможности прокрутки ниже последней кнопки */}
-            <div style={{ height: 16, position: 'relative', top: tasksCount === 0 ? (isOwner ? 1130 : 1070) : (isOwner ? 1194 : 1134), transition: 'top 0.3s ease-in-out 0.5s' }} />
+            <div style={{ height: 16, position: 'relative', top: 842 }} />
 			
 			</div>
 			

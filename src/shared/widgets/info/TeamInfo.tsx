@@ -55,7 +55,7 @@ function TeamGerb(): ReactElement {
 
 // Тексты команды (с поддержкой переноса текста как в модалке коалиций)
 function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: string }): ReactElement {
-  const nameFontSize = 20;
+  const nameFontSize = 22;
   const ownerFontSize = 16;
   const gap = 6;
   
