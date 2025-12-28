@@ -1097,6 +1097,69 @@ useEffect(() => {
 			);
 			
 			// console.log('  - Capital faction updated, map will re-render');
+		},
+		onTileImmunityExpired: (data) => {
+			// console.log('🛡️ [MapScreen] Handling TILE_IMMUNITY_EXPIRED', data);
+			if (!data.tile_id) {
+				console.warn('⚠️ TILE_IMMUNITY_EXPIRED notification without tile_id');
+				return;
+			}
+			
+			// Обновить состояние клетки - убрать иммунитет
+			setTiles(prevTiles =>
+				prevTiles.map(t =>
+					t.id === data.tile_id
+						? { ...t, is_immune: false, immunity_expires_at: null }
+						: t
+				)
+			);
+			
+			// Обновить selected.tile, если модалка открыта для этой клетки
+			setSelected(prevSelected => {
+				if (prevSelected.tile && prevSelected.tile.id === data.tile_id) {
+					return {
+						...prevSelected,
+						tile: {
+							...prevSelected.tile,
+							is_immune: false,
+							immunity_expires_at: null
+						}
+					};
+				}
+				return prevSelected;
+			});
+		},
+		onMineImmunityExpired: (data) => {
+			// console.log('🛡️⛏️ [MapScreen] Handling MINE_IMMUNITY_EXPIRED', data);
+			if (!data.mine_id) {
+				console.warn('⚠️ MINE_IMMUNITY_EXPIRED notification without mine_id');
+				return;
+			}
+			
+			// Обновить состояние шахты - убрать иммунитет
+			setMines(prevMines =>
+				prevMines.map(m =>
+					m.id === data.mine_id
+						? { ...m, is_immune: false, immunity_expires_at: null }
+						: m
+				)
+			);
+			
+			// Обновить selected.tile для шахты, если модалка открыта для этой шахты
+			setSelected(prevSelected => {
+				const pseudoTileId = `mine-${data.mine_id}`;
+				if (prevSelected.tile && (prevSelected.tile.id === pseudoTileId || prevSelected.mineId === data.mine_id)) {
+					return {
+						...prevSelected,
+						tile: {
+							...prevSelected.tile,
+							is_immune: false,
+							immunity_expires_at: null
+						}
+					};
+				}
+				return prevSelected;
+			});
 		}
 		});
 		
@@ -1464,10 +1527,12 @@ useEffect(() => {
 			zone: mine.zone,
 			level: 1,
 			hp: mine.hp,
-		defense: mine.defense,
-		faction_id: mine.faction_id,
-		texture: 0,
-		is_attackable: mine.is_attackable,
+			defense: mine.defense,
+			faction_id: mine.faction_id,
+			texture: 0,
+			is_attackable: mine.is_attackable,
+			is_immune: mine.is_immune,
+			immunity_expires_at: mine.immunity_expires_at,
 		};
 		
 		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
@@ -1913,14 +1978,50 @@ useEffect(() => {
 			)}
 			
 		{selected.tile && modalType === 'capture' && (() => {
-			const battleEvent = getBattleEventForTile(selected.tile.id);
-			const currentHp = tileDamage[selected.tile.id];
-			const maxHp = selected.tile.hp;
+			// СИНХРОНИЗАЦИЯ: Обновляем selected.tile с актуальными данными карты
+			// Это важно при обновлении иммунитета через WebSocket
+			if (!selected.tile) return null; // TypeScript guard
+			
+			let actualTile = selected.tile;
+			const currentTile = selected.tile; // Для TypeScript
+			
+			// Если это шахта (mineId есть или tile.id начинается с "mine-")
+			if (selected.mineId || currentTile.id.startsWith('mine-')) {
+				const mineId = selected.mineId || currentTile.id.replace('mine-', '');
+				const actualMine = mines.find(m => m.id === mineId);
+				if (actualMine) {
+					// ВСЕГДА обновляем pseudoTile с актуальными данными шахты из карты
+					actualTile = {
+						id: `mine-${actualMine.id}`,
+						x: actualMine.x,
+						y: actualMine.y,
+						zone: actualMine.zone,
+						level: 1,
+						hp: actualMine.hp,
+						defense: actualMine.defense,
+						faction_id: actualMine.faction_id,
+						texture: 0,
+						is_attackable: actualMine.is_attackable,
+						is_immune: actualMine.is_immune,
+						immunity_expires_at: actualMine.immunity_expires_at,
+					};
+				}
+			} else {
+				// Для обычных клеток ищем актуальную клетку по ID
+				const actualTileFromMap = tiles.find(t => t.id === currentTile.id);
+				if (actualTileFromMap) {
+					actualTile = actualTileFromMap;
+				}
+			}
+			
+			const battleEvent = getBattleEventForTile(actualTile.id);
+			const currentHp = tileDamage[actualTile.id];
+			const maxHp = actualTile.hp;
 			// Вычисляем нанесенный урон: либо из события, либо как maxHp - currentHp
 			const totalDamage = battleEvent?.progress ?? (currentHp !== undefined ? maxHp - currentHp : 0);
 			return (
 				<TileModal_AbleToCapture 
-					tile={selected.tile}
+					tile={actualTile}
 					factions={factions}
 					onClose={() => {
 						setSelected({ tile: null, mineId: undefined });

@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useState, useEffect } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
@@ -7,6 +8,7 @@ import { TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBarHp } from '../../../shared/widgets/progress';
+import { TimeWithBg } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
@@ -38,11 +40,41 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 	
+	// Таймер иммунитета
+	const [immunityTimeRemaining, setImmunityTimeRemaining] = useState({ hours: 0, minutes: 0, seconds: 0 });
+	
+	useEffect(() => {
+		if (!tile.is_immune || !tile.immunity_expires_at) {
+			setImmunityTimeRemaining({ hours: 0, minutes: 0, seconds: 0 });
+			return;
+		}
+		
+		const updateTimer = () => {
+			const now = Math.floor(Date.now() / 1000); // Текущее время в секундах (Unix timestamp)
+			const expiresAt = tile.immunity_expires_at!;
+			const remaining = Math.max(0, expiresAt - now);
+			
+			const hours = Math.floor(remaining / 3600);
+			const minutes = Math.floor((remaining % 3600) / 60);
+			const seconds = remaining % 60;
+			
+			setImmunityTimeRemaining({ hours, minutes, seconds });
+		};
+		
+		// Обновляем сразу
+		updateTimer();
+		
+		// Обновляем каждую секунду
+		const interval = setInterval(updateTimer, 1000);
+		
+		return () => clearInterval(interval);
+	}, [tile.is_immune, tile.immunity_expires_at]);
+	
 	return (
         <ModalContainer
 			onClose={onClose}
 			width={358}
-			height={420}
+			height={tile.is_immune && tile.immunity_expires_at ? 500 : 440}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -53,7 +85,20 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				
 				
 				<TopStatText text={t('map/capture/attack_tiles_per_hour', { count: 1 })} top={62} left={16} />
-				<TeamInfo teamName={teamName} ownerName={ownerName} top={98}>
+				{/* Таймер иммунитета - показываем только если есть иммунитет */}
+				{tile.is_immune && tile.immunity_expires_at && (
+					<div style={{ position: 'absolute', top: 102, left: 16, zIndex: 100 }}>
+						<TimeWithBg 
+							hours={immunityTimeRemaining.hours} 
+							minutes={immunityTimeRemaining.minutes} 
+							seconds={immunityTimeRemaining.seconds} 
+							top={0} 
+							left={0} 
+						/>
+					</div>
+				)}
+				{/* Сдвигаем TeamInfo ниже, если есть таймер иммунитета */}
+				<TeamInfo teamName={teamName} ownerName={ownerName} top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}>
 					<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
 						<InfoBlock
 							bottom={0}
@@ -68,17 +113,53 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						/>
 					</div>
 				</TeamInfo>
-				<ProgressBarHp currentHp={currentHp ?? tile.hp} maxHp={tile.hp} totalDamage={totalDamage} top={264} left={14} />
-                
-                <Button 
-					text={t('map/capture/button_capture')} 
-					top={356} 
+				{/* В AbleToCapture всегда показываем maxHp/maxHp, так как модалка появляется только при начале атаки или иммунитете */}
+				{/* Сдвигаем HP блок ниже, чтобы не накладывался на "Территория" и "Уровень" */}
+				<ProgressBarHp 
+					currentHp={tile.hp} 
+					maxHp={tile.hp} 
+					totalDamage={0} 
+					top={tile.is_immune && tile.immunity_expires_at ? 320 : 280} 
 					left={14} 
-					width={326} 
-					height={48} 
-					onClick={() => onCapture(tile)} 
-					disabled={!tile.is_attackable}
 				/>
+                
+				{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
+				{tile.is_immune ? (
+					<div
+						style={{
+							position: 'absolute',
+							top: tile.is_immune && tile.immunity_expires_at ? 412 : 376,
+							left: 14,
+							width: 326,
+							height: 48,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							background: 'rgba(128, 128, 128, 0.3)',
+							borderRadius: '8px',
+							color: '#808080',
+							fontSize: isRussian ? 'calc(var(--font-size-medium) + 2px)' : 'var(--font-size-medium)',
+							fontWeight: 'bold',
+							textAlign: 'center',
+						}}
+					>
+						{(() => {
+							const immunityText = t('map/capture/immunity');
+							// Если функция вернула сам ключ (перевод не найден), используем fallback
+							return immunityText === 'map/capture/immunity' ? 'Иммунитет' : immunityText;
+						})()}
+					</div>
+				) : (
+					<Button 
+						text={t('map/capture/button_capture')} 
+						top={356} 
+						left={14} 
+						width={326} 
+						height={48} 
+						onClick={() => onCapture(tile)} 
+						disabled={!tile.is_attackable}
+					/>
+				)}
 
 		{notification && (
 			<NotifyBanner 

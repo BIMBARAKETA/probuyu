@@ -114,6 +114,9 @@ export class PixiHexGrid {
 		// Обновляем слой событий (battles/upgrades)
 		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
+		// Обновляем слой иммунитета
+		this.updateImmunityLayer(data.tiles, data.mines);
+		
 		// Запускаем таймер обновления событий (если еще не запущен)
 		this.startEventTimer();
 	}
@@ -723,6 +726,58 @@ export class PixiHexGrid {
 		});
 		
 		// console.log(`✅ [PixiHexGrid] Rendered ${events.length} events`);
+	}
+	
+	/**
+	 * Обновить слой иммунитета (серая обводка вокруг иммунных клеток/шахт)
+	 */
+	private updateImmunityLayer(tiles: ApiTile[], mines: ApiMine[]): void {
+		// Удаляем старые индикаторы иммунитета из eventsContainer
+		// Находим все контейнеры иммунитета и удаляем их
+		const immunityIndicators = this.eventsContainer.children.filter(
+			child => (child as any).isImmunityIndicator === true
+		);
+		immunityIndicators.forEach(indicator => {
+			this.eventsContainer.removeChild(indicator);
+			indicator.destroy();
+		});
+		
+		// Серый цвет для иммунитета
+		const immunityColor = 0x808080; // Серый цвет
+		
+		// Рендерим иммунитет для клеток
+		tiles.forEach(tile => {
+			if (tile.is_immune) {
+				const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
+				const immunityContainer = new PIXI.Container();
+				(immunityContainer as any).isImmunityIndicator = true;
+				immunityContainer.position.set(x, y);
+				
+				// Создаем серую обводку
+				const border = createHexBorder(this.tileWidth, this.tileHeight, immunityColor, 3);
+				border.y = 6.5; // Та же позиция, что и для боевых границ
+				immunityContainer.addChild(border);
+				
+				this.eventsContainer.addChild(immunityContainer);
+			}
+		});
+		
+		// Рендерим иммунитет для шахт
+		mines.forEach(mine => {
+			if (mine.is_immune) {
+				const { x, y } = this.apiCoordsToScreen(mine.x, mine.y);
+				const immunityContainer = new PIXI.Container();
+				(immunityContainer as any).isImmunityIndicator = true;
+				immunityContainer.position.set(x, y);
+				
+				// Создаем серую обводку
+				const border = createHexBorder(this.tileWidth, this.tileHeight, immunityColor, 3);
+				border.y = 6.5; // Та же позиция, что и для боевых границ
+				immunityContainer.addChild(border);
+				
+				this.eventsContainer.addChild(immunityContainer);
+			}
+		});
 	}
 	
 	/**

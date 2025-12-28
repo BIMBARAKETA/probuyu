@@ -27,7 +27,9 @@ export type WSMessageType =
   | 'MINE_UPGRADE_FAILED'
   | 'BALANCE_UPDATED'
   | 'CAPITAL_SET'
-  | 'MESSAGE_SENT';
+  | 'MESSAGE_SENT'
+  | 'TILE_IMMUNITY_EXPIRED'
+  | 'MINE_IMMUNITY_EXPIRED';
 
 // WebSocket message interfaces
 export interface TileCaptureInitiatedData {
@@ -241,6 +243,14 @@ export interface MessageSentData {
   created_at: string;
 }
 
+export interface ImmunityExpiredData {
+  tile_id?: string;
+  mine_id?: string;
+  x: number;
+  y: number;
+  owner_faction_id: string | null;
+}
+
 export interface WSMessage<T = any> {
   type: WSMessageType;
   user_id: string | null;
@@ -275,6 +285,8 @@ export interface WSEventHandlers {
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
   onMessageSent?: (data: MessageSentData, message: WSMessage<MessageSentData>) => void;
+  onTileImmunityExpired?: (data: ImmunityExpiredData, message: WSMessage<ImmunityExpiredData>) => void;
+  onMineImmunityExpired?: (data: ImmunityExpiredData, message: WSMessage<ImmunityExpiredData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
   onError?: (error: Event) => void;
@@ -717,6 +729,26 @@ export class GameWebSocket {
         } else {
           console.warn('  - ⚠️ No onMessageSent handler registered!');
         }
+        break;
+
+      case 'TILE_IMMUNITY_EXPIRED':
+        // console.log('🛡️ [WebSocket] TILE_IMMUNITY_EXPIRED');
+        // console.log(`  - Tile ID: ${message.data.tile_id}`);
+        // console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        // console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        // console.log(`  - 🎬 Action: Calling handler onTileImmunityExpired`);
+        this.handlers.onTileImmunityExpired?.(message.data, message);
+        // console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_IMMUNITY_EXPIRED':
+        // console.log('🛡️⛏️ [WebSocket] MINE_IMMUNITY_EXPIRED');
+        // console.log(`  - Mine ID: ${message.data.mine_id}`);
+        // console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        // console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        // console.log(`  - 🎬 Action: Calling handler onMineImmunityExpired`);
+        this.handlers.onMineImmunityExpired?.(message.data, message);
+        // console.log('  - ✅ Handler executed');
         break;
 
       default:
