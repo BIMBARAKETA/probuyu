@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse } from '../../api/map';
+import { fetchAllGameData, fetchMap, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
@@ -937,6 +937,39 @@ useEffect(() => {
 					
 					return updatedTiles;
 				});
+				
+				// Обновляем данные карты для получения актуальной информации о доступных для захвата клетках
+				// Делаем это асинхронно, чтобы не блокировать UI
+				if (!MOCK_MODE) {
+					fetchMap().then(mapData => {
+						console.log('🔄 [MapScreen] Updating attackable tiles after capture');
+						// Обновляем is_attackable для всех тайлов из актуальных данных API
+						setTiles(prevTiles => {
+							const attackableMap = new Map(mapData.tiles.map(t => [t.id, t.is_attackable]));
+							return prevTiles.map(t => {
+								const isAttackable = attackableMap.get(t.id);
+								if (isAttackable !== undefined && t.is_attackable !== isAttackable) {
+									return { ...t, is_attackable: isAttackable };
+								}
+								return t;
+							});
+						});
+						
+						// Обновляем is_attackable для шахт
+						setMines(prevMines => {
+							const attackableMap = new Map(mapData.mines?.map(m => [m.id, m.is_attackable]) || []);
+							return prevMines.map(m => {
+								const isAttackable = attackableMap.get(m.id);
+								if (isAttackable !== undefined && m.is_attackable !== isAttackable) {
+									return { ...m, is_attackable: isAttackable };
+								}
+								return m;
+							});
+						});
+					}).catch(error => {
+						console.error('❌ [MapScreen] Failed to update attackable tiles after capture:', error);
+					});
+				}
 			},
 			onTileCaptureFailed: (data) => {
 				// console.log('🎮 [MapScreen] Handling TILE_CAPTURE_FAILED', data);
@@ -1099,20 +1132,23 @@ useEffect(() => {
 			// console.log('  - Capital faction updated, map will re-render');
 		},
 		onTileImmunityExpired: (data) => {
-			// console.log('🛡️ [MapScreen] Handling TILE_IMMUNITY_EXPIRED', data);
+			console.log('🛡️ [MapScreen] Handling TILE_IMMUNITY_EXPIRED', data);
 			if (!data.tile_id) {
 				console.warn('⚠️ TILE_IMMUNITY_EXPIRED notification without tile_id');
 				return;
 			}
 			
 			// Обновить состояние клетки - убрать иммунитет
-			setTiles(prevTiles =>
-				prevTiles.map(t =>
+			// Создаем новый массив, чтобы гарантировать обновление React
+			setTiles(prevTiles => {
+				const updatedTiles = prevTiles.map(t =>
 					t.id === data.tile_id
 						? { ...t, is_immune: false, immunity_expires_at: null }
 						: t
-				)
-			);
+				);
+				console.log(`✅ [MapScreen] Updated tile ${data.tile_id} immunity: false`);
+				return updatedTiles;
+			});
 			
 			// Обновить selected.tile, если модалка открыта для этой клетки
 			setSelected(prevSelected => {
@@ -1130,20 +1166,23 @@ useEffect(() => {
 			});
 		},
 		onMineImmunityExpired: (data) => {
-			// console.log('🛡️⛏️ [MapScreen] Handling MINE_IMMUNITY_EXPIRED', data);
+			console.log('🛡️⛏️ [MapScreen] Handling MINE_IMMUNITY_EXPIRED', data);
 			if (!data.mine_id) {
 				console.warn('⚠️ MINE_IMMUNITY_EXPIRED notification without mine_id');
 				return;
 			}
 			
 			// Обновить состояние шахты - убрать иммунитет
-			setMines(prevMines =>
-				prevMines.map(m =>
+			// Создаем новый массив, чтобы гарантировать обновление React
+			setMines(prevMines => {
+				const updatedMines = prevMines.map(m =>
 					m.id === data.mine_id
 						? { ...m, is_immune: false, immunity_expires_at: null }
 						: m
-				)
-			);
+				);
+				console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: false`);
+				return updatedMines;
+			});
 			
 			// Обновить selected.tile для шахты, если модалка открыта для этой шахты
 			setSelected(prevSelected => {
@@ -1155,6 +1194,73 @@ useEffect(() => {
 							...prevSelected.tile,
 							is_immune: false,
 							immunity_expires_at: null
+						}
+					};
+				}
+				return prevSelected;
+			});
+		},
+		onTileImmunityActivated: (data) => {
+			console.log('🛡️✅ [MapScreen] Handling TILE_IMMUNITY_ACTIVATED', data);
+			if (!data.tile_id) {
+				console.warn('⚠️ TILE_IMMUNITY_ACTIVATED notification without tile_id');
+				return;
+			}
+			
+			// Обновить состояние клетки - установить иммунитет
+			setTiles(prevTiles => {
+				const updatedTiles = prevTiles.map(t =>
+					t.id === data.tile_id
+						? { ...t, is_immune: true, immunity_expires_at: data.immunity_expires_at }
+						: t
+				);
+				console.log(`✅ [MapScreen] Updated tile ${data.tile_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
+				return updatedTiles;
+			});
+			
+			// Обновить selected.tile, если модалка открыта для этой клетки
+			setSelected(prevSelected => {
+				if (prevSelected.tile && prevSelected.tile.id === data.tile_id) {
+					return {
+						...prevSelected,
+						tile: {
+							...prevSelected.tile,
+							is_immune: true,
+							immunity_expires_at: data.immunity_expires_at
+						}
+					};
+				}
+				return prevSelected;
+			});
+		},
+		onMineImmunityActivated: (data) => {
+			console.log('🛡️✅⛏️ [MapScreen] Handling MINE_IMMUNITY_ACTIVATED', data);
+			if (!data.mine_id) {
+				console.warn('⚠️ MINE_IMMUNITY_ACTIVATED notification without mine_id');
+				return;
+			}
+			
+			// Обновить состояние шахты - установить иммунитет
+			setMines(prevMines => {
+				const updatedMines = prevMines.map(m =>
+					m.id === data.mine_id
+						? { ...m, is_immune: true, immunity_expires_at: data.immunity_expires_at }
+						: m
+				);
+				console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
+				return updatedMines;
+			});
+			
+			// Обновить selected.tile для шахты, если модалка открыта для этой шахты
+			setSelected(prevSelected => {
+				const pseudoTileId = `mine-${data.mine_id}`;
+				if (prevSelected.tile && (prevSelected.tile.id === pseudoTileId || prevSelected.mineId === data.mine_id)) {
+					return {
+						...prevSelected,
+						tile: {
+							...prevSelected.tile,
+							is_immune: true,
+							immunity_expires_at: data.immunity_expires_at
 						}
 					};
 				}
@@ -1430,24 +1536,30 @@ useEffect(() => {
 
 			if (tile.faction_id === null) {
 				// console.log('  -> No faction, opening CAPTURE modal with real data.');
-				// Запрашиваем реальные данные боевого статуса перед открытием модалки
-				try {
-					const status = await getTileCombatStatus(tile.id);
-					setCombatStatus(status);
-					// Обновляем tileDamage с актуальным current_hp из API
-					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
-					// Обновляем событие с актуальным прогрессом (общий урон)
-					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
-					setEvents(prevEvents =>
-						prevEvents.map(e =>
-							e.tile_id === tile.id && e.type === 'BATTLE'
-								? { ...e, progress: totalDamage }
-								: e
-						)
-					);
-				} catch (error) {
-					console.error('❌ Failed to fetch combat status for capture:', error);
-					// Продолжаем открывать модалку даже если запрос не удался
+				// Запрашиваем реальные данные боевого статуса только если есть активный бой
+				const activeBattleEvent = getBattleEventForTile(tile.id);
+				if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
+					try {
+						const status = await getTileCombatStatus(tile.id);
+						setCombatStatus(status);
+						// Обновляем tileDamage с актуальным current_hp из API
+						setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+						// Обновляем событие с актуальным прогрессом (общий урон)
+						const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+						setEvents(prevEvents =>
+							prevEvents.map(e =>
+								e.tile_id === tile.id && e.type === 'BATTLE'
+									? { ...e, progress: totalDamage }
+									: e
+							)
+						);
+					} catch (error) {
+						console.error('❌ Failed to fetch combat status for capture:', error);
+						// Продолжаем открывать модалку даже если запрос не удался
+					}
+				} else {
+					// Нет активного боя - очищаем combat status
+					setCombatStatus(null);
 				}
 				setModalType('capture');
 			} else if (isCapital) {
@@ -1481,24 +1593,30 @@ useEffect(() => {
 			}
 			} else {
 				// Enemy/foreign tile - для всех показываем AbleToCapture с реальными данными
-				// Запрашиваем реальные данные боевого статуса перед открытием модалки захвата
-				try {
-					const status = await getTileCombatStatus(tile.id);
-					setCombatStatus(status);
-					// Обновляем tileDamage с актуальным current_hp из API
-					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
-					// Обновляем событие с актуальным прогрессом (общий урон)
-					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
-					setEvents(prevEvents =>
-						prevEvents.map(e =>
-							e.tile_id === tile.id && e.type === 'BATTLE'
-								? { ...e, progress: totalDamage }
-								: e
-						)
-					);
-				} catch (error) {
-					console.error('❌ Failed to fetch combat status for capture:', error);
-					// Продолжаем открывать модалку даже если запрос не удался
+				// Запрашиваем реальные данные боевого статуса только если есть активный бой
+				const activeBattleEvent = getBattleEventForTile(tile.id);
+				if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
+					try {
+						const status = await getTileCombatStatus(tile.id);
+						setCombatStatus(status);
+						// Обновляем tileDamage с актуальным current_hp из API
+						setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+						// Обновляем событие с актуальным прогрессом (общий урон)
+						const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+						setEvents(prevEvents =>
+							prevEvents.map(e =>
+								e.tile_id === tile.id && e.type === 'BATTLE'
+									? { ...e, progress: totalDamage }
+									: e
+							)
+						);
+					} catch (error) {
+						console.error('❌ Failed to fetch combat status for capture:', error);
+						// Продолжаем открывать модалку даже если запрос не удался
+					}
+				} else {
+					// Нет активного боя - очищаем combat status
+					setCombatStatus(null);
 				}
 				setModalType('capture');
 			}
@@ -1613,35 +1731,41 @@ useEffect(() => {
 		} else {
 			// console.log('  -> Enemy faction mine (or neutral), opening CAPTURE modal with real data.');
 			// Для всех показываем AbleToCapture с реальными данными
-			// Запрашиваем реальные данные боевого статуса перед открытием модалки захвата
-			try {
-				const status = await getMineCombatStatus(mine.id);
-				setCombatStatus(status);
-				// Обновляем tileDamage с актуальным current_hp из API (используем pseudo-tile ID)
-				const pseudoTileId = `mine-${mine.id}`;
-				setTileDamage(prev => ({ ...prev, [pseudoTileId]: status.current_hp }));
-				// Обновляем событие с актуальным прогрессом (общий урон)
-				const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
-				setEvents(prevEvents =>
-					prevEvents.map(e =>
-						e.tile_id === pseudoTileId && e.type === 'BATTLE'
-							? { ...e, progress: totalDamage }
-							: e
-					)
-				);
-				
-				// Проверяем, есть ли активный бой и атакуем ли мы эту шахту
-				// Если есть активный бой и мы атакуем (есть урон от нашей фракции), открываем 'captured' вместо 'capture'
-				const ourDamage = status.damages.find(d => d.faction_id === clientFactionId);
-				if (status.is_active && ourDamage && ourDamage.total_damage > 0) {
-					console.log('  -> Active battle found where we are attacking mine, opening CAPTURED modal.');
-					setSelected({ tile: pseudoTile, mineId: mine.id });
-					setModalType('captured');
-					return;
+			// Запрашиваем реальные данные боевого статуса только если есть активный бой
+			const pseudoTileId = `mine-${mine.id}`;
+			const activeBattleEvent = getBattleEventForTile(pseudoTileId);
+			if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
+				try {
+					const status = await getMineCombatStatus(mine.id);
+					setCombatStatus(status);
+					// Обновляем tileDamage с актуальным current_hp из API (используем pseudo-tile ID)
+					setTileDamage(prev => ({ ...prev, [pseudoTileId]: status.current_hp }));
+					// Обновляем событие с актуальным прогрессом (общий урон)
+					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+					setEvents(prevEvents =>
+						prevEvents.map(e =>
+							e.tile_id === pseudoTileId && e.type === 'BATTLE'
+								? { ...e, progress: totalDamage }
+								: e
+						)
+					);
+					
+					// Проверяем, есть ли активный бой и атакуем ли мы эту шахту
+					// Если есть активный бой и мы атакуем (есть урон от нашей фракции), открываем 'captured' вместо 'capture'
+					const ourDamage = status.damages.find(d => d.faction_id === clientFactionId);
+					if (status.is_active && ourDamage && ourDamage.total_damage > 0) {
+						console.log('  -> Active battle found where we are attacking mine, opening CAPTURED modal.');
+						setSelected({ tile: pseudoTile, mineId: mine.id });
+						setModalType('captured');
+						return;
+					}
+				} catch (error) {
+					console.error('❌ Failed to fetch combat status for mine capture:', error);
+					// Продолжаем открывать модалку даже если запрос не удался
 				}
-			} catch (error) {
-				console.error('❌ Failed to fetch combat status for mine capture:', error);
-				// Продолжаем открывать модалку даже если запрос не удался
+			} else {
+				// Нет активного боя - очищаем combat status
+				setCombatStatus(null);
 			}
 			setModalType('capture');
 			setSelected({ tile: pseudoTile, mineId: mine.id });

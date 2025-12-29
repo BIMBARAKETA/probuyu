@@ -94,8 +94,11 @@ export class PixiHexGrid {
 		const sampleIndices = [0, Math.floor(data.tiles.length / 2), data.tiles.length - 1];
 		const samples = sampleIndices.map(i => data.tiles[i] ? `${data.tiles[i].id}:${data.tiles[i].faction_id}` : '').join('|');
 		const factionCount = data.tiles.reduce((acc, t) => acc + (t.faction_id ? 1 : 0), 0);
+		// Учитываем иммунитет в хеше для детекции изменений иммунитета
+		const immuneTilesCount = data.tiles.filter(t => t.is_immune).length;
+		const immuneMinesCount = data.mines.filter(m => m.is_immune).length;
 		
-		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${samples}`;
+		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${immuneTilesCount}-${immuneMinesCount}-${samples}`;
 		
 		if (this.lastDataHash !== dataHash || dataChanged) {
 			// console.log(`🔄 [PixiHexGrid] Re-rendering tiles. Reason: ${dataChanged ? 'Data Ref Changed' : 'Hash/View Changed'}`);
