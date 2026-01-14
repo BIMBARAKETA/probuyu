@@ -7,6 +7,11 @@ player_header/referral,Рефералы,Referral
 player_header/settings,Настройки,Settings
 player_header/help,Помощь,Help
 player_header/help/what_is_gold,Что такое золото,What is gold
+player_header/help/what_is_gold_description,"Золото - это внутри-игровая валюта с помощью которой вы можете покупать админки, хуинки, тачки, хуячки","Gold is an in-game currency with which you can buy admins, stuff, cars, things"
+player_header/help/how_to_get_gold,Как получить золото,How to get gold
+player_header/help/how_to_get_gold_description,"Золото можно получить за выполнение заданий, победу в PvP сражениях, участие в ивентах, открытие сундуков и донат. Также золото можно получить от союзников по коалиции","Gold can be obtained by completing tasks, winning PvP battles, participating in events, opening chests and donations. Gold can also be received from coalition allies"
+player_header/help/show_video,Показать видео,Show video
+player_header/help/video_not_supported,Ваш браузер не поддерживает воспроизведение видео,Your browser does not support video playback
 player_header/help/content_1,"Добро пожаловать в раздел помощи! Здесь вы найдете информацию о различных функциях игры.","Welcome to the help section! Here you will find information about various game features."
 player_header/help/content_2,"Используйте меню навигации для перемещения между разделами. Нажмите на иконку профиля для доступа к настройкам.","Use the navigation menu to move between sections. Click on the profile icon to access settings."
 player_header/help/content_3,"Если у вас возникли вопросы, свяжитесь с нашей службой поддержки через раздел настроек.","If you have any questions, contact our support team through the settings section."

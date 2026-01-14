@@ -10,6 +10,7 @@ interface ButtonMaskOverlayProps {
   zIndex?: number;
   transitionMs?: number;
   onClick?: () => void;
+  opacity?: number;
 }
 
 export default function ButtonMaskOverlay({

@@ -112,8 +112,16 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 							valueFontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
 						/>
 					</div>
-			</TeamInfo>
-			<ProgressBarHp currentHp={currentHp ?? tile.hp} maxHp={tile.hp} totalDamage={totalDamage} top={264} left={14} />
+				</TeamInfo>
+				{/* В AbleToCapture всегда показываем maxHp/maxHp, так как модалка появляется только при начале атаки или иммунитете */}
+				{/* Сдвигаем HP блок ниже, чтобы не накладывался на "Территория" и "Уровень" */}
+				<ProgressBarHp 
+					currentHp={tile.hp} 
+					maxHp={tile.hp} 
+					totalDamage={0} 
+					top={tile.is_immune && tile.immunity_expires_at ? 320 : 280} 
+					left={14} 
+				/>
                 
 				{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
 				{tile.is_immune ? (

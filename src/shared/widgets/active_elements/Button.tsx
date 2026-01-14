@@ -22,6 +22,7 @@ interface ButtonProps {
   zIndex?: number;
   fontSize?: number;
   borderRadius?: number;
+  disabled?: boolean;
 }
 
 // Контейнер для кнопки

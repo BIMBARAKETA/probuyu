@@ -9,14 +9,16 @@ import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
 import { 
 	fetchCoalitionsStatsCurrent, 
+	fetchMyCoalition, 
 	createCoalition, 
 	joinCoalition, 
 	leaveCoalition, 
 	deleteCoalition,
 	excludeFactionFromCoalition,
-	type CoalitionListItemResponse
+	type CoalitionListItemResponse, 
+	type MyCoalitionResponse 
 } from '../../../api/coalitions';
-import { useUserRole } from '../../../utils/userRole';
+import { useUserRole, type UserRoleMode } from '../../../utils/userRole';
 // import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import { BoldTitle, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText } from '../../../core/text_styles';
 import gerbIcon from '../../../assets/tile-info/gerb_with_flag.png';
@@ -94,11 +96,11 @@ function MemberCard({
 					gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
 					solid: colors.bronze
 				};
-			case 'common':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
-					solid: colors.blue_container
-				};
+		case 'common':
+			return {
+				gradient: `linear-gradient(180deg, ${colors.blue_light_bright_container} 0%, ${colors.blue_container} 100%)`,
+				solid: colors.blue_container
+			};
 		}
 	};
 
@@ -467,104 +469,89 @@ function CoalitionGerb(): ReactElement {
 
 // Тексты коалиции
 function CoalitionTexts({ name, ownerName }: { name: string; ownerName: string }): ReactElement {
-	// Фиксированные размеры шрифта
-	const nameFontSize = 22;
-	const ownerFontSize = 16;
-	const gap = 6;
-	
-	// Используем CSS для автоматического определения высоты
-	// Позиция владельца будет зависеть от реальной высоты названия
-	// Используем flex-контейнер для автоматического позиционирования
-	
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 54,
+			top: 22,
 			left: 112,
 			width: 213,
+			height: 50,
 			background: 'transparent',
-			display: 'flex',
-			flexDirection: 'column',
-			alignItems: 'flex-start',
-			gap: gap,
-			transform: 'translateY(-50%)',
 			zIndex: 4
 		}}>
 			{/* Название коалиции - двухслойное */}
-			<div style={{ position: 'relative', width: '100%' }}>
+			<>
 				<div style={{
 					...BoldTitle(),
-					fontSize: nameFontSize,
-					marginBottom: 0,
-					width: '100%',
-					paddingLeft: 1,
-					wordWrap: 'break-word',
-					overflowWrap: 'break-word',
-					lineHeight: `${nameFontSize}px`,
-					color: 'transparent',
-					WebkitTextStroke: `2.5px ${colors.black}`,
-					letterSpacing: '0.5px'
-				} as React.CSSProperties}>
-					{name}
-				</div>
-				<div style={{
-					...BoldTitle(),
-					fontSize: nameFontSize,
 					marginBottom: 0,
 					position: 'absolute',
 					top: 0,
 					left: 0,
-					width: '100%',
-					paddingLeft: 1,
-					wordWrap: 'break-word',
-					overflowWrap: 'break-word',
-					lineHeight: `${nameFontSize}px`,
-					WebkitTextStroke: '0 transparent',
-					textShadow: 'none',
-					color: colors.white,
-					letterSpacing: '0.5px'
+					whiteSpace: 'nowrap',
+					maxWidth: '100%',
+					overflow: 'hidden',
+				color: 'transparent',
+				WebkitTextStroke: `2.5px ${colors.black}`,
+				letterSpacing: '0.5px',
+					zIndex: 1
 				} as React.CSSProperties}>
 					{name}
 				</div>
-			</div>
+				<div style={{
+					...BoldTitle(),
+					marginBottom: 0,
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					whiteSpace: 'nowrap',
+					maxWidth: '100%',
+				overflow: 'hidden',
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+					color: colors.white,
+					letterSpacing: '0.5px',
+					zIndex: 2
+				} as React.CSSProperties}>
+					{name}
+				</div>
+			</>
 			
 			{/* Имя владельца - двухслойное */}
-			<div style={{ position: 'relative', width: '100%' }}>
+			<>
 				<div style={{
-					...SmallCursiveSubTitle(),
-					fontSize: ownerFontSize,
-					WebkitTextStroke: `2.5px ${colors.blue_font}`,
-					transform: 'translateY(-2px)',
-					width: '100%',
-					paddingLeft: 1,
-					wordWrap: 'break-word',
-					overflowWrap: 'break-word',
-					lineHeight: `${ownerFontSize}px`,
-					color: 'transparent',
-					letterSpacing: '0.5px'
-				} as React.CSSProperties}>
-					{ownerName}
-				</div>
-				<div style={{
-					...SmallCursiveSubTitle(),
-					fontSize: ownerFontSize,
-					WebkitTextStroke: '0 transparent',
-					textShadow: 'none',
-					transform: 'translateY(-2px)',
+				...SmallCursiveSubTitle(),
+				WebkitTextStroke: `2.5px ${colors.blue_font}`,
+				transform: 'translateY(-2px)',
 					position: 'absolute',
-					top: 0,
+					top: 28,
 					left: 0,
-					width: '100%',
-					paddingLeft: 1,
-					wordWrap: 'break-word',
-					overflowWrap: 'break-word',
-					lineHeight: `${ownerFontSize}px`,
-					color: colors.white,
-					letterSpacing: '0.5px'
+					whiteSpace: 'nowrap',
+					maxWidth: '100%',
+					overflow: 'hidden',
+					color: 'transparent',
+					letterSpacing: '0.5px',
+					zIndex: 1
 				} as React.CSSProperties}>
 					{ownerName}
 				</div>
-			</div>
+				<div style={{
+				...SmallCursiveSubTitle(),
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+				transform: 'translateY(-2px)',
+					position: 'absolute',
+					top: 28,
+					left: 0,
+					whiteSpace: 'nowrap',
+					maxWidth: '100%',
+					overflow: 'hidden',
+					color: colors.white,
+					letterSpacing: '0.5px',
+					zIndex: 2
+				} as React.CSSProperties}>
+					{ownerName}
+				</div>
+			</>
 		</div>
 	);
 }
@@ -780,9 +767,35 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Размер шрифта в зависимости от языка
 	const buttonTextFontSize = language === 'ru' ? 14 : 18;
 	
-	// Получаем реальную роль пользователя из хука (теперь возвращает также faction и coalition)
-	const { role: realUserRole, faction: userFaction, coalition: userCoalition, loading: roleLoading, error: roleError, refetch: refetchRole } = useUserRole();
-	void userFaction; // Пока не используется, но может понадобиться в будущем
+	// Получаем реальную роль пользователя из хука
+	const { role: realUserRole, loading: roleLoading, error: roleError, refetch: refetchRole } = useUserRole();
+	
+	// Состояние для отладки: симуляция разных ролей пользователя
+	type DebugRoleMode = UserRoleMode | 'auto';
+	const [debugRoleMode, setDebugRoleMode] = useState<DebugRoleMode>('auto');
+	
+	// Эффективная роль: используем реальную если режим 'auto', иначе debug-роль
+	const effectiveRole: UserRoleMode = debugRoleMode === 'auto' ? realUserRole : debugRoleMode;
+	
+	const roleLabels: Record<DebugRoleMode, string> = {
+		'auto': '🎯 Реальное',
+		'owner_no_coalition': '👤 Владелец без коал.',
+		'owner_with_coalition': '👑 Владелец с коал.',
+		'owner_member': '🤝 Владелец-член',
+		'member_in_coalition': '👥 Член коалиции',
+		'mimocrocodile': '🐊 Мимокрокодил'
+	};
+	
+	const cycleDebugRole = () => {
+		setDebugRoleMode(prev => {
+			if (prev === 'auto') return 'owner_no_coalition';
+			if (prev === 'owner_no_coalition') return 'owner_with_coalition';
+			if (prev === 'owner_with_coalition') return 'owner_member';
+			if (prev === 'owner_member') return 'member_in_coalition';
+			if (prev === 'member_in_coalition') return 'mimocrocodile';
+			return 'auto';
+		});
+	};
 	
 	// Состояние для переключения между COALITIONS и MY_COALITION
 	const [activeTab, setActiveTab] = useState<'coalitions' | 'my_coalition'>('my_coalition');
@@ -792,13 +805,10 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	const [isLoadingCoalitions, setIsLoadingCoalitions] = useState(true);
 	const [coalitionsError, setCoalitionsError] = useState<string | null>(null);
 	
-	// Используем коалицию из useUserRole вместо отдельного состояния
-	// const [myCoalition, setMyCoalition] = useState<MyCoalitionResponse | null>(null);
-	// const [isLoadingMyCoalition, setIsLoadingMyCoalition] = useState(true);
-	// const [myCoalitionError, setMyCoalitionError] = useState<string | null>(null);
-	const myCoalition = userCoalition;
-	const isLoadingMyCoalition = roleLoading;
-	const myCoalitionError = roleError ? 'Failed to load my coalition' : null;
+	// Состояние для своей коалиции и её фракций
+	const [myCoalition, setMyCoalition] = useState<MyCoalitionResponse | null>(null);
+	const [isLoadingMyCoalition, setIsLoadingMyCoalition] = useState(true);
+	const [myCoalitionError, setMyCoalitionError] = useState<string | null>(null);
 	
 	// Состояние для реальных данных пользователей (пока не используется)
 	// const [users, setUsers] = useState<AdminUser[]>([]);
@@ -836,10 +846,14 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	
 	// Функция для обновления всех данных после действий
 	const refreshAllData = async () => {
-		console.log('[CoalitionsList] Refreshing all data...');
+		// console.log('[CoalitionsList] Refreshing all data...');
 		try {
-			// Обновляем роль пользователя (теперь это также обновит faction и coalition)
+			// Обновляем роль пользователя
 			await refetchRole();
+			
+			// Обновляем данные коалиции
+			const myCoalitionData = await fetchMyCoalition();
+			setMyCoalition(myCoalitionData);
 			
 			// Обновляем список всех коалиций
 			const coalitionsStats = await fetchCoalitionsStatsCurrent(100, 0);
@@ -853,7 +867,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			}));
 			setCoalitions(mapped);
 			
-			console.log('[CoalitionsList] All data refreshed successfully');
+			// console.log('[CoalitionsList] All data refreshed successfully');
 		} catch (error) {
 			console.error('[CoalitionsList] Failed to refresh data:', error);
 		}
@@ -862,11 +876,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Обработчик создания коалиции
 	const handleCreateCoalition = async (name: string) => {
 		try {
-			console.log('[CoalitionsList] Creating coalition with name:', name);
+			// console.log('[CoalitionsList] Creating coalition with name:', name);
 			
 			// Вызываем API для создания коалиции
 			const newCoalition = await createCoalition(name);
-			console.log('[CoalitionsList] Coalition created successfully:', newCoalition);
+			// console.log('[CoalitionsList] Coalition created successfully:', newCoalition);
 			
 			setIsCreateModalOpen(false);
 			
@@ -882,11 +896,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	// Обработчик исключения фракции
 	const handleExcludeFaction = async () => {
 		try {
-			console.log('[CoalitionsList] Excluding faction:', excludeFactionModal.factionId);
+			// console.log('[CoalitionsList] Excluding faction:', excludeFactionModal.factionId);
 			
 			// Вызываем API для исключения фракции из коалиции
 			await excludeFactionFromCoalition(excludeFactionModal.factionId);
-			console.log('[CoalitionsList] Faction excluded successfully');
+			// console.log('[CoalitionsList] Faction excluded successfully');
 			
 			// Закрываем модалку
 			setExcludeFactionModal({ isOpen: false, factionId: '', factionName: '' });
@@ -899,28 +913,28 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 		}
 	};
 	
-	// Загрузка своей коалиции теперь происходит через useUserRole(), поэтому отдельный useEffect не нужен
-	// useEffect(() => {
-	// 	const loadMyCoalition = async () => {
-	// 		try {
-	// 			setIsLoadingMyCoalition(true);
-	// 			setMyCoalitionError(null);
-	// 			console.log('📊 Loading my coalition...');
-	// 			
-	// 			const myCoalitionData = await fetchMyCoalition();
-	// 			console.log('✅ My coalition loaded:', myCoalitionData);
-	// 			
-	// 			setMyCoalition(myCoalitionData);
-	// 		} catch (error) {
-	// 			console.error('❌ Failed to load my coalition:', error);
-	// 			setMyCoalitionError('Failed to load my coalition');
-	// 		} finally {
-	// 			setIsLoadingMyCoalition(false);
-	// 		}
-	// 	};
-	// 	
-	// 	loadMyCoalition();
-	// }, []);
+	// Загрузка своей коалиции при монтировании компонента
+	useEffect(() => {
+		const loadMyCoalition = async () => {
+			try {
+				setIsLoadingMyCoalition(true);
+				setMyCoalitionError(null);
+				// console.log('📊 Loading my coalition...');
+				
+				const myCoalitionData = await fetchMyCoalition();
+				// console.log('✅ My coalition loaded:', myCoalitionData);
+				
+				setMyCoalition(myCoalitionData);
+			} catch (error) {
+				console.error('❌ Failed to load my coalition:', error);
+				setMyCoalitionError('Failed to load my coalition');
+			} finally {
+				setIsLoadingMyCoalition(false);
+			}
+		};
+		
+		loadMyCoalition();
+	}, []);
 	
 	// Загрузка коалиций при монтировании компонента
 	useEffect(() => {
@@ -928,10 +942,10 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			try {
 				setIsLoadingCoalitions(true);
 				setCoalitionsError(null);
-				console.log('📊 Loading coalitions list...');
+				// console.log('📊 Loading coalitions list...');
 				
 				const coalitionsStats = await fetchCoalitionsStatsCurrent(100, 0);
-				console.log('✅ Coalitions stats loaded:', coalitionsStats);
+				// console.log('✅ Coalitions stats loaded:', coalitionsStats);
 
 				// Map season stats -> UI list model.
 				// We don't have members_count (factions) in this endpoint, only players count.
@@ -970,10 +984,10 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				try {
 					setIsLoadingUsers(true);
 					setUsersError(null);
-					console.log('👥 Loading users list...');
+					// console.log('👥 Loading users list...');
 					
 					const usersData = await fetchAllUsers();
-					console.log('✅ Users loaded:', usersData);
+					// console.log('✅ Users loaded:', usersData);
 					
 					// Сортируем пользователей по атаке (от большего к меньшему)
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
@@ -992,7 +1006,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 	}, [activeTab, users.length, t]); */
 	
 	// Показываем loader пока определяется роль пользователя
-	if (roleLoading) {
+	if (roleLoading && debugRoleMode === 'auto') {
 		return (
 			<>
 			{/* Синий фон */}
@@ -1069,6 +1083,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
 				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
 			]}
+			isUserInFaction={!!localStorage.getItem('fraction_id')}
 		/>
 	</div>
 	
@@ -1087,6 +1102,23 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 		borderRadius: '10px 10px 0 0',
 	}}>
 			<SubmenuHeader title={t('coalitions_list/title')} />
+			
+			{/* Кнопка переключения режима (для отладки) */}
+			<div style={{
+				position: 'absolute',
+				top: 20,
+				right: 16,
+				zIndex: 100
+			}}>
+				<Button
+					text={roleLabels[debugRoleMode]}
+					width={180}
+					height={32}
+					palette="blue"
+					onClick={cycleDebugRole}
+					fontSize={11}
+				/>
+			</div>
 
 		{/* Переключатель COALITIONS/PLAYERS */}
 		<div style={{
@@ -1109,7 +1141,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 		</div>
 
 			{/* Контейнер для владельца без коалиции */}
-			{activeTab === 'my_coalition' && realUserRole === 'owner_no_coalition' && (
+			{activeTab === 'my_coalition' && effectiveRole === 'owner_no_coalition' && (
 				<div style={{
 					position: 'absolute',
 					top: 152,
@@ -1169,7 +1201,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							{/* Черный контур */}
 							<div style={{
 								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontSize: 14,
+								fontSize: language === 'ru' ? 14 : 16,
 							color: 'transparent',
 							WebkitTextStroke: `2px ${colors.black}`,
 							zIndex: 20,
@@ -1184,7 +1216,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							top: 0,
 							left: 0,
 							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							fontSize: 14,
+							fontSize: language === 'ru' ? 14 : 16,
 							color: colors.white,
 							WebkitTextStroke: '0 transparent',
 							textShadow: 'none',
@@ -1202,14 +1234,14 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						height={44}
 						palette="green"
 						onClick={() => setIsCreateModalOpen(true)}
-						fontSize={14}
+						fontSize={language === 'ru' ? 14 : 16}
 					/>
 					</div>
 				</div>
 			)}
 			
 			{/* Контейнер для мимокрокодила */}
-			{activeTab === 'my_coalition' && realUserRole === 'mimocrocodile' && (
+			{activeTab === 'my_coalition' && effectiveRole === 'mimocrocodile' && (
 				<div style={{
 					position: 'absolute',
 					top: 152,
@@ -1256,7 +1288,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 			)}
 			
 			{/* Список коалиций или игроков (скроллпанель) */}
-			{activeTab === 'my_coalition' && realUserRole !== 'owner_no_coalition' && realUserRole !== 'mimocrocodile' && (
+			{activeTab === 'my_coalition' && effectiveRole !== 'owner_no_coalition' && effectiveRole !== 'mimocrocodile' && (
 				<div style={{
 					position: 'absolute',
 					top: 152,
@@ -1359,7 +1391,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									{/* Текст 1: Number of cells */}
 									<div style={{ position: 'relative', flexShrink: 0 }}>
 										<div style={{
-										fontSize: 18,
+										fontSize: language === 'ru' ? 18 : 20,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
 										color: 'transparent',
 										WebkitTextStroke: `2px ${colors.black}`,
@@ -1371,7 +1403,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										{t('coalitions_list/stats/cells')}: 30
 									</div>
 									<div style={{
-										fontSize: 18,
+										fontSize: language === 'ru' ? 18 : 20,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
 										color: colors.white,
 										WebkitTextStroke: '0 transparent',
@@ -1383,13 +1415,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										}}>
 											{t('coalitions_list/stats/cells')}: 30
 										</div>
-										<div style={{ fontSize: 18, opacity: 0 }}>{t('coalitions_list/stats/cells')}: 30</div>
+										<div style={{ fontSize: language === 'ru' ? 18 : 20, opacity: 0 }}>{t('coalitions_list/stats/cells')}: 30</div>
 									</div>
 									
 									{/* Текст 2: Number of mines */}
 									<div style={{ position: 'relative', flexShrink: 0 }}>
 										<div style={{
-										fontSize: 18,
+										fontSize: language === 'ru' ? 18 : 20,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
 										color: 'transparent',
 										WebkitTextStroke: `2px ${colors.black}`,
@@ -1401,7 +1433,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										{t('coalitions_list/stats/mines')}: 1/3
 									</div>
 									<div style={{
-										fontSize: 18,
+										fontSize: language === 'ru' ? 18 : 20,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
 										color: colors.white,
 										WebkitTextStroke: '0 transparent',
@@ -1413,13 +1445,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										}}>
 											{t('coalitions_list/stats/mines')}: 1/3
 										</div>
-										<div style={{ fontSize: 18, opacity: 0 }}>{t('coalitions_list/stats/mines')}: 1/3</div>
+										<div style={{ fontSize: language === 'ru' ? 18 : 20, opacity: 0 }}>{t('coalitions_list/stats/mines')}: 1/3</div>
 									</div>
 									
 									{/* Текст 3: Gold */}
 									<div style={{ position: 'relative', flexShrink: 0 }}>
 										<div style={{
-										fontSize: 18,
+										fontSize: language === 'ru' ? 18 : 20,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
 										color: 'transparent',
 										WebkitTextStroke: `2px ${colors.black}`,
@@ -1431,7 +1463,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										{t('coalitions_list/stats/gold')}: 400
 									</div>
 									<div style={{
-										fontSize: 18,
+										fontSize: language === 'ru' ? 18 : 20,
 										fontFamily: 'Bowlby One SC, cursive, sans-serif',
 										color: colors.white,
 										WebkitTextStroke: '0 transparent',
@@ -1443,7 +1475,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 										}}>
 											{t('coalitions_list/stats/gold')}: 400
 										</div>
-										<div style={{ fontSize: 18, opacity: 0 }}>{t('coalitions_list/stats/gold')}: 400</div>
+										<div style={{ fontSize: language === 'ru' ? 18 : 20, opacity: 0 }}>{t('coalitions_list/stats/gold')}: 400</div>
 									</div>
 								</div>
 								</div>
@@ -1506,7 +1538,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							gap: 8,
 							width: 342
 						}}>
-						<div style={{ pointerEvents: realUserRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
+						<div style={{ pointerEvents: effectiveRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
@@ -1611,7 +1643,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								</>
 							</Button>
 						</div>
-						<div style={{ pointerEvents: realUserRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
+						<div style={{ pointerEvents: effectiveRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
@@ -1716,7 +1748,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								</>
 							</Button>
 						</div>
-						<div style={{ pointerEvents: realUserRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
+						<div style={{ pointerEvents: effectiveRole !== 'owner_with_coalition' ? 'none' : 'auto' }}>
 							<Button
 								width={342}
 								height={84}
@@ -1829,22 +1861,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				<div style={{
 					position: 'relative',
 					width: 358,
-					height: (() => {
-						if (!myCoalition || myCoalition.factions.length === 0) return 380;
-						const cardsCount = myCoalition.factions.length;
-						const showExclude = realUserRole === 'owner_with_coalition';
-						const topPanel = 62; // высота верхней панели
-						
-						// Два размера: для 1 карточки и для 2+ карточек
-						if (cardsCount === 1) {
-							const cardHeight = showExclude ? 168 : 112;
-							const padding = 16 + 24; // paddingTop + paddingBottom
-							return topPanel + cardHeight + padding; // 62 + 208 = 270 (owner) или 62 + 152 = 214 (member)
-						} else {
-							// Для 2+ карточек всегда максимальный размер
-							return 380;
-						}
-					})(),
+					height: 380,
 					marginBottom: 8
 				}}>
 					<div style={{
@@ -1853,21 +1870,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						left: '50%',
 						transform: 'translateX(-50%)',
 						width: 358,
-						height: (() => {
-							if (!myCoalition || myCoalition.factions.length === 0) return 380;
-							const cardsCount = myCoalition.factions.length;
-							const showExclude = realUserRole === 'owner_with_coalition';
-							const topPanel = 62;
-							
-							// Два размера: для 1 карточки и для 2+ карточек
-							if (cardsCount === 1) {
-								const cardHeight = showExclude ? 168 : 112;
-								const padding = 16 + 24;
-								return topPanel + cardHeight + padding;
-							} else {
-								return 380;
-							}
-						})(),
+						height: 380,
 						background: colors.blue_shadow,
 						border: `1px solid ${colors.black}`,
 						borderRadius: 12,
@@ -1938,7 +1941,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						width={101}
 						height={36}
 						palette="blue"
-						onClick={() => console.log('Chat clicked')}
+						onClick={() => {/* console.log('Chat clicked') */}}
 					>
 						<div style={{
 							position: 'absolute',
@@ -1983,21 +1986,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				top: 62,
 				left: 0,
 				width: 358,
-				height: (() => {
-					if (!myCoalition || myCoalition.factions.length === 0) return 318;
-					const cardsCount = myCoalition.factions.length;
-					const showExclude = realUserRole === 'owner_with_coalition';
-					const cardHeight = showExclude ? 168 : 112;
-					const padding = 16 + 24; // paddingTop + paddingBottom
-					
-					// Два размера: для 1 карточки и для 2+ карточек
-					if (cardsCount === 1) {
-						return cardHeight + padding; // 208 (owner) или 152 (member)
-					} else {
-						// Для 2+ карточек всегда максимальный размер
-						return 318;
-					}
-				})(),
+				height: 318,
 				overflowY: 'auto',
 				scrollbarWidth: 'none',
 				msOverflowStyle: 'none',
@@ -2014,13 +2003,13 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					`}</style>
 					
 				{/* Контейнер с относительным позиционированием для карточек */}
-				<div style={{ position: 'relative', width: '100%', height: myCoalition && myCoalition.factions.length > 0 ? myCoalition.factions.length * (realUserRole === 'owner_with_coalition' ? 176 : 120) : 344 }}>
+				<div style={{ position: 'relative', width: '100%', height: myCoalition && myCoalition.factions.length > 0 ? myCoalition.factions.length * (effectiveRole === 'owner_with_coalition' ? 176 : 120) : 344 }}>
 				{isLoadingMyCoalition && <div style={{ color: colors.white }}>Loading...</div>}
 				{myCoalitionError && <div style={{ color: colors.white }}>Error: {myCoalitionError}</div>}
 				{myCoalition && myCoalition.factions.map((faction, index) => {
 					const badgeTypes: Array<'gold' | 'silver' | 'bronze' | 'common'> = ['gold', 'silver', 'bronze'];
 					const badgeType = badgeTypes[Math.min(index, 2)] || 'common';
-					const showExclude = realUserRole === 'owner_with_coalition';
+					const showExclude = effectiveRole === 'owner_with_coalition';
 					const cardHeight = showExclude ? 168 : 112;
 					const cardSpacing = showExclude ? 176 : 120;
 					
@@ -2106,7 +2095,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									top: 10,
 									left: 48,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontSize: 15,
+									fontSize: language === 'ru' ? 15 : 18,
 									color: 'transparent',
 									WebkitTextStroke: `2px ${colors.black}`,
 									zIndex: 11
@@ -2119,7 +2108,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									top: 10,
 									left: 48,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontSize: 15,
+									fontSize: language === 'ru' ? 15 : 18,
 									color: colors.white,
 									WebkitTextStroke: '0 transparent',
 									textShadow: 'none',
@@ -2141,7 +2130,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									width: '100%',
 									height: '100%',
 									background: colors.blue_shadow,
-									opacity: 1,
+									opacity: 0.7,
 									borderRadius: 8,
 									zIndex: 20,
 									pointerEvents: 'none'
@@ -2192,7 +2181,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									top: 10,
 									left: 48,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontSize: 15,
+									fontSize: language === 'ru' ? 15 : 18,
 									color: 'transparent',
 									WebkitTextStroke: `2px ${colors.black}`,
 									zIndex: 11
@@ -2205,7 +2194,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									top: 10,
 									left: 48,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontSize: 15,
+									fontSize: language === 'ru' ? 15 : 18,
 									color: colors.white,
 									WebkitTextStroke: '0 transparent',
 									textShadow: 'none',
@@ -2227,7 +2216,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									width: '100%',
 									height: '100%',
 									background: colors.blue_shadow,
-									opacity: 1,
+									opacity: 0.7,
 									borderRadius: 8,
 									zIndex: 20,
 									pointerEvents: 'none'
@@ -2278,7 +2267,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									top: 10,
 									left: 48,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontSize: 15,
+									fontSize: language === 'ru' ? 15 : 18,
 									color: 'transparent',
 									WebkitTextStroke: `2px ${colors.black}`,
 									zIndex: 11
@@ -2291,7 +2280,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 									top: 10,
 									left: 48,
 									fontFamily: 'Bowlby One SC, cursive, sans-serif',
-									fontSize: 15,
+									fontSize: language === 'ru' ? 15 : 18,
 									color: colors.white,
 									WebkitTextStroke: '0 transparent',
 									textShadow: 'none',
@@ -2308,7 +2297,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					)}
 					
 					{/* Кнопка покинуть/распустить коалицию - внутри скролл-панели */}
-					{(realUserRole === 'owner_with_coalition' || realUserRole === 'owner_member') && myCoalition && (
+					{(effectiveRole === 'owner_with_coalition' || effectiveRole === 'owner_member') && myCoalition && (
 						<div style={{
 							width: 358,
 							marginTop: -16
@@ -2317,12 +2306,12 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 								width={358}
 								height={48}
 								palette="red"
-								text={realUserRole === 'owner_with_coalition' 
+								text={effectiveRole === 'owner_with_coalition' 
 									? t('coalitions_list/disband_coalition')
 									: t('coalitions_list/leave_coalition')}
 								onClick={() => {
 									// Открываем модалку подтверждения
-									if (realUserRole === 'owner_with_coalition') {
+									if (effectiveRole === 'owner_with_coalition') {
 										setConfirmActionModal('delete');
 									} else {
 										setConfirmActionModal('leave');
@@ -2398,7 +2387,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					const badgeColors = getBadgeColors();
 					
 					// Отладочное логирование
-					console.log(`Rendering coalition card: "${coalition.name}", members_count = ${coalition.members_count}`);
+					// console.log(`Rendering coalition card: "${coalition.name}", members_count = ${coalition.members_count}`);
 					
 					return (
 						<div
@@ -2475,22 +2464,17 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							}}
 						/>
 
-					{/* Название коалиции */}
-					<div style={{
-						...DonationThinText(),
-						position: 'absolute',
-						top: '50%',
-						left: 108,
-						transform: 'translateY(-50%)',
-						textTransform: 'none',
-						fontSize: 16,
-						maxWidth: 'calc(100% - 108px - 70px)',
-						wordWrap: 'break-word',
-						overflowWrap: 'break-word',
-						lineHeight: '16px'
-					} as React.CSSProperties}>
-						{coalition.name}
-					</div>
+						{/* Название коалиции */}
+						<div style={{
+							...DonationThinText(),
+							position: 'absolute',
+							top: 24,
+							left: 108,
+							textTransform: 'none',
+							fontSize: 16
+						} as React.CSSProperties}>
+							{coalition.name}
+						</div>
 
 							{/* Внутренний прямоугольник с количеством фракций */}
 							<div style={{
@@ -2550,8 +2534,9 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 				onClose={() => setViewCoalitionModal({ isOpen: false, coalition: null })}
 				onJoin={async () => {
 					try {
-						// Проверяем, не состоит ли фракция уже в коалиции (используем данные из useUserRole)
-						if (myCoalition) {
+						// Проверяем, не состоит ли фракция уже в коалиции
+						const currentCoalition = await fetchMyCoalition();
+						if (currentCoalition) {
 							console.warn('[CoalitionsList] Cannot join: faction is already in a coalition');
 							alert('Ваша фракция уже состоит в коалиции. Сначала выйдите из текущей коалиции.');
 							return;
@@ -2562,11 +2547,11 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 							return;
 						}
 						
-						console.log('[CoalitionsList] Joining coalition:', viewCoalitionModal.coalition.id);
+						// console.log('[CoalitionsList] Joining coalition:', viewCoalitionModal.coalition.id);
 						
 						// Вызываем API для вступления в коалицию
 						await joinCoalition(viewCoalitionModal.coalition.id);
-						console.log('[CoalitionsList] Successfully joined coalition');
+						// console.log('[CoalitionsList] Successfully joined coalition');
 						
 						setViewCoalitionModal({ isOpen: false, coalition: null });
 						setActiveTab('my_coalition');
@@ -2578,7 +2563,7 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 						alert(error instanceof Error ? error.message : 'Failed to join coalition');
 					}
 				}}
-				isOwnerWithCoalition={realUserRole === 'owner_with_coalition' || realUserRole === 'owner_member' || realUserRole === 'member_in_coalition'}
+				isOwnerWithCoalition={effectiveRole === 'owner_with_coalition'}
 			/>
 		)}
 		
@@ -2591,14 +2576,14 @@ export default function CoalitionsList({ userProfile }: CoalitionsListProps): Re
 					try {
 						if (confirmActionModal === 'delete') {
 							// Распустить коалицию (только для владельца)
-							console.log('[CoalitionsList] Disbanding coalition');
+							// console.log('[CoalitionsList] Disbanding coalition');
 							await deleteCoalition();
-							console.log('[CoalitionsList] Coalition disbanded successfully');
+							// console.log('[CoalitionsList] Coalition disbanded successfully');
 						} else {
 							// Выйти из коалиции
-							console.log('[CoalitionsList] Leaving coalition');
+							// console.log('[CoalitionsList] Leaving coalition');
 							await leaveCoalition();
-							console.log('[CoalitionsList] Left coalition successfully');
+							// console.log('[CoalitionsList] Left coalition successfully');
 						}
 						
 						// Закрываем модалку

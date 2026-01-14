@@ -28,7 +28,7 @@ interface BoostsModalProps {
 export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: BoostsModalProps): ReactElement {
 	void activeMenuItem;
 	void onNavigate;
-	const { language } = useTranslation();
+	const { t, language } = useTranslation();
 	const [boosts, setBoosts] = React.useState<Boost[]>([]);
 	const [loading, setLoading] = React.useState<boolean>(true);
     const [profile, setProfile] = React.useState<UserProfile | null>(null);

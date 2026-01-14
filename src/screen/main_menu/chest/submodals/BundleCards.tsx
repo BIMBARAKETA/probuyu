@@ -66,7 +66,7 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 		
 		// Преобразуем обратно в массив BundleCardState
 		// Используем стабильные ключи на основе configType, чтобы они не менялись при пересчете
-		const result = Object.values(summed).map((item) => {
+		return Object.values(summed).map((item) => {
 			const isBoost = boostTypes.includes(item.configType);
 			const amountStr = isBoost ? `${item.amount}%` : `+${item.amount}`;
 			// Используем хеш от configType для стабильного ключа
@@ -86,29 +86,7 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 				isBundleLevel1: true
 			} as BundleCardState;
 		});
-		
-		// Добавляем "+1 extra bundle" если есть bundle карточка 2 уровня
-		const hasBundleLevel2 = bundleCards.some(card => card.isBundleLevel2 === true);
-		if (hasBundleLevel2) {
-			// Создаем стабильный ключ для bundle карточки
-			const bundleKeyString = 'bundle_level2_card';
-			let bundleKey = 0;
-			for (let i = 0; i < bundleKeyString.length; i++) {
-				bundleKey = ((bundleKey << 5) - bundleKey) + bundleKeyString.charCodeAt(i);
-				bundleKey = bundleKey & bundleKey;
-			}
-			
-			result.push({
-				configType: 'coins',
-				finalColor: 'gold',
-				amount: '+1 extra bundle',
-				key: bundleKey,
-				isBundleLevel1: true
-			} as BundleCardState);
-		}
-		
-		return result;
-	}, [bundleCards, bundleLevel2Cards, showBundleLevel2Cards, boostTypes]);
+	}, [bundleCards, bundleLevel2Cards, showBundleLevel2Cards]);
 	
 	// Функция для суммирования карточек из bundleLevel2Cards
 	const sumBundleLevel2Cards = React.useMemo(() => {
@@ -1016,6 +994,17 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 					padding: 12,
 					boxSizing: 'border-box',
 				}}>
+					{/* Красная вертикальная линия по центру контейнера */}
+					<div style={{
+						position: 'absolute',
+						left: '50%',
+						top: 0,
+						bottom: 0,
+						width: '1px',
+						backgroundColor: 'red',
+						transform: 'translateX(-50%)',
+						zIndex: 10,
+					}} />
 					{/* Заголовок Lucky Bundle */}
 					<div style={{
 						position: 'relative',
@@ -1108,13 +1097,8 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 					}}>
 						{(() => {
 							// Разделяем суммированные карточки на обычные и бусты
-							// Bundle карточки отображаются справа (как бусты)
-							const regularCards = sumAllCards.filter(card => 
-								regularTypes.includes(card.configType) && !card.amount.includes('bundle')
-							);
-							const boostCards = sumAllCards.filter(card => 
-								boostTypes.includes(card.configType) || card.amount.includes('bundle')
-							);
+							const regularCards = sumAllCards.filter(card => regularTypes.includes(card.configType));
+							const boostCards = sumAllCards.filter(card => boostTypes.includes(card.configType));
 							
 							// Функция для получения метки типа карточки
 							const getCardTypeLabel = (configType: ConfigType): string => {
@@ -1143,24 +1127,8 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 								<>
 									{/* Обычные карточки - последние символы на 26px левее центра */}
 									{regularCards.map((card, index) => {
-										// Если amount содержит "bundle", не добавляем тип карточки
-										const typeLabel = card.amount.includes('bundle') 
-											? card.amount 
-											: `${card.amount} ${getCardTypeLabel(card.configType)}`;
-										
-										// Для bundle текстов ограничиваем ширину и увеличиваем высоту
-										const isBundle = card.amount.includes('bundle');
-										const maxWidth = isBundle ? 140 : 'none';
-										
-										// Считаем topPosition с учетом высоты предыдущих элементов
-										let topPosition = 0;
-										for (let i = 0; i < index; i++) {
-											const prevCard = regularCards[i];
-											const isPrevBundle = prevCard.amount.includes('bundle');
-											const prevHeight = isPrevBundle ? textHeight * 2 : textHeight;
-											topPosition += prevHeight + gap;
-										}
-										
+										const typeLabel = `${card.amount} ${getCardTypeLabel(card.configType)}`;
+										const topPosition = index * (textHeight + gap);
 										const estimatedTextWidth = typeLabel.length * 8;
 										const leftPosition = centerX - estimatedTextWidth - 26; // Последние символы на 26px левее центра
 										const scale = bundleCardScales[card.key] || 0;
@@ -1173,7 +1141,6 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 												transform: `scale(${scale})`,
 												transformOrigin: 'left center',
 												transition: 'transform 300ms ease-out',
-												maxWidth: maxWidth,
 											}}>
 												<div
 													style={{
@@ -1186,8 +1153,7 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 														WebkitTextStroke: `1px ${colors.blue_font}`,
 														textStroke: `1px ${colors.blue_font}`,
 														lineHeight: '14px',
-														whiteSpace: isBundle ? 'normal' : 'nowrap',
-														wordWrap: isBundle ? 'break-word' : 'normal',
+														whiteSpace: 'nowrap',
 													} as React.CSSProperties}
 												>
 													{typeLabel}
@@ -1206,8 +1172,6 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 													textStroke: '0 transparent',
 													textShadow: `0px 1px 0px ${colors.blue_font}`,
 													lineHeight: '14px',
-													whiteSpace: isBundle ? 'normal' : 'nowrap',
-													wordWrap: isBundle ? 'break-word' : 'normal',
 												} as React.CSSProperties}>
 													{typeLabel}
 												</div>
@@ -1217,24 +1181,8 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 									
 									{/* Бусты - первые символы на 6px левее центра */}
 									{boostCards.map((card, index) => {
-										// Если amount содержит "bundle", не добавляем тип карточки
-										const typeLabel = card.amount.includes('bundle') 
-											? card.amount 
-											: `${card.amount} ${getCardTypeLabel(card.configType)}`;
-										
-										// Для bundle текстов ограничиваем ширину и увеличиваем высоту
-										const isBundle = card.amount.includes('bundle');
-										const maxWidth = isBundle ? 140 : 'none';
-										
-										// Считаем topPosition с учетом высоты предыдущих элементов
-										let topPosition = 0;
-										for (let i = 0; i < index; i++) {
-											const prevCard = boostCards[i];
-											const isPrevBundle = prevCard.amount.includes('bundle');
-											const prevHeight = isPrevBundle ? textHeight * 2 : textHeight;
-											topPosition += prevHeight + gap;
-										}
-										
+										const typeLabel = `${card.amount} ${getCardTypeLabel(card.configType)}`;
+										const topPosition = index * (textHeight + gap); // Та же позиция, что и у обычных карточек с таким же индексом
 										const leftPosition = centerX - 6; // Первые символы на 6px левее центра
 										const scale = bundleCardScales[card.key] || 0;
 										
@@ -1246,7 +1194,6 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 												transform: `scale(${scale})`,
 												transformOrigin: 'left center',
 												transition: 'transform 300ms ease-out',
-												maxWidth: maxWidth,
 											}}>
 												<div
 													style={{
@@ -1259,8 +1206,7 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 														WebkitTextStroke: `1px ${colors.blue_font}`,
 														textStroke: `1px ${colors.blue_font}`,
 														lineHeight: '14px',
-														whiteSpace: isBundle ? 'normal' : 'nowrap',
-														wordWrap: isBundle ? 'break-word' : 'normal',
+														whiteSpace: 'nowrap',
 													} as React.CSSProperties}
 												>
 													{typeLabel}
@@ -1279,8 +1225,6 @@ export default function BundleCards({ bundleCards, showCardInfo, hideCards, allT
 													textStroke: '0 transparent',
 													textShadow: `0px 1px 0px ${colors.blue_font}`,
 													lineHeight: '14px',
-													whiteSpace: isBundle ? 'normal' : 'nowrap',
-													wordWrap: isBundle ? 'break-word' : 'normal',
 												} as React.CSSProperties}>
 													{typeLabel}
 												</div>

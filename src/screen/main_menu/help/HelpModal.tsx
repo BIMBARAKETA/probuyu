@@ -126,7 +126,7 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
           {/* Кнопка "Что такое золото?" */}
           <QnaButton
             text={t('player_header/help/what_is_gold')}
-            descriptionText="Золото - это внутри-игровая валюта с помощью которой вы можете покупать админки, хуинки, тачки, хуячки"
+            descriptionText={t('player_header/help/what_is_gold_description')}
             width={358}
             height={52}
             isRussian={isRussian}
@@ -140,20 +140,21 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
           {/* Кнопка "Как получить золото?" */}
           <div style={{ marginTop: 8 }}>
             <QnaButton
-              text="Как получить золото"
-              descriptionText="Золото можно получить за выполнение заданий, победу в PvP сражениях, участие в ивентах, открытие сундуков и донат. Также золото можно получить от союзников по коалиции"
+              text={t('player_header/help/how_to_get_gold')}
+              descriptionText={t('player_header/help/how_to_get_gold_description')}
               width={358}
               height={52}
               isRussian={isRussian}
               variant="with_video"
+              videoButtonText={t('player_header/help/show_video')}
               onClick={() => {
                 // TODO: Добавить логику открытия информации о получении золота
                 console.log('How to get gold clicked');
               }}
               onVideoClick={() => {
-                setVideoModalTitle('Как получить золото');
+                setVideoModalTitle(t('player_header/help/how_to_get_gold'));
                 setVideoUrl(''); // TODO: add video file
-                setVideoDescription('Золото можно получить за выполнение заданий, победу в PvP сражениях, участие в ивентах, открытие сундуков и донат. Также золото можно получить от союзников по коалиции');
+                setVideoDescription(t('player_header/help/how_to_get_gold_description'));
                 setVideoModalOpen(true);
               }}
             />
@@ -205,11 +206,10 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
               left: 16,
               color: 'transparent',
               WebkitTextStroke: `2.5px ${colors.black}`,
-              textStroke: `2.5px ${colors.black}`,
               zIndex: 1,
               fontFamily: 'Bowlby One SC, cursive, sans-serif',
               fontWeight: 400,
-              fontSize: 20,
+              fontSize: isRussian ? 18 : 20,
               lineHeight: '28px',
             } as React.CSSProperties}>{videoModalTitle}</h3>
             
@@ -221,13 +221,12 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
               top: 16,
               left: 16,
               WebkitTextStroke: '0 transparent',
-              textStroke: '0 transparent',
               textShadow: 'none',
               color: colors.white,
               zIndex: 2,
               fontFamily: 'Bowlby One SC, cursive, sans-serif',
               fontWeight: 400,
-              fontSize: 20,
+              fontSize: isRussian ? 18 : 20,
               lineHeight: '28px',
             } as React.CSSProperties}>{videoModalTitle}</h3>
 
@@ -292,7 +291,7 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
                 }}
               >
                 <source src={videoUrl} type="video/mp4" />
-                Ваш браузер не поддерживает воспроизведение видео
+                {t('player_header/help/video_not_supported')}
               </video>
               
               {/* Слой с внутренней тенью поверх видео */}
@@ -323,7 +322,6 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
                 fontFamily: '"Bowlby One SC", cursive, sans-serif',
                 fontWeight: 400,
                 WebkitTextStroke: `1.5px ${colors.black}`,
-                textStroke: `1.5px ${colors.black}`,
                 fontSize: '15px',
                 lineHeight: '1.4',
                 letterSpacing: '1px',
@@ -342,7 +340,6 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
                 fontFamily: '"Bowlby One SC", cursive, sans-serif',
                 fontWeight: 400,
                 WebkitTextStroke: '0 transparent',
-                textStroke: '0 transparent',
                 textShadow: 'none',
                 fontSize: '15px',
                 lineHeight: '1.4',

@@ -13,6 +13,7 @@ interface QnaButtonProps {
   isRussian?: boolean;
   variant?: 'without_video' | 'with_video';
   onVideoClick?: () => void;
+  videoButtonText?: string;
 }
 
 export default function QnaButton({ 
@@ -23,7 +24,8 @@ export default function QnaButton({
   onClick, 
   isRussian = false,
   variant = 'without_video',
-  onVideoClick
+  onVideoClick,
+  videoButtonText = 'Show video'
 }: QnaButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const [isExpanded, setIsExpanded] = React.useState(false);
@@ -129,7 +131,7 @@ export default function QnaButton({
       {/* Контур текста */}
       <div style={{
         ...ButtonText(),
-        fontSize: 'calc(var(--font-size-button) + 4px)',
+        fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : 'calc(var(--font-size-button) + 4px)',
         position: 'absolute',
         top: 18,
         left: 16,
@@ -142,13 +144,13 @@ export default function QnaButton({
         alignItems: 'center',
       } as React.CSSProperties}>
         <span>{text}</span>
-        <span style={{ fontSize: isRussian ? 'calc(var(--font-size-button) + 10px)' : 'calc(var(--font-size-button) + 2px)', marginLeft: '2px', transform: 'translateY(-1px)' }}>?</span>
+        <span style={{ fontSize: isRussian ? 'calc(var(--font-size-button) + 8px)' : 'calc(var(--font-size-button) + 2px)', marginLeft: '2px', transform: 'translateY(-1px)' }}>?</span>
       </div>
 
       {/* Заполнение текста */}
       <div style={{
         ...ButtonText(),
-        fontSize: 'calc(var(--font-size-button) + 4px)',
+        fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : 'calc(var(--font-size-button) + 4px)',
         position: 'absolute',
         top: 18,
         left: 16,
@@ -157,14 +159,13 @@ export default function QnaButton({
         zIndex: 11,
         textAlign: 'left',
         WebkitTextStroke: '0 transparent',
-        textStroke: '0 transparent',
         textShadow: 'none',
         color: '#ffffff',
         display: 'flex',
         alignItems: 'center',
       } as React.CSSProperties}>
         <span>{text}</span>
-        <span style={{ fontSize: isRussian ? 'calc(var(--font-size-button) + 10px)' : 'calc(var(--font-size-button) + 2px)', marginLeft: '2px', transform: 'translateY(-1px)' }}>?</span>
+        <span style={{ fontSize: isRussian ? 'calc(var(--font-size-button) + 8px)' : 'calc(var(--font-size-button) + 2px)', marginLeft: '2px', transform: 'translateY(-1px)' }}>?</span>
       </div>
 
       {/* Контейнер для текста (появляется при раскрытии) */}
@@ -195,7 +196,6 @@ export default function QnaButton({
             fontFamily: '"Bowlby One SC", cursive, sans-serif',
             fontWeight: 400,
             WebkitTextStroke: `1.5px ${colors.black}`,
-            textStroke: `1.5px ${colors.black}`,
             fontSize: '15px',
             lineHeight: '1.4',
             letterSpacing: '1px',
@@ -216,7 +216,6 @@ export default function QnaButton({
             fontFamily: '"Bowlby One SC", cursive, sans-serif',
             fontWeight: 400,
             WebkitTextStroke: '0 transparent',
-            textStroke: '0 transparent',
             textShadow: 'none',
             fontSize: '15px',
             lineHeight: '1.4',
@@ -248,7 +247,7 @@ export default function QnaButton({
             zIndex: 9,
           }}>
           <Button
-            text="Показать видео"
+            text={videoButtonText}
             width={346}
             height={48}
             palette="green"
