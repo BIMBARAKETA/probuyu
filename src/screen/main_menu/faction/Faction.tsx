@@ -63,7 +63,37 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [, setLoading] = useState<boolean>(false);
     const [, setError] = useState<string | null>(null);
-    // const [isOwner, setIsOwner] = useState<boolean>(false);
+    const [isOwner, setIsOwner] = useState<boolean>(false);
+	
+	// Состояние для динамической высоты скролл-панели
+	const [scrollHeight, setScrollHeight] = useState<number>(513);
+
+	// Обновляем высоту скролл-панели при изменении размера окна и isOwner
+	React.useEffect(() => {
+		const updateScrollHeight = () => {
+			const topOffset = 72; // 68px топбар + 4px отступ
+			const bottomOffset = 84; // 80px футер + 4px отступ
+			const maxModalHeight = 580;
+			const modalPadding = 16; // padding модалки
+			const contentTopOffset = 62; // отступ сверху внутри модалки
+			
+			const availableHeight = window.innerHeight - topOffset - bottomOffset;
+			const modalHeight = Math.min(availableHeight, maxModalHeight);
+			let newScrollHeight = Math.max(modalHeight - modalPadding - contentTopOffset, 200);
+			
+			// Увеличиваем высоту для не-владельцев, так как кнопки управления не отображаются
+			// 4 кнопки по 52px + 3 отступа по 8px = 232px
+			if (!isOwner) {
+				newScrollHeight += 232;
+			}
+			
+			setScrollHeight(newScrollHeight);
+		};
+
+		updateScrollHeight();
+		window.addEventListener('resize', updateScrollHeight);
+		return () => window.removeEventListener('resize', updateScrollHeight);
+	}, [isOwner]);
 
 	useEffect(() => {
 		let abort = false;
@@ -160,6 +190,10 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			onClose={onClose}
 			width={358}
 			height={580}
+			maxHeight={580}
+			adaptiveHeight={true}
+			topOffset={72}
+			bottomOffset={84}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/faction/title')}
@@ -172,7 +206,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 358,
-				height: 513,
+				height: scrollHeight,
 				overflowY: 'auto',
 				overflowX: 'hidden',
 				// Прячем scrollbar
@@ -450,7 +484,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					top={400}
 					left={16}
 					width={326}
-					height={180}
+					height={members.length === 0 ? 52 : (isOwner ? 232 : 656)}
 					headerHeight={60}
 					headerContent={
 						<>
@@ -502,21 +536,28 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					flexDirection: 'column',
 					gap: 8
 				}}>
-                    {members.slice(0, 3).map((m, idx) => {
+                    {members.map((m, idx) => {
 						const role = (m.role || 'MEMBER').toLowerCase();
 						const roleText = role === 'owner' 
 							? t('map/faction/role_owner') 
 							: t('map/faction/role_member');
+						
+						// Определяем тип бейджа: золотой, серебряный, бронзовый, синий для остальных
+						let badgeType: 'gold' | 'silver' | 'bronze' | 'common' = 'common';
+						if (idx === 0) badgeType = 'gold';
+						else if (idx === 1) badgeType = 'silver';
+						else if (idx === 2) badgeType = 'bronze';
+						
 						return (
 							<DonorCard
 								key={m.user_id}
 								rank={idx + 1}
 								name={m.first_name || m.user_id.slice(0, 8)}
-								owner={roleText}
-								amount={m.gold_balance ?? 0}
-								photo={getMemberPhotoUrl(m.photo_url, defaultAvatar)}
-								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
-							/>
+							owner={roleText}
+							amount={m.gold_balance ?? 0}
+							photo={getMemberPhotoUrl(m.photo_url, defaultAvatar)}
+							badgeType={badgeType}
+						/>
 						);
 					})}
 					{members.length === 0 && (
@@ -856,7 +897,8 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					</div>
 				</div>
 				
-			{/* Кнопка gold distribution */}
+			{/* Кнопка gold distribution (только для владельца) */}
+			{isOwner && (
 			<div 
 				style={{ position: 'absolute', top: 640, left: 16 }}
 					onMouseDown={() => setIsGoldButton1Pressed(true)}
@@ -962,8 +1004,10 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 						</svg>
 					</Button>
 				</div>
+			)}
 				
-			{/* Кнопка Tax management */}
+			{/* Кнопка Tax management (только для владельца) */}
+			{isOwner && (
 			<div 
 				style={{ position: 'absolute', top: 700, left: 16 }}
 					onMouseDown={() => setIsGoldButton2Pressed(true)}
@@ -1069,8 +1113,10 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 						</svg>
 					</Button>
 				</div>
+			)}
 				
-			{/* Кнопка Appointment of officers */}
+			{/* Кнопка Appointment of officers (только для владельца) */}
+			{isOwner && (
 			<div 
 				style={{ position: 'absolute', top: 760, left: 16 }}
 					onMouseDown={() => setIsGoldButton3Pressed(true)}
@@ -1176,6 +1222,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 						</svg>
 					</Button>
 				</div>
+			)}
 				
             {/* Кнопка Coalitions (только для владельца) - ЗАКОММЕНТИРОВАНО */}
             {/* 
@@ -1276,7 +1323,8 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
             )}
             */}
 
-			{/* Кнопка Upgrade Capital (зеленая, последняя) */}
+			{/* Кнопка Upgrade Capital (зеленая, последняя, только для владельца) */}
+			{isOwner && (
 			<div 
 				style={{ position: 'absolute', top: 820, left: 16 }}
 				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
@@ -1382,6 +1430,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					</svg>
 				</Button>
 			</div>
+			)}
 
             {/* Пустой блок для возможности прокрутки ниже последней кнопки */}
             <div style={{ height: 16, position: 'relative', top: 842 }} />

@@ -75,7 +75,15 @@ function GripPressureLabel(): ReactElement {
 // Прогресс-бар
 function ProgressBarElement({ currentHp = 80, maxHp = 100 }: { currentHp?: number; maxHp?: number }): ReactElement {
     // Рассчитываем процент как (maxHp - currentHp) / maxHp * 100
-    const progressPercent = Math.round(((maxHp - currentHp) / maxHp) * 100);
+    // Защита от деления на ноль и некорректных значений
+    let progressPercent = 0;
+    if (maxHp > 0 && currentHp !== undefined) {
+        progressPercent = Math.round(((maxHp - currentHp) / maxHp) * 100);
+        progressPercent = Math.max(0, Math.min(100, progressPercent)); // Ограничиваем от 0 до 100
+    } else if (maxHp > 0) {
+        // Если currentHp не определен, но maxHp есть, значит бой еще не начался - прогресс 0%
+        progressPercent = 0;
+    }
     
     // Позиция текста - привязан к правому краю внутреннего контейнера
     const containerRight = 15 + 326; // Правая граница внутреннего контейнера
@@ -142,11 +150,15 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
-	// tile.hp - это максимальное HP из API
-	const maxHp = tile.hp; // Максимальное HP из API
-	// currentHp должен приходить из пропсов (tileDamage) или боевого статуса
-	// Если не передан, используем maxHp как fallback (клетка не повреждена)
-	const actualCurrentHp = currentHp ?? maxHp;
+	// tile.hp - это максимальное HP из данных карты (приходит сразу с картой из /api/game/map)
+	const maxHp = tile.hp; // Максимальное HP из данных карты
+	// currentHp должен приходить из пропсов (combatStatus.current_hp из эндпоинта /api/combat/tile/...)
+	// ВАЖНО: maxHp всегда из данных карты, currentHp всегда из эндпоинта боевки
+	// Если currentHp === undefined, значит данные еще не загружены - используем maxHp как fallback
+	// Если currentHp === 0, это валидное значение (клетка полностью разрушена)
+	const actualCurrentHp = currentHp !== undefined ? currentHp : maxHp;
+	
+	console.log('🔍 [Captured] Modal HP:', { maxHp, currentHp, actualCurrentHp, tileId: tile.id });
 	const [isMaskActive, setIsMaskActive] = useState(false);
 	
 	// State для таймера
@@ -209,7 +221,15 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
         <ProgressBarElement currentHp={actualCurrentHp} maxHp={maxHp} />
 		<HpInfoBlockElement currentHp={actualCurrentHp} maxHp={maxHp} totalDamage={totalDamage} />
 
-			<Button text={t('map/capture/button_capture')} top={311} left={14} width={326} height={48} onClick={handleCaptureClick} />
+			<Button 
+				text={t('map/capture/button_capture')} 
+				top={311} 
+				left={14} 
+				width={326} 
+				height={48} 
+				onClick={handleCaptureClick} 
+				disabled={!tile.is_attackable}
+			/>
 		<ButtonMaskOverlay top={311} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
 		{notification && (

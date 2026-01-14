@@ -35,17 +35,16 @@ interface SignPactProps {
       | 'delete_task'
       | 'update_task'
       | 'foreign_tile_info'
-      | 'armistice'
       | 'declare_war'
       | 'sign_pact'
   ) => void;
   onSetDiplomacy: (status: 'neutrality' | 'pact' | 'war', timer: string) => void;
 }
 
-export default function SignPact({ tile, navigate, onSetDiplomacy }: SignPactProps): ReactElement {
+export default function SignPact({ tile, navigate, onSetDiplomacy, onClose }: SignPactProps): ReactElement {
   const { t, language } = useTranslation();
   const isRussian = language === 'ru';
-  const handleBack = () => navigate('armistice');
+  const handleBack = () => onClose();
   const handleConfirm = async () => {
     try {
       const factionId = tile.faction_id;
@@ -57,7 +56,7 @@ export default function SignPact({ tile, navigate, onSetDiplomacy }: SignPactPro
     } catch (e) {
       console.error('Failed to sign pact:', e);
     } finally {
-      navigate('armistice');
+      onClose();
     }
   };
 

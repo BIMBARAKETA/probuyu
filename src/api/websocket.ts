@@ -1,4 +1,5 @@
 import { getCurrentToken } from '../mock/tokens';
+import { getWebSocketUrl } from '../config';
 
 // WebSocket message types
 export type WSMessageType = 
@@ -26,7 +27,11 @@ export type WSMessageType =
   | 'MINE_UPGRADE_FAILED'
   | 'BALANCE_UPDATED'
   | 'CAPITAL_SET'
-  | 'MESSAGE_SENT';
+  | 'MESSAGE_SENT'
+  | 'TILE_IMMUNITY_EXPIRED'
+  | 'MINE_IMMUNITY_EXPIRED'
+  | 'TILE_IMMUNITY_ACTIVATED'
+  | 'MINE_IMMUNITY_ACTIVATED';
 
 // WebSocket message interfaces
 export interface TileCaptureInitiatedData {
@@ -79,6 +84,7 @@ export interface MineCapturedData {
   mine_id: string;
   x: number;
   y: number;
+  faction_id?: string; // ID фракции, которая захватила шахту
 }
 
 export interface MineLostData {
@@ -201,6 +207,7 @@ export interface TileCapturedData {
   tile_id: string;
   x: number;
   y: number;
+  faction_id?: string; // ID фракции, которая захватила тайл
 }
 
 export interface TileCaptureFailedData {
@@ -238,6 +245,24 @@ export interface MessageSentData {
   created_at: string;
 }
 
+export interface ImmunityExpiredData {
+  tile_id?: string;
+  mine_id?: string;
+  x: number;
+  y: number;
+  owner_faction_id: string | null;
+}
+
+export interface ImmunityActivatedData {
+  tile_id?: string;
+  mine_id?: string;
+  x: number;
+  y: number;
+  owner_faction_id: string | null;
+  immunity_expires_at: number; // Unix timestamp в секундах
+  server_time?: number; // Опциональное: текущее время сервера (Unix timestamp в секундах)
+}
+
 export interface WSMessage<T = any> {
   type: WSMessageType;
   user_id: string | null;
@@ -272,6 +297,10 @@ export interface WSEventHandlers {
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
   onMessageSent?: (data: MessageSentData, message: WSMessage<MessageSentData>) => void;
+  onTileImmunityExpired?: (data: ImmunityExpiredData, message: WSMessage<ImmunityExpiredData>) => void;
+  onMineImmunityExpired?: (data: ImmunityExpiredData, message: WSMessage<ImmunityExpiredData>) => void;
+  onTileImmunityActivated?: (data: ImmunityActivatedData, message: WSMessage<ImmunityActivatedData>) => void;
+  onMineImmunityActivated?: (data: ImmunityActivatedData, message: WSMessage<ImmunityActivatedData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
   onError?: (error: Event) => void;
@@ -287,8 +316,8 @@ export class GameWebSocket {
   private isIntentionallyClosed = false;
   private wsUrl: string;
 
-  constructor(wsUrl: string = 'wss://api.1xpixelbattle.ru/api/game/ws') {
-    this.wsUrl = wsUrl;
+  constructor(wsUrl?: string) {
+    this.wsUrl = wsUrl || getWebSocketUrl();
   }
 
   /**
@@ -306,7 +335,7 @@ export class GameWebSocket {
     const currentToken = getCurrentToken();
     const token = currentToken.token;
     
-    if (!token || token === 'test') {
+    if (!token) {
       console.warn('⚠️ [WebSocket] No valid token available, skipping connection');
       return;
     }
@@ -714,6 +743,48 @@ export class GameWebSocket {
         } else {
           console.warn('  - ⚠️ No onMessageSent handler registered!');
         }
+        break;
+
+      case 'TILE_IMMUNITY_EXPIRED':
+        console.log('🛡️ [WebSocket] TILE_IMMUNITY_EXPIRED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileImmunityExpired`);
+        this.handlers.onTileImmunityExpired?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_IMMUNITY_EXPIRED':
+        console.log('🛡️⛏️ [WebSocket] MINE_IMMUNITY_EXPIRED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineImmunityExpired`);
+        this.handlers.onMineImmunityExpired?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_IMMUNITY_ACTIVATED':
+        console.log('🛡️✅ [WebSocket] TILE_IMMUNITY_ACTIVATED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - Immunity expires at: ${new Date(message.data.immunity_expires_at * 1000).toLocaleString()}`);
+        console.log(`  - 🎬 Action: Calling handler onTileImmunityActivated`);
+        this.handlers.onTileImmunityActivated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_IMMUNITY_ACTIVATED':
+        console.log('🛡️✅⛏️ [WebSocket] MINE_IMMUNITY_ACTIVATED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - Immunity expires at: ${new Date(message.data.immunity_expires_at * 1000).toLocaleString()}`);
+        console.log(`  - 🎬 Action: Calling handler onMineImmunityActivated`);
+        this.handlers.onMineImmunityActivated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
         break;
 
       default:

@@ -17,6 +17,10 @@ interface SendMessageRequest {
 	text: string;
 }
 
+interface UpdateMessageRequest {
+	text: string;
+}
+
 const getAuthToken = (): string => {
     // 1) Пробуем взять JWT, который кладёт auth.ts
     try {
@@ -47,7 +51,7 @@ export const chatApi = {
 	 */
 	async getMessages(limit = 100, offset = 0): Promise<MessagesResponse> {
 		const response = await fetch(
-			`${API_URL}/api/chat/messages?limit=${limit}&offset=${offset}`,
+			`${API_URL}/api/faction-chat/messages?limit=${limit}&offset=${offset}`,
 			{
 				method: 'GET',
 				headers: getHeaders(),
@@ -69,7 +73,7 @@ export const chatApi = {
 		const body: SendMessageRequest = { text };
 
 		const response = await fetch(
-			`${API_URL}/api/chat/messages/send`,
+			`${API_URL}/api/faction-chat/messages/send`,
 			{
 				method: 'POST',
 				headers: getHeaders(),
@@ -83,6 +87,47 @@ export const chatApi = {
 		}
 
 		return response.json();
+	},
+
+	/**
+	 * Обновить сообщение в чате фракции
+	 */
+	async updateMessage(messageId: string, text: string): Promise<ChatMessage> {
+		const body: UpdateMessageRequest = { text };
+
+		const response = await fetch(
+			`${API_URL}/api/faction-chat/messages/${messageId}`,
+			{
+				method: 'PUT',
+				headers: getHeaders(),
+				body: JSON.stringify(body),
+			}
+		);
+
+		if (!response.ok) {
+			const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+			throw new Error(error.error || `HTTP ${response.status}`);
+		}
+
+		return response.json();
+	},
+
+	/**
+	 * Удалить сообщение из чата фракции
+	 */
+	async deleteMessage(messageId: string): Promise<void> {
+		const response = await fetch(
+			`${API_URL}/api/faction-chat/messages/${messageId}`,
+			{
+				method: 'DELETE',
+				headers: getHeaders(),
+			}
+		);
+
+		if (!response.ok) {
+			const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+			throw new Error(error.error || `HTTP ${response.status}`);
+		}
 	},
 };
 

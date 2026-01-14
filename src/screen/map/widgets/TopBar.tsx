@@ -10,6 +10,7 @@ import cloudIcon from '../../../assets/top-bottom-bar-icons/cloud.svg';
 import ProfileModal from '../../../shared/widgets/ProfileModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
+import NotifyDebugScreen from '../../main_menu/notify_debug/NotifyDebugScreen';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -250,6 +251,7 @@ export default function TopBar({
 	onToggleMenu?: () => void;
 }): ReactElement {
 	const [showProfile, setShowProfile] = useState(false);
+	const [showNotifyDebug, setShowNotifyDebug] = useState(false);
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	void onOpenSeasonalPrize;
 	void onOpenSeason7;
@@ -339,14 +341,26 @@ export default function TopBar({
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
-					// Debug screen removed
+					setCurrentScreen('HELP');
 					setShowProfile(false);
+				}}
+				onOpenNotifyDebug={() => {
+					setShowProfile(false);
+					setShowNotifyDebug(true);
 				}}
 				onQuit={() => { 
 					// TODO: Добавить логику выхода
 					console.log('Quit clicked');
 					setShowProfile(false);
 				}}
+			/>,
+			document.body
+		)}
+
+		{/* Notify Debug Screen - рендерим через Portal */}
+		{showNotifyDebug && typeof document !== 'undefined' && createPortal(
+			<NotifyDebugScreen 
+				onClose={() => setShowNotifyDebug(false)}
 			/>,
 			document.body
 		)}

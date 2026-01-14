@@ -8,6 +8,9 @@ export interface ApiTile {
 	defense: number;
 	faction_id: string | null;
 	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
+	is_attackable?: boolean; // Можно ли атаковать эту клетку
+	is_immune?: boolean; // Есть ли иммунитет у клетки
+	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
 }
 
 // Вычисляет максимальное HP тайла на основе его уровня
@@ -27,6 +30,9 @@ export interface ApiMine {
 	defense: number;
 	output: number;
 	faction_id: string | null;
+	is_attackable?: boolean; // Можно ли атаковать эту клетку
+	is_immune?: boolean; // Есть ли иммунитет у шахты
+	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
 }
 
 export interface ApiEvent {

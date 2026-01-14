@@ -696,11 +696,11 @@ export default function ShopModal(): ReactElement {
                         const abort = new AbortController();
                         try {
                             await purchaseBoost(selectedBoost.id, abort.signal);
-                            setNotify({ text: `${selectedBoost.title} is activated`, palette: 'green', visible: true });
+                            setNotify({ text: `${selectedBoost.title} ${t('notifications/boost/activated')}`, palette: 'green', visible: true });
                             const p = await fetchUserProfile(abort.signal).catch(() => null);
                             if (p) setProfile(p);
                         } catch (e: any) {
-                            setNotify({ text: e?.message || 'Purchase failed', palette: 'red', visible: true });
+                            setNotify({ text: e?.message || t('notifications/boost/purchase_failed'), palette: 'red', visible: true });
                         } finally {
                             setSelectedBoost(null);
                         }

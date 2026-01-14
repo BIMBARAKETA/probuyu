@@ -63,6 +63,7 @@ import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 import EconomyModal from '../main_menu/economy/EconomyModal';
 import ReferalModal from '../main_menu/referal/ReferalModal';
 import SettingsModal from '../main_menu/settings/SettingsModal';
+import HelpModal from '../main_menu/help/HelpModal';
 import SeasonalPrizeScreen from '../main_menu/events/SeasonalPrizeScreen';
 import EventsModal from '../main_menu/events/EventsModal';
 import { useTranslation } from '../../localization';
@@ -792,7 +793,7 @@ useEffect(() => {
 			
 			// Показываем зеленое уведомление только пользователям фракции
 			if (message.faction_id === clientFactionId) {
-				setNotification({ text: 'Gold for mine upgrades has been collected', palette: 'green' });
+				setNotification({ text: t('notifications/map/mine_gold_collected'), palette: 'green' });
 			}
 			
 			// Remove upgrade UI (green border, progress bar, timer)
@@ -1563,7 +1564,7 @@ useEffect(() => {
 			
 			// Показываем уведомление об успешной атаке
 			setNotification({
-				text: response.message || `${isMine ? 'Mine' : 'Tile'} attack successful`,
+				text: response.message || t(isMine ? 'notifications/map/attack_success_mine' : 'notifications/map/attack_success_tile'),
 				palette: 'green'
 			});
 			
@@ -1575,7 +1576,7 @@ useEffect(() => {
 			// Показываем уведомление об ошибке
 			// Остаёмся в том же модальном окне
 			setNotification({
-				text: error?.message || 'Attack failed',
+				text: error?.message || t('notifications/map/attack_failed'),
 				palette: 'red'
 			});
 		}
@@ -1626,7 +1627,7 @@ useEffect(() => {
 			
 			// Показываем уведомление об успешной защите
 			setNotification({
-				text: response.message || `Defense successful! Healed for ${response.heal_amount} HP`,
+				text: response.message || t('notifications/map/defense_success').replace('{amount}', String(response.heal_amount)),
 				palette: 'green'
 			});
 			
@@ -2452,6 +2453,11 @@ useEffect(() => {
 				}
 			}}
 		/>
+	)}
+
+	{/* Help screen */}
+	{currentScreen === 'HELP' && (
+		<HelpModal />
 	)}
 
 	{/* Events screen (EVENTS) */}
