@@ -838,8 +838,8 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 																};
 															case 'common':
 																return {
-																	gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
-																	solid: colors.blue_container
+																	gradient: colors.green,
+																	solid: colors.green
 																};
 														}
 													};

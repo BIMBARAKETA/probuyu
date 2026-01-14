@@ -21,6 +21,7 @@ export default function ButtonMaskOverlay({
   zIndex = 5,
   transitionMs = 300,
   onClick,
+  opacity = 0.2,
 }: ButtonMaskOverlayProps): ReactElement {
   return (
     <div 
@@ -32,7 +33,7 @@ export default function ButtonMaskOverlay({
         width,
         height,
         background: colors.blue_dark_container,
-        opacity: isVisible ? 0.2 : 0,
+        opacity: isVisible ? opacity : 0,
         zIndex,
         pointerEvents: isVisible ? 'auto' : 'none',
         transform: isVisible ? 'translateY(0px)' : `translateY(-${height}px)`,

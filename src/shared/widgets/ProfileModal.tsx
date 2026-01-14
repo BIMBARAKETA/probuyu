@@ -32,11 +32,10 @@ interface ProfileModalProps {
   onOpenEvents?: () => void;
   onOpenHelp?: () => void;
   onOpenTasks?: () => void;
-  onOpenNotifyDebug?: () => void;
   onQuit?: () => void;
 }
 
-export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onOpenTasks, onOpenNotifyDebug, onQuit }: ProfileModalProps): ReactElement {
+export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onOpenTasks, onQuit }: ProfileModalProps): ReactElement {
   void onQuit;
   const { t } = useTranslation();
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
@@ -49,7 +48,6 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
     { key: 'referral', label: t('player_header/referral'), icon: iconReferral, onClick: onOpenReferral },
     { key: 'settings', label: t('player_header/settings'), icon: iconSettings, onClick: onOpenSettings },
     { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
-    { key: 'notify_debug', label: 'Notify Debug', icon: iconSettings, onClick: onOpenNotifyDebug }, // Используем iconSettings временно
   ];
   
   return (

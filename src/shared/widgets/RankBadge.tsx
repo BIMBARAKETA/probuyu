@@ -3,7 +3,7 @@ import React from 'react';
 import { colors } from '../../core/app_colors';
 import { BoldTitle } from '../../core/text_styles';
 
-export type RankBadgeType = 'gold' | 'silver' | 'bronze' | 'common';
+export type RankBadgeType = 'gold' | 'silver' | 'bronze' | 'blue' | 'common';
 
 interface RankBadgeProps {
 	rank: string | number;
@@ -30,10 +30,15 @@ export default function RankBadge({ rank, badgeType, top = 10, left = 10 }: Rank
 				gradient: `linear-gradient(180deg, ${colors.bronze_dark_grad} 0%, ${colors.bronze_bright_grad} 100%)`,
 				solid: colors.bronze
 			};
+		case 'blue':
+			return {
+				gradient: `linear-gradient(180deg, ${colors.blue_container} 0%, ${colors.blue_light_bright_container} 100%)`,
+				solid: colors.blue_container
+			};
 		case 'common':
 			return {
-				gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
-				solid: colors.blue_container
+				gradient: colors.green,
+				solid: colors.green
 			};
 		}
 	};

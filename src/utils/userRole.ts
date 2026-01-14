@@ -47,51 +47,41 @@ export function getUserIdFromToken(): string | null {
 }
 
 /**
- * Результат определения роли пользователя с дополнительными данными
- */
-export interface UserRoleResult {
-	role: UserRoleMode;
-	faction: Awaited<ReturnType<typeof getMyFaction>>;
-	coalition: Awaited<ReturnType<typeof fetchMyCoalition>>;
-}
-
-/**
  * Определить роль пользователя на основе данных из API
- * @returns Роль пользователя и данные фракции/коалиции
+ * @returns Роль пользователя
  */
-export async function determineUserRole(): Promise<UserRoleResult> {
+export async function determineUserRole(): Promise<UserRoleMode> {
 	try {
 		// 1. Получить user_id из токена
 		const userId = getUserIdFromToken();
 		if (!userId) {
 			console.warn('[userRole] No user_id found, returning mimocrocodile');
-			return { role: 'mimocrocodile', faction: null, coalition: null };
+			return 'mimocrocodile';
 		}
 		
-		// 2-4. Получить фракцию и коалицию параллельно (оптимизация!)
-		const [faction, coalition] = await Promise.all([
-			getMyFaction(),
-			fetchMyCoalition()
-		]);
-		
+		// 2. Получить фракцию пользователя
+		const faction = await getMyFaction();
 		if (!faction) {
 			console.log('[userRole] User has no faction, returning mimocrocodile');
-			return { role: 'mimocrocodile', faction: null, coalition: null };
+			return 'mimocrocodile';
 		}
 		
 		// 3. Определить, является ли пользователь владельцем фракции
 		const isOwner = userId === faction.owner_id;
 		console.log('[userRole] User is faction owner:', isOwner);
 		
+		// 4. Получить коалицию фракции
+		const coalition = await fetchMyCoalition();
+		
 		// 5. Определить роль на основе владения фракцией и коалицией
 		if (!coalition) {
 			// Нет коалиции
 			if (isOwner) {
 				console.log('[userRole] Owner without coalition');
-				return { role: 'owner_no_coalition', faction, coalition: null };
+				return 'owner_no_coalition';
 			} else {
 				console.log('[userRole] Member without coalition');
-				return { role: 'member_in_coalition', faction, coalition: null };
+				return 'member_in_coalition';
 			}
 		} else {
 			// Есть коалиция
@@ -99,30 +89,28 @@ export async function determineUserRole(): Promise<UserRoleResult> {
 				const isCoalitionOwner = faction.id === coalition.owner_faction_id;
 				if (isCoalitionOwner) {
 					console.log('[userRole] Owner with coalition (coalition owner)');
-					return { role: 'owner_with_coalition', faction, coalition };
+					return 'owner_with_coalition';
 				} else {
 					console.log('[userRole] Owner member (member of another coalition)');
-					return { role: 'owner_member', faction, coalition };
+					return 'owner_member';
 				}
 			} else {
 				console.log('[userRole] Member in coalition');
-				return { role: 'member_in_coalition', faction, coalition };
+				return 'member_in_coalition';
 			}
 		}
 	} catch (error) {
 		console.error('[userRole] Failed to determine user role:', error);
-		return { role: 'mimocrocodile', faction: null, coalition: null };
+		return 'mimocrocodile';
 	}
 }
 
 /**
  * React хук для определения роли пользователя
- * @returns Объект с ролью пользователя, данными фракции/коалиции, статусом загрузки и функцией обновления
+ * @returns Объект с ролью пользователя, статусом загрузки и функцией обновления
  */
 export function useUserRole() {
 	const [role, setRole] = useState<UserRoleMode>('mimocrocodile');
-	const [faction, setFaction] = useState<Awaited<ReturnType<typeof getMyFaction>>>(null);
-	const [coalition, setCoalition] = useState<Awaited<ReturnType<typeof fetchMyCoalition>>>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<Error | null>(null);
 	
@@ -130,17 +118,13 @@ export function useUserRole() {
 		try {
 			setLoading(true);
 			setError(null);
-			const result = await determineUserRole();
-			setRole(result.role);
-			setFaction(result.faction);
-			setCoalition(result.coalition);
+			const newRole = await determineUserRole();
+			setRole(newRole);
 		} catch (err) {
 			const error = err instanceof Error ? err : new Error('Unknown error');
 			console.error('[userRole] Error in useUserRole:', error);
 			setError(error);
 			setRole('mimocrocodile'); // Fallback
-			setFaction(null);
-			setCoalition(null);
 		} finally {
 			setLoading(false);
 		}
@@ -152,8 +136,6 @@ export function useUserRole() {
 	
 	return {
 		role,
-		faction,
-		coalition,
 		loading,
 		error,
 		refetch: loadRole,

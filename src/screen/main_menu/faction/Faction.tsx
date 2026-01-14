@@ -64,30 +64,6 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 	const [, setLoading] = useState<boolean>(false);
     const [, setError] = useState<string | null>(null);
     // const [isOwner, setIsOwner] = useState<boolean>(false);
-	
-	// Состояние для динамической высоты скролл-панели
-	const [scrollHeight, setScrollHeight] = useState<number>(513);
-
-	// Обновляем высоту скролл-панели при изменении размера окна
-	React.useEffect(() => {
-		const updateScrollHeight = () => {
-			const topOffset = 72; // 68px топбар + 4px отступ
-			const bottomOffset = 84; // 80px футер + 4px отступ
-			const maxModalHeight = 580;
-			const modalPadding = 16; // padding модалки
-			const contentTopOffset = 62; // отступ сверху внутри модалки
-			
-			const availableHeight = window.innerHeight - topOffset - bottomOffset;
-			const modalHeight = Math.min(availableHeight, maxModalHeight);
-			const newScrollHeight = Math.max(modalHeight - modalPadding - contentTopOffset, 200);
-			
-			setScrollHeight(newScrollHeight);
-		};
-
-		updateScrollHeight();
-		window.addEventListener('resize', updateScrollHeight);
-		return () => window.removeEventListener('resize', updateScrollHeight);
-	}, []);
 
 	useEffect(() => {
 		let abort = false;
@@ -184,10 +160,6 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			onClose={onClose}
 			width={358}
 			height={580}
-			maxHeight={580}
-			adaptiveHeight={true}
-			topOffset={72}
-			bottomOffset={84}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/faction/title')}
@@ -200,7 +172,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 358,
-				height: scrollHeight,
+				height: 513,
 				overflowY: 'auto',
 				overflowX: 'hidden',
 				// Прячем scrollbar
@@ -478,7 +450,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					top={400}
 					left={16}
 					width={326}
-					height={232}
+					height={180}
 					headerHeight={60}
 					headerContent={
 						<>
@@ -530,18 +502,11 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					flexDirection: 'column',
 					gap: 8
 				}}>
-                    {members.map((m, idx) => {
+                    {members.slice(0, 3).map((m, idx) => {
 						const role = (m.role || 'MEMBER').toLowerCase();
 						const roleText = role === 'owner' 
 							? t('map/faction/role_owner') 
 							: t('map/faction/role_member');
-						
-						// Определяем тип бейджа: золотой, серебряный, бронзовый, синий для остальных
-						let badgeType: 'gold' | 'silver' | 'bronze' | 'common' = 'common';
-						if (idx === 0) badgeType = 'gold';
-						else if (idx === 1) badgeType = 'silver';
-						else if (idx === 2) badgeType = 'bronze';
-						
 						return (
 							<DonorCard
 								key={m.user_id}
@@ -550,7 +515,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 								owner={roleText}
 								amount={m.gold_balance ?? 0}
 								photo={getMemberPhotoUrl(m.photo_url, defaultAvatar)}
-								badgeType={badgeType}
+								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
 							/>
 						);
 					})}

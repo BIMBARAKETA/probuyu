@@ -205,7 +205,7 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
                                                 owner={f.owner_name}
                                                 amount={f.members_count}
                                                 photo={gerbIcon}
-                                                badgeType={index === 1 ? 'silver' : index === 2 ? 'bronze' : index === 0 ? 'gold' : 'common'}
+                                                badgeType={index === 1 ? 'silver' : index === 2 ? 'bronze' : index === 0 ? 'gold' : 'blue'}
                                                 width={PANEL_WIDTH - 16}
                                                 amountIconSrc={peopleIcon}
                                             />

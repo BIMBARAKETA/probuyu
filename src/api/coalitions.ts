@@ -131,9 +131,9 @@ export async function fetchCoalitionsList(limit = 50, offset = 0, signal?: Abort
         throw new Error(`Fetch coalitions list failed: ${res.status} ${res.statusText} ${text}`);
     }
     const data = await res.json();
-    // console.log('🔍 Raw API response from /api/coalitions/list:', data);
+    console.log('🔍 Raw API response from /api/coalitions/list:', data);
     if (data.coalitions && data.coalitions.length > 0) {
-        // console.log('🔍 First coalition sample:', data.coalitions[0]);
+        console.log('🔍 First coalition sample:', data.coalitions[0]);
     }
     return data;
 }
@@ -247,23 +247,6 @@ export async function excludeFactionFromCoalition(factionId: string, signal?: Ab
         const text = await res.text().catch(() => '');
         throw new Error(`Exclude faction failed: ${res.status} ${res.statusText} ${text}`);
     }
-}
-
-export async function fetchCoalitionDetails(coalitionId: string, signal?: AbortSignal): Promise<MyCoalitionResponse | null> {
-    const url = `${API_URL}/api/coalitions/${encodeURIComponent(coalitionId)}`;
-    const res = await fetch(url, {
-        headers: {
-            Accept: 'application/json',
-            Authorization: getAuthHeader(),
-        },
-        signal,
-    });
-    if (res.status === 404 || res.status === 400) return null;
-    if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        throw new Error(`Fetch coalition details failed: ${res.status} ${res.statusText} ${text}`);
-    }
-    return res.json();
 }
 
 
