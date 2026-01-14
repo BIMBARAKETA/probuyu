@@ -163,23 +163,10 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
             ? actualPurchaseResult.dropped_rewards
             : (actualPurchaseResult?.selected_gift ? [actualPurchaseResult.selected_gift] : []);
         
-        // Проверяем, является ли сундук элитным
-        const isEliteChest = actualPurchaseResult?.code?.toLowerCase().includes('elite') || false;
-        
-        // Bundle добавляется только для элитного сундука
-        if (!isEliteChest) {
-            // Для неэлитных сундуков просто возвращаем массив как есть
-            return arr;
-        }
-        
-        // Для элитного сундука: проверяем, есть ли bundle в массиве
+        // Для всех сундуков: если есть bundle, перемещаем его в конец (чтобы отображался первым)
         const bundleIndex = arr.findIndex(gift => (gift as any).kind === 'bundle');
         
-        if (bundleIndex === -1) {
-            // Если bundle нет - добавляем его в конец (чтобы отображался первым из-за обратного порядка)
-            const bundleGift = { kind: 'bundle' } as unknown as LootboxRewardGift;
-            return [...arr, bundleGift];
-        } else if (bundleIndex !== arr.length - 1) {
+        if (bundleIndex !== -1 && bundleIndex !== arr.length - 1) {
             // Если bundle есть, но не в конце - перемещаем его в конец
             const bundle = arr[bundleIndex];
             const newArr = [...arr];
@@ -188,7 +175,7 @@ export default function ChestOpening({ onClose, purchaseResult }: ChestOpeningPr
             return newArr;
         }
         
-        // Если bundle уже в конце - возвращаем как есть
+        // Возвращаем массив как есть (bundle либо нет, либо уже в конце)
         return arr;
     }, [actualPurchaseResult]);
     const [realGiftIndex, setRealGiftIndex] = useState(0);
@@ -233,6 +220,7 @@ const [bottomBadgeNumber, setBottomBadgeNumber] = useState<number>(Math.max(real
 	const [chestTopPosition, setChestTopPosition] = useState(270); // Позиция сундука по вертикали (начальная 270)
 	const [isFinalStage, setIsFinalStage] = useState(false); // Финальная стадия - сундук поднят, следующий клик закрывает
 	const [showFinalCards, setShowFinalCards] = useState(false); // Показывать финальные карточки с анимацией
+	const [finalCardsOpacity, setFinalCardsOpacity] = useState(0); // Opacity для финальных карточек (для плавного появления)
 	const [cardMoveLeft, setCardMoveLeft] = useState(false); // Флаг для сдвига карточки влево после появления контента
 	const [cardTransition, setCardTransition] = useState('transform 500ms ease-in'); // Transition для карточки
 	const [showCardInfo, setShowCardInfo] = useState(false); // Показывать информацию о карточке справа
@@ -332,93 +320,136 @@ const initialIsTopBadgeOnTopRef = useRef<boolean>(true); // Сохраняем �
 
 		// Если это bundle карточка 1 уровня, создаем 4 дополнительные карточки
 		if (isBundle) {
-			// Заранее определяем, какая из карточек будет bundle карточкой 2 уровня
-			// ВАЖНО: Логика готова к переносу на гибкую подборку карточек с сервера
-			// Пока используем фиксированный индекс (в будущем будет приходить с сервера в составе bundle конфига)
-			// bundleLevel2Index может быть 0, 1, 2 или 3 - индекс карточки, которая является bundle карточкой 2 уровня
-			const bundleLevel2Index: number = 0; // Фиксированная позиция для bundle карточки 2 уровня (временно)
-			
-			// Создаем 4 карточки для bundle карточки 1 уровня
-			// В будущем содержимое карточек будет приходить с сервера (как содержимое сундуков)
-			// Для bundle карточки 2 уровня используем пустой amount, чтобы показывался только wtf иконка
-			// Используем разные ключи для каждой карточки, чтобы они правильно анимировались
-			// Одна из карточек (не на позиции bundleLevel2Index) будет бустом
-			const bundleBoostIndex: number = bundleLevel2Index === 0 ? 1 : 0; // Индекс для буста (не совпадает с bundleLevel2Index)
 			const baseTime = Date.now();
-			const bundleCard1 = bundleLevel2Index === 0 
-				? { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + 1 }
-				: bundleBoostIndex === 0
-					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 1 }
-					: { ...createCardWithType('coins', '+100'), key: baseTime + 1 };
-			const bundleCard2 = bundleLevel2Index === 1 
-				? { ...createCardWithType('attack', ''), isBundleLevel2: true, key: baseTime + 2 }
-				: bundleBoostIndex === 1
-					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 2 }
-					: { ...createCardWithType('attack', '+50'), key: baseTime + 2 };
-			const bundleCard3 = bundleLevel2Index === 2 
-				? { ...createCardWithType('defence', ''), isBundleLevel2: true, key: baseTime + 3 }
-				: bundleBoostIndex === 2
-					? { ...createCardWithType('defence boost', '10%'), key: baseTime + 3 }
-					: { ...createCardWithType('defence', '+50'), key: baseTime + 3 };
-			const bundleCard4 = bundleLevel2Index === 3 
-				? { ...createCardWithType('stars', ''), isBundleLevel2: true, key: baseTime + 4 }
-				: bundleBoostIndex === 3
-					? { ...createCardWithType('gold production boost', '10%'), key: baseTime + 4 }
-					: { ...createCardWithType('stars', '+25'), key: baseTime + 4 };
-			setBundleCards([bundleCard1, bundleCard2, bundleCard3, bundleCard4]);
 			
-			// Добавляем содержимое bundle карточки 1 уровня в collectedCards
-			// (кроме bundle карточки 2 уровня, которая будет заменена на bundleLevel2Cards)
-			const bundleCardsToAdd = [bundleCard1, bundleCard2, bundleCard3, bundleCard4]
-				.filter((_, index) => index !== bundleLevel2Index);
-			// Проверяем, что bundle карточки еще не добавлены (чтобы избежать дублирования)
-			const bundleCardsExist = bundleCardsToAdd.every(card => 
-				collectedCards.some(collected => 
-					collected.configType === card.configType && collected.amount === card.amount
-				)
-			);
-			if (!bundleCardsExist) {
-				setCollectedCards(prev => [...prev, ...bundleCardsToAdd]);
-				// console.log('-> Добавлены bundle карточки 1 уровня в финальный список:', bundleCardsToAdd.map(card => ({ configType: card.configType, amount: card.amount })));
+			// Читаем items из gift (если есть) или используем хардкод как fallback
+			const bundleItems = gift.items && gift.items.length > 0 ? gift.items : null;
+			
+			if (bundleItems) {
+				// НОВАЯ ЛОГИКА: используем items с сервера
+				console.log('📦 Создаем bundle карточки из gift.items:', bundleItems);
+				
+				// Ищем вложенный bundle (это будет bundle 2 уровня)
+				const bundleLevel2Index = bundleItems.findIndex(item => item.kind === 'bundle');
+				
+				// Создаем карточки из items
+				const cards: CardState[] = bundleItems.map((item, index) => {
+					if (item.kind === 'bundle') {
+						// Это bundle 2 уровня - показываем пустую карточку с "?"
+						return { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + index + 1 };
+					} else {
+						// Обычная награда - конвертируем в карточку
+						const itemCard = convertGiftToCardState(item);
+						return { ...createCardWithType(itemCard.configType, itemCard.amount), key: baseTime + index + 1 };
+					}
+				});
+				
+				// Дополняем до 4 карточек, если items меньше 4
+				while (cards.length < 4) {
+					cards.push({ ...createCardWithType('coins', '+50'), key: baseTime + cards.length + 1 });
+				}
+				
+				setBundleCards(cards.slice(0, 4)); // Берем только первые 4
+				
+				// Если есть bundle 2 уровня, читаем его items
+				if (bundleLevel2Index !== -1 && bundleItems[bundleLevel2Index].kind === 'bundle') {
+					const bundle2Items = bundleItems[bundleLevel2Index].items;
+					if (bundle2Items && bundle2Items.length > 0) {
+						console.log('🎁 Создаем bundle 2 уровня из gift.items:', bundle2Items);
+						const bundleLevel2BaseTime = Date.now() + 10000;
+						const bundle2Cards: CardState[] = bundle2Items.map((item, index) => {
+							const itemCard = convertGiftToCardState(item);
+							return { ...createCardWithType(itemCard.configType, itemCard.amount), key: bundleLevel2BaseTime + index + 1 };
+						});
+						
+						// Дополняем до 4 карточек
+						while (bundle2Cards.length < 4) {
+							bundle2Cards.push({ ...createCardWithType('coins', '+100'), key: bundleLevel2BaseTime + bundle2Cards.length + 1 });
+						}
+						
+						setBundleLevel2Cards(bundle2Cards.slice(0, 4));
+					} else {
+						// Fallback: если bundle 2 без items
+						console.warn('⚠️ Bundle 2 уровня не содержит items, используем хардкод');
+						setBundleLevel2Cards([
+							{ ...createCardWithType('coins', '+200'), key: baseTime + 10001 },
+							{ ...createCardWithType('attack', '+100'), key: baseTime + 10002 },
+							{ ...createCardWithType('defence', '+100'), key: baseTime + 10003 },
+							{ ...createCardWithType('stars', '+50'), key: baseTime + 10004 },
+						]);
+					}
+				}
+			} else {
+				// СТАРАЯ ЛОГИКА: хардкод (fallback для обратной совместимости)
+				console.warn('⚠️ Bundle не содержит items, используем хардкод');
+				const bundleLevel2Index: number = 0;
+				const bundleBoostIndex: number = bundleLevel2Index === 0 ? 1 : 0;
+				const bundleCard1 = bundleLevel2Index === 0 
+					? { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + 1 }
+					: bundleBoostIndex === 0
+						? { ...createCardWithType('attack boost', '15%'), key: baseTime + 1 }
+						: { ...createCardWithType('coins', '+100'), key: baseTime + 1 };
+				const bundleCard2 = bundleLevel2Index === 1 
+					? { ...createCardWithType('attack', ''), isBundleLevel2: true, key: baseTime + 2 }
+					: bundleBoostIndex === 1
+						? { ...createCardWithType('attack boost', '15%'), key: baseTime + 2 }
+						: { ...createCardWithType('attack', '+50'), key: baseTime + 2 };
+				const bundleCard3 = bundleLevel2Index === 2 
+					? { ...createCardWithType('defence', ''), isBundleLevel2: true, key: baseTime + 3 }
+					: bundleBoostIndex === 2
+						? { ...createCardWithType('defence boost', '10%'), key: baseTime + 3 }
+						: { ...createCardWithType('defence', '+50'), key: baseTime + 3 };
+				const bundleCard4 = bundleLevel2Index === 3 
+					? { ...createCardWithType('stars', ''), isBundleLevel2: true, key: baseTime + 4 }
+					: bundleBoostIndex === 3
+						? { ...createCardWithType('gold production boost', '10%'), key: baseTime + 4 }
+						: { ...createCardWithType('stars', '+25'), key: baseTime + 4 };
+				setBundleCards([bundleCard1, bundleCard2, bundleCard3, bundleCard4]);
+				
+				// Хардкод для bundle 2 уровня
+				const bundleLevel2BaseTime = Date.now() + 10000;
+				setBundleLevel2Cards([
+					{ ...createCardWithType('coins', '+200'), key: bundleLevel2BaseTime + 1 },
+					{ ...createCardWithType('attack', '+100'), key: bundleLevel2BaseTime + 2 },
+					{ ...createCardWithType('defence', '+100'), key: bundleLevel2BaseTime + 3 },
+					{ ...createCardWithType('stars', '+50'), key: bundleLevel2BaseTime + 4 },
+				]);
 			}
 			
-			// Создаем 4 карточки для bundle карточки 2 уровня
-			// В будущем содержимое карточек будет приходить с сервера
-			// Пока используем фиксированные карточки
-			// Одна из карточек будет бустом
-			const bundleLevel2BoostIndex: number = 1; // Индекс для буста в bundle 2 уровня
-			const bundleLevel2BaseTime = Date.now() + 10000; // Уникальные ключи
-			const bundleLevel2Card1 = bundleLevel2BoostIndex === 0
-				? createCardWithType('attack boost', '20%')
-				: createCardWithType('coins', '+200');
-			const bundleLevel2Card2 = bundleLevel2BoostIndex === 1
-				? createCardWithType('attack boost', '20%')
-				: createCardWithType('attack', '+100');
-			const bundleLevel2Card3 = bundleLevel2BoostIndex === 2
-				? createCardWithType('defence boost', '15%')
-				: createCardWithType('defence', '+100');
-			const bundleLevel2Card4 = bundleLevel2BoostIndex === 3
-				? createCardWithType('gold production boost', '15%')
-				: createCardWithType('stars', '+50');
-			const bundleLevel2CardsArray = [
-				{ ...bundleLevel2Card1, key: bundleLevel2BaseTime + 1 },
-				{ ...bundleLevel2Card2, key: bundleLevel2BaseTime + 2 },
-				{ ...bundleLevel2Card3, key: bundleLevel2BaseTime + 3 },
-				{ ...bundleLevel2Card4, key: bundleLevel2BaseTime + 4 },
-			];
-			setBundleLevel2Cards(bundleLevel2CardsArray);
-			
-			// Добавляем содержимое bundle карточки 2 уровня в collectedCards
-			// Проверяем, что bundle карточки 2 уровня еще не добавлены (чтобы избежать дублирования)
-			const bundleLevel2CardsExist = bundleLevel2CardsArray.every(card => 
-				collectedCards.some(collected => 
-					collected.configType === card.configType && collected.amount === card.amount
-				)
-			);
-			if (!bundleLevel2CardsExist) {
-				setCollectedCards(prev => [...prev, ...bundleLevel2CardsArray]);
-				// console.log('-> Добавлены bundle карточки 2 уровня в финальный список:', bundleLevel2CardsArray.map(card => ({ configType: card.configType, amount: card.amount })));
-			}
+			// Добавляем содержимое bundle карточек в collectedCards
+			// Получаем текущие bundle карточки (они уже установлены выше)
+			// Используем setTimeout чтобы дождаться обновления состояния
+			setTimeout(() => {
+				const currentBundleCards = bundleCards.length > 0 ? bundleCards : [];
+				const currentBundleLevel2Cards = bundleLevel2Cards.length > 0 ? bundleLevel2Cards : [];
+				
+				// Добавляем bundle карточки 1 уровня (кроме bundle 2 уровня)
+				const bundleCardsToAdd = currentBundleCards.filter(card => !card.isBundleLevel2);
+				if (bundleCardsToAdd.length > 0) {
+					const bundleCardsExist = bundleCardsToAdd.every(card => 
+						collectedCards.some(collected => 
+							collected.configType === card.configType && collected.amount === card.amount
+						)
+					);
+					if (!bundleCardsExist) {
+						setCollectedCards(prev => [...prev, ...bundleCardsToAdd]);
+						console.log('-> Добавлены bundle карточки 1 уровня в финальный список:', bundleCardsToAdd.map(card => ({ configType: card.configType, amount: card.amount })));
+					}
+				}
+				
+				// Добавляем bundle карточки 2 уровня
+				if (currentBundleLevel2Cards.length > 0) {
+					const bundleLevel2CardsExist = currentBundleLevel2Cards.every(card => 
+						collectedCards.some(collected => 
+							collected.configType === card.configType && collected.amount === card.amount
+						)
+					);
+					if (!bundleLevel2CardsExist) {
+						setCollectedCards(prev => [...prev, ...currentBundleLevel2Cards]);
+						console.log('-> Добавлены bundle карточки 2 уровня в финальный список:', currentBundleLevel2Cards.map(card => ({ configType: card.configType, amount: card.amount })));
+					}
+				}
+			}, 0)
 		}
 
             const enableTransitionTimer = window.setTimeout(() => {
@@ -534,56 +565,94 @@ useEffect(() => {
 		const isCurrentGiftBundle = currentGift && (currentGift as any).kind === 'bundle';
 		
 		// Если текущий gift - bundle, но карточки еще не созданы, создаем их
-		if (isCurrentGiftBundle && bundleCards.length !== 4) {
+		if (isCurrentGiftBundle && bundleCards.length !== 4 && currentGift) {
 			setIsBundleCard(true);
 			
 			// Создаем bundle карточки (та же логика, что и в handleStartAnimation)
-			const bundleLevel2Index: number = 0;
-			const bundleBoostIndex: number = bundleLevel2Index === 0 ? 1 : 0;
 			const baseTime = Date.now();
-			const bundleCard1 = bundleLevel2Index === 0 
-				? { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + 1 }
-				: bundleBoostIndex === 0
-					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 1 }
-					: { ...createCardWithType('coins', '+100'), key: baseTime + 1 };
-			const bundleCard2 = bundleLevel2Index === 1 
-				? { ...createCardWithType('attack', ''), isBundleLevel2: true, key: baseTime + 2 }
-				: bundleBoostIndex === 1
-					? { ...createCardWithType('attack boost', '15%'), key: baseTime + 2 }
-					: { ...createCardWithType('attack', '+50'), key: baseTime + 2 };
-			const bundleCard3 = bundleLevel2Index === 2 
-				? { ...createCardWithType('defence', ''), isBundleLevel2: true, key: baseTime + 3 }
-				: bundleBoostIndex === 2
-					? { ...createCardWithType('defence boost', '10%'), key: baseTime + 3 }
-					: { ...createCardWithType('defence', '+50'), key: baseTime + 3 };
-			const bundleCard4 = bundleLevel2Index === 3 
-				? { ...createCardWithType('stars', ''), isBundleLevel2: true, key: baseTime + 4 }
-				: bundleBoostIndex === 3
-					? { ...createCardWithType('gold production boost', '10%'), key: baseTime + 4 }
-					: { ...createCardWithType('stars', '+25'), key: baseTime + 4 };
-			setBundleCards([bundleCard1, bundleCard2, bundleCard3, bundleCard4]);
+			const bundleItems = currentGift.items && currentGift.items.length > 0 ? currentGift.items : null;
 			
-			// Создаем 4 карточки для bundle карточки 2 уровня
-			const bundleLevel2BoostIndex: number = 1;
-			const bundleLevel2BaseTime = Date.now() + 10000;
-			const bundleLevel2Card1 = bundleLevel2BoostIndex === 0
-				? createCardWithType('attack boost', '20%')
-				: createCardWithType('coins', '+200');
-			const bundleLevel2Card2 = bundleLevel2BoostIndex === 1
-				? createCardWithType('attack boost', '20%')
-				: createCardWithType('attack', '+100');
-			const bundleLevel2Card3 = bundleLevel2BoostIndex === 2
-				? createCardWithType('defence boost', '15%')
-				: createCardWithType('defence', '+100');
-			const bundleLevel2Card4 = bundleLevel2BoostIndex === 3
-				? createCardWithType('gold production boost', '15%')
-				: createCardWithType('stars', '+50');
-			setBundleLevel2Cards([
-				{ ...bundleLevel2Card1, key: bundleLevel2BaseTime + 1 },
-				{ ...bundleLevel2Card2, key: bundleLevel2BaseTime + 2 },
-				{ ...bundleLevel2Card3, key: bundleLevel2BaseTime + 3 },
-				{ ...bundleLevel2Card4, key: bundleLevel2BaseTime + 4 },
-			]);
+			if (bundleItems) {
+				// Используем items с сервера
+				console.log('📦 [Skip] Создаем bundle карточки из gift.items:', bundleItems);
+				
+				const bundleLevel2Index = bundleItems.findIndex(item => item.kind === 'bundle');
+				
+				const cards: CardState[] = bundleItems.map((item, index) => {
+					if (item.kind === 'bundle') {
+						return { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + index + 1 };
+					} else {
+						const itemCard = convertGiftToCardState(item);
+						return { ...createCardWithType(itemCard.configType, itemCard.amount), key: baseTime + index + 1 };
+					}
+				});
+				
+				while (cards.length < 4) {
+					cards.push({ ...createCardWithType('coins', '+50'), key: baseTime + cards.length + 1 });
+				}
+				
+				setBundleCards(cards.slice(0, 4));
+				
+				// Bundle 2 уровня
+				if (bundleLevel2Index !== -1 && bundleItems[bundleLevel2Index].kind === 'bundle') {
+					const bundle2Items = bundleItems[bundleLevel2Index].items;
+					if (bundle2Items && bundle2Items.length > 0) {
+						const bundleLevel2BaseTime = Date.now() + 10000;
+						const bundle2Cards: CardState[] = bundle2Items.map((item, index) => {
+							const itemCard = convertGiftToCardState(item);
+							return { ...createCardWithType(itemCard.configType, itemCard.amount), key: bundleLevel2BaseTime + index + 1 };
+						});
+						
+						while (bundle2Cards.length < 4) {
+							bundle2Cards.push({ ...createCardWithType('coins', '+100'), key: bundleLevel2BaseTime + bundle2Cards.length + 1 });
+						}
+						
+						setBundleLevel2Cards(bundle2Cards.slice(0, 4));
+					} else {
+						// Fallback
+						setBundleLevel2Cards([
+							{ ...createCardWithType('coins', '+200'), key: baseTime + 10001 },
+							{ ...createCardWithType('attack', '+100'), key: baseTime + 10002 },
+							{ ...createCardWithType('defence', '+100'), key: baseTime + 10003 },
+							{ ...createCardWithType('stars', '+50'), key: baseTime + 10004 },
+						]);
+					}
+				}
+			} else {
+				// Fallback: хардкод
+				console.warn('⚠️ [Skip] Bundle не содержит items, используем хардкод');
+				const bundleLevel2Index: number = 0;
+				const bundleBoostIndex: number = bundleLevel2Index === 0 ? 1 : 0;
+				const bundleCard1 = bundleLevel2Index === 0 
+					? { ...createCardWithType('coins', ''), isBundleLevel2: true, key: baseTime + 1 }
+					: bundleBoostIndex === 0
+						? { ...createCardWithType('attack boost', '15%'), key: baseTime + 1 }
+						: { ...createCardWithType('coins', '+100'), key: baseTime + 1 };
+				const bundleCard2 = bundleLevel2Index === 1 
+					? { ...createCardWithType('attack', ''), isBundleLevel2: true, key: baseTime + 2 }
+					: bundleBoostIndex === 1
+						? { ...createCardWithType('attack boost', '15%'), key: baseTime + 2 }
+						: { ...createCardWithType('attack', '+50'), key: baseTime + 2 };
+				const bundleCard3 = bundleLevel2Index === 2 
+					? { ...createCardWithType('defence', ''), isBundleLevel2: true, key: baseTime + 3 }
+					: bundleBoostIndex === 2
+						? { ...createCardWithType('defence boost', '10%'), key: baseTime + 3 }
+						: { ...createCardWithType('defence', '+50'), key: baseTime + 3 };
+				const bundleCard4 = bundleLevel2Index === 3 
+					? { ...createCardWithType('stars', ''), isBundleLevel2: true, key: baseTime + 4 }
+					: bundleBoostIndex === 3
+						? { ...createCardWithType('gold production boost', '10%'), key: baseTime + 4 }
+						: { ...createCardWithType('stars', '+25'), key: baseTime + 4 };
+				setBundleCards([bundleCard1, bundleCard2, bundleCard3, bundleCard4]);
+				
+				const bundleLevel2BaseTime = Date.now() + 10000;
+				setBundleLevel2Cards([
+					{ ...createCardWithType('coins', '+200'), key: bundleLevel2BaseTime + 1 },
+					{ ...createCardWithType('attack', '+100'), key: bundleLevel2BaseTime + 2 },
+					{ ...createCardWithType('defence', '+100'), key: bundleLevel2BaseTime + 3 },
+					{ ...createCardWithType('stars', '+50'), key: bundleLevel2BaseTime + 4 },
+				]);
+			}
 			
 			// Используем setTimeout, чтобы дать время React обновить состояние bundleCards
 			setTimeout(() => {
@@ -1027,6 +1096,12 @@ useEffect(() => {
 		// Запускаем анимацию появления карточек после поднятия сундука (500ms - время transition)
 		const showCardsTimer = window.setTimeout(() => {
 			setShowFinalCards(true);
+			// Даем браузеру время рассчитать позиции с rotation, затем показываем карточки
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {
+					setFinalCardsOpacity(1);
+				});
+			});
 			// Блокируем клики на 1 секунду после отображения карточек
 			setSkipClickBlocked(true);
 			setTimeout(() => {
@@ -1075,6 +1150,7 @@ useEffect(() => {
 		setHideCards(false);
 		setIsFinalStage(false);
 		setShowFinalCards(false);
+		setFinalCardsOpacity(0);
 		setCardMoveLeft(false);
 		setCardTransition('transform 500ms ease-in');
 		setShowCardInfo(false);
@@ -1235,7 +1311,7 @@ useEffect(() => {
 					if (!cardExists) {
 						const newCard = createCardWithType(realCard.configType, realCard.amount);
 						setCollectedCards(prev => [...prev, newCard]);
-						// console.log('-> Добавлена карточка в финальный список:', { configType: newCard.configType, amount: newCard.amount });
+						console.log('-> Добавлена карточка в финальный список:', { configType: newCard.configType, amount: newCard.amount });
 					}
 				} else {
 					// Для bundle карточек - добавляем содержимое bundle карточек в handleStartAnimation
@@ -2564,6 +2640,8 @@ useEffect(() => {
 												height: '130px',
 												transform: `translateX(-50%) rotate(${rotation}deg)`,
 												transformOrigin: 'center center',
+												opacity: finalCardsOpacity,
+												transition: 'opacity 200ms ease-out',
 											}}>
 												<AnimatedCard
 													configType={card.configType}
@@ -2600,6 +2678,8 @@ useEffect(() => {
 													height: '130px',
 													transform: `translateX(-50%) rotate(${rotation}deg)`,
 													transformOrigin: 'center center',
+													opacity: finalCardsOpacity,
+													transition: 'opacity 200ms ease-out',
 												}}>
 													<AnimatedCard
 														configType={card.configType}

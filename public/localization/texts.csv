@@ -6,6 +6,10 @@ player_header/economy,Экономика,Economy
 player_header/referral,Рефералы,Referral
 player_header/settings,Настройки,Settings
 player_header/help,Помощь,Help
+player_header/help/what_is_gold,Что такое золото,What is gold
+player_header/help/content_1,"Добро пожаловать в раздел помощи! Здесь вы найдете информацию о различных функциях игры.","Welcome to the help section! Here you will find information about various game features."
+player_header/help/content_2,"Используйте меню навигации для перемещения между разделами. Нажмите на иконку профиля для доступа к настройкам.","Use the navigation menu to move between sections. Click on the profile icon to access settings."
+player_header/help/content_3,"Если у вас возникли вопросы, свяжитесь с нашей службой поддержки через раздел настроек.","If you have any questions, contact our support team through the settings section."
 player_header/tasks,Задания,Tasks
 player_header/quit,Выход,Quit
 player_header/settings/title,НАСТРОЙКИ,SETTINGS
@@ -112,6 +116,8 @@ footer_menu/faction/factions/leader,Лидер:,Leader:
 footer_menu/faction/factions/join,ВСТУПИТЬ,JOIN
 footer_menu/faction/factions/leave,ПОКИНУТЬ,LEAVE
 footer_menu/faction/factions/loading,Загрузка...,Loading...
+footer_menu/faction/factions/search_placeholder,Поиск фракций...,Search factions...
+footer_menu/faction/factions/no_factions_found,Фракции не найдены,No factions found
 footer_menu/faction/players/loading,Загрузка...,Loading...
 footer_menu/faction/players/no_players,Игроки не найдены,No players found
 footer_menu/faction/players/failed_load,Не удалось загрузить пользователей,Failed to load users
@@ -203,7 +209,6 @@ map/capture/capture_tile_title,Захват клетки,CAPTURE TILE
 map/capture/attack_tiles_per_hour,атака {count} клетки в час,attack {count} tiles per hour
 map/capture/button_capture,Захватить,CAPTURE
 map/capture/grip_pressure,прогресс захвата,Grip pressure
-map/capture/immunity,Иммунитет,IMMUNITY
 map/common/hp,HP,HP
 map/common/damage,Урон,Damage
 map/common/gold_label,Золото,GOLD
@@ -412,6 +417,15 @@ map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONOR
 map/donation/button_start_funding,начать сбор,START FUNDING
 map/donation/button_donate,донатить,DONATE
 map/donation/button_invest,инвестировать,INVEST
-
-
-
+notifications/faction/change_cooldown,"Вы сможете сменить фракцию только через 24 часа.","You will only be able to change your faction after 24 hours."
+notifications/faction/join_success,Успешно вступили во фракцию!,Successfully joined faction!
+notifications/faction/join_failed,Не удалось вступить во фракцию,Failed to join faction
+notifications/faction/leave_success,Успешно вышли из фракции!,Successfully left faction!
+notifications/faction/leave_failed,Не удалось выйти из фракции,Failed to leave faction
+notifications/boost/activated,активирован,is activated
+notifications/boost/purchase_failed,Покупка не удалась,Purchase failed
+notifications/map/mine_gold_collected,Золото для улучшения шахты собрано,Gold for mine upgrades has been collected
+notifications/map/attack_success_tile,Атака клетки успешна,Tile attack successful
+notifications/map/attack_success_mine,Атака шахты успешна,Mine attack successful
+notifications/map/attack_failed,Атака не удалась,Attack failed
+notifications/map/defense_success,Защита успешна! Восстановлено {amount} HP,Defense successful! Healed for {amount} HP
