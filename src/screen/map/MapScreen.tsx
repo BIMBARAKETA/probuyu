@@ -54,6 +54,7 @@ import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
 import Season7Modal from '../main_menu/season7/Season7Modal';
 import TopBar from './widgets/TopBar';
+import { BoostCard } from '../../shared/widgets/BoostCard';
 import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
@@ -1995,6 +1996,37 @@ useEffect(() => {
 						/>
 						</div>
 					</div>
+
+					{/* Бусты под header */}
+					{(() => {
+						const activeBoosts = userProfile?.boosts?.filter(boost => {
+							if (!boost.expires_at) return false;
+							const expiresAt = new Date(boost.expires_at).getTime();
+							const now = new Date().getTime();
+							return expiresAt > now;
+						}) || [];
+						
+						if (activeBoosts.length === 0) return null;
+						
+						return (
+							<div style={{
+								position: 'fixed',
+								top: 68, // Под TopBar (высота 68px)
+								left: 16,
+								display: 'flex',
+								flexDirection: 'row',
+								gap: '8px',
+								zIndex: 19,
+								pointerEvents: 'none',
+							}}>
+								{activeBoosts.map((boost) => (
+									<div key={boost.boost_id} style={{ pointerEvents: 'auto' }}>
+										<BoostCard boost={boost} />
+									</div>
+								))}
+							</div>
+						);
+					})()}
 
 					<HexGridCanvas
 						cols={cols}

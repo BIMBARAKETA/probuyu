@@ -61,6 +61,17 @@ export interface UserBoostsResponse {
     boosts: UserBoost[];
 }
 
+export interface BoostResponse {
+    boost_id: string;
+    title: string;
+    status: string;
+    expires_at: string; // ISO datetime string
+    attack_percentage?: number;
+    defense_percentage?: number;
+    gold_percentage?: number;
+    faction_attack_percentage?: number;
+}
+
 // Lootboxes API
 export interface LootboxRewardGift {
     kind: 'boost' | 'drop';
@@ -313,6 +324,8 @@ export interface UserProfile {
     sound?: boolean;
     language?: string; // e.g. 'EN' | 'RU'
     created_at?: string; // ISO datetime
+    // Boosts
+    boosts?: BoostResponse[];
     // Legacy optional
     telegram_id?: number;
 }
