@@ -7,7 +7,7 @@ import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/def
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
 import { createFraction, getMyFaction } from '../../api/fractions';
-import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus } from '../../api/game';
+import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus, AlreadyInBattleError } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
@@ -25,6 +25,7 @@ import TileModal_UnableToDefend from '../cell_info/Defence_modals/UnableToDefend
 import TokenSwitcher from '../../components/TokenSwitcher';
 import TileModal_AbleToCapture from '../cell_info/Capture_modals/AbleToCapture';
 import TileModal_Captured from '../cell_info/Capture_modals/Captured';
+import AlreadyInBattleModal from '../cell_info/Capture_modals/AlreadyInBattleModal';
 import TileModal_GoldContribution from '../cell_info/Contribute_modals/GoldContribution';
 import TileModal_Defence from '../cell_info/Defence_modals/Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
@@ -96,6 +97,7 @@ export default function MapScreen() {
 	type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions' | 'set_capital';
 	const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
+	const [showAlreadyInBattleModal, setShowAlreadyInBattleModal] = useState(false);
 	// const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
@@ -1869,6 +1871,12 @@ useEffect(() => {
 		} catch (error: any) {
 			console.error(`Failed to capture ${selected.mineId ? 'mine' : 'tile'}:`, error);
 			
+			// Проверяем, является ли это ошибкой "уже в бою"
+			if (error instanceof AlreadyInBattleError) {
+				setShowAlreadyInBattleModal(true);
+				return;
+			}
+			
 			// Показываем уведомление об ошибке
 			// Остаёмся в том же модальном окне
 			setNotification({
@@ -1930,6 +1938,12 @@ useEffect(() => {
 			// НЕ закрываем модальное окно - пользователь увидит уведомление и закроет сам
 		} catch (error: any) {
 			console.error(`Failed to defend ${selected.mineId ? 'mine' : 'tile'}:`, error);
+			
+			// Проверяем, является ли это ошибкой "уже в бою"
+			if (error instanceof AlreadyInBattleError) {
+				setShowAlreadyInBattleModal(true);
+				return;
+			}
 			
 			// Показываем уведомление об ошибке
 			setNotification({
@@ -3022,6 +3036,11 @@ useEffect(() => {
 	{/* Season7Modal */}
 	{showSeason7Modal && (
 		<Season7Modal onClose={() => setShowSeason7Modal(false)} />
+	)}
+
+	{/* AlreadyInBattleModal */}
+	{showAlreadyInBattleModal && (
+		<AlreadyInBattleModal onClose={() => setShowAlreadyInBattleModal(false)} />
 	)}
 	</div>
 );

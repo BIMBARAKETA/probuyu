@@ -13,7 +13,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'streamer',
     name: 'Стример',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQxZDhhNTliLWI4MmItNDEyNC04NWUwLWViZTU5NmY2M2UxNCIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQzOjEwLjgxNjI2OSJ9.lNNSoUP0JVX5W5Ny4Hq9bZLa5G3L4qmVlQy7-XH5O9M',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQxZDhhNTliLWI4MmItNDEyNC04NWUwLWViZTU5NmY2M2UxNCIsImNyZWF0ZWRfYXQiOiIyMDI1LTEyLTI5IDIyOjIxOjQ5LjA4NjkxMSJ9.IaUx9JxQHv_-HiTuRJPFze4Ij0BFP0B2ebG3j9tEyE4',
     description: 'JWT токен для пользователя "Стример" (telegram_id: 3)',
     icon: '🎮',
     factionColor: 'green',
