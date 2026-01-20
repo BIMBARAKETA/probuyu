@@ -214,6 +214,10 @@ map/capture/capture_tile_title,Захват клетки,CAPTURE TILE
 map/capture/attack_tiles_per_hour,атака {count} клетки в час,attack {count} tiles per hour
 map/capture/button_capture,Захватить,CAPTURE
 map/capture/grip_pressure,прогресс захвата,Grip pressure
+map/capture/immunity,Иммунитет,IMMUNITY
+map/combat/already_in_battle_title,Вы уже в бою,YOU ARE ALREADY IN BATTLE
+map/combat/already_in_battle_message,Вы уже участвуете в бою. Завершите его перед началом нового.,You are already participating in a battle. Finish it before starting another one.
+map/combat/button_ok,ОК,OK
 map/common/hp,HP,HP
 map/common/damage,Урон,Damage
 map/common/gold_label,Золото,GOLD

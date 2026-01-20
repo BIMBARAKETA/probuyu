@@ -6,8 +6,7 @@ import '../../../core/fonts'; // Импортируем для инициали�
 // import { colors } from '../../../core/app_colors';
 import { TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ProgressBarHp } from '../../../shared/widgets/progress';
+import { TeamInfo, InfoBlock, DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
@@ -113,14 +112,26 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						/>
 					</div>
 				</TeamInfo>
-				{/* В AbleToCapture всегда показываем maxHp/maxHp, так как модалка появляется только при начале атаки или иммунитете */}
-				{/* Сдвигаем HP блок ниже, чтобы не накладывался на "Территория" и "Уровень" */}
-				<ProgressBarHp 
-					currentHp={tile.hp} 
-					maxHp={tile.hp} 
-					totalDamage={0} 
-					top={tile.is_immune && tile.immunity_expires_at ? 320 : 280} 
-					left={14} 
+				
+				{/* Новый DetailedInfoWidget поверх TeamInfo */}
+				<DetailedInfoWidget 
+					top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}
+					topHeaders={["Name team", "neam info"]}
+					bottomText="Bottom Test Text"
+					tileData={{
+						zone: tile.zone,
+						level: tile.level,
+						texture: tile.texture
+					}}
+					infoBlocks={{ 
+						count: 4,
+						blocks: [
+							{ topText: "HP", bottomText: "1000/1000" },
+							{ topText: "DAMAGE", bottomText: "20" },
+							{ topText: "TERRITORY", bottomText: "WEST" },
+							{ topText: "LEVEL", bottomText: "1" }
+						]
+					}}
 				/>
                 
 				{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}

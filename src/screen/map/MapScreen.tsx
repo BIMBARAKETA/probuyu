@@ -7,7 +7,7 @@ import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/def
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
 import { createFraction, getMyFaction } from '../../api/fractions';
-import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus } from '../../api/game';
+import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus, AlreadyInBattleError } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
@@ -25,6 +25,7 @@ import TileModal_UnableToDefend from '../cell_info/Defence_modals/UnableToDefend
 import TokenSwitcher from '../../components/TokenSwitcher';
 import TileModal_AbleToCapture from '../cell_info/Capture_modals/AbleToCapture';
 import TileModal_Captured from '../cell_info/Capture_modals/Captured';
+import AlreadyInBattleModal from '../cell_info/Capture_modals/AlreadyInBattleModal';
 import TileModal_GoldContribution from '../cell_info/Contribute_modals/GoldContribution';
 import TileModal_Defence from '../cell_info/Defence_modals/Defence';
 import TileModal_Upgrade from '../cell_info/Upgrade_modals/Upgrade';
@@ -53,6 +54,7 @@ import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
 import Season7Modal from '../main_menu/season7/Season7Modal';
 import TopBar from './widgets/TopBar';
+import { BoostCard } from '../../shared/widgets/BoostCard';
 import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
@@ -98,6 +100,7 @@ export default function MapScreen() {
 	type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions' | 'set_capital';
 	const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
+	const [showAlreadyInBattleModal, setShowAlreadyInBattleModal] = useState(false);
 	// const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
@@ -1871,6 +1874,12 @@ useEffect(() => {
 		} catch (error: any) {
 			console.error(`Failed to capture ${selected.mineId ? 'mine' : 'tile'}:`, error);
 			
+			// Проверяем, является ли это ошибкой "уже в бою"
+			if (error instanceof AlreadyInBattleError) {
+				setShowAlreadyInBattleModal(true);
+				return;
+			}
+			
 			// Показываем уведомление об ошибке
 			// Остаёмся в том же модальном окне
 			setNotification({
@@ -1933,6 +1942,12 @@ useEffect(() => {
 		} catch (error: any) {
 			console.error(`Failed to defend ${selected.mineId ? 'mine' : 'tile'}:`, error);
 			
+			// Проверяем, является ли это ошибкой "уже в бою"
+			if (error instanceof AlreadyInBattleError) {
+				setShowAlreadyInBattleModal(true);
+				return;
+			}
+			
 			// Показываем уведомление об ошибке
 			setNotification({
 				text: error?.message || 'Defense failed',
@@ -1983,6 +1998,37 @@ useEffect(() => {
 						/>
 						</div>
 					</div>
+
+					{/* Бусты под header */}
+					{(() => {
+						const activeBoosts = userProfile?.boosts?.filter(boost => {
+							if (!boost.expires_at) return false;
+							const expiresAt = new Date(boost.expires_at).getTime();
+							const now = new Date().getTime();
+							return expiresAt > now;
+						}) || [];
+						
+						if (activeBoosts.length === 0) return null;
+						
+						return (
+							<div style={{
+								position: 'fixed',
+								top: 68, // Под TopBar (высота 68px)
+								left: 16,
+								display: 'flex',
+								flexDirection: 'row',
+								gap: '8px',
+								zIndex: 19,
+								pointerEvents: 'none',
+							}}>
+								{activeBoosts.map((boost) => (
+									<div key={boost.boost_id} style={{ pointerEvents: 'auto' }}>
+										<BoostCard boost={boost} />
+									</div>
+								))}
+							</div>
+						);
+					})()}
 
 					<HexGridCanvas
 						cols={cols}
@@ -3034,6 +3080,11 @@ useEffect(() => {
 	{/* Season7Modal */}
 	{showSeason7Modal && (
 		<Season7Modal onClose={() => setShowSeason7Modal(false)} />
+	)}
+
+	{/* AlreadyInBattleModal */}
+	{showAlreadyInBattleModal && (
+		<AlreadyInBattleModal onClose={() => setShowAlreadyInBattleModal(false)} />
 	)}
 	</div>
 );

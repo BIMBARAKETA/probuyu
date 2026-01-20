@@ -18,6 +18,7 @@ export { default as Selector } from './active_elements/Selector';
 export { default as MemberCardContainer } from './MemberCardContainer';
 export { default as NavigationBar } from './NavigationBar';
 export { default as UserProfileHeader, currencyIcons } from './UserProfileHeader';
+export { BoostCard } from './BoostCard';
 export { default as TabSwitcher } from './TabSwitcher';
 
 // Re-export from subfolders for backward compatibility

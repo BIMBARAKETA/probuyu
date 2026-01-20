@@ -3,6 +3,13 @@ import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 
 const USE_MOCKS = false;
 
+export class AlreadyInBattleError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'AlreadyInBattleError';
+    }
+}
+
 export interface AttackResponse {
     success: boolean;
     message: string;
@@ -52,6 +59,17 @@ export interface UserBoost {
 
 export interface UserBoostsResponse {
     boosts: UserBoost[];
+}
+
+export interface BoostResponse {
+    boost_id: string;
+    title: string;
+    status: string;
+    expires_at: string; // ISO datetime string
+    attack_percentage?: number;
+    defense_percentage?: number;
+    gold_percentage?: number;
+    faction_attack_percentage?: number;
 }
 
 // Lootboxes API
@@ -308,6 +326,8 @@ export interface UserProfile {
     sound?: boolean;
     language?: string; // e.g. 'EN' | 'RU'
     created_at?: string; // ISO datetime
+    // Boosts
+    boosts?: BoostResponse[];
     // Legacy optional
     telegram_id?: number;
 }
@@ -493,6 +513,21 @@ export async function attackTile(tileId: string, signal?: AbortSignal): Promise<
             url: url,
             tileId: tileId
         });
+        
+        // Проверяем статус 429 (Too Many Requests) - это ошибка о том, что пользователь уже в бою
+        if (res.status === 429) {
+            try {
+                const errorData = JSON.parse(text);
+                const detail = errorData.detail || text;
+                throw new AlreadyInBattleError(detail);
+            } catch (e) {
+                if (e instanceof AlreadyInBattleError) {
+                    throw e;
+                }
+                throw new AlreadyInBattleError(text || 'User can attack only once per certain minutes');
+            }
+        }
+        
         throw new Error(`Attack failed: ${res.status} ${res.statusText} ${text}`);
     }
     
@@ -539,6 +574,21 @@ export async function attackMine(mineId: string, signal?: AbortSignal): Promise<
             url: url,
             mineId: mineId
         });
+        
+        // Проверяем статус 429 (Too Many Requests) - это ошибка о том, что пользователь уже в бою
+        if (res.status === 429) {
+            try {
+                const errorData = JSON.parse(text);
+                const detail = errorData.detail || text;
+                throw new AlreadyInBattleError(detail);
+            } catch (e) {
+                if (e instanceof AlreadyInBattleError) {
+                    throw e;
+                }
+                throw new AlreadyInBattleError(text || 'User can attack only once per certain minutes');
+            }
+        }
+        
         throw new Error(`Mine attack failed: ${res.status} ${res.statusText} ${text}`);
     }
     
@@ -585,6 +635,21 @@ export async function defendTile(tileId: string, signal?: AbortSignal): Promise<
             url: url,
             tileId: tileId
         });
+        
+        // Проверяем статус 429 (Too Many Requests) - это ошибка о том, что пользователь уже в бою
+        if (res.status === 429) {
+            try {
+                const errorData = JSON.parse(text);
+                const detail = errorData.detail || text;
+                throw new AlreadyInBattleError(detail);
+            } catch (e) {
+                if (e instanceof AlreadyInBattleError) {
+                    throw e;
+                }
+                throw new AlreadyInBattleError(text || 'User can defend only once per certain minutes');
+            }
+        }
+        
         throw new Error(`Defend failed: ${res.status} ${res.statusText} ${text}`);
     }
     
@@ -630,6 +695,21 @@ export async function defendMine(mineId: string, signal?: AbortSignal): Promise<
 			url: url,
 			mineId: mineId
 		});
+		
+		// Проверяем статус 429 (Too Many Requests) - это ошибка о том, что пользователь уже в бою
+		if (res.status === 429) {
+			try {
+				const errorData = JSON.parse(text);
+				const detail = errorData.detail || text;
+				throw new AlreadyInBattleError(detail);
+			} catch (e) {
+				if (e instanceof AlreadyInBattleError) {
+					throw e;
+				}
+				throw new AlreadyInBattleError(text || 'User can defend only once per certain minutes');
+			}
+		}
+		
 		throw new Error(`Mine defend failed: ${res.status} ${res.statusText} ${text}`);
 	}
 	
