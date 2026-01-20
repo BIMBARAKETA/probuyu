@@ -18,7 +18,8 @@ export type ScreenKey =
 	| 'ECONOMY'          // экран экономики
 	| 'REFERRAL'        // экран рефералок
 	| 'SETTINGS'        // экран настроек
-	| 'HELP';            // экран помощи
+	| 'HELP'            // экран помощи
+	| 'COMING_SOON';     // экран "скоро будет"
 
 interface NavigationContextType {
 	// Текущий экран (единственный активный экран в каждый момент)

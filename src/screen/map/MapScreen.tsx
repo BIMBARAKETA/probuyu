@@ -65,6 +65,7 @@ import SettingsModal from '../main_menu/settings/SettingsModal';
 import SeasonalPrizeScreen from '../main_menu/events/SeasonalPrizeScreen';
 import EventsModal from '../main_menu/events/EventsModal';
 import HelpModal from '../main_menu/help/HelpModal';
+import CommingSoonScreen from '../main_menu/coming_soon/CommingSoonScreen';
 import { useTranslation } from '../../localization';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
@@ -2765,9 +2766,14 @@ useEffect(() => {
 		/>
 	)}
 	
-	{/* ShopModal экран (SHOP) */}
+	{/* ShopModal экран (SHOP) - временно заменен на Coming Soon */}
 	{currentScreen === 'SHOP' && (
-		<ShopModal />
+		<CommingSoonScreen />
+	)}
+	
+	{/* Coming Soon screen */}
+	{currentScreen === 'COMING_SOON' && (
+		<CommingSoonScreen />
 	)}
 	
 	{/* ChestOpening Modal */}

@@ -434,3 +434,7 @@ notifications/map/attack_success_tile,Атака клетки успешна,Til
 notifications/map/attack_success_mine,Атака шахты успешна,Mine attack successful
 notifications/map/attack_failed,Атака не удалась,Attack failed
 notifications/map/defense_success,Защита успешна! Восстановлено {amount} HP,Defense successful! Healed for {amount} HP
+capture_report/you_lose,Ты проиграл,You lose
+capture_report/attack_failed,Атака не удалась,The attack has failed
+capture_report/you_win,Ты победил,You win
+capture_report/cell_captured,Клетка захвачена,The cell has been captured
