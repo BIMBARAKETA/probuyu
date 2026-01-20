@@ -6,20 +6,20 @@ export type NavItemKey = 'FACTION' | 'REFERRAL' | 'MAP' | 'CHEST' | 'SHOP';
 // Полный список экранов приложения (без модалок)
 export type ScreenKey =
 	| 'MAP'
-	| 'EVENT'            // экран задач (TasksScreen)
-	| 'EVENTS'           // экран с правилами сезона / EventsModal
+	| 'EVENT' // экран задач (TasksScreen)
+	| 'EVENTS' // экран с правилами сезона / EventsModal
 	| 'CHEST'
 	| 'SHOP'
 	| 'FACTION'
-	| 'CHAT'             // экран чата
-	| 'COALITIONS_LIST'  // экран списка коалиций
+	| 'CHAT' // экран чата
+	| 'COALITIONS_LIST' // экран списка коалиций
 	| 'SEASONAL_PRIZE'
 	| 'TALENT'
-	| 'ECONOMY'          // экран экономики
-	| 'REFERRAL'        // экран рефералок
-	| 'SETTINGS'        // экран настроек
-	| 'HELP'            // экран помощи
-	| 'COMING_SOON';     // экран "скоро будет"
+	| 'ECONOMY' // экран экономики
+	| 'REFERRAL' // экран рефералок
+	| 'SETTINGS' // экран настроек
+	| 'HELP' // экран помощи
+	| 'COMING_SOON'; // экран "скоро будет"
 
 interface NavigationContextType {
 	// Текущий экран (единственный активный экран в каждый момент)

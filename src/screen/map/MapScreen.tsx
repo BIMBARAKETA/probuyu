@@ -132,6 +132,25 @@ export default function MapScreen() {
 	}
 	const menuRef = useRef<HTMLDivElement | null>(null);
 
+	// Pseudo tile helper (нужен для экранов, где tile может быть null)
+	const makePseudoTile = useCallback(
+		(): ApiTile => ({
+			id: 'pseudo',
+			x: 0,
+			y: 0,
+			zone: 'NORTH',
+			level: 1,
+			hp: 100,
+			defense: 0,
+			faction_id: null,
+			texture: 0,
+			is_attackable: false,
+			is_immune: false,
+			immunity_expires_at: null,
+		}),
+		[]
+	);
+
 	// Telegram WebApp bootstrap (if available)
 	useEffect(() => {
 		// Sync auth token for APIs that read from localStorage via authUtils
@@ -450,7 +469,8 @@ useEffect(() => {
 							hp: 800,
 							defense: 10,
 							faction_id: 'd1d8a59b-b82b-4124-85e0-ebe596f63e14', // Streamer faction
-							texture: 0
+							texture: 0,
+							is_attackable: false,
 						},
 						{
 							id: 'test-tile-2',
@@ -461,7 +481,8 @@ useEffect(() => {
 							hp: 1000,
 							defense: 15,
 							faction_id: null, // Neutral tile
-							texture: 0
+							texture: 0,
+							is_attackable: false,
 						},
 						{
 							id: 'test-tile-3',
@@ -472,7 +493,8 @@ useEffect(() => {
 							hp: 900,
 							defense: 12,
 							faction_id: 'de4e0430-26af-4ad2-b883-6bd01dba815b', // Admin faction (regular tile)
-							texture: 0
+							texture: 0,
+							is_attackable: false,
 						},
 						{
 							id: 'test-capital-enemy',
@@ -483,7 +505,8 @@ useEffect(() => {
 							hp: 1000,
 							defense: 20,
 							faction_id: 'de4e0430-26af-4ad2-b883-6bd01dba815b', // Admin faction (capital)
-							texture: 0
+							texture: 0,
+							is_attackable: false,
 						}
 					];
 					// console.log('🧪 Adding test tiles for upgrade modal testing');
@@ -1347,7 +1370,7 @@ useEffect(() => {
 		if (showMainMenu && activeMenuItem === 'FACTION' && modalType !== 'faction_list') {
 			// Создаем псевдо-тайл если не выбран тайл
 			if (!selected.tile) {
-				setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+				setSelected({ tile: makePseudoTile() });
 			}
 			setModalType('faction_list');
 		}
@@ -1368,6 +1391,27 @@ useEffect(() => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [showMainMenu]);
+
+	// Обновляем tiles/mines из GET /game/map при смене фракции (join/leave/create),
+	// чтобы is_attackable всегда соответствовал серверной логике "только соседние".
+	useEffect(() => {
+		if (MOCK_MODE) return;
+		if (status !== 'ready') return;
+		const abort = new AbortController();
+
+		fetchMap(abort.signal)
+			.then((mapData) => {
+				if (abort.signal.aborted) return;
+				setTiles(mapData.tiles);
+				setMines(mapData.mines || []);
+			})
+			.catch((err) => {
+				if (abort.signal.aborted) return;
+				console.error('❌ [MapScreen] Failed to refresh map after faction change:', err);
+			});
+
+		return () => abort.abort();
+	}, [clientFactionId, status]);
 
 	// Listen for token changes and reload profile
 	useEffect(() => {
@@ -1472,6 +1516,15 @@ useEffect(() => {
 		// First, try to find API tile
 		const tile = tiles.find(t => t.x === x && t.y === y);
 		if (tile) {
+			console.log('🧩 Clicked tile flags:', {
+				id: tile.id,
+				coords: [tile.x, tile.y],
+				faction_id: tile.faction_id,
+				clientFactionId,
+				is_attackable: tile.is_attackable,
+				is_immune: tile.is_immune,
+				immunity_expires_at: tile.immunity_expires_at,
+			});
 			// console.log(`🎯 API Tile found:`);
 			// console.log(`  ID: ${tile.id}`);
 			// console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
@@ -1633,6 +1686,15 @@ useEffect(() => {
 	// If no API tile found, check if there's a mine at this position
 	const mine = mines.find(m => m.x === x && m.y === y);
 	if (mine) {
+		console.log('⛏️ Clicked mine flags:', {
+			id: mine.id,
+			coords: [mine.x, mine.y],
+			faction_id: mine.faction_id,
+			clientFactionId,
+			is_attackable: mine.is_attackable,
+			is_immune: mine.is_immune,
+			immunity_expires_at: mine.immunity_expires_at,
+		});
 		// console.log(`🎯 Mine-only position clicked:`);
 		// console.log(`  Mine ID: ${mine.id}`);
 		// console.log(`  Coordinates: (${mine.x}, ${mine.y})`);
@@ -1784,6 +1846,21 @@ useEffect(() => {
 	const [tileDamage, setTileDamage] = useState<Record<string, number>>({});
 
 	const handleCapture = async (tile: ApiTile) => {
+		// UI guard: сервер вычисляет is_attackable (только соседние), иммунитет отдельным флагом
+		if (!tile.is_attackable) {
+			setNotification({
+				text: 'Нельзя атаковать: можно атаковать только соседние клетки/шахты',
+				palette: 'red',
+			});
+			return;
+		}
+		if (tile.is_immune) {
+			setNotification({
+				text: 'Нельзя атаковать: объект под иммунитетом',
+				palette: 'red',
+			});
+			return;
+		}
 		try {
 			// console.log(`🎯 Handling capture for tile: ${tile.id}`);
 			// console.log(`🔍 selected.mineId: ${selected.mineId}`);
@@ -2203,6 +2280,7 @@ useEffect(() => {
 					role={role}
 					navigate={(t) => setModalType(t)}
 					onCapture={handleCapture}
+					userAttack={userProfile?.attack ?? 0}
 					totalDamage={totalDamage}
 					currentHp={currentHp}
 					notification={notification}
@@ -2726,7 +2804,7 @@ useEffect(() => {
 					}
 					// Создаем псевдо-тайл если не выбран тайл
 					if (!selected.tile) {
-						setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+						setSelected({ tile: makePseudoTile() });
 					}
 					setModalType('faction_list');
 				}
@@ -2743,7 +2821,7 @@ useEffect(() => {
 	{/* FactionList экран (FACTION) */}
 	{currentScreen === 'FACTION' && (
 		<FactionList 
-			tile={selected.tile || { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile}
+			tile={selected.tile || makePseudoTile()}
 			onClose={() => {
 				// При закрытии через крестик - возвращаемся на карту
 				setCurrentScreen('MAP');
@@ -2796,7 +2874,7 @@ useEffect(() => {
 				if (item === 'FACTION') {
 					// Создаем псевдо-тайл если не выбран тайл
 					if (!selected.tile) {
-						setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+						setSelected({ tile: makePseudoTile() });
 					}
 					setModalType('faction_list');
 				}
@@ -2814,11 +2892,6 @@ useEffect(() => {
 	
 	{/* ShopModal экран (SHOP) - временно заменен на Coming Soon */}
 	{currentScreen === 'SHOP' && (
-		<CommingSoonScreen />
-	)}
-	
-	{/* Coming Soon screen */}
-	{currentScreen === 'COMING_SOON' && (
 		<CommingSoonScreen />
 	)}
 	
@@ -2862,7 +2935,7 @@ useEffect(() => {
 
 			if (item === 'FACTION') {
 				// Ensure we have a tile context, unconditionally set pseudo tile
-				setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+				setSelected({ tile: makePseudoTile() });
 				setModalType('faction_list');
 				setActiveMenuItem('FACTION');
 				setCurrentScreen('FACTION');
@@ -2949,11 +3022,6 @@ useEffect(() => {
 		<EventsModal />
 	)}
 
-	{/* Help screen */}
-	{currentScreen === 'HELP' && (
-		<HelpModal />
-	)}
-
 	{/* Coalitions Screen */}
 	{modalType === 'coalitions' && (
 		<CoalitionsScreen 
@@ -2984,7 +3052,7 @@ useEffect(() => {
 
 			if (item === 'FACTION') {
 				// Ensure we have a tile context, unconditionally set pseudo tile
-				setSelected({ tile: { id: 'pseudo', x: 0, y: 0, zone: 'NORTH', level: 1, hp: 100, defense: 0 } as ApiTile });
+				setSelected({ tile: makePseudoTile() });
 				setModalType('faction_list');
 				setActiveMenuItem('FACTION');
 				setShowMainMenu(true);

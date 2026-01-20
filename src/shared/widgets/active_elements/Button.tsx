@@ -22,11 +22,11 @@ interface ButtonProps {
   zIndex?: number;
   fontSize?: number;
   borderRadius?: number;
-  disabled?: boolean;
+  disabled?: boolean; // Отключить кнопку
 }
 
 // Контейнер для кнопки
-function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10 }: { 
+function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10, disabled = false }: { 
   top?: number; 
   left?: number;
   right?: number;
@@ -38,13 +38,34 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
   onMouseUp?: () => void;
   onMouseLeave?: () => void;
   zIndex?: number;
+  disabled?: boolean;
 }): ReactElement {
   return (
     <div 
-      onClick={onClick}
-      onMouseDown={onMouseDown}
-      onMouseUp={onMouseUp}
-      onMouseLeave={onMouseLeave}
+      role="button"
+      aria-disabled={disabled}
+      tabIndex={disabled ? -1 : 0}
+      onClick={(e) => {
+        // Не даем клику протечь в родителя (в модалках это может закрывать/триггерить другие обработчики)
+        e.preventDefault();
+        e.stopPropagation();
+        if (!disabled) onClick?.();
+      }}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!disabled) onMouseDown?.();
+      }}
+      onMouseUp={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!disabled) onMouseUp?.();
+      }}
+      onMouseLeave={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!disabled) onMouseLeave?.();
+      }}
       style={{
         position: top !== undefined || left !== undefined || right !== undefined ? 'absolute' : 'relative',
         top,
@@ -52,7 +73,9 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
         right,
         width,
         height,
-        cursor: onClick ? 'pointer' : 'default',
+        cursor: disabled ? 'not-allowed' : (onClick ? 'pointer' : 'default'),
+        opacity: disabled ? 0.45 : 1,
+        filter: disabled ? 'grayscale(0.6) brightness(0.95)' : undefined,
         zIndex,
       } as React.CSSProperties}>
       {children}
@@ -61,7 +84,7 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
 }
 
 // Фон кнопки
-function ButtonBackground({ width, height, isPressed, palette, borderRadius = 10 }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue'; borderRadius?: number }): ReactElement {
+function ButtonBackground({ width, height, isPressed, palette, borderRadius = 10, disabled = false }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue'; borderRadius?: number; disabled?: boolean }): ReactElement {
   const config = palette === 'green'
     ? {
         bg: `linear-gradient(180deg, ${colors.green_grad} 0%, ${colors.green_grad_dark} 100%)`,
@@ -99,7 +122,7 @@ function ButtonBackground({ width, height, isPressed, palette, borderRadius = 10
       background: config.bg,
       borderRadius,
       border: `1px solid ${colors.black}`,
-      boxShadow: isPressed ? config.shadowPressed : config.shadowNormal,
+      boxShadow: disabled ? 'inset 0 -2px 0 rgba(0,0,0,0.35)' : (isPressed ? config.shadowPressed : config.shadowNormal),
       transition: 'box-shadow 0.15s ease-in-out',
       overflow: 'hidden', // Для обрезки внутренней тени
     }}>
@@ -183,12 +206,14 @@ export default function Button({
   ensureAnimationMs = 350,
   zIndex,
   fontSize,
-  borderRadius = 10
+  borderRadius = 10,
+  disabled = false
 }: ButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
 
   const handleMouseDown = () => {
+    if (disabled) return;
     pressStartRef.current = Date.now();
     setIsPressed(true);
   };
@@ -206,9 +231,8 @@ export default function Button({
   const handleMouseLeave = () => scheduleRelease();
 
   const handleClick = () => {
-    if (onClick) {
-      onClick();
-    }
+    if (disabled || !onClick) return;
+    onClick();
   };
   
   const displayText = children || text || "";
@@ -225,8 +249,9 @@ export default function Button({
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
       zIndex={zIndex}
+      disabled={disabled}
     >
-      <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} borderRadius={borderRadius} />
+      <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} borderRadius={borderRadius} disabled={disabled} />
       {iconSrc && (
         <img 
           src={iconSrc}

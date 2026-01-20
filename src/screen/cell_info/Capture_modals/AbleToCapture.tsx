@@ -18,13 +18,14 @@ interface TileModalAbleToCaptureProps {
 	role: Role;
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
+	userAttack: number;
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -36,6 +37,8 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
+	const maxHp = tile.hp;
+	// const actualCurrentHp = currentHp ?? maxHp;
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 	
@@ -73,7 +76,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
         <ModalContainer
 			onClose={onClose}
 			width={358}
-			height={tile.is_immune && tile.immunity_expires_at ? 500 : 440}
+			height={tile.is_immune && tile.immunity_expires_at ? 500 : 500}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -116,8 +119,8 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				{/* Новый DetailedInfoWidget поверх TeamInfo */}
 				<DetailedInfoWidget 
 					top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}
-					topHeaders={["Name team", "neam info"]}
-					bottomText="Bottom Test Text"
+					// topHeaders={[teamName, ownerName]}
+					// bottomText={t('map/capture/capture_tile_title')}
 					tileData={{
 						zone: tile.zone,
 						level: tile.level,
@@ -125,11 +128,11 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					}}
 					infoBlocks={{ 
 						count: 4,
-						blocks: [
-							{ topText: "HP", bottomText: "1000/1000" },
-							{ topText: "DAMAGE", bottomText: "20" },
-							{ topText: "TERRITORY", bottomText: "WEST" },
-							{ topText: "LEVEL", bottomText: "1" }
+						blocks: [							
+							{ topText: t('map/tile_info/territory'), bottomText: territory },
+							{ topText: t('map/tile_info/level'), bottomText: level },
+							{ topText: t('map/tile_info/your_attack'), bottomText: `${userAttack}` },
+							{ topText: t('map/tile_info/hp'), bottomText: `${maxHp}` }
 						]
 					}}
 				/>
@@ -163,7 +166,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				) : (
 					<Button 
 						text={t('map/capture/button_capture')} 
-						top={356} 
+						top={406} 
 						left={14} 
 						width={326} 
 						height={48} 

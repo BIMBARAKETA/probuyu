@@ -20,6 +20,20 @@ interface TileData {
 	texture: number; // 0, 1, или 2
 }
 
+// Vite: нельзя надёжно ссылаться на ассеты как на "/src/assets/...".
+// Нужно получать итоговый URL через import.meta.glob(..., query: '?url').
+const defaultTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/default_tiles/*.webp', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+}) as Record<string, string>;
+
+const improvedTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/improoved_tiles/**/*.webp', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+}) as Record<string, string>;
+
 interface DetailedInfoWidgetProps {
 	top?: number;
 	bottomText?: string;
@@ -127,10 +141,12 @@ function getTileImagePath(tileData: TileData): string {
 	if (tileData.level === 1) {
 		// Level 1: default_tiles/{zone}_{texture+1}.webp
 		const textureNum = tileData.texture + 1;
-		return `/src/assets/map/illustrations_webp/default_tiles/${zoneName}_${textureNum}.webp`;
+		const key = `../../../assets/map/illustrations_webp/default_tiles/${zoneName}_${textureNum}.webp`;
+		return defaultTileAssets[key] ?? '';
 	} else {
 		// Level > 1: improoved_tiles/{zone}/lvl_{level}.webp
-		return `/src/assets/map/illustrations_webp/improoved_tiles/${zoneName}/lvl_${tileData.level}.webp`;
+		const key = `../../../assets/map/illustrations_webp/improoved_tiles/${zoneName}/lvl_${tileData.level}.webp`;
+		return improvedTileAssets[key] ?? '';
 	}
 }
 

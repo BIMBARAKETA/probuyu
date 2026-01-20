@@ -191,6 +191,9 @@ footer_menu/main_footer/shop,МАГАЗИН,SHOP
 map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
 map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
 map/tile_info/level,УРОВЕНЬ,LEVEL
+map/tile_info/hp,ХП,HP
+map/tile_info/damage,УРОН,DAMAGE
+map/tile_info/your_attack,Ваш урон,Your attack
 map/tile_info/upgrade_button,УЛУЧШИТЬ,UPGRADE
 map/tile_info/unknown,Свободная клетка,Free cell
 map/tile_info/zone/north,СЕВЕР,NORTH
