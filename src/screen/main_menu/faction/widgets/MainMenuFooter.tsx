@@ -84,12 +84,11 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
             zIndex: disableFixedPosition ? 'auto' : 102,
 			pointerEvents: 'auto',
 		}}>
-			{/* Непрозрачный блок футера у нижнего края */}
-			<div style={{
-				width: '100%',
-				background: colors.blue_panel,
-				paddingBottom: 16, // Space for home area
-			}}>
+		{/* Непрозрачный блок футера у нижнего края */}
+		<div style={{
+			width: '100%',
+			background: colors.blue_panel,
+		}}>
 				{/* Main Nav Bar */}
 				<div style={{
 					width: '100%',

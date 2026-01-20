@@ -63,7 +63,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [, setLoading] = useState<boolean>(false);
     const [, setError] = useState<string | null>(null);
-    // const [isOwner, setIsOwner] = useState<boolean>(false);
+    const [isOwner, setIsOwner] = useState<boolean>(false);
 
 	useEffect(() => {
 		let abort = false;
@@ -104,12 +104,12 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
                         const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
                         const uid: string | undefined = payload?.id;
                         if (uid && faction?.faction?.owner_id) {
-                            // setIsOwner(uid === faction.faction.owner_id);
+                            setIsOwner(uid === faction.faction.owner_id);
                         } else {
-                            // setIsOwner(false);
+                            setIsOwner(false);
                         }
                     } else {
-                        // setIsOwner(false);
+                        setIsOwner(false);
                     }
                 } catch {
                     // setIsOwner(false);
@@ -160,25 +160,29 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			onClose={onClose}
 			width={358}
 			height={580}
+			maxHeight={580}
+			adaptiveHeight={true}
+			topOffset={76}
+			bottomOffset={88}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/faction/title')}
 		>
 			
-			{/* Невидимый контейнер со скроллингом */}
-			<div style={{
-				position: 'absolute',
-				top: 62,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				width: 358,
-				height: 513,
-				overflowY: 'auto',
-				overflowX: 'hidden',
-				// Прячем scrollbar
-				scrollbarWidth: 'none', // Firefox
-				msOverflowStyle: 'none', // IE/Edge
-			}}>
+		{/* Невидимый контейнер со скроллингом */}
+		<div style={{
+			position: 'absolute',
+			top: 62,
+			left: '50%',
+			bottom: 0,
+			transform: 'translateX(-50%)',
+			width: 358,
+			overflowY: 'auto',
+			overflowX: 'hidden',
+			// Прячем scrollbar
+			scrollbarWidth: 'none', // Firefox
+			msOverflowStyle: 'none', // IE/Edge
+		}}>
 				{/* Скрыть scrollbar для webkit браузеров */}
 				<style>{`
 					div::-webkit-scrollbar {

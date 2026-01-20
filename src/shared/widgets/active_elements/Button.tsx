@@ -21,11 +21,12 @@ interface ButtonProps {
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
   zIndex?: number;
   fontSize?: number;
-  disabled?: boolean; // Отключить кнопку
+  borderRadius?: number;
+  disabled?: boolean;
 }
 
 // Контейнер для кнопки
-function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10, disabled = false }: { 
+function ButtonContainer({ top, left, right, width, height, children, onClick, onMouseDown, onMouseUp, onMouseLeave, zIndex = 10 }: { 
   top?: number; 
   left?: number;
   right?: number;
@@ -37,14 +38,13 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
   onMouseUp?: () => void;
   onMouseLeave?: () => void;
   zIndex?: number;
-  disabled?: boolean;
 }): ReactElement {
   return (
     <div 
-      onClick={disabled ? undefined : onClick}
-      onMouseDown={disabled ? undefined : onMouseDown}
-      onMouseUp={disabled ? undefined : onMouseUp}
-      onMouseLeave={disabled ? undefined : onMouseLeave}
+      onClick={onClick}
+      onMouseDown={onMouseDown}
+      onMouseUp={onMouseUp}
+      onMouseLeave={onMouseLeave}
       style={{
         position: top !== undefined || left !== undefined || right !== undefined ? 'absolute' : 'relative',
         top,
@@ -52,8 +52,7 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
         right,
         width,
         height,
-        cursor: disabled ? 'not-allowed' : (onClick ? 'pointer' : 'default'),
-        opacity: disabled ? 0.45 : 1,
+        cursor: onClick ? 'pointer' : 'default',
         zIndex,
       } as React.CSSProperties}>
       {children}
@@ -62,7 +61,7 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
 }
 
 // Фон кнопки
-function ButtonBackground({ width, height, isPressed, palette }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue' }): ReactElement {
+function ButtonBackground({ width, height, isPressed, palette, borderRadius = 10 }: { width: number; height: number; isPressed: boolean; palette: 'red' | 'green' | 'blue' | 'darkblue'; borderRadius?: number }): ReactElement {
   const config = palette === 'green'
     ? {
         bg: `linear-gradient(180deg, ${colors.green_grad} 0%, ${colors.green_grad_dark} 100%)`,
@@ -98,7 +97,7 @@ function ButtonBackground({ width, height, isPressed, palette }: { width: number
       width,
       height,
       background: config.bg,
-      borderRadius: 10, // Такой же как у GreenButton
+      borderRadius,
       border: `1px solid ${colors.black}`,
       boxShadow: isPressed ? config.shadowPressed : config.shadowNormal,
       transition: 'box-shadow 0.15s ease-in-out',
@@ -184,13 +183,12 @@ export default function Button({
   ensureAnimationMs = 350,
   zIndex,
   fontSize,
-  disabled = false
+  borderRadius = 10
 }: ButtonProps): ReactElement {
   const [isPressed, setIsPressed] = React.useState(false);
   const pressStartRef = React.useRef<number | null>(null);
 
   const handleMouseDown = () => {
-    if (disabled) return;
     pressStartRef.current = Date.now();
     setIsPressed(true);
   };
@@ -208,8 +206,9 @@ export default function Button({
   const handleMouseLeave = () => scheduleRelease();
 
   const handleClick = () => {
-    if (disabled || !onClick) return;
-    onClick();
+    if (onClick) {
+      onClick();
+    }
   };
   
   const displayText = children || text || "";
@@ -226,9 +225,8 @@ export default function Button({
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseLeave}
       zIndex={zIndex}
-      disabled={disabled}
     >
-      <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} />
+      <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} borderRadius={borderRadius} />
       {iconSrc && (
         <img 
           src={iconSrc}

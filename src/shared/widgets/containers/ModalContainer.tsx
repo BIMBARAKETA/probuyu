@@ -10,6 +10,10 @@ interface ModalContainerProps {
   onClose: () => void;
   width?: number;
   height?: number;
+  maxHeight?: number;
+  adaptiveHeight?: boolean; // Если true, высота будет адаптивной с учетом отступов
+  topOffset?: number; // Отступ сверху (по умолчанию 68px для топбара + 4px)
+  bottomOffset?: number; // Отступ снизу (по умолчанию 80px для футера + 4px)
   heightTransitionDuration?: number;
   animateAppear?: boolean;
   appearDurationMs?: number;
@@ -24,6 +28,10 @@ export default function ModalContainer({
   onClose,
   width = 358,
   height = 302,
+  maxHeight,
+  adaptiveHeight = false,
+  topOffset = 72, // 68px топбар + 4px отступ
+  bottomOffset = 84, // 80px футер + 4px отступ
   heightTransitionDuration = 0,
   animateAppear = false,
   appearDurationMs = 350,
@@ -32,6 +40,25 @@ export default function ModalContainer({
   titleFontSize,
   titleLineHeight
 }: ModalContainerProps): ReactElement {
+  // Вычисляем адаптивную высоту если включено
+  const [adaptedHeight, setAdaptedHeight] = React.useState(height);
+
+  React.useEffect(() => {
+    if (!adaptiveHeight) return;
+
+    const updateHeight = () => {
+      const availableHeight = window.innerHeight - topOffset - bottomOffset;
+      const finalMaxHeight = maxHeight || height;
+      const newHeight = Math.min(availableHeight, finalMaxHeight);
+      setAdaptedHeight(Math.max(newHeight, 200)); // Минимум 200px
+    };
+
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, [adaptiveHeight, height, maxHeight, topOffset, bottomOffset]);
+
+  const finalHeight = adaptiveHeight ? adaptedHeight : height;
   return (
     <div 
       style={{ 
@@ -52,7 +79,7 @@ export default function ModalContainer({
           color: colors.white, 
           borderRadius: 20, 
           width, 
-          height, 
+          height: finalHeight, 
           padding: 16, 
           border: `2px solid ${colors.black}`, 
           position: 'relative',

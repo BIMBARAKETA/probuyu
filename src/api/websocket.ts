@@ -357,7 +357,7 @@ export class GameWebSocket {
       };
 
       this.ws.onmessage = (event) => {
-        console.log('📨 [WebSocket] Raw message received:', event.data);
+        // console.log('📨 [WebSocket] Raw message received:', event.data);
         try {
           const message: WSMessage = JSON.parse(event.data);
           // console.log(`📬 [WebSocket] Parsed message:`, message);
@@ -502,24 +502,24 @@ export class GameWebSocket {
         break;
 
       case 'TILE_CAPTURED':
-        console.log('🏆 [WebSocket] TILE_CAPTURED');
-        console.log(`  - Tile ID: ${message.data.tile_id}`);
-        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
-        console.log(`  - Winner Faction: ${message.faction_id}`);
-        console.log(`  - 🎬 Action: Calling handler onTileCaptured`);
+        // console.log('🏆 [WebSocket] TILE_CAPTURED');
+        // console.log(`  - Tile ID: ${message.data.tile_id}`);
+        // console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        // console.log(`  - Winner Faction: ${message.faction_id}`);
+        // console.log(`  - 🎬 Action: Calling handler onTileCaptured`);
         this.handlers.onTileCaptured?.(message.data, message);
-        console.log('  - ✅ Handler executed');
+        // console.log('  - ✅ Handler executed');
         break;
 
       case 'TILE_CAPTURE_FAILED':
-        console.log('❌ [WebSocket] TILE_CAPTURE_FAILED');
-        console.log(`  - Tile ID: ${message.data.tile_id}`);
-        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
-        console.log(`  - Total Damage: ${message.data.total_damage}`);
-        console.log(`  - Required HP: ${message.data.required_hp}`);
-        console.log(`  - 🎬 Action: Calling handler onTileCaptureFailed`);
+        // console.log('❌ [WebSocket] TILE_CAPTURE_FAILED');
+        // console.log(`  - Tile ID: ${message.data.tile_id}`);
+        // console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        // console.log(`  - Total Damage: ${message.data.total_damage}`);
+        // console.log(`  - Required HP: ${message.data.required_hp}`);
+        // console.log(`  - 🎬 Action: Calling handler onTileCaptureFailed`);
         this.handlers.onTileCaptureFailed?.(message.data, message);
-        console.log('  - ✅ Handler executed');
+        // console.log('  - ✅ Handler executed');
         break;
 
       case 'TILE_LOST':

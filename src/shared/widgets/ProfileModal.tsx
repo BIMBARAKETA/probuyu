@@ -10,7 +10,7 @@ import iconReferral from '../../assets/main_menu/profile_menu/referral.png';
 import iconSettings from '../../assets/main_menu/profile_menu/settings.png';
 import iconEvents from '../../assets/main_menu/profile_menu/events.png';
 import iconHelp from '../../assets/main_menu/profile_menu/help.png';
-// import iconTasks from '../../assets/main_menu/Icons=BookBookmark.png';
+import iconTasks from '../../assets/main_menu/Icons=BookBookmark.png';
 import { useTranslation } from '../../localization';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };
@@ -31,24 +31,25 @@ interface ProfileModalProps {
   onOpenSettings?: () => void;
   onOpenEvents?: () => void;
   onOpenHelp?: () => void;
-  // onOpenTasks?: () => void;
+  onOpenTasks?: () => void;
+  onOpenNotifyDebug?: () => void;
   onQuit?: () => void;
 }
 
-// export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onOpenTasks, onQuit }: ProfileModalProps): ReactElement {
-export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onQuit }: ProfileModalProps): ReactElement {
+export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenReferral, onOpenSettings, onOpenEvents, onOpenHelp, onOpenTasks, onOpenNotifyDebug, onQuit }: ProfileModalProps): ReactElement {
   void onQuit;
   const { t } = useTranslation();
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
   
   const menuItems = [
-    // { key: 'tasks', label: t('player_header/tasks'), icon: iconTasks, onClick: onOpenTasks },
+    { key: 'tasks', label: t('player_header/tasks'), icon: iconTasks, onClick: onOpenTasks },
     { key: 'talent', label: t('player_header/talent'), icon: iconTalent, onClick: onOpenTalent },
     { key: 'events', label: t('player_header/events'), icon: iconEvents, onClick: onOpenEvents },
     { key: 'economy', label: t('player_header/economy'), icon: iconEconomy, onClick: onOpenEconomy },
     { key: 'referral', label: t('player_header/referral'), icon: iconReferral, onClick: onOpenReferral },
     { key: 'settings', label: t('player_header/settings'), icon: iconSettings, onClick: onOpenSettings },
     { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
+    { key: 'notify_debug', label: 'Notify Debug', icon: iconSettings, onClick: onOpenNotifyDebug }, // Используем iconSettings временно
   ];
   
   return (
