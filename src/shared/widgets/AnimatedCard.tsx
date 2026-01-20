@@ -402,14 +402,17 @@ const AnimatedCard = forwardRef<AnimatedCardRef, AnimatedCardProps>(({ configTyp
 
 		if (configType === 'xp points') {
 			return (
-				<div style={containerStyle}>
+				<div style={{...containerStyle, overflow: 'visible'}}>
 					<img 
 						src={energyIcon} 
 						alt="xp points" 
 						style={{ 
 							position: 'absolute',
-							top: '0',
-							right: '0',
+							top: '-10px',
+							right: '-12px',
+							width: '93px',
+							height: '93px',
+							transform: 'scaleX(-1) rotate(15deg)',
 							filter: 'drop-shadow(0 0 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(0, 0, 0, 0.3))',
 						}} 
 					/>

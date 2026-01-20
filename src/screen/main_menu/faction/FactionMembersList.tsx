@@ -95,8 +95,8 @@ function MemberCard({
 				};
 			case 'common':
 				return {
-					gradient: colors.green,
-					solid: colors.green
+					gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
+					solid: colors.blue_container
 				};
 		}
 	};

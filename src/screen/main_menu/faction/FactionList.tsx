@@ -763,6 +763,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
+	
+	// Состояние для поиска фракций
+	const [factionSearchQuery, setFactionSearchQuery] = useState('');
+	
 
 	// Центрирование панелей на широком экране
 	const PANEL_WIDTH = 358;
@@ -804,6 +808,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		setRoleFilter(t('footer_menu/faction/players/filters/role/all'));
 	}, [language, t]);
 	
+	// Очищаем поисковый запрос при переключении вкладок
+	useEffect(() => {
+		setFactionSearchQuery('');
+	}, [activeTab]);
+	
 	// Состояние для отображения модалки Join Faction
 	const [showJoinFaction, setShowJoinFaction] = useState(false);
 	const [selectedFactionName, setSelectedFactionName] = useState('');
@@ -837,18 +846,18 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	useEffect(() => {
 		const loadMyFaction = async () => {
 			try {
-				// console.log('🔍 Loading user faction...');
+				console.log('🔍 Loading user faction...');
 				const myFactionData = await getMyFaction();
 				
 				if (myFactionData) {
-					// console.log('✅ User faction loaded:', myFactionData);
+					console.log('✅ User faction loaded:', myFactionData);
 					setMyFaction(myFactionData);
 					setFactionState('infraction'); // Пользователь в фракции
 					
 					// Добавляем фракцию пользователя в joinedFactions
 					setJoinedFactions(new Set([myFactionData.name]));
 				} else {
-					// console.log('ℹ️ User is not in any faction');
+					console.log('ℹ️ User is not in any faction');
 					setMyFaction(null);
 					setFactionState('notinfraction');
 				}
@@ -867,7 +876,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Логируем текущую фракцию пользователя для отладки
 	useEffect(() => {
 		if (myFaction) {
-			// console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
+			console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
 		}
 	}, [myFaction]);
 	
@@ -877,10 +886,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			try {
 				setIsLoadingFactions(true);
 				setFactionsError(null);
-				// console.log('📊 Loading factions list...');
+				console.log('📊 Loading factions list...');
 				
 				const factionsData = await fetchFactionsList();
-				// console.log('✅ Factions loaded:', factionsData);
+				console.log('✅ Factions loaded:', factionsData);
 				
 				// Сортируем фракции по количеству тайлов (от большего к меньшему)
 				const sortedFactions = [...factionsData.factions].sort((a, b) => {
@@ -908,10 +917,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				try {
 					setIsLoadingUsers(true);
 					setUsersError(null);
-					// console.log('👥 Loading users list...');
+					console.log('👥 Loading users list...');
 					
 					const usersData = await fetchAllUsers();
-					// console.log('✅ Users loaded:', usersData);
+					console.log('✅ Users loaded:', usersData);
 					
 					// Сортируем пользователей по атаке (от большего к меньшему)
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
@@ -1022,6 +1031,22 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Получаем отфильтрованных пользователей
 	const filteredUsers = getFilteredUsers();
 	
+	// Функция фильтрации фракций по поисковому запросу
+	const getFilteredFactions = (): FactionListItem[] => {
+		if (!factionSearchQuery.trim()) {
+			return factions; // Если запрос пустой, возвращаем все фракции
+		}
+		
+		const query = factionSearchQuery.toLowerCase().trim();
+		return factions.filter(faction => 
+			faction.name.toLowerCase().includes(query) ||
+			faction.owner_name.toLowerCase().includes(query)
+		);
+	};
+	
+	// Получаем отфильтрованные фракции
+	const filteredFactions = getFilteredFactions();
+	
 	// Очистка таймера при размонтировании
 	useEffect(() => {
 		return () => {
@@ -1036,12 +1061,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик клика на кнопку Join
 	const handleJoinClick = async (factionName: string, factionId: string) => {
 		try {
-			// console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
+			console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
 			
 			// Отправляем запрос к API
 			const response = await joinFaction(factionId);
 			
-			// console.log('📊 Join response:', response);
+			console.log('📊 Join response:', response);
 			
 		if (response.success) {
 			// Успешное вступление - перезагружаем фракцию пользователя
@@ -1051,25 +1076,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			// Обновляем fraction_id в localStorage
 			if (myFactionData) {
 				localStorage.setItem('fraction_id', myFactionData.id);
-				// console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
+				console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
 			}
 			
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
 			
 			// Переподключаем WebSocket для получения событий новой фракции
-			// console.log('🔌 Reconnecting WebSocket after joining faction...');
+			console.log('🔌 Reconnecting WebSocket after joining faction...');
 			const ws = getWebSocket();
 			ws.reconnect();
 			
-			// console.log('🎉 Setting joinNotification (success):', response.message);
+			console.log('🎉 Setting joinNotification (success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully joined faction!',
 				palette: 'green'
 			});
 		} else {
 			// Ошибка вступления
-			// console.log('❌ Setting joinNotification (error):', response.message);
+			console.log('❌ Setting joinNotification (error):', response.message);
 			setJoinNotification({
 				text: response.message || 'Failed to join faction',
 				palette: 'red'
@@ -1077,7 +1102,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		}
 	} catch (error: any) {
 		console.error('❌ Error joining faction:', error);
-		// console.log('❌ Setting joinNotification (exception):', error?.message);
+		console.log('❌ Setting joinNotification (exception):', error?.message);
 		setJoinNotification({
 			text: error?.message || 'Failed to join faction',
 			palette: 'red'
@@ -1101,12 +1126,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик подтверждения выхода
 	const handleConfirmLeave = async () => {
 		try {
-			// console.log('👋 Attempting to leave faction...');
+			console.log('👋 Attempting to leave faction...');
 			
 			// Отправляем запрос к API
 			const response = await leaveFaction();
 			
-			// console.log('📊 Leave response:', response);
+			console.log('📊 Leave response:', response);
 			
 		if (response.success) {
 			// Успешный выход из фракции
@@ -1117,15 +1142,15 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			
 			// Очищаем fraction_id из localStorage
 			localStorage.removeItem('fraction_id');
-			// console.log('🗑️ Removed fraction_id from localStorage');
+			console.log('🗑️ Removed fraction_id from localStorage');
 			
 			// Переподключаем WebSocket после выхода из фракции
-			// console.log('🔌 Reconnecting WebSocket after leaving faction...');
+			console.log('🔌 Reconnecting WebSocket after leaving faction...');
 			const ws = getWebSocket();
 			ws.reconnect();
 			
 			// Показываем зеленое уведомление
-			// console.log('🎉 Setting joinNotification (leave success):', response.message);
+			console.log('🎉 Setting joinNotification (leave success):', response.message);
 			setJoinNotification({
 				text: response.message || 'Successfully left faction!',
 				palette: 'green'
@@ -1133,7 +1158,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
-				// console.log('❌ Setting joinNotification (leave error):', response.message);
+				console.log('❌ Setting joinNotification (leave error):', response.message);
 				setJoinNotification({
 					text: response.message || 'Failed to leave faction',
 					palette: 'red'
@@ -1142,7 +1167,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		} catch (error: any) {
 			console.error('❌ Error leaving faction:', error);
 			setShowLeaveFaction(false);
-			// console.log('❌ Setting joinNotification (leave exception):', error?.message);
+			console.log('❌ Setting joinNotification (leave exception):', error?.message);
 			setJoinNotification({
 				text: error?.message || 'Failed to leave faction',
 				palette: 'red'
@@ -1203,7 +1228,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
 				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
 			]}
-			isUserInFaction={!!localStorage.getItem('fraction_id')}
 		/>
 	</div>
 	
@@ -1223,12 +1247,50 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	}}>
 				<SubmenuHeader title={t('footer_menu/faction/title')} />
 
+		{/* Панель ввода для фильтров фракций */}
+		{activeTab === 'factions' && (
+			<div style={{
+				position: 'absolute',
+				top: 140,
+				left: panelLeft,
+				width: 356,
+				height: 44,
+				background: 'linear-gradient(180deg, rgba(4, 54, 144, 1) 0%, rgba(5, 61, 164, 1) 100%)',
+				border: `1px solid ${colors.black}`,
+				borderRadius: 12,
+				boxShadow: 'inset 0px 3px 0px 0px rgba(0, 0, 0, 0.25)',
+				display: 'flex',
+				alignItems: 'center',
+				padding: '0 12px',
+				zIndex: 5,
+			}}>
+				<input
+					type="text"
+					placeholder={t('footer_menu/faction/factions/search_placeholder')}
+					className="faction-search-input"
+					value={factionSearchQuery}
+					onChange={(e) => setFactionSearchQuery(e.target.value)}
+					style={{
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						fontSize: '14px',
+						lineHeight: '20px',
+						color: colors.white,
+						textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
+						backgroundColor: 'transparent',
+						border: 'none',
+						outline: 'none',
+						width: '100%',
+					}}
+				/>
+			</div>
+		)}
+
 		{/* Переключатель FACTIONS/PLAYERS */}
 		<div style={{
 			position: 'absolute',
 			top: 88,
-			left: '50%',
-			transform: 'translateX(-50%)',
+			left: panelLeft,
 			zIndex: 10,
 		}}>
 					<TabSwitcher
@@ -1237,7 +1299,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				leftLabel={t('footer_menu/faction/tabs/factions')}
 				rightLabel={t('footer_menu/faction/tabs/players')}
 				leftWidth={175}
-				rightWidth={175}
+				rightWidth={205}
 				activeTab={activeTab === 'factions' ? 'left' : 'right'}
 				onTabChange={(tab) => setActiveTab(tab === 'left' ? 'factions' : 'players')}
 			/>
@@ -1269,7 +1331,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={attackOptions}
 							onChange={(value: string) => {
-								// console.log('🎯 Attack filter changed:', value);
+								console.log('🎯 Attack filter changed:', value);
 								setAttackFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1284,7 +1346,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={defenseOptions}
 							onChange={(value: string) => {
-								// console.log('🛡️ Defense filter changed:', value);
+								console.log('🛡️ Defense filter changed:', value);
 								setDefenseFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1299,7 +1361,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={roleOptions}
 							onChange={(value: string) => {
-								// console.log('👤 Role filter changed:', value);
+								console.log('👤 Role filter changed:', value);
 								setRoleFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1313,20 +1375,37 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		<style>{`
 			.factions-scroll-panel::-webkit-scrollbar { display: none; }
 			.scroll-panel::-webkit-scrollbar { display: none; }
+			.faction-search-input::placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
+			.faction-search-input::-webkit-input-placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
+			.faction-search-input::-moz-placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
+			.faction-search-input:-ms-input-placeholder {
+				color: rgba(255, 255, 255, 0.45);
+				opacity: 1;
+			}
 		`}</style>
 		{activeTab === 'factions' && (
 			<div
 				className="factions-scroll-panel"
 				style={{
 					position: 'absolute',
-					top: 156,
+					top: 192,
 					left: panelLeft,
 					width: PANEL_WIDTH,
-					bottom: 80, // вплотную к контейнеру с кнопкой (его высота 80)
+					bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',
 					msOverflowStyle: 'none',
+					zIndex: 10,
 				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{isLoadingFactions ? (
@@ -1357,10 +1436,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					}}>
 						{factionsError}
 					</div>
+				) : filteredFactions.length === 0 ? (
+					// Сообщение, если поиск не дал результатов
+					<div style={{
+						position: 'absolute',
+						top: 200,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						color: colors.white,
+						fontSize: 16,
+						fontFamily: 'Bowlby One SC',
+						textAlign: 'center',
+						padding: '0 20px',
+					}}>
+						{t('footer_menu/faction/factions/no_factions_found')}
+					</div>
 				) : (
 					<>
-						{/* Карточки фракций из API */}
-						{factions.map((faction, index) => (
+						{/* Карточки фракций из API (отфильтрованные) */}
+						{filteredFactions.map((faction, index) => (
 							<FactionCard
 								key={faction.id}
 								top={index * 192}
@@ -1382,7 +1476,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			)}
 
 		{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
-		{activeTab === 'factions' && (
+		{activeTab === 'factions' && !myFaction && (
 			<div style={{
 				position: 'absolute',
 				left: -2,
@@ -1599,7 +1693,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						try {
 							// Вызываем API для создания фракции
 							const response = await createFraction(factionName);
-							// console.log('✅ Faction created:', response);
+							console.log('✅ Faction created:', response);
 							
 							// Создаем новую карточку фракции
 							const newFaction: FactionListItem = {
@@ -1651,7 +1745,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		)}
 		
 		{joinNotification && (() => {
-			// console.log('🔔 Rendering joinNotification:', joinNotification);
+			console.log('🔔 Rendering joinNotification:', joinNotification);
 			return (
 				<div style={{
 					position: 'absolute',
@@ -1667,7 +1761,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							palette={joinNotification.palette}
 							isVisible={true}
 							onClose={() => {
-								// console.log('🔕 Closing joinNotification');
+								console.log('🔕 Closing joinNotification');
 								setJoinNotification(null);
 							}}
 						/>

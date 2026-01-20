@@ -74,10 +74,12 @@ export interface BoostResponse {
 
 // Lootboxes API
 export interface LootboxRewardGift {
-    kind: 'boost' | 'drop';
+    kind: 'boost' | 'drop' | 'bundle' | 'jackpot';
     boost_id?: number;
-    drop_type?: 'gold' | 'essence';
+    drop_type?: 'gold' | 'essence' | 'stars' | 'talent_points' | 'faction_points' | 'experience' | 'attack' | 'defense';
     amount?: number;
+    items?: LootboxRewardGift[]; // Для bundle - список наград внутри
+    prize?: LootboxRewardGift; // Для jackpot - вложенная награда
 }
 
 export interface LootboxReward {

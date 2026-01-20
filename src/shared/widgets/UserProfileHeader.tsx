@@ -304,10 +304,10 @@ export default function UserProfileHeader({
 					setCurrentScreen('SETTINGS');
 					setShowProfile(false);
 				})}
-				onOpenHelp={onOpenHelp ?? (() => {
-					// Debug screen removed
-					setShowProfile(false);
-				})}
+			onOpenHelp={onOpenHelp ?? (() => {
+				setCurrentScreen('HELP');
+				setShowProfile(false);
+			})}
 			/>
 		)}
     </>

@@ -6,6 +6,15 @@ player_header/economy,Экономика,Economy
 player_header/referral,Рефералы,Referral
 player_header/settings,Настройки,Settings
 player_header/help,Помощь,Help
+player_header/help/what_is_gold,Что такое золото,What is gold
+player_header/help/what_is_gold_description,"Золото - это внутри-игровая валюта с помощью которой вы можете покупать админки, хуинки, тачки, хуячки","Gold is an in-game currency with which you can buy admins, stuff, cars, things"
+player_header/help/how_to_get_gold,Как получить золото,How to get gold
+player_header/help/how_to_get_gold_description,"Золото можно получить за выполнение заданий, победу в PvP сражениях, участие в ивентах, открытие сундуков и донат. Также золото можно получить от союзников по коалиции","Gold can be obtained by completing tasks, winning PvP battles, participating in events, opening chests and donations. Gold can also be received from coalition allies"
+player_header/help/show_video,Показать видео,Show video
+player_header/help/video_not_supported,Ваш браузер не поддерживает воспроизведение видео,Your browser does not support video playback
+player_header/help/content_1,"Добро пожаловать в раздел помощи! Здесь вы найдете информацию о различных функциях игры.","Welcome to the help section! Here you will find information about various game features."
+player_header/help/content_2,"Используйте меню навигации для перемещения между разделами. Нажмите на иконку профиля для доступа к настройкам.","Use the navigation menu to move between sections. Click on the profile icon to access settings."
+player_header/help/content_3,"Если у вас возникли вопросы, свяжитесь с нашей службой поддержки через раздел настроек.","If you have any questions, contact our support team through the settings section."
 player_header/tasks,Задания,Tasks
 player_header/quit,Выход,Quit
 player_header/settings/title,НАСТРОЙКИ,SETTINGS
@@ -112,6 +121,8 @@ footer_menu/faction/factions/leader,Лидер:,Leader:
 footer_menu/faction/factions/join,ВСТУПИТЬ,JOIN
 footer_menu/faction/factions/leave,ПОКИНУТЬ,LEAVE
 footer_menu/faction/factions/loading,Загрузка...,Loading...
+footer_menu/faction/factions/search_placeholder,Поиск фракций...,Search factions...
+footer_menu/faction/factions/no_factions_found,Фракции не найдены,No factions found
 footer_menu/faction/players/loading,Загрузка...,Loading...
 footer_menu/faction/players/no_players,Игроки не найдены,No players found
 footer_menu/faction/players/failed_load,Не удалось загрузить пользователей,Failed to load users
@@ -415,6 +426,19 @@ map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONOR
 map/donation/button_start_funding,начать сбор,START FUNDING
 map/donation/button_donate,донатить,DONATE
 map/donation/button_invest,инвестировать,INVEST
-
-
-
+notifications/faction/change_cooldown,"Вы сможете сменить фракцию только через 24 часа.","You will only be able to change your faction after 24 hours."
+notifications/faction/join_success,Успешно вступили во фракцию!,Successfully joined faction!
+notifications/faction/join_failed,Не удалось вступить во фракцию,Failed to join faction
+notifications/faction/leave_success,Успешно вышли из фракции!,Successfully left faction!
+notifications/faction/leave_failed,Не удалось выйти из фракции,Failed to leave faction
+notifications/boost/activated,активирован,is activated
+notifications/boost/purchase_failed,Покупка не удалась,Purchase failed
+notifications/map/mine_gold_collected,Золото для улучшения шахты собрано,Gold for mine upgrades has been collected
+notifications/map/attack_success_tile,Атака клетки успешна,Tile attack successful
+notifications/map/attack_success_mine,Атака шахты успешна,Mine attack successful
+notifications/map/attack_failed,Атака не удалась,Attack failed
+notifications/map/defense_success,Защита успешна! Восстановлено {amount} HP,Defense successful! Healed for {amount} HP
+capture_report/you_lose,Ты проиграл,You lose
+capture_report/attack_failed,Атака не удалась,The attack has failed
+capture_report/you_win,Ты победил,You win
+capture_report/cell_captured,Клетка захвачена,The cell has been captured

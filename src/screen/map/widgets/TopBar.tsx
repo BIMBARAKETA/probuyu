@@ -10,6 +10,7 @@ import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import attackIcon from '../../../assets/common/attack.png';
 import defendIcon from '../../../assets/common/defend.png';
+import CaptureReportWidget from '../../../shared/widgets/CaptureReportWidget';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -235,6 +236,8 @@ export default function TopBar({
 	onToggleMenu?: () => void;
 }): ReactElement {
 	const [showProfile, setShowProfile] = useState(false);
+	const [captureReportState, setCaptureReportState] = useState<'closed' | 'win' | 'lose'>('closed');
+	const [lastShownType, setLastShownType] = useState<'win' | 'lose'>('lose');
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	void onOpenSeasonalPrize;
 	void onOpenSeason7;
@@ -262,17 +265,58 @@ export default function TopBar({
 					/>
 				)}
 				
-				{/* Полоса с показателями: атака, защита, монетки */}
-				<div style={{ 
-					position: 'absolute', 
-					right: '16px',
-					top: '16px',
-					display: 'flex', 
-					alignItems: 'center', 
-					gap: '12px',
-					zIndex: 3
-				}}>
-					{/* Атака */}
+			{/* Полоса с показателями: атака, защита, монетки */}
+			<div style={{ 
+				position: 'absolute', 
+				right: '16px',
+				top: '16px',
+				display: 'flex', 
+				alignItems: 'center', 
+				gap: '12px',
+				zIndex: 3
+			}}>
+				{/* Кнопка Capture Report */}
+				<div
+					onClick={() => {
+						if (captureReportState === 'closed') {
+							const nextType = lastShownType === 'win' ? 'lose' : 'win';
+							setCaptureReportState(nextType);
+							setLastShownType(nextType);
+						} else {
+							setCaptureReportState('closed');
+						}
+					}}
+					style={{
+						width: 32,
+						height: 32,
+						borderRadius: '50%',
+						background: colors.blue_bright_container,
+						border: `1px solid ${colors.black}`,
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						cursor: 'pointer',
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontSize: 18,
+						color: colors.white,
+						WebkitTextStroke: `1px ${colors.black}`,
+						boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}`,
+						transition: 'transform 0.1s',
+					}}
+					onMouseDown={(e) => {
+						e.currentTarget.style.transform = 'translateY(2px)';
+					}}
+					onMouseUp={(e) => {
+						e.currentTarget.style.transform = 'translateY(0)';
+					}}
+					onMouseLeave={(e) => {
+						e.currentTarget.style.transform = 'translateY(0)';
+					}}
+				>
+					📊
+				</div>
+
+				{/* Атака */}
 					{attack !== undefined && (
 						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
 					)}
@@ -321,7 +365,7 @@ export default function TopBar({
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
-					// Debug screen removed
+					setCurrentScreen('HELP');
 					setShowProfile(false);
 				}}
 				onQuit={() => { 
@@ -331,6 +375,20 @@ export default function TopBar({
 				}}
 			/>,
 			document.body
+		)}
+
+		{/* Capture Report Widget */}
+		{captureReportState !== 'closed' && (
+			<CaptureReportWidget 
+				type={captureReportState}
+				onClose={() => {
+					if (captureReportState === 'win') {
+						setCaptureReportState('closed');
+					} else if (captureReportState === 'lose') {
+						setCaptureReportState('closed');
+					}
+				}} 
+			/>
 		)}
 
 		{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
