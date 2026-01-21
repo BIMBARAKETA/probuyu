@@ -10,7 +10,11 @@ import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import attackIcon from '../../../assets/common/attack.png';
 import defendIcon from '../../../assets/common/defend.png';
+import skullIcon from '../../../assets/common/skull.png';
+import trophyIcon from '../../../assets/common/trophy.png';
 import CaptureReportWidget from '../../../shared/widgets/CaptureReportWidget';
+import DefeatModal from './DefeatModal';
+import VictoryModal from './VictoryModal';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -238,6 +242,8 @@ export default function TopBar({
 	const [showProfile, setShowProfile] = useState(false);
 	const [captureReportState, setCaptureReportState] = useState<'closed' | 'win' | 'lose'>('closed');
 	const [lastShownType, setLastShownType] = useState<'win' | 'lose'>('lose');
+	const [showDefeatModal, setShowDefeatModal] = useState(false);
+	const [showVictoryModal, setShowVictoryModal] = useState(false);
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	void onOpenSeasonalPrize;
 	void onOpenSeason7;
@@ -275,6 +281,66 @@ export default function TopBar({
 				gap: '12px',
 				zIndex: 3
 			}}>
+				{/* Кнопка Defeat */}
+				<div
+					onClick={() => setShowDefeatModal(true)}
+					style={{
+						width: 32,
+						height: 32,
+						borderRadius: '50%',
+						background: colors.blue_bright_container,
+						border: `1px solid ${colors.black}`,
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						cursor: 'pointer',
+						boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}`,
+						transition: 'transform 0.1s',
+						overflow: 'hidden',
+					}}
+					onMouseDown={(e) => {
+						e.currentTarget.style.transform = 'translateY(2px)';
+					}}
+					onMouseUp={(e) => {
+						e.currentTarget.style.transform = 'translateY(0)';
+					}}
+					onMouseLeave={(e) => {
+						e.currentTarget.style.transform = 'translateY(0)';
+					}}
+				>
+					<img src={skullIcon} alt="Skull" style={{ width: 24, height: 24 }} />
+				</div>
+
+				{/* Кнопка Victory */}
+				<div
+					onClick={() => setShowVictoryModal(true)}
+					style={{
+						width: 32,
+						height: 32,
+						borderRadius: '50%',
+						background: colors.blue_bright_container,
+						border: `1px solid ${colors.black}`,
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+						cursor: 'pointer',
+						boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}`,
+						transition: 'transform 0.1s',
+						overflow: 'hidden',
+					}}
+					onMouseDown={(e) => {
+						e.currentTarget.style.transform = 'translateY(2px)';
+					}}
+					onMouseUp={(e) => {
+						e.currentTarget.style.transform = 'translateY(0)';
+					}}
+					onMouseLeave={(e) => {
+						e.currentTarget.style.transform = 'translateY(0)';
+					}}
+				>
+					<img src={trophyIcon} alt="Trophy" style={{ width: 24, height: 24 }} />
+				</div>
+
 				{/* Кнопка Capture Report */}
 				<div
 					onClick={() => {
@@ -389,6 +455,18 @@ export default function TopBar({
 					}
 				}} 
 			/>
+		)}
+
+		{/* Defeat Modal */}
+		{showDefeatModal && typeof document !== 'undefined' && createPortal(
+			<DefeatModal onClose={() => setShowDefeatModal(false)} />,
+			document.body
+		)}
+
+		{/* Victory Modal */}
+		{showVictoryModal && typeof document !== 'undefined' && createPortal(
+			<VictoryModal onClose={() => setShowVictoryModal(false)} />,
+			document.body
 		)}
 
 		{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
