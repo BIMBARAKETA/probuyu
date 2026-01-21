@@ -9,9 +9,13 @@ import { useTranslation } from '../../../localization';
 
 interface DefeatModalProps {
 	onClose: () => void;
+	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number };
+	immunity_expires_at?: number | null; // unix timestamp (seconds)
 }
 
-export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactElement {
+export default function DefendDefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: DefeatModalProps): ReactElement {
 	const { t } = useTranslation();
 	
 	const PROGRESS_BAR_WIDTH = 187;
@@ -23,17 +27,37 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 	const HEADER_HEIGHT = 100; // Высота шапки модалки (череп + заголовки)
 	const FOOTER_BUTTON_HEIGHT = 60; // Высота кнопки Continue (44) + отступы
 	
-	// Значения атаки и защиты (в будущем с бэкенда)
-	const attackValue = 180;
-	const defenseValue = 170;
-	const totalValue = attackValue + defenseValue;
+	// Реальные значения результата боя (приходят с бэка во время иммунитета)
+	const attackValue = Number(battleSummary?.damage_total ?? 0);
+	const defenseValue = Number(battleSummary?.defense_contributed ?? 0);
+	const maxHp = Number(battleSummary?.max_hp ?? 0);
+	const defensePlusHpValue = defenseValue + maxHp;
+	const totalValue = attackValue + defensePlusHpValue;
 	
-	// Таймер иммунитета (в будущем с бэкенда)
-	const immunityMinutes = '02';
-	const immunitySeconds = '00';
+	// Таймер иммунитета (реальный, берём из immunity_expires_at)
+	const [immunityTimer, setImmunityTimer] = React.useState<{ minutes: string; seconds: string }>({
+		minutes: '00',
+		seconds: '00',
+	});
+	React.useEffect(() => {
+		if (!immunity_expires_at) return;
+		const tick = () => {
+			const now = Math.floor(Date.now() / 1000);
+			const remaining = Math.max(0, immunity_expires_at - now);
+			const minutes = Math.floor(remaining / 60);
+			const seconds = remaining % 60;
+			setImmunityTimer({
+				minutes: String(minutes).padStart(2, '0'),
+				seconds: String(seconds).padStart(2, '0'),
+			});
+		};
+		tick();
+		const id = window.setInterval(tick, 1000);
+		return () => window.clearInterval(id);
+	}, [immunity_expires_at]);
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
-	const attackPercent = attackValue / totalValue;
+	const attackPercent = totalValue > 0 ? attackValue / totalValue : 0.5;
 	
 	// Вычисляем позицию кружка в пикселях (на границе между зеленым и красным)
 	const circlePos = React.useMemo(() => {
@@ -215,7 +239,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 							textStroke: `1.5px ${colors.blue_font}`,
 						} as React.CSSProperties}
 					>
-						for: {immunityMinutes}:{immunitySeconds}
+						for: {immunityTimer.minutes}:{immunityTimer.seconds}
 					</div>
 					{/* Синяя заливка */}
 					<div
@@ -230,7 +254,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 							textStroke: '0 transparent',
 						} as React.CSSProperties}
 					>
-						for: {immunityMinutes}:{immunitySeconds}
+						for: {immunityTimer.minutes}:{immunityTimer.seconds}
 					</div>
 					{/* Невидимый для размера */}
 					<div
@@ -240,7 +264,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						for: {immunityMinutes}:{immunitySeconds}
+						for: {immunityTimer.minutes}:{immunityTimer.seconds}
 					</div>
 				</div>
 
@@ -333,28 +357,19 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 						<DetailedInfoWidget 
 							top={36}
 					bottomText="Default Cell"
-					tileData={{
-						zone: 'WEST',
-						level: 1,
-						texture: 0
-					}}
+					tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
+					mineData={mineData}
 					infoBlocks={{ 
 						count: 2,
 						height: 80,
 						blocks: [
 							{ 
-								text1: "YOUR DEFENCE",
-								value1: "50",
-								value2: "70",
-								value2Color: colors.green,
-								text3: "+110 HP"
+								topText: "Total defense + hp",
+								bottomText: `${defenseValue} + ${maxHp}`,
 							},
 							{ 
-								text1: "ATTACK",
-								value1: "1000",
-								value2: "1200",
-								value2Color: colors.green,
-								text3: "+60 Newcomer buff"
+								topText: "Total attack",
+								bottomText: `${attackValue}`,
 							}
 						]
 					}}
@@ -428,7 +443,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/dfn_hp')}
+							Total defense + hp
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -440,7 +455,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/dfn_hp')}
+							Total defense + hp
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -450,7 +465,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/dfn_hp')}
+							Total defense + hp
 						</div>
 					</div>
 					
@@ -466,7 +481,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/atk')}
+							Total attack
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -478,7 +493,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/atk')}
+							Total attack
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -488,7 +503,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/atk')}
+							Total attack
 						</div>
 					</div>
 					
@@ -629,7 +644,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/total_defense_hp')}
+							Total defense + hp
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -641,7 +656,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/total_defense_hp')}
+							Total defense + hp
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -651,7 +666,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/total_defense_hp')}
+							Total defense + hp
 						</div>
 					</div>
 					
@@ -667,7 +682,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/total_attack')}
+							Total attack
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -679,7 +694,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/total_attack')}
+							Total attack
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -689,11 +704,11 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/defeat/total_attack')}
+							Total attack
 						</div>
 					</div>
 					
-					{/* Текст "170" справа */}
+					{/* Total defense + hp value */}
 					<div style={{ position: 'absolute', bottom: 34, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
 						{/* Черная обводка */}
 						<div
@@ -705,7 +720,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							170
+							{defenseValue} + {maxHp}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -717,7 +732,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							170
+							{defenseValue} + {maxHp}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -727,11 +742,11 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							170
+							{defenseValue} + {maxHp}
 						</div>
 					</div>
 					
-					{/* Текст "180" справа */}
+					{/* Total attack value */}
 					<div style={{ position: 'absolute', bottom: 10, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
 						{/* Черная обводка */}
 						<div
@@ -743,7 +758,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							180
+							{attackValue}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -755,7 +770,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							180
+							{attackValue}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -765,7 +780,7 @@ export default function DefendDefeatModal({ onClose }: DefeatModalProps): ReactE
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							180
+							{attackValue}
 						</div>
 					</div>
 						</div>

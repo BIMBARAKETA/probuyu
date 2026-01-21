@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, fetchMap, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse } from '../../api/map';
+import { fetchAllGameData, fetchMap, fetchTileDetails, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type TileDetailsResponse } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
@@ -69,6 +69,10 @@ import EventsModal from '../main_menu/events/EventsModal';
 import HelpModal from '../main_menu/help/HelpModal';
 import CommingSoonScreen from '../main_menu/coming_soon/CommingSoonScreen';
 import { useTranslation } from '../../localization';
+import CaptureVictoryModal from './widgets/CaptureVictoryModal';
+import CaptureDefeatModal from './widgets/CaptureDefeatModal';
+import DefendVictoryModal from './widgets/DefendVictoryModal';
+import DefendDefeatModal from './widgets/DefendDefeatModal';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
 
@@ -125,6 +129,31 @@ export default function MapScreen() {
 	const [createError, setCreateError] = useState<string>('');
 	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
+
+	// --- Battle result modals (shown when user clicks an immune tile/mine) ---
+	type TileDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
+	type MineDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	type BattleResultKind = 'capture_victory' | 'capture_defeat' | 'defend_victory' | 'defend_defeat';
+	type BattleSummaryForModal = { damage_total: number; defense_contributed: number; max_hp: number };
+	type BattleResultPayload = {
+		kind: BattleResultKind;
+		tileData: TileDataForModal;
+		mineData?: MineDataForModal;
+		battleSummary?: BattleSummaryForModal;
+		immunity_expires_at?: number | null;
+	};
+	const [battleResultModal, setBattleResultModal] = useState<BattleResultPayload | null>(null);
+	const pendingBattleResultRef = useRef<Record<string, BattleResultPayload>>({});
+	const tilesRef = useRef<ApiTile[]>([]);
+	const minesRef = useRef<ApiMine[]>([]);
+	const clientFactionIdRef = useRef<string | null>(null);
+	useEffect(() => { tilesRef.current = tiles; }, [tiles]);
+	useEffect(() => { minesRef.current = mines; }, [mines]);
+	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
+
+	const queueBattleResult = useCallback((key: string, payload: BattleResultPayload) => {
+		pendingBattleResultRef.current[key] = payload;
+	}, []);
 	
 	if (combatStatus) {
 		// TODO: Pass combatStatus to modal windows when they are ready to use it
@@ -677,6 +706,20 @@ useEffect(() => {
 			},
 			onMineCaptured: (data, message) => {
 				console.log('🎮 [MapScreen] Handling MINE_CAPTURED', data);
+				// Prepare battle result modal payload (show it later when immunity is activated)
+				const myFactionId = clientFactionIdRef.current;
+				const prevMine = minesRef.current.find(m => m.id === data.mine_id);
+				const prevOwner = prevMine?.faction_id ?? null;
+				const winnerFactionId = data.faction_id || message.faction_id;
+				const mineTileData = { zone: (prevMine?.zone ?? 'NORTH') as any, level: 1, texture: 0 } as TileDataForModal;
+				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any } as MineDataForModal) : undefined;
+				if (myFactionId) {
+					if (winnerFactionId === myFactionId) {
+						queueBattleResult(`mine:${data.mine_id}`, { kind: 'capture_victory', tileData: mineTileData, mineData });
+					} else if (prevOwner === myFactionId) {
+						queueBattleResult(`mine:${data.mine_id}`, { kind: 'defend_defeat', tileData: mineTileData, mineData });
+					}
+				}
 				// Remove battle event for this mine
 				const pseudoTileId = `mine-${data.mine_id}`;
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
@@ -689,7 +732,7 @@ useEffect(() => {
 				});
 				
 				// Используем faction_id из data, так как в message он может быть null
-				const winnerFactionId = data.faction_id || message.faction_id;
+				// (winnerFactionId already computed above for queueBattleResult)
 				console.log(`  - Winner faction: ${winnerFactionId} (from data: ${data.faction_id}, from message: ${message.faction_id})`);
 				
 				// Update mine's faction_id to winner faction and restore HP to max
@@ -729,6 +772,15 @@ useEffect(() => {
 		onMineLost: (data) => {
 			// console.log('🎮 [MapScreen] Handling MINE_LOST', data);
 			// console.log(`  - Mine ${data.mine_id} new owner: ${data.new_owner_faction_id}`);
+			// Queue defend defeat for previous owner
+			const myFactionId = clientFactionIdRef.current;
+			const prevMine = minesRef.current.find(m => m.id === data.mine_id);
+			const prevOwner = prevMine?.faction_id ?? null;
+			if (myFactionId && prevOwner === myFactionId && data.new_owner_faction_id !== myFactionId) {
+				const mineTileData = { zone: (prevMine?.zone ?? 'NORTH') as any, level: 1, texture: 0 } as TileDataForModal;
+				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any } as MineDataForModal) : undefined;
+				queueBattleResult(`mine:${data.mine_id}`, { kind: 'defend_defeat', tileData: mineTileData, mineData });
+			}
 			// Update mine owner
 			setMines(prevMines =>
 				prevMines.map(m =>
@@ -748,10 +800,23 @@ useEffect(() => {
 				return newDamage;
 			});
 		},
-		onMineCaptureFailed: (data) => {
+		onMineCaptureFailed: (data, message) => {
 			// console.log('🎮 [MapScreen] Handling MINE_CAPTURE_FAILED', data);
 			// console.log(`  - Mine ${data.mine_id} capture failed`);
 			// console.log(`  - Total damage: ${data.total_damage}/${data.required_hp}`);
+			const myFactionId = clientFactionIdRef.current;
+			const prevMine = minesRef.current.find(m => m.id === data.mine_id);
+			const prevOwner = prevMine?.faction_id ?? null;
+			const attackerFactionId = message?.faction_id;
+			if (myFactionId && attackerFactionId) {
+				const mineTileData = { zone: (prevMine?.zone ?? 'NORTH') as any, level: 1, texture: 0 } as TileDataForModal;
+				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any } as MineDataForModal) : undefined;
+				if (attackerFactionId === myFactionId) {
+					queueBattleResult(`mine:${data.mine_id}`, { kind: 'capture_defeat', tileData: mineTileData, mineData });
+				} else if (prevOwner === myFactionId) {
+					queueBattleResult(`mine:${data.mine_id}`, { kind: 'defend_victory', tileData: mineTileData, mineData });
+				}
+			}
 			
 			// Remove battle event (UI битвы) - используем pseudo-tile ID
 			const pseudoTileId = `mine-${data.mine_id}`;
@@ -920,6 +985,22 @@ useEffect(() => {
 				console.log('🎮 [MapScreen] Handling TILE_CAPTURED', data);
 				// Используем faction_id из data, так как в message он может быть null
 				const winnerFactionId = data.faction_id || message.faction_id;
+				// Queue battle result (show it later when immunity is activated)
+				const myFactionId = clientFactionIdRef.current;
+				const prevTile = tilesRef.current.find(t => t.id === data.tile_id);
+				const prevOwner = prevTile?.faction_id ?? null;
+				if (myFactionId) {
+					const tileData: TileDataForModal = {
+						zone: (prevTile?.zone ?? 'NORTH') as any,
+						level: prevTile?.level ?? 1,
+						texture: prevTile?.texture ?? 0,
+					};
+					if (winnerFactionId === myFactionId) {
+						queueBattleResult(`tile:${data.tile_id}`, { kind: 'capture_victory', tileData });
+					} else if (prevOwner === myFactionId) {
+						queueBattleResult(`tile:${data.tile_id}`, { kind: 'defend_defeat', tileData });
+					}
+				}
 				console.log(`  - Winner faction: ${winnerFactionId} (from data: ${data.faction_id}, from message: ${message.faction_id})`);
 				
 				// Remove battle event
@@ -999,9 +1080,26 @@ useEffect(() => {
 					});
 				}
 			},
-			onTileCaptureFailed: (data) => {
+			onTileCaptureFailed: (data, message) => {
 				// console.log('🎮 [MapScreen] Handling TILE_CAPTURE_FAILED', data);
 				// console.log(`  - Total damage: ${data.total_damage}, Required HP: ${data.required_hp}`);
+				// Queue battle result (show it later when immunity is activated)
+				const myFactionId = clientFactionIdRef.current;
+				const prevTile = tilesRef.current.find(t => t.id === data.tile_id);
+				const prevOwner = prevTile?.faction_id ?? null;
+				const attackerFactionId = message?.faction_id;
+				if (myFactionId && attackerFactionId) {
+					const tileData: TileDataForModal = {
+						zone: (prevTile?.zone ?? 'NORTH') as any,
+						level: prevTile?.level ?? 1,
+						texture: prevTile?.texture ?? 0,
+					};
+					if (attackerFactionId === myFactionId) {
+						queueBattleResult(`tile:${data.tile_id}`, { kind: 'capture_defeat', tileData });
+					} else if (prevOwner === myFactionId) {
+						queueBattleResult(`tile:${data.tile_id}`, { kind: 'defend_victory', tileData });
+					}
+				}
 				
 				// Remove battle event - tile was not captured, keep everything as it was
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== data.tile_id));
@@ -1016,6 +1114,17 @@ useEffect(() => {
 			onTileLost: (data) => {
 				// console.log('🎮 [MapScreen] Handling TILE_LOST', data);
 				// console.log(`  - Tile ${data.tile_id} new owner: ${data.new_owner_faction_id}`);
+				const myFactionId = clientFactionIdRef.current;
+				const prevTile = tilesRef.current.find(t => t.id === data.tile_id);
+				const prevOwner = prevTile?.faction_id ?? null;
+				if (myFactionId && prevOwner === myFactionId && data.new_owner_faction_id !== myFactionId) {
+					const tileData: TileDataForModal = {
+						zone: (prevTile?.zone ?? 'NORTH') as any,
+						level: prevTile?.level ?? 1,
+						texture: prevTile?.texture ?? 0,
+					};
+					queueBattleResult(`tile:${data.tile_id}`, { kind: 'defend_defeat', tileData });
+				}
 				setTiles(prevTiles =>
 					prevTiles.map(t =>
 						t.id === data.tile_id
@@ -1165,6 +1274,8 @@ useEffect(() => {
 				console.warn('⚠️ TILE_IMMUNITY_EXPIRED notification without tile_id');
 				return;
 			}
+			// очистка сохранённого результата боя для этого тайла (чтобы не держать мусор)
+			delete pendingBattleResultRef.current[`tile:${data.tile_id}`];
 			
 			// Обновить состояние клетки - убрать иммунитет
 			// Создаем новый массив, чтобы гарантировать обновление React
@@ -1199,6 +1310,8 @@ useEffect(() => {
 				console.warn('⚠️ MINE_IMMUNITY_EXPIRED notification without mine_id');
 				return;
 			}
+			// очистка сохранённого результата боя для этой шахты
+			delete pendingBattleResultRef.current[`mine:${data.mine_id}`];
 			
 			// Обновить состояние шахты - убрать иммунитет
 			// Создаем новый массив, чтобы гарантировать обновление React
@@ -1516,6 +1629,36 @@ useEffect(() => {
 		// First, try to find API tile
 		const tile = tiles.find(t => t.x === x && t.y === y);
 		if (tile) {
+			// Всегда дергаем эндпоинт деталей тайла по клику, чтобы получить актуальные is_immune/is_attackable/current_hp и summary боя
+			let tileDetails: TileDetailsResponse | null = null;
+			try {
+				tileDetails = await fetchTileDetails(tile.id);
+				// Синхроним состояние тайла в общем стейте (минимально)
+				setTiles(prev =>
+					prev.map(t =>
+						t.id === tile.id
+							? {
+									...t,
+									is_attackable: tileDetails!.is_attackable,
+									is_immune: tileDetails!.is_immune,
+									immunity_expires_at: tileDetails!.immunity_expires_at,
+									hp: tileDetails!.hp,
+									// боевые summary-поля (нужны для отображения результата во время иммунитета)
+									current_hp: tileDetails!.current_hp,
+									defending_faction_id: tileDetails!.defending_faction_id ?? null,
+									winning_faction_id: tileDetails!.winning_faction_id ?? null,
+									damage_total: tileDetails!.damage_total,
+									defense_contributed: tileDetails!.defense_contributed,
+								}
+							: t
+					)
+				);
+			} catch (e) {
+				// не блокируем UX — просто используем данные карты
+				// console.warn('Failed to fetch tile details on click:', e);
+			}
+
+			const effectiveTile = tileDetails ?? tile;
 			console.log('🧩 Clicked tile flags:', {
 				id: tile.id,
 				coords: [tile.x, tile.y],
@@ -1530,6 +1673,54 @@ useEffect(() => {
 			// console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
 			// console.log(`  Faction ID: ${tile.faction_id}`);
 			// console.log(`  Client Faction ID: ${clientFactionId}`);
+
+			// Если клетка под иммунитетом — показываем result-модалку ПО КЛИКУ.
+			// ВАЖНО: теперь summary может прийти прямо из `/api/game/map`, поэтому используем его как fallback,
+			// даже если `fetchTileDetails` не удался.
+			if (effectiveTile.is_immune) {
+				const myFactionId = clientFactionId;
+				if (myFactionId) {
+					const td: TileDataForModal = {
+						zone: effectiveTile.zone,
+						level: effectiveTile.level,
+						texture: effectiveTile.texture,
+					};
+					const battleSummary: BattleSummaryForModal = {
+						damage_total: Number(tileDetails?.damage_total ?? effectiveTile.damage_total ?? 0),
+						defense_contributed: Number(tileDetails?.defense_contributed ?? effectiveTile.defense_contributed ?? 0),
+						max_hp: Number(effectiveTile.hp ?? 0),
+					};
+					const immunity_expires_at = tileDetails?.immunity_expires_at ?? effectiveTile.immunity_expires_at ?? null;
+					const defendingFactionId =
+						(tileDetails?.defending_faction_id ?? null) ??
+						(effectiveTile.defending_faction_id ?? null);
+					const winningFactionId =
+						(tileDetails?.winning_faction_id ?? null) ??
+						(effectiveTile.winning_faction_id ?? null) ??
+						(effectiveTile.faction_id ?? null);
+
+					if (winningFactionId) {
+						const isWeDefending = defendingFactionId === myFactionId;
+						if (isWeDefending) {
+							setBattleResultModal({
+								kind: winningFactionId === myFactionId ? 'defend_victory' : 'defend_defeat',
+								tileData: td,
+								battleSummary,
+								immunity_expires_at,
+							});
+						} else {
+							setBattleResultModal({
+								kind: winningFactionId === myFactionId ? 'capture_victory' : 'capture_defeat',
+								tileData: td,
+								battleSummary,
+								immunity_expires_at,
+							});
+						}
+						return;
+					}
+				}
+				// Если у игрока нет фракции или summary отсутствует — просто не открываем result-модалки.
+			}
 
 			// Проверяем, является ли пользователь стримером без столицы
 			if (userProfile?.is_streamer) {
@@ -1592,7 +1783,7 @@ useEffect(() => {
 			const isCapital = factions.some(faction => faction.capital_tile_id === tile.id);
 			// console.log(`  -> Checking if capital: ${isCapital}`);
 
-			if (tile.faction_id === null) {
+			if (effectiveTile.faction_id === null) {
 				// console.log('  -> No faction, opening CAPTURE modal with real data.');
 				// Запрашиваем реальные данные боевого статуса только если есть активный бой
 				const activeBattleEvent = getBattleEventForTile(tile.id);
@@ -1623,10 +1814,10 @@ useEffect(() => {
 			} else if (isCapital) {
 				// console.log('  -> CAPITAL tile, opening FACTION modal.');
 				// Сохраняем ID фракции столицы для передачи в модал
-				setSelected({ tile, mineId: undefined, capitalFactionId: tile.faction_id });
+				setSelected({ tile, mineId: undefined, capitalFactionId: tile.faction_id ?? undefined });
 				setModalType('faction');
 				return; // Выходим раньше, чтобы избежать перезаписи selected
-		} else if (tile.faction_id === clientFactionId) {
+		} else if (effectiveTile.faction_id === clientFactionId) {
 			// console.log('  -> Own faction tile (not capital), checking for active TILE_UPGRADE event...');
 			
 			// Проверяем, есть ли активное событие TILE_UPGRADE для этого тайла
@@ -1679,7 +1870,7 @@ useEffect(() => {
 				setModalType('capture');
 			}
 
-			setSelected({ tile, mineId: undefined });
+			setSelected({ tile: effectiveTile as ApiTile, mineId: undefined });
 			return;
 		}
 		
@@ -1703,6 +1894,56 @@ useEffect(() => {
 		// console.log(`  Mine HP: ${mine.hp}`);
 		// console.log(`  Mine Faction ID: ${mine.faction_id}`);
 		// console.log(`  Client Faction ID: ${clientFactionId}`);
+
+		// Если шахта под иммунитетом — показываем результатную модалку ПО КЛИКУ.
+		// Сначала пробуем queued-result (из WS), если его нет — используем summary из `/api/game/map`.
+		if (mine.is_immune) {
+			const key = `mine:${mine.id}`;
+			const queued = pendingBattleResultRef.current[key];
+			const battleSummary: BattleSummaryForModal = {
+				damage_total: Number(mine.damage_total ?? 0),
+				defense_contributed: Number(mine.defense_contributed ?? 0),
+				max_hp: Number(mine.hp ?? 0),
+			};
+			const immunity_expires_at = mine.immunity_expires_at ?? null;
+			if (queued) {
+				setBattleResultModal({
+					...queued,
+					battleSummary: queued.battleSummary ?? battleSummary,
+					immunity_expires_at: queued.immunity_expires_at ?? immunity_expires_at,
+				});
+				return;
+			}
+
+			const myFactionId = clientFactionId;
+			if (myFactionId) {
+				const mineTileData: TileDataForModal = { zone: mine.zone, level: 1, texture: 0 };
+				const mineData = { zone: mine.zone, type: mine.type };
+				const defendingFactionId = mine.defending_faction_id ?? null;
+				const winningFactionId = (mine.winning_faction_id ?? null) ?? (mine.faction_id ?? null);
+				if (winningFactionId) {
+					const isWeDefending = defendingFactionId === myFactionId;
+					if (isWeDefending) {
+						setBattleResultModal({
+							kind: winningFactionId === myFactionId ? 'defend_victory' : 'defend_defeat',
+							tileData: mineTileData,
+							mineData,
+							battleSummary,
+							immunity_expires_at,
+						});
+					} else {
+						setBattleResultModal({
+							kind: winningFactionId === myFactionId ? 'capture_victory' : 'capture_defeat',
+							tileData: mineTileData,
+							mineData,
+							battleSummary,
+							immunity_expires_at,
+						});
+					}
+					return;
+				}
+			}
+		}
 		
 		// Create a pseudo-tile for mine-only positions
 		const pseudoTile: ApiTile = {
@@ -1718,6 +1959,12 @@ useEffect(() => {
 			is_attackable: mine.is_attackable,
 			is_immune: mine.is_immune,
 			immunity_expires_at: mine.immunity_expires_at,
+			// summary-поля из `/api/game/map` (важны для UI во время иммунитета)
+			current_hp: mine.current_hp ?? null,
+			defending_faction_id: mine.defending_faction_id ?? null,
+			winning_faction_id: mine.winning_faction_id ?? null,
+			damage_total: mine.damage_total ?? null,
+			defense_contributed: mine.defense_contributed ?? null,
 		};
 		
 		// Проверяем, есть ли активное событие BATTLE (атаки) на эту шахту
@@ -3160,6 +3407,42 @@ useEffect(() => {
 	{/* AlreadyInBattleModal */}
 	{showAlreadyInBattleModal && (
 		<AlreadyInBattleModal onClose={() => setShowAlreadyInBattleModal(false)} />
+	)}
+
+	{/* Battle result modals (triggered when immunity is activated) */}
+	{battleResultModal?.kind === 'capture_victory' && (
+		<CaptureVictoryModal
+			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+		/>
+	)}
+	{battleResultModal?.kind === 'capture_defeat' && (
+		<CaptureDefeatModal
+			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+		/>
+	)}
+	{battleResultModal?.kind === 'defend_victory' && (
+		<DefendVictoryModal
+			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
+		/>
+	)}
+	{battleResultModal?.kind === 'defend_defeat' && (
+		<DefendDefeatModal
+			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
+		/>
 	)}
 	</div>
 );

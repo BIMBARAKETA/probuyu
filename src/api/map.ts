@@ -11,6 +11,15 @@ export interface ApiTile {
 	is_attackable: boolean; // Можно ли атаковать эту клетку (сервер всегда отдает true/false)
 	is_immune?: boolean; // Есть ли иммунитет у клетки
 	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
+	/**
+	 * Доп. поля (сервер отдаёт их на `/api/game/map` только во время иммунитета),
+	 * и всегда на `/api/game/map/tiles/{id}`.
+	 */
+	current_hp?: number | null;
+	defending_faction_id?: string | null;
+	winning_faction_id?: string | null;
+	damage_total?: number | null;
+	defense_contributed?: number | null;
 }
 
 // Вычисляет максимальное HP тайла на основе его уровня
@@ -33,6 +42,15 @@ export interface ApiMine {
 	is_attackable: boolean; // Можно ли атаковать эту шахту (сервер всегда отдает true/false)
 	is_immune?: boolean; // Есть ли иммунитет у шахты
 	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
+	/**
+	 * Доп. поля (сервер отдаёт их на `/api/game/map` только во время иммунитета).
+	 * Для шахт отдельного details-эндпоинта здесь нет, поэтому это важный источник для UI.
+	 */
+	current_hp?: number | null;
+	defending_faction_id?: string | null;
+	winning_faction_id?: string | null;
+	damage_total?: number | null;
+	defense_contributed?: number | null;
 }
 
 export interface ApiEvent {
@@ -50,6 +68,14 @@ export interface ApiEvent {
 export interface MapResponse {
 	tiles: ApiTile[];
 	mines: ApiMine[];
+}
+
+export interface TileDetailsResponse extends ApiTile {
+	current_hp: number;
+	defending_faction_id?: string | null;
+	winning_faction_id?: string | null;
+	damage_total: number;
+	defense_contributed: number;
 }
 
 export interface EventsResponse {
@@ -112,6 +138,7 @@ import { getAuthHeader, getCurrentToken } from '../mock/tokens';
 const MAP_URL = `${API_URL}/api/game/map`;
 const EVENTS_URL = `${API_URL}/api/game/map/events`;
 const FACTIONS_LIST_URL = `${API_URL}/api/factions/list/detailed`;
+const TILE_DETAILS_URL = `${API_URL}/api/game/map/tiles`;
 
 function authHeaders() {
 	const currentToken = getCurrentToken();
@@ -181,6 +208,16 @@ export async function fetchMap(signal?: AbortSignal): Promise<MapResponse> {
 		console.error('🔍 Error stack:', error instanceof Error ? error.stack : 'No stack trace');
 		throw error;
 	}
+}
+
+export async function fetchTileDetails(tileId: string, signal?: AbortSignal): Promise<TileDetailsResponse> {
+	const url = `${TILE_DETAILS_URL}/${encodeURIComponent(tileId)}`;
+	const res = await fetch(url, { headers: authHeaders(), signal });
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Failed to fetch tile details: ${res.status} ${res.statusText} ${text}`);
+	}
+	return await res.json();
 }
 
 export async function fetchMapWithProgress(onProgress?: (loaded: number, total?: number) => void, signal?: AbortSignal): Promise<MapResponse> {

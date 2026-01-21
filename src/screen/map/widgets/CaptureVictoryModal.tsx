@@ -9,9 +9,12 @@ import { useTranslation } from '../../../localization';
 
 interface VictoryModalProps {
 	onClose: () => void;
+	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number };
 }
 
-export default function VictoryModal({ onClose }: VictoryModalProps): ReactElement {
+export default function VictoryModal({ onClose, tileData, mineData, battleSummary }: VictoryModalProps): ReactElement {
 	const { t } = useTranslation();
 	
 	const PROGRESS_BAR_WIDTH = 187;
@@ -23,10 +26,12 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 	const HEADER_HEIGHT = 100; // Высота шапки модалки (трофей + заголовки)
 	const FOOTER_BUTTON_HEIGHT = 60; // Высота кнопки Continue (44) + отступы
 	
-	// Значения атаки и защиты (в будущем с бэкенда)
-	const attackValue = 180;
-	const defenseValue = 170;
-	const totalValue = attackValue + defenseValue;
+	// Реальные значения результата боя (приходят с бэка во время иммунитета)
+	const attackValue = Number(battleSummary?.damage_total ?? 0);
+	const defenseValue = Number(battleSummary?.defense_contributed ?? 0);
+	const maxHp = Number(battleSummary?.max_hp ?? 0);
+	const defensePlusHpValue = defenseValue + maxHp;
+	const totalValue = attackValue + defensePlusHpValue;
 	
 	// Таймер следующей атаки (в будущем с бэкенда)
 	const nextAttackHours = '02';
@@ -34,7 +39,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 	const nextAttackSeconds = '34';
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
-	const attackPercent = attackValue / totalValue;
+	const attackPercent = totalValue > 0 ? attackValue / totalValue : 0.5;
 	
 	// Вычисляем позицию кружка в пикселях (на границе между зеленым и красным)
 	const circlePos = React.useMemo(() => {
@@ -228,28 +233,19 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 						<DetailedInfoWidget 
 							top={0}
 					bottomText="Default Cell"
-					tileData={{
-						zone: 'WEST',
-						level: 1,
-						texture: 0
-					}}
+					tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
+					mineData={mineData}
 					infoBlocks={{ 
 						count: 2,
 						height: 80,
 						blocks: [
 							{ 
-								text1: "YOUR ATTACK",
-								value1: "1000",
-								value2: "1200",
-								value2Color: colors.green,
-								text3: "+60 Newcomer buff"
+								topText: "Total attack",
+								bottomText: `${attackValue}`,
 							},
 							{ 
-								text1: "DEFENCE",
-								value1: "50",
-								value2: "70",
-								value2Color: colors.green,
-								text3: "+110 HP"
+								topText: "Total defense + hp",
+								bottomText: `${defenseValue} + ${maxHp}`,
 							}
 						]
 					}}
@@ -311,7 +307,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 						}}
 					/>
 					
-					{/* Текст "Atk" */}
+					{/* Total attack */}
 					<div style={{ position: 'absolute', top: 45, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
 						{/* Черная обводка */}
 						<div
@@ -323,7 +319,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/atk')}
+							Total attack
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -335,7 +331,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/atk')}
+							Total attack
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -345,11 +341,11 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/atk')}
+							Total attack
 						</div>
 					</div>
 					
-					{/* Текст "Dfn+hp" */}
+					{/* Total defense + hp */}
 					<div style={{ position: 'absolute', top: 45, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
 						{/* Черная обводка */}
 						<div
@@ -361,7 +357,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/dfn_hp')}
+							Total defense + hp
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -373,7 +369,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/dfn_hp')}
+							Total defense + hp
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -383,7 +379,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/dfn_hp')}
+							Total defense + hp
 						</div>
 					</div>
 					
@@ -524,7 +520,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/total_attack')}
+							Total attack
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -536,7 +532,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/total_attack')}
+							Total attack
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -546,7 +542,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/total_attack')}
+							Total attack
 						</div>
 					</div>
 					
@@ -562,7 +558,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/total_defense_hp')}
+							Total defense + hp
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -574,7 +570,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/total_defense_hp')}
+							Total defense + hp
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -584,11 +580,11 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{t('map/victory/total_defense_hp')}
+							Total defense + hp
 						</div>
 					</div>
 					
-					{/* Текст "180" справа */}
+					{/* Total attack value */}
 					<div style={{ position: 'absolute', bottom: 34, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
 						{/* Черная обводка */}
 						<div
@@ -600,7 +596,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							180
+							{attackValue}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -612,7 +608,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							180
+							{attackValue}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -622,11 +618,11 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							180
+							{attackValue}
 						</div>
 					</div>
 					
-					{/* Текст "170" справа */}
+					{/* Total defense + hp value */}
 					<div style={{ position: 'absolute', bottom: 10, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
 						{/* Черная обводка */}
 						<div
@@ -638,7 +634,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							170
+							{defenseValue} + {maxHp}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -650,7 +646,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							170
+							{defenseValue} + {maxHp}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -660,7 +656,7 @@ export default function VictoryModal({ onClose }: VictoryModalProps): ReactEleme
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							170
+							{defenseValue} + {maxHp}
 						</div>
 					</div>
 						</div>
