@@ -444,6 +444,7 @@ capture_report/you_win,Ты победил,You win
 capture_report/cell_captured,Клетка захвачена,The cell has been captured
 map/victory/title,ПОБЕДА,VICTORY
 map/victory/cell_captured,Клетка захвачена,Cell captured
+map/victory/cell_defended,Клетка защищена,Cell defended
 map/victory/battle_results,результаты боя,battle results
 map/victory/atk,Атк,Atk
 map/victory/dfn_hp,Зщт+хп,Dfn+hp
@@ -453,6 +454,7 @@ map/victory/continue,ПРОДОЛЖИТЬ,CONTINUE
 map/victory/next_attack,Следующая атака доступна через,Next attack available in
 map/defeat/title,ПОРАЖЕНИЕ,DEFEAT
 map/defeat/attack_failed,Атака не удалась,Attack failed
+map/defeat/defense_failed,Защита не удалась,Defense failed
 map/defeat/next_attack_in,Следующая атака через,Next attack in
 map/defeat/battle_results,результаты боя,battle results
 map/defeat/atk,Атк,Atk

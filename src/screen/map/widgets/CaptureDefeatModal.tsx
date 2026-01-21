@@ -1,0 +1,789 @@
+import type { ReactElement } from 'react';
+import React from 'react';
+import { colors } from '../../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import Button from '../../../shared/widgets/active_elements/Button';
+import skullIcon from '../../../assets/common/skull.png';
+import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { useTranslation } from '../../../localization';
+
+interface DefeatModalProps {
+	onClose: () => void;
+}
+
+export default function DefeatModal({ onClose }: DefeatModalProps): ReactElement {
+	const { t } = useTranslation();
+	
+	const PROGRESS_BAR_WIDTH = 187;
+	const CIRCLE_RADIUS = 9;
+	const TOPBAR_HEIGHT = 68; // Высота TopBar приложения
+	const FOOTER_HEIGHT = 60; // Высота Footer приложения
+	const MARGIN_TOP = 8; // Минимальный отступ от топбара
+	const MARGIN_BOTTOM = 8; // Минимальный отступ от футера
+	const HEADER_HEIGHT = 100; // Высота шапки модалки (череп + заголовки)
+	const FOOTER_BUTTON_HEIGHT = 60; // Высота кнопки Continue (44) + отступы
+	
+	// Значения атаки и защиты (в будущем с бэкенда)
+	const attackValue = 180;
+	const defenseValue = 170;
+	const totalValue = attackValue + defenseValue;
+	
+	// Таймер следующей атаки (в будущем с бэкенда)
+	const nextAttackHours = '02';
+	const nextAttackMinutes = '15';
+	const nextAttackSeconds = '34';
+	
+	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
+	const attackPercent = attackValue / totalValue;
+	
+	// Вычисляем позицию кружка в пикселях (на границе между зеленым и красным)
+	const circlePos = React.useMemo(() => {
+		const minPos = CIRCLE_RADIUS;
+		const maxPos = PROGRESS_BAR_WIDTH - CIRCLE_RADIUS;
+		return minPos + attackPercent * (maxPos - minPos);
+	}, [attackPercent]);
+	
+	// Добавляем стили для скрытия скроллбара
+	React.useEffect(() => {
+		const style = document.createElement('style');
+		style.textContent = `
+			.defeat-modal-scroll::-webkit-scrollbar {
+				display: none;
+			}
+		`;
+		document.head.appendChild(style);
+		return () => {
+			document.head.removeChild(style);
+		};
+	}, []);
+	
+	// Адаптивная высота модалки с учетом размера экрана
+	const [modalHeight, setModalHeight] = React.useState(680);
+	
+	React.useEffect(() => {
+		const updateHeight = () => {
+			// Доступная высота = высота окна - (TopBar + отступ + отступ + Footer)
+			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MARGIN_TOP + MARGIN_BOTTOM + FOOTER_HEIGHT);
+			const maxHeight = 680; // Максимальная высота модалки
+			setModalHeight(Math.min(maxHeight, availableHeight));
+		};
+		
+		updateHeight();
+		window.addEventListener('resize', updateHeight);
+		
+		return () => window.removeEventListener('resize', updateHeight);
+	}, []);
+	
+	// Высота скролл-панели
+	const scrollHeight = modalHeight - HEADER_HEIGHT - FOOTER_BUTTON_HEIGHT;
+	return (
+		<div
+			style={{
+				position: 'fixed',
+				top: 0,
+				left: 0,
+				right: 0,
+				bottom: 0,
+				backgroundColor: 'rgba(0, 0, 0, 0.5)',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				padding: `${TOPBAR_HEIGHT + MARGIN_TOP}px 0 ${FOOTER_HEIGHT + MARGIN_BOTTOM}px 0`,
+				boxSizing: 'border-box',
+				zIndex: 1000,
+			}}
+			onClick={onClose}
+		>
+			<div
+				style={{
+					width: 358,
+					height: modalHeight,
+					background: colors.blue_dark_container,
+					borderRadius: 20,
+					border: `2px solid ${colors.black}`,
+					position: 'relative',
+					boxSizing: 'border-box',
+					display: 'flex',
+					flexDirection: 'column',
+				}}
+				onClick={(e) => e.stopPropagation()}
+			>
+				{/* Фиксированная шапка */}
+				<div style={{ position: 'relative', height: HEADER_HEIGHT, flexShrink: 0 }}>
+					{/* Картинка черепа */}
+					<img
+						src={skullIcon}
+						alt="Skull"
+						style={{
+							position: 'absolute',
+							top: 16,
+							left: 16,
+							width: 72,
+							height: 72,
+						}}
+					/>
+
+					{/* Текст DEFEAT */}
+					<div style={{ position: 'absolute', top: 22, left: 96 }}>
+					{/* Черная обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 24 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/title')}
+					</div>
+					{/* Белая заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 24 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/title')}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 24 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/title')}
+					</div>
+				</div>
+
+				{/* Текст Next attack in */}
+				<div style={{ position: 'absolute', top: 52, left: 96 }}>
+					{/* Синяя обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+							color: 'transparent',
+							WebkitTextStroke: `1.5px ${colors.blue_font}`,
+							textStroke: `1.5px ${colors.blue_font}`,
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/next_attack_in')}
+					</div>
+					{/* Синяя заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+							color: colors.blue_font_outline,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/next_attack_in')}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/next_attack_in')}
+					</div>
+				</div>
+
+				{/* Цифры таймера - вторая строка */}
+				<div style={{ position: 'absolute', top: 71, left: 96, display: 'inline-block', lineHeight: 1 }}>
+					{/* Синяя обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							top: 0,
+							whiteSpace: 'nowrap',
+							color: 'transparent',
+							WebkitTextStroke: `1.5px ${colors.blue_font}`,
+							textStroke: `1.5px ${colors.blue_font}`,
+						} as React.CSSProperties}
+					>
+						{nextAttackHours}:{nextAttackMinutes}:{nextAttackSeconds}
+					</div>
+					{/* Синяя заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							top: 0,
+							whiteSpace: 'nowrap',
+							color: colors.blue_font_outline,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+						} as React.CSSProperties}
+					>
+						{nextAttackHours}:{nextAttackMinutes}:{nextAttackSeconds}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{nextAttackHours}:{nextAttackMinutes}:{nextAttackSeconds}
+					</div>
+				</div>
+
+					{/* Кнопка закрытия */}
+					<Button
+						text="X"
+						top={14}
+						right={14}
+						width={36}
+						height={36}
+						onClick={onClose}
+						zIndex={10}
+						palette="red"
+					/>
+				</div>
+
+				{/* Скролл-панель с контентом */}
+				<div 
+					style={{
+						flex: 1,
+						overflowY: 'auto',
+						overflowX: 'hidden',
+						position: 'relative',
+						minHeight: 0,
+						scrollbarWidth: 'none', // Firefox
+						msOverflowStyle: 'none', // IE and Edge
+					} as React.CSSProperties}
+					className="defeat-modal-scroll"
+				>
+					{/* Контейнер для абсолютно позиционированных элементов */}
+					<div style={{ position: 'relative', minHeight: 500 }}>
+						{/* Красный прямоугольник */}
+						<div
+							style={{
+								position: 'absolute',
+								top: 12,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								width: 326,
+								height: 46,
+								background: colors.red,
+								borderRadius: 12,
+								border: `1px solid ${colors.black}`,
+								boxShadow: 'inset 0 6px 0 rgba(255, 255, 255, 0.2)',
+								zIndex: 1,
+							}}
+						/>
+
+						{/* Текст "Attack failed" */}
+						<div style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 2, display: 'inline-block', lineHeight: 1 }}>
+					{/* Черная обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 18 }),
+							position: 'absolute',
+							left: '50%',
+							transform: 'translateX(-50%)',
+							top: 0,
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/attack_failed')}
+					</div>
+					{/* Белая заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 18 }),
+							position: 'absolute',
+							left: '50%',
+							transform: 'translateX(-50%)',
+							top: 0,
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/attack_failed')}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 18 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/defeat/attack_failed')}
+					</div>
+				</div>
+
+						{/* DetailedInfoWidget */}
+						<DetailedInfoWidget 
+							top={36}
+					bottomText="Default Cell"
+					tileData={{
+						zone: 'WEST',
+						level: 1,
+						texture: 0
+					}}
+					infoBlocks={{ 
+						count: 2,
+						height: 80,
+						blocks: [
+							{ 
+								text1: "YOUR ATTACK",
+								value1: "1000",
+								value2: "1200",
+								value2Color: colors.green,
+								text3: "+60 Newcomer buff"
+							},
+							{ 
+								text1: "DEFENCE",
+								value1: "50",
+								value2: "70",
+								value2Color: colors.green,
+								text3: "+110 HP"
+							}
+						]
+					}}
+				/>
+
+						{/* Контейнер 326x157 */}
+						<div
+							style={{
+								position: 'absolute',
+								top: 343,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								width: 326,
+								height: 157,
+								background: colors.blue_container,
+								borderRadius: 12,
+								border: `1px solid ${colors.black}`,
+							}}
+						>
+					{/* Вторая тень - белая с прозрачностью, z-index меньше */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 0,
+							left: 0,
+							right: 0,
+							height: 70,
+							boxShadow: `inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
+							borderRadius: 12,
+							pointerEvents: 'none',
+							zIndex: 44,
+						}}
+					/>
+					{/* Первая тень - синяя, z-index больше */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 0,
+							left: 0,
+							right: 0,
+							height: 70,
+							boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}`,
+							borderRadius: 12,
+							pointerEvents: 'none',
+							zIndex: 45,
+						}}
+					/>
+					
+					{/* Горизонтальная линия */}
+					<div
+						style={{
+							position: 'absolute',
+							top: 86,
+							left: 0,
+							width: '100%',
+							height: 1,
+							background: colors.blue_bright_container,
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Текст "Atk" */}
+					<div style={{ position: 'absolute', top: 45, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 16 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/atk')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/atk')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/atk')}
+						</div>
+					</div>
+					
+					{/* Текст "Dfn+hp" */}
+					<div style={{ position: 'absolute', top: 45, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 16 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/dfn_hp')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/dfn_hp')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/dfn_hp')}
+						</div>
+					</div>
+					
+					{/* Прогрессбар */}
+					<div
+						style={{
+							position: 'absolute',
+							top: 50,
+							left: 54,
+							width: 187,
+							height: 16,
+							border: `1px solid ${colors.black}`,
+							borderRadius: 10,
+							overflow: 'hidden',
+							zIndex: 47,
+						}}
+					>
+						{/* Зеленое заполнение (атака) - слева */}
+						<div style={{
+							position: 'absolute',
+							top: 0,
+							left: 0,
+							width: `${attackPercent * 100}%`,
+							height: '100%',
+							background: colors.green_bright_shadow,
+							borderRadius: 10,
+							overflow: 'hidden',
+						}}>
+							{/* Внутренняя тень заполнения - нижняя половина */}
+							<div style={{
+								position: 'absolute',
+								top: '50%',
+								left: 2,
+								width: 'calc(100% - 4px)',
+								height: '50%',
+								background: colors.green,
+								borderRadius: '4px 4px 0 0',
+							}} />
+						</div>
+						
+						{/* Красное заполнение (защита) - справа */}
+						<div style={{
+							position: 'absolute',
+							top: 0,
+							right: 0,
+							width: `${(1 - attackPercent) * 100}%`,
+							height: '100%',
+							background: colors.red,
+							borderRadius: 10,
+						}}>
+							{/* Внутренняя тень - верхняя половина */}
+							<div style={{
+								position: 'absolute',
+								top: 0,
+								left: 2,
+								width: 'calc(100% - 4px)',
+								height: '50%',
+								background: colors.red_glare,
+								borderRadius: '4px 4px 0 0',
+							}} />
+						</div>
+					</div>
+					
+					{/* Кружок на прогрессбаре - статическая позиция (граница между атакой и защитой) */}
+					<div 
+						style={{
+							position: 'absolute',
+							top: 49,
+							left: 54 + circlePos - CIRCLE_RADIUS,
+							width: 18,
+							height: 18,
+							borderRadius: '50%',
+							background: colors.white,
+							border: `1px solid ${colors.black}`,
+							zIndex: 48,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							pointerEvents: 'none',
+						}}
+					>
+						{/* Внутренний зеленый кружок */}
+						<div style={{
+							width: 8,
+							height: 8,
+							borderRadius: '50%',
+							background: colors.green,
+						}} />
+					</div>
+					
+					{/* Текст "battle results" */}
+					<div style={{ position: 'absolute', top: 8, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 18 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/battle_results')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 18 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/battle_results')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 18 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/battle_results')}
+						</div>
+					</div>
+					
+					{/* Текст "Total attack:" */}
+					<div style={{ position: 'absolute', bottom: 34, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/total_attack')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/total_attack')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/total_attack')}
+						</div>
+					</div>
+					
+					{/* Текст "Total defense + HP:" */}
+					<div style={{ position: 'absolute', bottom: 10, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/total_defense_hp')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/total_defense_hp')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/defeat/total_defense_hp')}
+						</div>
+					</div>
+					
+					{/* Текст "180" справа */}
+					<div style={{ position: 'absolute', bottom: 34, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							180
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							180
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							180
+						</div>
+					</div>
+					
+					{/* Текст "170" справа */}
+					<div style={{ position: 'absolute', bottom: 10, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							170
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							170
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							170
+						</div>
+					</div>
+						</div>
+					</div>
+				</div>
+
+				{/* Фиксированная кнопка Continue */}
+				<div style={{ position: 'relative', height: FOOTER_BUTTON_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+					<Button
+						text={t('map/defeat/continue')}
+						width={326}
+						height={44}
+						onClick={onClose}
+						palette="green"
+					/>
+				</div>
+			</div>
+		</div>
+	);
+}

@@ -10,11 +10,6 @@ import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import attackIcon from '../../../assets/common/attack.png';
 import defendIcon from '../../../assets/common/defend.png';
-import skullIcon from '../../../assets/common/skull.png';
-import trophyIcon from '../../../assets/common/trophy.png';
-import CaptureReportWidget from '../../../shared/widgets/CaptureReportWidget';
-import DefeatModal from './DefeatModal';
-import VictoryModal from './VictoryModal';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -240,10 +235,6 @@ export default function TopBar({
 	onToggleMenu?: () => void;
 }): ReactElement {
 	const [showProfile, setShowProfile] = useState(false);
-	const [captureReportState, setCaptureReportState] = useState<'closed' | 'win' | 'lose'>('closed');
-	const [lastShownType, setLastShownType] = useState<'win' | 'lose'>('lose');
-	const [showDefeatModal, setShowDefeatModal] = useState(false);
-	const [showVictoryModal, setShowVictoryModal] = useState(false);
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	void onOpenSeasonalPrize;
 	void onOpenSeason7;
@@ -281,107 +272,6 @@ export default function TopBar({
 				gap: '12px',
 				zIndex: 3
 			}}>
-				{/* Кнопка Defeat */}
-				<div
-					onClick={() => setShowDefeatModal(true)}
-					style={{
-						width: 32,
-						height: 32,
-						borderRadius: '50%',
-						background: colors.blue_bright_container,
-						border: `1px solid ${colors.black}`,
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						cursor: 'pointer',
-						boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}`,
-						transition: 'transform 0.1s',
-						overflow: 'hidden',
-					}}
-					onMouseDown={(e) => {
-						e.currentTarget.style.transform = 'translateY(2px)';
-					}}
-					onMouseUp={(e) => {
-						e.currentTarget.style.transform = 'translateY(0)';
-					}}
-					onMouseLeave={(e) => {
-						e.currentTarget.style.transform = 'translateY(0)';
-					}}
-				>
-					<img src={skullIcon} alt="Skull" style={{ width: 24, height: 24 }} />
-				</div>
-
-				{/* Кнопка Victory */}
-				<div
-					onClick={() => setShowVictoryModal(true)}
-					style={{
-						width: 32,
-						height: 32,
-						borderRadius: '50%',
-						background: colors.blue_bright_container,
-						border: `1px solid ${colors.black}`,
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						cursor: 'pointer',
-						boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}`,
-						transition: 'transform 0.1s',
-						overflow: 'hidden',
-					}}
-					onMouseDown={(e) => {
-						e.currentTarget.style.transform = 'translateY(2px)';
-					}}
-					onMouseUp={(e) => {
-						e.currentTarget.style.transform = 'translateY(0)';
-					}}
-					onMouseLeave={(e) => {
-						e.currentTarget.style.transform = 'translateY(0)';
-					}}
-				>
-					<img src={trophyIcon} alt="Trophy" style={{ width: 24, height: 24 }} />
-				</div>
-
-				{/* Кнопка Capture Report */}
-				<div
-					onClick={() => {
-						if (captureReportState === 'closed') {
-							const nextType = lastShownType === 'win' ? 'lose' : 'win';
-							setCaptureReportState(nextType);
-							setLastShownType(nextType);
-						} else {
-							setCaptureReportState('closed');
-						}
-					}}
-					style={{
-						width: 32,
-						height: 32,
-						borderRadius: '50%',
-						background: colors.blue_bright_container,
-						border: `1px solid ${colors.black}`,
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						cursor: 'pointer',
-						fontFamily: 'Bowlby One SC, cursive, sans-serif',
-						fontSize: 18,
-						color: colors.white,
-						WebkitTextStroke: `1px ${colors.black}`,
-						boxShadow: `inset 0 -2px 0 ${colors.blue_shadow}`,
-						transition: 'transform 0.1s',
-					}}
-					onMouseDown={(e) => {
-						e.currentTarget.style.transform = 'translateY(2px)';
-					}}
-					onMouseUp={(e) => {
-						e.currentTarget.style.transform = 'translateY(0)';
-					}}
-					onMouseLeave={(e) => {
-						e.currentTarget.style.transform = 'translateY(0)';
-					}}
-				>
-					📊
-				</div>
-
 				{/* Атака */}
 					{attack !== undefined && (
 						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
@@ -440,32 +330,6 @@ export default function TopBar({
 					setShowProfile(false);
 				}}
 			/>,
-			document.body
-		)}
-
-		{/* Capture Report Widget */}
-		{captureReportState !== 'closed' && (
-			<CaptureReportWidget 
-				type={captureReportState}
-				onClose={() => {
-					if (captureReportState === 'win') {
-						setCaptureReportState('closed');
-					} else if (captureReportState === 'lose') {
-						setCaptureReportState('closed');
-					}
-				}} 
-			/>
-		)}
-
-		{/* Defeat Modal */}
-		{showDefeatModal && typeof document !== 'undefined' && createPortal(
-			<DefeatModal onClose={() => setShowDefeatModal(false)} />,
-			document.body
-		)}
-
-		{/* Victory Modal */}
-		{showVictoryModal && typeof document !== 'undefined' && createPortal(
-			<VictoryModal onClose={() => setShowVictoryModal(false)} />,
 			document.body
 		)}
 
