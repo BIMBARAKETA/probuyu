@@ -19,13 +19,14 @@ interface TileModalAbleToCaptureProps {
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
 	userAttack: number;
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -126,6 +127,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						level: tile.level,
 						texture: tile.texture
 					}}
+					mineData={mineData}
 					infoBlocks={{ 
 						count: 4,
 						blocks: [							

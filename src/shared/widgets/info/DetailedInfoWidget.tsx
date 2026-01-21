@@ -20,6 +20,13 @@ interface TileData {
 	texture: number; // 0, 1, или 2
 }
 
+type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
+
+interface MineData {
+	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
+	type: MineType;
+}
+
 // Vite: нельзя надёжно ссылаться на ассеты как на "/src/assets/...".
 // Нужно получать итоговый URL через import.meta.glob(..., query: '?url').
 const defaultTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/default_tiles/*.webp', {
@@ -34,12 +41,19 @@ const improvedTileAssets = import.meta.glob('../../../assets/map/illustrations_w
 	import: 'default',
 }) as Record<string, string>;
 
+const mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+}) as Record<string, string>;
+
 interface DetailedInfoWidgetProps {
 	top?: number;
 	bottomText?: string;
 	topHeaders?: string[];
 	infoBlocks?: InfoBlocksConfig;
 	tileData?: TileData; // Данные тайла для отображения картинки
+	mineData?: MineData; // Данные шахты для отображения картинки
 }
 
 // Компонент для текстов внутри инфоблока
@@ -150,13 +164,36 @@ function getTileImagePath(tileData: TileData): string {
 	}
 }
 
+function getMineImagePath(mineData: MineData): string {
+	const zoneNames: Record<MineData['zone'], string> = {
+		NORTH: 'north',
+		EAST: 'east',
+		SOUTH: 'south',
+		WEST: 'west',
+	};
+
+	const zoneName = zoneNames[mineData.zone];
+
+	// В ассетах есть историческая опечатка: "improoved_mine.webp"
+	const fileNameByType: Record<MineType, string> = {
+		DEFAULT: 'default_mine.webp',
+		IMPROVED: 'improoved_mine.webp',
+		EPIC: 'epic_mine.webp',
+	};
+
+	const fileName = fileNameByType[mineData.type];
+	const key = `../../../assets/map/illustrations_webp/mine_tiles/${zoneName}/${fileName}`;
+	return mineAssets[key] ?? '';
+}
+
 export default function DetailedInfoWidget({
 	top = 100,
 	// Замоканные пропсы
 	bottomText,
 	topHeaders,
 	infoBlocks,
-	tileData
+	tileData,
+	mineData
 }: DetailedInfoWidgetProps): ReactElement {
 	// Константы для размеров
 	const innerWidth = 314;
@@ -301,10 +338,10 @@ export default function DetailedInfoWidget({
 				}}
 			>
 				{/* Картинка тайла в центре */}
-				{tileData && (
+				{(mineData || tileData) && (
 					<img
-						src={getTileImagePath(tileData)}
-						alt="tile"
+						src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
+						alt={mineData ? "mine" : "tile"}
 						style={{
 							position: 'absolute',
 							top: 'calc(50% - 15px)',

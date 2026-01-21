@@ -2233,12 +2233,14 @@ useEffect(() => {
 			
 			let actualTile = selected.tile;
 			const currentTile = selected.tile; // Для TypeScript
+			let mineData: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' } | undefined;
 			
 			// Если это шахта (mineId есть или tile.id начинается с "mine-")
 			if (selected.mineId || currentTile.id.startsWith('mine-')) {
 				const mineId = selected.mineId || currentTile.id.replace('mine-', '');
 				const actualMine = mines.find(m => m.id === mineId);
 				if (actualMine) {
+					mineData = { zone: actualMine.zone, type: actualMine.type };
 					// ВСЕГДА обновляем pseudoTile с актуальными данными шахты из карты
 					actualTile = {
 						id: `mine-${actualMine.id}`,
@@ -2281,6 +2283,7 @@ useEffect(() => {
 					navigate={(t) => setModalType(t)}
 					onCapture={handleCapture}
 					userAttack={userProfile?.attack ?? 0}
+					mineData={mineData}
 					totalDamage={totalDamage}
 					currentHp={currentHp}
 					notification={notification}
