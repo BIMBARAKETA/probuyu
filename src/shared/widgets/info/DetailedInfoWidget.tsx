@@ -4,8 +4,16 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 
 interface BlockTexts {
-	topText: string; // Верхний текст (синий, 12px)
-	bottomText: string; // Нижний текст (черно-белый, 18px)
+	// Режим 1: Простой (по умолчанию)
+	topText?: string; // Верхний текст (синий, 12px, top: 0)
+	bottomText?: string; // Нижний текст (черно-белый, 18px, top: 20)
+	
+	// Режим 2: Расширенный (3 текста)
+	text1?: string; // Текст 1 (синий, 12px, top: 8, центр)
+	value1?: string; // Первое значение для текста 2
+	value2?: string; // Второе значение для текста 2
+	value2Color?: string; // Цвет для второго значения (по умолчанию черно-белый)
+	text3?: string; // Текст 3 (черно-белый, 12px, top: 52, центр)
 }
 
 interface InfoBlocksConfig {
@@ -57,86 +65,217 @@ interface DetailedInfoWidgetProps {
 }
 
 // Компонент для текстов внутри инфоблока
-function BlockTextsComponent({ topText, bottomText, blockTop, blockLeft }: { topText: string; bottomText: string; blockTop: number; blockLeft: number }): ReactElement {
+function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts; blockTop: number; blockLeft: number }): ReactElement {
+	// Проверяем, какой режим используется
+	const isExtendedMode = block.text1 !== undefined || block.value1 !== undefined || block.text3 !== undefined;
+	
+	if (isExtendedMode) {
+		// Режим 2: Расширенный (3 текста)
+		return (
+			<>
+				{/* Текст 1 - синий, размер 12, top: 4 */}
+				{block.text1 && (
+					<div style={{ position: 'absolute', top: blockTop + 4, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
+						<div
+							style={{
+								...SmallTextStroke({ fontSize: 12 }),
+								position: 'absolute',
+								left: '50%',
+								transform: 'translateX(-50%)',
+								whiteSpace: 'nowrap',
+								WebkitTextStroke: `1.5px ${colors.blue_font}`,
+								textStroke: `1.5px ${colors.blue_font}`,
+							} as React.CSSProperties}
+						>
+							{block.text1}
+						</div>
+						<div
+							style={{
+								...SmallTextFill({ fontSize: 12 }),
+								position: 'absolute',
+								left: '50%',
+								transform: 'translateX(-50%)',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{block.text1}
+						</div>
+						<div
+							style={{
+								...SmallTextFill({ fontSize: 12 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{block.text1}
+						</div>
+					</div>
+				)}
+				
+				{/* Текст 2 - составной (value1 > value2), размер 18, top: 26 */}
+				{(block.value1 !== undefined || block.value2 !== undefined) && (
+					<div style={{ position: 'absolute', top: blockTop + 26, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 18 }),
+								position: 'absolute',
+								left: '50%',
+								transform: 'translateX(-50%)',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{block.value1} &gt; {block.value2}
+						</div>
+						{/* Заливка для value1 и > (белая) + заливка для value2 (цветная) */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 18 }),
+								position: 'absolute',
+								left: '50%',
+								transform: 'translateX(-50%)',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{block.value1} &gt; <span style={{ color: block.value2Color || colors.white }}>{block.value2}</span>
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 18 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{block.value1} &gt; {block.value2}
+						</div>
+					</div>
+				)}
+				
+				{/* Текст 3 - черно-белый, размер 12, top: 44 */}
+				{block.text3 && (
+					<div style={{ position: 'absolute', top: blockTop + 44, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...SmallTextStroke({ fontSize: 12 }),
+								position: 'absolute',
+								left: '50%',
+								transform: 'translateX(-50%)',
+								whiteSpace: 'nowrap',
+								WebkitTextStroke: `2.5px ${colors.black}`,
+								textStroke: `2.5px ${colors.black}`,
+							} as React.CSSProperties}
+						>
+							{block.text3}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...SmallTextFill({ fontSize: 12 }),
+								position: 'absolute',
+								left: '50%',
+								transform: 'translateX(-50%)',
+								whiteSpace: 'nowrap',
+								color: colors.white,
+							} as React.CSSProperties}
+						>
+							{block.text3}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...SmallTextFill({ fontSize: 12 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{block.text3}
+						</div>
+					</div>
+				)}
+			</>
+		);
+	}
+	
+	// Режим 1: Простой (по умолчанию)
 	return (
 		<>
-			{/* Верхний текст - синий, размер 12 */}
-			<div style={{ position: 'absolute', top: blockTop + 0, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
-				{/* Синяя обводка */}
-				<div
-					style={{
-						...SmallTextStroke({ fontSize: 12 }),
-						position: 'absolute',
-						left: '50%',
-						transform: 'translateX(-50%)',
-						whiteSpace: 'nowrap',
-						WebkitTextStroke: `1.5px ${colors.blue_font}`,
-						textStroke: `1.5px ${colors.blue_font}`,
-					} as React.CSSProperties}
-				>
-					{topText}
+			{/* Верхний текст - синий, размер 12, top: 0 */}
+			{block.topText && (
+				<div style={{ position: 'absolute', top: blockTop + 0, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
+					<div
+						style={{
+							...SmallTextStroke({ fontSize: 12 }),
+							position: 'absolute',
+							left: '50%',
+							transform: 'translateX(-50%)',
+							whiteSpace: 'nowrap',
+							WebkitTextStroke: `1.5px ${colors.blue_font}`,
+							textStroke: `1.5px ${colors.blue_font}`,
+						} as React.CSSProperties}
+					>
+						{block.topText}
+					</div>
+					<div
+						style={{
+							...SmallTextFill({ fontSize: 12 }),
+							position: 'absolute',
+							left: '50%',
+							transform: 'translateX(-50%)',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{block.topText}
+					</div>
+					<div
+						style={{
+							...SmallTextFill({ fontSize: 12 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{block.topText}
+					</div>
 				</div>
-				{/* Белая заливка */}
-				<div
-					style={{
-						...SmallTextFill({ fontSize: 12 }),
-						position: 'absolute',
-						left: '50%',
-						transform: 'translateX(-50%)',
-						whiteSpace: 'nowrap',
-					} as React.CSSProperties}
-				>
-					{topText}
-				</div>
-				{/* Невидимый для размера */}
-				<div
-					style={{
-						...SmallTextFill({ fontSize: 12 }),
-						visibility: 'hidden',
-						whiteSpace: 'nowrap',
-					} as React.CSSProperties}
-				>
-					{topText}
-				</div>
-			</div>
+			)}
 			
-			{/* Нижний текст - черно-белый, размер 18 */}
-			<div style={{ position: 'absolute', top: blockTop + 20, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
-				{/* Черная обводка */}
-				<div
-					style={{
-						...MediumValueTextStroke({ fontSize: 18 }),
-						position: 'absolute',
-						left: '50%',
-						transform: 'translateX(-50%)',
-						whiteSpace: 'nowrap',
-					} as React.CSSProperties}
-				>
-					{bottomText}
+			{/* Нижний текст - черно-белый, размер 18, top: 20 */}
+			{block.bottomText && (
+				<div style={{ position: 'absolute', top: blockTop + 20, left: blockLeft, transform: 'translateX(-50%)', textAlign: 'center', zIndex: 47 }}>
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 18 }),
+							position: 'absolute',
+							left: '50%',
+							transform: 'translateX(-50%)',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{block.bottomText}
+					</div>
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 18 }),
+							position: 'absolute',
+							left: '50%',
+							transform: 'translateX(-50%)',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{block.bottomText}
+					</div>
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 18 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{block.bottomText}
+					</div>
 				</div>
-				{/* Белая заливка */}
-				<div
-					style={{
-						...MediumValueTextFill({ fontSize: 18 }),
-						position: 'absolute',
-						left: '50%',
-						transform: 'translateX(-50%)',
-						whiteSpace: 'nowrap',
-					} as React.CSSProperties}
-				>
-					{bottomText}
-				</div>
-				{/* Невидимый для размера */}
-				<div
-					style={{
-						...MediumValueTextFill({ fontSize: 18 }),
-						visibility: 'hidden',
-						whiteSpace: 'nowrap',
-					} as React.CSSProperties}
-				>
-					{bottomText}
-				</div>
-			</div>
+			)}
 		</>
 	);
 }
@@ -503,16 +642,14 @@ export default function DetailedInfoWidget({
 					{/* Тексты для блоков */}
 					{infoBlocks.blocks[0] && (
 						<BlockTextsComponent 
-							topText={infoBlocks.blocks[0].topText} 
-							bottomText={infoBlocks.blocks[0].bottomText}
+							block={infoBlocks.blocks[0]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={blockWidth / 2}
 						/>
 					)}
 					{infoBlocks.blocks[1] && (
 						<BlockTextsComponent 
-							topText={infoBlocks.blocks[1].topText} 
-							bottomText={infoBlocks.blocks[1].bottomText}
+							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
 						/>
@@ -661,8 +798,7 @@ export default function DetailedInfoWidget({
 					{/* Верхний левый блок */}
 					{infoBlocks.blocks[0] && (
 						<BlockTextsComponent 
-							topText={infoBlocks.blocks[0].topText} 
-							bottomText={infoBlocks.blocks[0].bottomText}
+							block={infoBlocks.blocks[0]}
 							blockTop={totalHeight - blockHeight - 59}
 							blockLeft={blockWidth / 2}
 						/>
@@ -670,8 +806,7 @@ export default function DetailedInfoWidget({
 					{/* Верхний правый блок */}
 					{infoBlocks.blocks[1] && (
 						<BlockTextsComponent 
-							topText={infoBlocks.blocks[1].topText} 
-							bottomText={infoBlocks.blocks[1].bottomText}
+							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight - 59}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
 						/>
@@ -679,8 +814,7 @@ export default function DetailedInfoWidget({
 					{/* Нижний левый блок */}
 					{infoBlocks.blocks[2] && (
 						<BlockTextsComponent 
-							topText={infoBlocks.blocks[2].topText} 
-							bottomText={infoBlocks.blocks[2].bottomText}
+							block={infoBlocks.blocks[2]}
 							blockTop={totalHeight - 58}
 							blockLeft={blockWidth / 2}
 						/>
@@ -688,8 +822,7 @@ export default function DetailedInfoWidget({
 					{/* Нижний правый блок */}
 					{infoBlocks.blocks[3] && (
 						<BlockTextsComponent 
-							topText={infoBlocks.blocks[3].topText} 
-							bottomText={infoBlocks.blocks[3].bottomText}
+							block={infoBlocks.blocks[3]}
 							blockTop={totalHeight - 58}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
 						/>
