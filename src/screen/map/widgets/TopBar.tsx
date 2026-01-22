@@ -330,10 +330,10 @@ export default function TopBar({
 					setShowProfile(false);
 				}}
 			/>,
-			document.body
-		)}
+		document.body
+	)}
 
-		{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
+	{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
 	</>
 	);
 }
