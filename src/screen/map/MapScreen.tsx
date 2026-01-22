@@ -134,7 +134,7 @@ export default function MapScreen() {
 	type TileDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
 	type MineDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
 	type BattleResultKind = 'capture_victory' | 'capture_defeat' | 'defend_victory' | 'defend_defeat';
-	type BattleSummaryForModal = { damage_total: number; defense_contributed: number; max_hp: number };
+	type BattleSummaryForModal = { damage_total: number; defense_contributed: number; max_hp: number; my_defense?: number };
 	type BattleResultPayload = {
 		kind: BattleResultKind;
 		tileData: TileDataForModal;
@@ -147,9 +147,15 @@ export default function MapScreen() {
 	const tilesRef = useRef<ApiTile[]>([]);
 	const minesRef = useRef<ApiMine[]>([]);
 	const clientFactionIdRef = useRef<string | null>(null);
+	const currentUserIdRef = useRef<string | null>(null);
+	const myDefenseByTileIdRef = useRef<Record<string, number>>({});
+	const myDefenseByMineIdRef = useRef<Record<string, number>>({});
+	const totalDefenseByTileIdRef = useRef<Record<string, number>>({});
+	const totalDefenseByMineIdRef = useRef<Record<string, number>>({});
 	useEffect(() => { tilesRef.current = tiles; }, [tiles]);
 	useEffect(() => { minesRef.current = mines; }, [mines]);
 	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
+	useEffect(() => { currentUserIdRef.current = _currentUserId; }, [_currentUserId]);
 
 	const queueBattleResult = useCallback((key: string, payload: BattleResultPayload) => {
 		pendingBattleResultRef.current[key] = payload;
@@ -627,6 +633,10 @@ useEffect(() => {
 				// console.log('❌ WebSocket disconnected in MapScreen');
 			},
 		onMineCaptureInitiated: (data) => {
+			// reset my defense contribution accumulator for this mine battle
+			if (data.mine_id) myDefenseByMineIdRef.current[data.mine_id] = 0;
+			// reset total defense accumulator for this mine battle
+			if (data.mine_id) totalDefenseByMineIdRef.current[data.mine_id] = 0;
 			// console.log('🎮 [MapScreen] Handling MINE_CAPTURE_INITIATED', data);
 			// console.log(`  - Full HP: ${data.full_hp}`);
 			// console.log(`  - Current HP (from server): ${data.current_hp}`);
@@ -692,9 +702,14 @@ useEffect(() => {
 					})
 				);
 			},
-			onMineDefended: (data) => {
+			onMineDefended: (data, message) => {
 				// console.log('🎮 [MapScreen] Handling MINE_DEFENDED', data);
 				// console.log(`  - Updating mine ${data.mine_id} HP to ${data.current_hp} (healed ${data.heal_amount})`);
+				// Track "Your defense" (sum of heals done by current user during this battle)
+				totalDefenseByMineIdRef.current[data.mine_id] = (totalDefenseByMineIdRef.current[data.mine_id] ?? 0) + (data.heal_amount ?? 0);
+				if (message?.user_id && message.user_id === currentUserIdRef.current) {
+					myDefenseByMineIdRef.current[data.mine_id] = (myDefenseByMineIdRef.current[data.mine_id] ?? 0) + (data.heal_amount ?? 0);
+				}
 				// Update mine HP
 				setMines(prevMines =>
 					prevMines.map(m =>
@@ -908,6 +923,10 @@ useEffect(() => {
 		},
 		// Tile handlers (for regular tiles)
 		onTileCaptureInitiated: (data) => {
+			// reset my defense contribution accumulator for this tile battle
+			if (data.tile_id) myDefenseByTileIdRef.current[data.tile_id] = 0;
+			// reset total defense accumulator for this tile battle
+			if (data.tile_id) totalDefenseByTileIdRef.current[data.tile_id] = 0;
 			// console.log('🎮 [MapScreen] Handling TILE_CAPTURE_INITIATED', data);
 			// console.log(`  - Full HP: ${data.full_hp}`);
 			// console.log(`  - Current HP (from server): ${data.current_hp}`);
@@ -968,11 +987,16 @@ useEffect(() => {
 					})
 				);
 			},
-		onTileDefended: (data) => {
+		onTileDefended: (data, message) => {
 			// console.log('🎮 [MapScreen] Handling TILE_DEFENDED', data);
 			// console.log(`  - Updating tile ${data.tile_id} HP to ${data.current_hp} (healed ${data.heal_amount})`);
 			// console.log(`  - Attackers: [${data.attacking_faction_ids.join(', ')}]`);
 			// console.log(`  - Defender: ${data.defending_faction_id}`);
+			// Track "Your defense" (sum of heals done by current user during this battle)
+			totalDefenseByTileIdRef.current[data.tile_id] = (totalDefenseByTileIdRef.current[data.tile_id] ?? 0) + (data.heal_amount ?? 0);
+			if (message?.user_id && message.user_id === currentUserIdRef.current) {
+				myDefenseByTileIdRef.current[data.tile_id] = (myDefenseByTileIdRef.current[data.tile_id] ?? 0) + (data.heal_amount ?? 0);
+			}
 			setTiles(prevTiles =>
 				prevTiles.map(t =>
 					t.id === data.tile_id
@@ -1276,6 +1300,8 @@ useEffect(() => {
 			}
 			// очистка сохранённого результата боя для этого тайла (чтобы не держать мусор)
 			delete pendingBattleResultRef.current[`tile:${data.tile_id}`];
+			delete myDefenseByTileIdRef.current[data.tile_id];
+			delete totalDefenseByTileIdRef.current[data.tile_id];
 			
 			// Обновить состояние клетки - убрать иммунитет
 			// Создаем новый массив, чтобы гарантировать обновление React
@@ -1312,6 +1338,8 @@ useEffect(() => {
 			}
 			// очистка сохранённого результата боя для этой шахты
 			delete pendingBattleResultRef.current[`mine:${data.mine_id}`];
+			delete myDefenseByMineIdRef.current[data.mine_id];
+			delete totalDefenseByMineIdRef.current[data.mine_id];
 			
 			// Обновить состояние шахты - убрать иммунитет
 			// Создаем новый массив, чтобы гарантировать обновление React
@@ -2445,6 +2473,15 @@ useEffect(() => {
 			
 		{selected.tile && modalType === 'defending' && (() => {
 			const battleEvent = getBattleEventForTile(selected.tile.id);
+			const isMine = selected.mineId !== undefined;
+			const targetId = isMine ? selected.mineId! : selected.tile.id;
+			// "Your defense" in UI = user's defense STAT (not contribution)
+			const yourDefense = Number(userProfile?.defense ?? 0);
+			const totalDefense = Number(
+				isMine
+					? (totalDefenseByMineIdRef.current[targetId] ?? mines.find(m => m.id === targetId)?.defense_contributed ?? 0)
+					: (totalDefenseByTileIdRef.current[targetId] ?? tiles.find(t => t.id === targetId)?.defense_contributed ?? selected.tile.defense_contributed ?? 0)
+			);
 			return (
 				<TileModal_Defending 
 					tile={selected.tile}
@@ -2452,11 +2489,17 @@ useEffect(() => {
 					onClose={() => {
 						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
+						setNotification(null);
 					}} 
 					role={role}
 					navigate={(t) => setModalType(t)}
 					currentHp={tileDamage[selected.tile.id]}
 					battleTimeRemaining={battleEvent?.time_remaining}
+					yourDefense={yourDefense}
+					totalDefense={totalDefense}
+					onDefend={handleDefend}
+					notification={notification}
+					onCloseNotification={() => setNotification(null)}
 				/>
 			);
 		})()}
@@ -2470,6 +2513,11 @@ useEffect(() => {
 					}} 
 					role={role}
           navigate={(t) => setModalType(t)}
+					yourDefense={Number(userProfile?.defense ?? 0)}
+					totalDefense={Number(selected.mineId
+						? (totalDefenseByMineIdRef.current[selected.mineId!] ?? mines.find(m => m.id === selected.mineId!)?.defense_contributed ?? 0)
+						: (totalDefenseByTileIdRef.current[selected.tile!.id] ?? tiles.find(t => t.id === selected.tile!.id)?.defense_contributed ?? selected.tile!.defense_contributed ?? 0)
+					)}
 				/>
 			)}
 			
@@ -2548,6 +2596,11 @@ useEffect(() => {
 					}} 
 					role={role}
           navigate={(t) => setModalType(t)}
+					yourDefense={Number(userProfile?.defense ?? 0)}
+					totalDefense={Number(selected.mineId
+						? (totalDefenseByMineIdRef.current[selected.mineId!] ?? mines.find(m => m.id === selected.mineId!)?.defense_contributed ?? 0)
+						: (totalDefenseByTileIdRef.current[selected.tile!.id] ?? tiles.find(t => t.id === selected.tile!.id)?.defense_contributed ?? selected.tile!.defense_contributed ?? 0)
+					)}
 				/>
 			)}
 			
@@ -2754,6 +2807,11 @@ useEffect(() => {
 				onDefend={handleDefend}
 				notification={notification}
 				onCloseNotification={() => setNotification(null)}
+				yourDefense={Number(userProfile?.defense ?? 0)}
+				totalDefense={Number(selected.mineId
+					? (totalDefenseByMineIdRef.current[selected.mineId!] ?? mines.find(m => m.id === selected.mineId!)?.defense_contributed ?? 0)
+					: (totalDefenseByTileIdRef.current[selected.tile!.id] ?? tiles.find(t => t.id === selected.tile!.id)?.defense_contributed ?? selected.tile!.defense_contributed ?? 0)
+				)}
 			/>
 		)}
 		
@@ -3416,6 +3474,7 @@ useEffect(() => {
 			tileData={battleResultModal.tileData}
 			mineData={battleResultModal.mineData}
 			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
 		/>
 	)}
 	{battleResultModal?.kind === 'capture_defeat' && (
@@ -3424,6 +3483,7 @@ useEffect(() => {
 			tileData={battleResultModal.tileData}
 			mineData={battleResultModal.mineData}
 			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
 		/>
 	)}
 	{battleResultModal?.kind === 'defend_victory' && (

@@ -12,9 +12,10 @@ interface DefeatModalProps {
 	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
 	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number };
+	immunity_expires_at?: number | null; // unix timestamp (seconds)
 }
 
-export default function DefeatModal({ onClose, tileData, mineData, battleSummary }: DefeatModalProps): ReactElement {
+export default function DefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: DefeatModalProps): ReactElement {
 	const { t } = useTranslation();
 	
 	const PROGRESS_BAR_WIDTH = 187;
@@ -33,10 +34,30 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 	const defensePlusHpValue = defenseValue + maxHp;
 	const totalValue = attackValue + defensePlusHpValue;
 	
-	// Таймер следующей атаки (в будущем с бэкенда)
-	const nextAttackHours = '02';
-	const nextAttackMinutes = '15';
-	const nextAttackSeconds = '34';
+	// Таймер следующей атаки (реальный, берём из immunity_expires_at)
+	const [nextAttackTimer, setNextAttackTimer] = React.useState<{ hours: string; minutes: string; seconds: string }>({
+		hours: '00',
+		minutes: '00',
+		seconds: '00',
+	});
+	React.useEffect(() => {
+		if (!immunity_expires_at) return;
+		const tick = () => {
+			const now = Math.floor(Date.now() / 1000);
+			const remaining = Math.max(0, immunity_expires_at - now);
+			const hours = Math.floor(remaining / 3600);
+			const minutes = Math.floor((remaining % 3600) / 60);
+			const seconds = remaining % 60;
+			setNextAttackTimer({
+				hours: String(hours).padStart(2, '0'),
+				minutes: String(minutes).padStart(2, '0'),
+				seconds: String(seconds).padStart(2, '0'),
+			});
+		};
+		tick();
+		const id = window.setInterval(tick, 1000);
+		return () => window.clearInterval(id);
+	}, [immunity_expires_at]);
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
 	const attackPercent = totalValue > 0 ? attackValue / totalValue : 0.5;
@@ -221,7 +242,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 							textStroke: `1.5px ${colors.blue_font}`,
 						} as React.CSSProperties}
 					>
-						{nextAttackHours}:{nextAttackMinutes}:{nextAttackSeconds}
+						{nextAttackTimer.hours}:{nextAttackTimer.minutes}:{nextAttackTimer.seconds}
 					</div>
 					{/* Синяя заливка */}
 					<div
@@ -236,7 +257,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 							textStroke: '0 transparent',
 						} as React.CSSProperties}
 					>
-						{nextAttackHours}:{nextAttackMinutes}:{nextAttackSeconds}
+						{nextAttackTimer.hours}:{nextAttackTimer.minutes}:{nextAttackTimer.seconds}
 					</div>
 					{/* Невидимый для размера */}
 					<div
@@ -246,7 +267,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						{nextAttackHours}:{nextAttackMinutes}:{nextAttackSeconds}
+						{nextAttackTimer.hours}:{nextAttackTimer.minutes}:{nextAttackTimer.seconds}
 					</div>
 				</div>
 
@@ -346,11 +367,11 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 						height: 80,
 						blocks: [
 							{ 
-								topText: "Total attack",
+								topText: t('map/defeat/total_attack'),
 								bottomText: `${attackValue}`,
 							},
 							{ 
-								topText: "Total defense + hp",
+								topText: t('map/defeat/total_defense_hp'),
 								bottomText: `${defenseValue} + ${maxHp}`,
 							}
 						]
@@ -425,7 +446,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/defeat/atk')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -437,7 +458,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/defeat/atk')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -447,7 +468,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/defeat/atk')}
 						</div>
 					</div>
 					
@@ -463,7 +484,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/defeat/dfn_hp')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -475,7 +496,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/defeat/dfn_hp')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -485,7 +506,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/defeat/dfn_hp')}
 						</div>
 					</div>
 					
@@ -626,7 +647,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/defeat/total_attack')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -638,7 +659,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/defeat/total_attack')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -648,7 +669,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/defeat/total_attack')}
 						</div>
 					</div>
 					
@@ -664,7 +685,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/defeat/total_defense_hp')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -676,7 +697,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/defeat/total_defense_hp')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -686,7 +707,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/defeat/total_defense_hp')}
 						</div>
 					</div>
 					

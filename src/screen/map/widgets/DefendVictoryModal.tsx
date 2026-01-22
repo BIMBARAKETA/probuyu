@@ -258,11 +258,11 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 						height: 80,
 						blocks: [
 							{ 
-								topText: "Total defense + hp",
+								topText: t('map/victory/total_defense_hp'),
 								bottomText: `${defenseValue} + ${maxHp}`,
 							},
 							{ 
-								topText: "Total attack",
+								topText: t('map/victory/total_attack'),
 								bottomText: `${attackValue}`,
 							}
 						]
@@ -337,7 +337,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/victory/dfn_hp')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -349,7 +349,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/victory/dfn_hp')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -359,7 +359,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/victory/dfn_hp')}
 						</div>
 					</div>
 					
@@ -375,7 +375,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/victory/atk')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -387,7 +387,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/victory/atk')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -397,7 +397,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/victory/atk')}
 						</div>
 					</div>
 					
@@ -538,7 +538,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/victory/total_defense_hp')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -550,7 +550,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/victory/total_defense_hp')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -560,7 +560,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total defense + hp
+							{t('map/victory/total_defense_hp')}
 						</div>
 					</div>
 					
@@ -576,7 +576,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/victory/total_attack')}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -588,7 +588,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/victory/total_attack')}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -598,7 +598,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							Total attack
+							{t('map/victory/total_attack')}
 						</div>
 					</div>
 					
@@ -691,7 +691,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						The cell will be immune
+						{t('map/immunity/will_be_immune')}
 					</div>
 					{/* Белая заливка */}
 					<div
@@ -703,7 +703,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						The cell will be immune
+						{t('map/immunity/will_be_immune')}
 					</div>
 					{/* Невидимый для размера */}
 					<div
@@ -713,7 +713,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						The cell will be immune
+						{t('map/immunity/will_be_immune')}
 					</div>
 						</div>
 
@@ -729,7 +729,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						for: {immunityTimer.minutes}:{immunityTimer.seconds}
+						{t('map/immunity/for')} {immunityTimer.minutes}:{immunityTimer.seconds}
 					</div>
 					{/* Белая заливка */}
 					<div
@@ -741,7 +741,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						for: {immunityTimer.minutes}:{immunityTimer.seconds}
+						{t('map/immunity/for')} {immunityTimer.minutes}:{immunityTimer.seconds}
 					</div>
 					{/* Невидимый для размера */}
 					<div
@@ -751,7 +751,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
 					>
-						for: {immunityTimer.minutes}:{immunityTimer.seconds}
+						{t('map/immunity/for')} {immunityTimer.minutes}:{immunityTimer.seconds}
 					</div>
 						</div>
 					</div>
