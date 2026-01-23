@@ -162,7 +162,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			height={580}
 			maxHeight={580}
 			adaptiveHeight={true}
-			topOffset={76}
+			topOffset={62}
 			bottomOffset={88}
 			animateAppear
 			appearDurationMs={400}
@@ -194,7 +194,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 				<TeamInfo 
 					teamName={teamName} 
 					ownerName={ownerName}
-					top={16}
+					top={0}
 					width={326}
 					height={304}
 				>
@@ -418,7 +418,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 				{/* Новый контейнер с инфоблоком */}
 				<div style={{
 					position: 'absolute',
-					top: 336,
+					top: 320,
 					left: '50%',
 					transform: 'translateX(-50%)',
 					width: 326,
@@ -451,10 +451,10 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 				
 				{/* Скроллируемая панель */}
 				<ScrollPanel
-					top={400}
+					top={384}
 					left={16}
 					width={326}
-					height={180}
+					height={targetFactionId ? 120 : 180}
 					headerHeight={60}
 					headerContent={
 						<>
@@ -539,7 +539,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			{!isForeignFaction && (
 				<Button
 					palette="blue"
-					top={422}
+					top={398}
 					right={32}
 					width={113}
 					height={36}
@@ -860,9 +860,10 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					</div>
 				</div>
 				
-			{/* Кнопка gold distribution */}
+			{/* Кнопка gold distribution (только для своей фракции) */}
+			{!targetFactionId && (
 			<div 
-				style={{ position: 'absolute', top: 640, left: 16 }}
+				style={{ position: 'absolute', top: 572, left: 16 }}
 					onMouseDown={() => setIsGoldButton1Pressed(true)}
 					onMouseUp={() => setIsGoldButton1Pressed(false)}
 					onMouseLeave={() => setIsGoldButton1Pressed(false)}
@@ -966,10 +967,12 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 						</svg>
 					</Button>
 				</div>
+			)}
 				
-			{/* Кнопка Tax management */}
+			{/* Кнопка Tax management (только для своей фракции) */}
+			{!targetFactionId && (
 			<div 
-				style={{ position: 'absolute', top: 700, left: 16 }}
+				style={{ position: 'absolute', top: 632, left: 16 }}
 					onMouseDown={() => setIsGoldButton2Pressed(true)}
 					onMouseUp={() => setIsGoldButton2Pressed(false)}
 					onMouseLeave={() => setIsGoldButton2Pressed(false)}
@@ -1073,10 +1076,12 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 						</svg>
 					</Button>
 				</div>
+			)}
 				
-			{/* Кнопка Appointment of officers */}
+			{/* Кнопка Appointment of officers (только для своей фракции) */}
+			{!targetFactionId && (
 			<div 
-				style={{ position: 'absolute', top: 760, left: 16 }}
+				style={{ position: 'absolute', top: 692, left: 16 }}
 					onMouseDown={() => setIsGoldButton3Pressed(true)}
 					onMouseUp={() => setIsGoldButton3Pressed(false)}
 					onMouseLeave={() => setIsGoldButton3Pressed(false)}
@@ -1180,6 +1185,7 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 						</svg>
 					</Button>
 				</div>
+			)}
 				
             {/* Кнопка Coalitions (только для владельца) - ЗАКОММЕНТИРОВАНО */}
             {/* 
@@ -1280,9 +1286,10 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
             )}
             */}
 
-			{/* Кнопка Upgrade Capital (зеленая, последняя) */}
+			{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
+			{!targetFactionId && (
 			<div 
-				style={{ position: 'absolute', top: 820, left: 16 }}
+				style={{ position: 'absolute', top: 752, left: 16 }}
 				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
 				onMouseUp={() => setIsUpgradeCapitalButtonPressed(false)}
 				onMouseLeave={() => setIsUpgradeCapitalButtonPressed(false)}
@@ -1386,9 +1393,14 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 					</svg>
 				</Button>
 			</div>
+			)}
 
-            {/* Пустой блок для возможности прокрутки ниже последней кнопки */}
-            <div style={{ height: 16, position: 'relative', top: 842 }} />
+            {/* Пустой блок для возможности прокрутки (16px отступ снизу) */}
+            <div style={{ 
+				height: 16, 
+				position: 'relative', 
+				top: targetFactionId ? 564 : 804 
+			}} />
 			
 			</div>
 			

@@ -186,7 +186,11 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 				fontFamily: 'Bowlby One SC, cursive, sans-serif',
 				fontWeight: 400,
 				lineHeight: '12px',
-			}}>
+				WebkitFontSmoothing: 'antialiased',
+				MozOsxFontSmoothing: 'grayscale',
+				backfaceVisibility: 'hidden',
+				WebkitBackfaceVisibility: 'hidden',
+			} as React.CSSProperties}>
 				{label}
 			</div>
 		)}
@@ -218,6 +222,10 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 				left: 12,
 				top: '50%',
 				transform: 'translateY(-50%)',
+				WebkitFontSmoothing: 'antialiased',
+				MozOsxFontSmoothing: 'grayscale',
+				backfaceVisibility: 'hidden',
+				WebkitBackfaceVisibility: 'hidden',
 			} as React.CSSProperties}>
 				{localizeText(selectedText)}
 			</div>
@@ -229,6 +237,10 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 				left: 12,
 				top: '50%',
 				transform: 'translateY(-50%)',
+				WebkitFontSmoothing: 'antialiased',
+				MozOsxFontSmoothing: 'grayscale',
+				backfaceVisibility: 'hidden',
+				WebkitBackfaceVisibility: 'hidden',
 			} as React.CSSProperties}>
 				{localizeText(selectedText)}
 			</div>
@@ -382,6 +394,10 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 								WebkitTextStroke: `1px ${colors.black}`,
 								textStroke: `1px ${colors.black}`,
 								zIndex: 1,
+								WebkitFontSmoothing: 'antialiased',
+								MozOsxFontSmoothing: 'grayscale',
+								backfaceVisibility: 'hidden',
+								WebkitBackfaceVisibility: 'hidden',
 							} as React.CSSProperties}>
 								{localizeText(option)}
 							</div>
@@ -398,6 +414,10 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 								textStroke: '0 transparent',
 								textShadow: 'none',
 								zIndex: 2,
+								WebkitFontSmoothing: 'antialiased',
+								MozOsxFontSmoothing: 'grayscale',
+								backfaceVisibility: 'hidden',
+								WebkitBackfaceVisibility: 'hidden',
 							} as React.CSSProperties}>
 								{localizeText(option)}
 							</div>

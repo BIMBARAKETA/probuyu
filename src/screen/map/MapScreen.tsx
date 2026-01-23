@@ -157,6 +157,19 @@ export default function MapScreen() {
 	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
 	useEffect(() => { currentUserIdRef.current = _currentUserId; }, [_currentUserId]);
 
+	// Закрываем все модалки при переключении экрана
+	useEffect(() => {
+		if (currentScreen !== 'MAP') {
+			setSelected({ tile: null });
+			setShowAlreadyInBattleModal(false);
+			setShowChestOpeningModal(false);
+			setShowChat(false);
+			setShowEconomyModal(false);
+			setShowSeason7Modal(false);
+			setBattleResultModal(null);
+		}
+	}, [currentScreen]);
+
 	const queueBattleResult = useCallback((key: string, payload: BattleResultPayload) => {
 		pendingBattleResultRef.current[key] = payload;
 	}, []);
@@ -2324,32 +2337,32 @@ useEffect(() => {
 
 	return (
 		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#0E254D' }}>
-			{/* Token Switcher */}
-			<TokenSwitcher onTokenChange={() => {
-				// Profile will be reloaded by the tokenManager.onTokenChange listener
-				// console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
-			}} />
-			
-			{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
-			{currentScreen === 'MAP' && !showChat && (
-				<>
-					{/* Header (Figma-like Navigation bar) */}
-					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
-						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
-				<TopBar 
-								goldBalance={userProfile?.gold_balance || 0}
-								username={userProfile?.first_name || 'Player'}
-								level={userProfile?.level || 1}
-								avatarUrl={userProfile?.photo_url}
-						attack={userProfile?.attack || 0}
-						defense={userProfile?.defense || 0}
-							onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
-							onOpenSeason7={() => setShowSeason7Modal(true)}
-							menuRef={menuRef}
-							onToggleMenu={() => { setCurrentScreen('FACTION'); }}
-						/>
-						</div>
+		{/* Token Switcher */}
+		<TokenSwitcher onTokenChange={() => {
+			// Profile will be reloaded by the tokenManager.onTokenChange listener
+			// console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
+		}} />
+		
+		{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
+		{currentScreen === 'MAP' && !showChat && (
+			<>
+				{/* Header (Figma-like Navigation bar) */}
+				<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
+					<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
+			<TopBar 
+							goldBalance={userProfile?.gold_balance || 0}
+							username={userProfile?.first_name || 'Player'}
+							level={userProfile?.level || 1}
+							avatarUrl={userProfile?.photo_url}
+					attack={userProfile?.attack || 0}
+					defense={userProfile?.defense || 0}
+						onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
+						onOpenSeason7={() => setShowSeason7Modal(true)}
+						menuRef={menuRef}
+						onToggleMenu={() => { setCurrentScreen('FACTION'); }}
+					/>
 					</div>
+				</div>
 
 					{/* Бусты под header */}
 					{(() => {
@@ -3332,6 +3345,11 @@ useEffect(() => {
 	{/* Events screen (EVENTS) */}
 	{currentScreen === 'EVENTS' && (
 		<EventsModal />
+	)}
+
+	{/* Help screen */}
+	{currentScreen === 'HELP' && (
+		<HelpModal />
 	)}
 
 	{/* Coalitions Screen */}
