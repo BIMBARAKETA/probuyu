@@ -265,7 +265,7 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
                 paddingLeft: 16,
                 paddingRight: 16,
                 paddingTop: 0,
-                paddingBottom: 16,
+                paddingBottom: 0,
                 boxSizing: 'border-box',
               } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
             >

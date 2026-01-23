@@ -77,7 +77,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
         <ModalContainer
 			onClose={onClose}
 			width={358}
-			height={tile.is_immune && tile.immunity_expires_at ? 500 : 500}
+			height={tile.is_immune && tile.immunity_expires_at ? 529 : 471}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -144,7 +144,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					<div
 						style={{
 							position: 'absolute',
-							top: tile.is_immune && tile.immunity_expires_at ? 412 : 376,
+							top: tile.is_immune && tile.immunity_expires_at ? 465 : 407,
 							left: 14,
 							width: 326,
 							height: 48,
@@ -168,7 +168,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				) : (
 					<Button 
 						text={t('map/capture/button_capture')} 
-						top={406} 
+						top={407} 
 						left={14} 
 						width={326} 
 						height={48} 

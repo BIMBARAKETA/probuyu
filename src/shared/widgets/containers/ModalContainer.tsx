@@ -19,6 +19,15 @@ interface ModalContainerProps {
   appearDurationMs?: number;
   title?: string;
   showCloseButton?: boolean;
+  closeButtonLeft?: number; // Кастомная позиция кнопки X слева
+  closeButtonRight?: number; // Кастомная позиция кнопки X справа
+  closeButtonPalette?: 'red' | 'green' | 'blue' | 'darkblue'; // Палитра кнопки закрытия
+  closeButtonText?: string; // Текст кнопки закрытия
+  closeButtonIcon?: string; // Иконка кнопки закрытия
+  closeButtonIconWidth?: number; // Ширина иконки
+  closeButtonIconHeight?: number; // Высота иконки
+  closeButtonIconOffsetTop?: number; // Смещение иконки по вертикали
+  closeButtonIconAnimationDirection?: 'down' | 'left'; // Направление анимации иконки
   titleFontSize?: number | string;
   titleLineHeight?: number | string;
 }
@@ -37,6 +46,15 @@ export default function ModalContainer({
   appearDurationMs = 350,
   title,
   showCloseButton = true,
+  closeButtonLeft,
+  closeButtonRight,
+  closeButtonPalette = 'red',
+  closeButtonText = 'X',
+  closeButtonIcon,
+  closeButtonIconWidth = 23,
+  closeButtonIconHeight = 27,
+  closeButtonIconOffsetTop = 0,
+  closeButtonIconAnimationDirection = 'down',
   titleFontSize,
   titleLineHeight
 }: ModalContainerProps): ReactElement {
@@ -128,14 +146,20 @@ export default function ModalContainer({
         {/* Кнопка закрытия */}
         {showCloseButton && (
           <Button
-            text="X"
+            text={closeButtonIcon ? undefined : closeButtonText}
+            iconSrc={closeButtonIcon}
+            iconAlt="close"
+            iconWidth={closeButtonIconWidth}
+            iconHeight={closeButtonIconHeight}
+            iconOffsetTop={closeButtonIconOffsetTop}
+            iconAnimationDirection={closeButtonIconAnimationDirection}
             top={14}
-            right={14}
+            {...(closeButtonLeft !== undefined ? { left: closeButtonLeft } : { right: closeButtonRight !== undefined ? closeButtonRight : 14 })}
             width={36}
             height={36}
             onClick={onClose}
             zIndex={10}
-            palette="red"
+            palette={closeButtonPalette}
           />
         )}
         

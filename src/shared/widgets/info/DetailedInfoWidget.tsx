@@ -477,21 +477,53 @@ export default function DetailedInfoWidget({
 				}}
 			>
 				{/* Картинка тайла в центре */}
-				{(mineData || tileData) && (
-					<img
-						src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
-						alt={mineData ? "mine" : "tile"}
-						style={{
-							position: 'absolute',
-							top: 'calc(50% - 15px)',
-							left: '50%',
-							transform: 'translate(-50%, -50%)',
-							width: 190,
-							height: 190,
-							objectFit: 'contain',
-						}}
-					/>
-				)}
+				{(mineData || tileData) && (() => {
+					// Определяем смещение для разных групп картинок
+					let offsetPixels = 0; // По умолчанию без смещения
+					
+					// Группа 1: +8px - все шахты кроме восточных (north, south, west)
+					const isNonEastMine = mineData && (
+						mineData.zone === 'NORTH' || 
+						mineData.zone === 'SOUTH' || 
+						mineData.zone === 'WEST'
+					);
+					
+					// Группа 2: +10px - тайлы south_3 и west_3
+					const isTile10px = tileData && 
+						tileData.level === 1 && 
+						tileData.texture === 2 && 
+						(tileData.zone === 'SOUTH' || tileData.zone === 'WEST');
+					
+					// Группа 3: +14px - все восточные шахты
+					const isEastMine = mineData && mineData.zone === 'EAST';
+					
+					// Применяем смещение
+					if (isNonEastMine) {
+						offsetPixels = 8;
+					} else if (isTile10px) {
+						offsetPixels = 10;
+					} else if (isEastMine) {
+						offsetPixels = 14;
+					}
+					
+					const topOffset = `calc(50% - 15px + ${offsetPixels}px)`;
+					
+					return (
+						<img
+							src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
+							alt={mineData ? "mine" : "tile"}
+							style={{
+								position: 'absolute',
+								top: topOffset,
+								left: '50%',
+								transform: 'translate(-50%, -50%)',
+								width: 190,
+								height: 190,
+								objectFit: 'contain',
+							}}
+						/>
+					);
+				})()}
 			</div>
 			
 			{/* Bottom Text - отображается только если передан */}

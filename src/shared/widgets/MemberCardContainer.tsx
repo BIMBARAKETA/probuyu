@@ -21,8 +21,13 @@ export default function MemberCardContainer({ top, width, height, children }: Me
 			border: `1px solid ${colors.black}`,
 			borderRadius: 8,
 			boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-			overflow: 'hidden'
-		}}>
+			overflow: 'hidden',
+			willChange: 'transform',
+			backfaceVisibility: 'hidden',
+			WebkitBackfaceVisibility: 'hidden',
+			WebkitFontSmoothing: 'antialiased',
+			MozOsxFontSmoothing: 'grayscale'
+		} as React.CSSProperties}>
 			{/* Радиальная тень сверху */}
 			<div style={{
 				position: 'absolute',

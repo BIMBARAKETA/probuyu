@@ -18,6 +18,7 @@ interface ButtonProps {
   iconWidth?: number;
   iconHeight?: number;
   iconOffsetTop?: number;
+  iconAnimationDirection?: 'down' | 'left'; // Направление анимации иконки при нажатии
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
   zIndex?: number;
   fontSize?: number;
@@ -203,6 +204,7 @@ export default function Button({
   iconWidth = 24,
   iconHeight = 24,
   iconOffsetTop = 0,
+  iconAnimationDirection = 'down',
   ensureAnimationMs = 350,
   zIndex,
   fontSize,
@@ -252,23 +254,36 @@ export default function Button({
       disabled={disabled}
     >
       <ButtonBackground width={width} height={height} isPressed={isPressed} palette={palette} borderRadius={borderRadius} disabled={disabled} />
-      {iconSrc && (
-        <img 
-          src={iconSrc}
-          alt={iconAlt}
-          style={{
-            display: 'block',
-            position: 'absolute',
-            top: `${(isPressed ? 10 : 6) + iconOffsetTop}px`,
-            left: '50%',
-            transform: iconSrc.includes('coin.png') ? 'translateX(-50%) scaleX(-1)' : 'translateX(-50%)',
-            width: iconWidth,
-            height: iconHeight,
-            zIndex: 2,
-            transition: 'top 0.15s ease-in-out',
-          }}
-        />
-      )}
+      {iconSrc && (() => {
+        const getTransform = () => {
+          const baseTransform = iconSrc.includes('coin.png') ? 'scaleX(-1)' : '';
+          
+          if (iconAnimationDirection === 'left') {
+            const translateX = isPressed ? 'calc(-50% - 4px)' : '-50%';
+            return baseTransform ? `translateX(${translateX}) ${baseTransform}` : `translateX(${translateX})`;
+          } else {
+            return baseTransform ? `translateX(-50%) ${baseTransform}` : 'translateX(-50%)';
+          }
+        };
+        
+        return (
+          <img 
+            src={iconSrc}
+            alt={iconAlt}
+            style={{
+              display: 'block',
+              position: 'absolute',
+              top: iconAnimationDirection === 'down' ? `${(isPressed ? 10 : 6) + iconOffsetTop}px` : `${6 + iconOffsetTop}px`,
+              left: '50%',
+              transform: getTransform(),
+              width: iconWidth,
+              height: iconHeight,
+              zIndex: 2,
+              transition: iconAnimationDirection === 'down' ? 'top 0.15s ease-in-out' : 'transform 0.15s ease-in-out',
+            }}
+          />
+        );
+      })()}
       {!iconSrc && <ButtonTextComponent text={typeof displayText === 'string' ? displayText : ''} isPressed={isPressed} fontSize={fontSize} />}
       {!iconSrc && typeof displayText !== 'string' && (
         <div style={{

@@ -9,10 +9,12 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { BoldTitle, DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 import { Selector, ScrollPanel, Button, MemberCardContainer } from '../../../shared/widgets';
+import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
 import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import coinIcon from '../../../assets/common/coin.png';
+import triangleIcon from '../../../assets/main_menu/triangle.png';
 import { useTranslation } from '../../../localization';
 
 // Helper функция для получения URL фото участника
@@ -43,6 +45,7 @@ interface MemberCardProps {
 	avatar: string;
 	name: string;
 	role: string;
+	rawRole?: string; // Оригинальная роль: 'OWNER' | 'OFFICER' | 'MEMBER'
 	level: number;
 	status: string;
 	attack: number;
@@ -62,6 +65,7 @@ function MemberCard({
 	avatar,
 	name,
 	role,
+	rawRole,
 	status,
 	attack,
 	defence,
@@ -452,7 +456,9 @@ function MemberCard({
 		<div style={{
 			position: 'absolute',
 			bottom: 16,
-			right: 12
+			right: 12,
+			overflow: 'hidden',
+			borderRadius: 10
 		}}>
 			<Button
 				text={t('map/faction/members_list/button_increase')}
@@ -461,6 +467,18 @@ function MemberCard({
 				palette="blue"
 				onClick={() => { onSelectMember(userId); navigate('promote_player'); }}
 			/>
+			{/* ButtonMaskOverlay для блокировки кнопки повышения офицеров */}
+			{rawRole === 'OFFICER' && (
+				<ButtonMaskOverlay
+					top={0}
+					left={0}
+					width={147}
+					height={36}
+					isVisible={true}
+					zIndex={20}
+					opacity={0.5}
+				/>
+			)}
 		</div>
 		)}
 		</MemberCardContainer>
@@ -547,7 +565,20 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 
 	return (
 		<>
-		<ModalContainer onClose={handleClose} width={358} height={600} animateAppear appearDurationMs={400}>
+		<ModalContainer 
+			onClose={handleClose} 
+			width={358} 
+			height={600} 
+			animateAppear 
+			appearDurationMs={400} 
+			closeButtonLeft={16}
+			closeButtonPalette="blue"
+			closeButtonIcon={triangleIcon}
+			closeButtonIconWidth={16}
+			closeButtonIconHeight={20}
+			closeButtonIconOffsetTop={1}
+			closeButtonIconAnimationDirection="left"
+		>
 			{/* Кастомный заголовок в две строки */}
 			<>
 				{/* Контур (stroke) - первая строка */}
@@ -555,8 +586,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					...BoldTitle(),
 					margin: 0,
 					position: 'absolute',
-					top: 14,
-					left: 16,
+					top: 12,
+					left: '50%',
+					transform: 'translateX(-50%)',
 					color: 'transparent',
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
@@ -567,8 +599,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					...BoldTitle(),
 					margin: 0,
 					position: 'absolute',
-					top: 14,
-					left: 16,
+					top: 12,
+					left: '50%',
+					transform: 'translateX(-50%)',
 					WebkitTextStroke: '0 transparent',
 					textStroke: '0 transparent',
 					textShadow: 'none',
@@ -581,8 +614,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
-				top: 44,
-				left: 16,
+				top: 42,
+				left: '50%',
+				transform: 'translateX(-50%)',
 				color: 'transparent',
 				WebkitTextStroke: `2.5px ${colors.black}`,
 				textStroke: `2.5px ${colors.black}`,
@@ -593,8 +627,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
-				top: 44,
-				left: 16,
+				top: 42,
+				left: '50%',
+				transform: 'translateX(-50%)',
 				WebkitTextStroke: '0 transparent',
 				textStroke: '0 transparent',
 				textShadow: 'none',
@@ -741,6 +776,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 								avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
 								name={it.m.first_name || it.m.user_id.slice(0, 8)}
 								role={localizedRole}
+								rawRole={rawRole}
 								level={1}
 								status={joinedStatus}
 								attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
