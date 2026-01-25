@@ -469,3 +469,5 @@ map/defeat/continue,ПРОДОЛЖИТЬ,CONTINUE
 map/defeat/next_attack,Следующая атака доступна через,Next attack available in
 map/immunity/will_be_immune,Клетка будет под иммунитетом,The cell will be immune
 map/immunity/for,в течение:,for:
+map/immunity/newcomer_buff,БОНУС НОВИЧКА,NEWCOMER BUFF
+map/immunity/hp_bonus,HP БОНУС,HP BONUS

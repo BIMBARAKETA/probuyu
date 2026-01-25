@@ -21,6 +21,8 @@ export interface ApiTile {
 	defeated_faction_id?: string | null;
 	damage_total?: number | null;
 	defense_contributed?: number | null;
+	bonus_damage?: number | null;
+	bonus_heal?: number | null;
 }
 
 // Вычисляет максимальное HP тайла на основе его уровня
@@ -53,6 +55,8 @@ export interface ApiMine {
 	defeated_faction_id?: string | null;
 	damage_total?: number | null;
 	defense_contributed?: number | null;
+	bonus_damage?: number | null;
+	bonus_heal?: number | null;
 }
 
 export interface ApiEvent {

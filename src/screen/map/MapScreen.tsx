@@ -134,7 +134,14 @@ export default function MapScreen() {
 	type TileDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
 	type MineDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
 	type BattleResultKind = 'capture_victory' | 'capture_defeat' | 'defend_victory' | 'defend_defeat';
-	type BattleSummaryForModal = { damage_total: number; defense_contributed: number; max_hp: number; my_defense?: number };
+	type BattleSummaryForModal = {
+		damage_total: number;
+		defense_contributed: number;
+		max_hp: number;
+		bonus_damage?: number;
+		bonus_heal?: number;
+		my_defense?: number;
+	};
 	type BattleResultPayload = {
 		kind: BattleResultKind;
 		tileData: TileDataForModal;
@@ -1727,6 +1734,8 @@ useEffect(() => {
 									winning_faction_id: tileDetails!.winning_faction_id ?? null,
 									damage_total: tileDetails!.damage_total,
 									defense_contributed: tileDetails!.defense_contributed,
+									bonus_damage: (tileDetails as any).bonus_damage ?? null,
+									bonus_heal: (tileDetails as any).bonus_heal ?? null,
 								}
 							: t
 					)
@@ -1767,6 +1776,8 @@ useEffect(() => {
 						damage_total: Number(tileDetails?.damage_total ?? effectiveTile.damage_total ?? 0),
 						defense_contributed: Number(tileDetails?.defense_contributed ?? effectiveTile.defense_contributed ?? 0),
 						max_hp: Number(effectiveTile.hp ?? 0),
+						bonus_damage: Number((tileDetails as any)?.bonus_damage ?? (effectiveTile as any)?.bonus_damage ?? 0),
+						bonus_heal: Number((tileDetails as any)?.bonus_heal ?? (effectiveTile as any)?.bonus_heal ?? 0),
 					};
 					const immunity_expires_at = tileDetails?.immunity_expires_at ?? effectiveTile.immunity_expires_at ?? null;
 					const defendingFactionId =
@@ -1982,6 +1993,8 @@ useEffect(() => {
 				damage_total: Number(mine.damage_total ?? 0),
 				defense_contributed: Number(mine.defense_contributed ?? 0),
 				max_hp: Number(mine.hp ?? 0),
+				bonus_damage: Number((mine as any).bonus_damage ?? 0),
+				bonus_heal: Number((mine as any).bonus_heal ?? 0),
 			};
 			const immunity_expires_at = mine.immunity_expires_at ?? null;
 			if (queued) {

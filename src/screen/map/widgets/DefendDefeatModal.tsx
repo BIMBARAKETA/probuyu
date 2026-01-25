@@ -11,7 +11,7 @@ interface DefeatModalProps {
 	onClose: () => void;
 	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
 	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
-	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number };
+	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
 }
 
@@ -31,6 +31,9 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 	const attackValue = Number(battleSummary?.damage_total ?? 0);
 	const defenseValue = Number(battleSummary?.defense_contributed ?? 0);
 	const maxHp = Number(battleSummary?.max_hp ?? 0);
+	const bonusDamage = Number(battleSummary?.bonus_damage ?? 0);
+	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
+	const attackWithBonus = attackValue + bonusDamage;
 	const defensePlusHpValue = defenseValue + maxHp;
 	const totalValue = attackValue + defensePlusHpValue;
 
@@ -361,12 +364,18 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 								height: 80,
 								blocks: [
 									{ 
-										topText: t('map/defeat/total_defense_hp'),
-										bottomText: `${defenseValue} + ${maxHp}`,
+										text1: t('map/defeat/total_defense_hp'),
+										value1: `${defenseValue}`,
+										value2: `${defensePlusHpValue}`,
+										value2Color: colors.green,
+										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/hp_bonus')}` : undefined,
 									},
 									{ 
-										topText: t('map/defeat/total_attack'),
-										bottomText: `${attackValue}`,
+										text1: t('map/defeat/total_attack'),
+										value1: `${attackValue}`,
+										value2: `${attackWithBonus}`,
+										value2Color: colors.green,
+										text3: bonusDamage > 0 ? `+${bonusDamage} ${t('map/immunity/newcomer_buff')}` : undefined,
 									}
 								]
 							}}
