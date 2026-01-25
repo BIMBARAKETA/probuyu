@@ -18,6 +18,7 @@ export interface ApiTile {
 	current_hp?: number | null;
 	defending_faction_id?: string | null;
 	winning_faction_id?: string | null;
+	defeated_faction_id?: string | null;
 	damage_total?: number | null;
 	defense_contributed?: number | null;
 }
@@ -49,6 +50,7 @@ export interface ApiMine {
 	current_hp?: number | null;
 	defending_faction_id?: string | null;
 	winning_faction_id?: string | null;
+	defeated_faction_id?: string | null;
 	damage_total?: number | null;
 	defense_contributed?: number | null;
 }

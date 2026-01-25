@@ -144,6 +144,9 @@ export default function MapScreen() {
 	};
 	const [battleResultModal, setBattleResultModal] = useState<BattleResultPayload | null>(null);
 	const pendingBattleResultRef = useRef<Record<string, BattleResultPayload>>({});
+	// Результат боя для текущего клиента (для иконки на карте во время иммунитета).
+	// ВАЖНО: это state, чтобы гарантировать перерисовку карты без клика.
+	const [immunityOutcomeByKey, setImmunityOutcomeByKey] = useState<Record<string, 'win' | 'lose'>>({});
 	const tilesRef = useRef<ApiTile[]>([]);
 	const minesRef = useRef<ApiMine[]>([]);
 	const clientFactionIdRef = useRef<string | null>(null);
@@ -172,6 +175,13 @@ export default function MapScreen() {
 
 	const queueBattleResult = useCallback((key: string, payload: BattleResultPayload) => {
 		pendingBattleResultRef.current[key] = payload;
+		// Для UI на карте: помним, что конкретно МЫ выиграли/проиграли этот бой.
+		const kind = payload.kind;
+		if (kind === 'capture_victory' || kind === 'defend_victory') {
+			setImmunityOutcomeByKey(prev => (prev[key] === 'win' ? prev : { ...prev, [key]: 'win' }));
+		} else if (kind === 'capture_defeat' || kind === 'defend_defeat') {
+			setImmunityOutcomeByKey(prev => (prev[key] === 'lose' ? prev : { ...prev, [key]: 'lose' }));
+		}
 	}, []);
 	
 	if (combatStatus) {
@@ -1313,6 +1323,13 @@ useEffect(() => {
 			}
 			// очистка сохранённого результата боя для этого тайла (чтобы не держать мусор)
 			delete pendingBattleResultRef.current[`tile:${data.tile_id}`];
+			setImmunityOutcomeByKey(prev => {
+				const key = `tile:${data.tile_id}`;
+				if (!(key in prev)) return prev;
+				const next = { ...prev };
+				delete next[key];
+				return next;
+			});
 			delete myDefenseByTileIdRef.current[data.tile_id];
 			delete totalDefenseByTileIdRef.current[data.tile_id];
 			
@@ -1351,6 +1368,13 @@ useEffect(() => {
 			}
 			// очистка сохранённого результата боя для этой шахты
 			delete pendingBattleResultRef.current[`mine:${data.mine_id}`];
+			setImmunityOutcomeByKey(prev => {
+				const key = `mine:${data.mine_id}`;
+				if (!(key in prev)) return prev;
+				const next = { ...prev };
+				delete next[key];
+				return next;
+			});
 			delete myDefenseByMineIdRef.current[data.mine_id];
 			delete totalDefenseByMineIdRef.current[data.mine_id];
 			
@@ -1393,7 +1417,14 @@ useEffect(() => {
 			setTiles(prevTiles => {
 				const updatedTiles = prevTiles.map(t =>
 					t.id === data.tile_id
-						? { ...t, is_immune: true, immunity_expires_at: data.immunity_expires_at }
+						? {
+								...t,
+								is_immune: true,
+								immunity_expires_at: data.immunity_expires_at,
+								// Сервер шлёт эти поля в *_IMMUNITY_ACTIVATED — сохраняем, чтобы UI мог показать кубок/череп/щит без клика.
+								winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? t.winning_faction_id ?? null,
+								defeated_faction_id: data.defeated_faction_id ?? t.defeated_faction_id ?? null,
+							}
 						: t
 				);
 				console.log(`✅ [MapScreen] Updated tile ${data.tile_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
@@ -1426,7 +1457,13 @@ useEffect(() => {
 			setMines(prevMines => {
 				const updatedMines = prevMines.map(m =>
 					m.id === data.mine_id
-						? { ...m, is_immune: true, immunity_expires_at: data.immunity_expires_at }
+						? {
+								...m,
+								is_immune: true,
+								immunity_expires_at: data.immunity_expires_at,
+								winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? m.winning_faction_id ?? null,
+								defeated_faction_id: data.defeated_faction_id ?? m.defeated_faction_id ?? null,
+							}
 						: m
 				);
 				console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
@@ -2408,6 +2445,7 @@ useEffect(() => {
 						mineIconByType={mineIconByType}
 						capitalIconByZone={capitalIconByZone}
 						clientFactionId={clientFactionId}
+						immunityOutcomeByKey={immunityOutcomeByKey}
 						factions={factions}
 						tileDamage={tileDamage}
 						getBattleEventForTile={getBattleEventForTile}

@@ -22,6 +22,7 @@ interface HexGridCanvasProps {
 	capitalIconByZone?: Record<'NORTH' | 'EAST' | 'SOUTH' | 'WEST', string>;
 	className?: string;
 	clientFactionId?: string | null;
+	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
 	getBattleInteractionType?: (tile: ApiTile, event: ApiEvent | null) => BattleInteractionType;
 	getBattleEventForTile?: (tileId: string) => ApiEvent | null;
 	getBattleTimeRemaining?: (event: ApiEvent) => number;
@@ -44,6 +45,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		events = [],
 		factions = [],
 		clientFactionId = null,
+		immunityOutcomeByKey = {},
 		tileDamage = {},
 		onTileClick,
 	} = props;
@@ -396,6 +398,7 @@ useEffect(() => {
 			events: events,
 			factions: factions,
 			clientFactionId: clientFactionId,
+			immunityOutcomeByKey,
 			tileDamage: tileDamage,
 			viewX: view.x,
 			viewY: view.y,
@@ -415,7 +418,7 @@ useEffect(() => {
 				console.error('❌ [HexGridCanvas] Render error:', error);
 			});
 		}
-	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, tileDamage, view, canvasSize, tileWidth, tileHeight, cols, rows]);
+	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, immunityOutcomeByKey, tileDamage, view, canvasSize, tileWidth, tileHeight, cols, rows]);
 	
 	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }
 	

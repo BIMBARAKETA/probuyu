@@ -259,6 +259,9 @@ export interface ImmunityActivatedData {
   x: number;
   y: number;
   owner_faction_id: string | null;
+  // Сервер шлёт их при активации иммунитета после финала боя
+  winning_faction_id?: string | null;
+  defeated_faction_id?: string | null;
   immunity_expires_at: number; // Unix timestamp в секундах
   server_time?: number; // Опциональное: текущее время сервера (Unix timestamp в секундах)
 }

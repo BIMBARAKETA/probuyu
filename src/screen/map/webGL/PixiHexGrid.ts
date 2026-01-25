@@ -4,6 +4,9 @@ import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
 import { createHPBar, createHexBorder, createTextWithShadow, formatTime, createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
 import { MOCK_MODE } from '../../../config';
+import trophyIcon from '../../../assets/common/trophy.png';
+import skullIcon from '../../../assets/common/skull.png';
+import shieldIcon from '../../../assets/common/defend.png';
 
 /**
  * Управляет hex grid сеткой на PixiJS
@@ -13,6 +16,7 @@ export class PixiHexGrid {
 	private stage: PIXI.Container;
 	private tilesContainer: PIXI.Container; // Содержит ВСЁ: тайлы, столицы, шахты (с изометрической сортировкой)
 	private eventsContainer: PIXI.Container;
+	private immunityContainer: PIXI.Container; // Слой индикаторов иммунитета (отдельно от eventsContainer, чтобы не мигал)
 	
 	// Карта texture paths для кэширования
 	private textures: Map<string, PIXI.Texture> = new Map();
@@ -40,6 +44,11 @@ export class PixiHexGrid {
 	private tileDamage: Record<string, number> = {}; // tile_id/mine_id -> current HP
 	private timerUpdateInterval?: number;
 	private renderCallback?: () => void; // Callback для принудительной перерисовки
+	private currentImmunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
+
+	// Текстуры иконок иммунитета (грузим через PIXI.Assets.load, иначе может не отрисоваться без доп. ререндера)
+	private immunityIconTextures: { trophy?: PIXI.Texture; skull?: PIXI.Texture; shield?: PIXI.Texture } = {};
+	private immunityIconsLoadingPromise?: Promise<void>;
 
 	// Кэш данных для предотвращения лишних перерисовок
 	private lastDataHash: string = '';
@@ -53,10 +62,12 @@ export class PixiHexGrid {
 		// tilesContainer содержит ВСЁ (тайлы, столицы, шахты) с правильной изометрической сортировкой
 		this.tilesContainer = new PIXI.Container();
 		this.eventsContainer = new PIXI.Container();
+		this.immunityContainer = new PIXI.Container();
 		
 		// Добавляем в stage в правильном порядке (z-index)
 		this.stage.addChild(this.tilesContainer);
 		this.stage.addChild(this.eventsContainer);
+		this.stage.addChild(this.immunityContainer);
 		
 		// console.log('🏗️ [PixiHexGrid] Hex grid initialized');
 	}
@@ -113,15 +124,45 @@ export class PixiHexGrid {
 		this.currentClientFactionId = data.clientFactionId;
 		this.currentFactions = data.factions;
 		this.tileDamage = data.tileDamage;
+		this.currentImmunityOutcomeByKey = data.immunityOutcomeByKey;
 		
 		// Обновляем слой событий (battles/upgrades)
 		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
 		// Обновляем слой иммунитета
-		this.updateImmunityLayer(data.tiles, data.mines);
+		if (data.tiles.some(t => t.is_immune) || data.mines.some(m => m.is_immune)) {
+			await this.ensureImmunityIconsLoaded();
+		}
+		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey);
 		
 		// Запускаем таймер обновления событий (если еще не запущен)
 		this.startEventTimer();
+	}
+
+	private async ensureImmunityIconsLoaded(): Promise<void> {
+		if (this.immunityIconTextures.trophy && this.immunityIconTextures.skull && this.immunityIconTextures.shield) {
+			return;
+		}
+		if (!this.immunityIconsLoadingPromise) {
+			this.immunityIconsLoadingPromise = Promise.all([
+				PIXI.Assets.load(trophyIcon),
+				PIXI.Assets.load(skullIcon),
+				PIXI.Assets.load(shieldIcon),
+			])
+				.then(([trophy, skull, shield]) => {
+					this.immunityIconTextures = {
+						trophy: trophy as PIXI.Texture,
+						skull: skull as PIXI.Texture,
+						shield: shield as PIXI.Texture,
+					};
+				})
+				.catch((e) => {
+					// Не ломаем карту, просто не показываем индикатор
+					console.error('❌ [PixiHexGrid] Failed to load immunity icon textures', e);
+					this.immunityIconsLoadingPromise = undefined;
+				});
+		}
+		await this.immunityIconsLoadingPromise;
 	}
 	
 	/**
@@ -732,21 +773,58 @@ export class PixiHexGrid {
 	}
 	
 	/**
-	 * Обновить слой иммунитета (серая обводка вокруг иммунных клеток/шахт)
+	 * Обновить слой иммунитета (плашка с иконкой: победа/поражение/третья сторона)
 	 */
-	private updateImmunityLayer(tiles: ApiTile[], mines: ApiMine[]): void {
-		// Удаляем старые индикаторы иммунитета из eventsContainer
-		// Находим все контейнеры иммунитета и удаляем их
-		const immunityIndicators = this.eventsContainer.children.filter(
-			child => (child as any).isImmunityIndicator === true
-		);
-		immunityIndicators.forEach(indicator => {
-			this.eventsContainer.removeChild(indicator);
-			indicator.destroy();
-		});
-		
-		// Серый цвет для иммунитета
-		const immunityColor = 0x808080; // Серый цвет
+	private updateImmunityLayer(
+		tiles: ApiTile[],
+		mines: ApiMine[],
+		clientFactionId?: string | null,
+		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>
+	): void {
+		// Очищаем только слой иммунитета (НЕ eventsContainer, иначе будет мигать при активных боях/таймерах)
+		const old = this.immunityContainer.removeChildren();
+		old.forEach((c: any) => c.destroy?.({ children: true }));
+
+		const getBadgeTexture = (
+			key: string,
+			defendingFactionId: string | null,
+			winningFactionId: string | null,
+			defeatedFactionId: string | null
+		): PIXI.Texture => {
+			// 0) Если сервер прислал победителя/проигравшего — это самый точный и мгновенный сигнал (не требует клика).
+			if (clientFactionId && winningFactionId && clientFactionId === winningFactionId) {
+				return this.immunityIconTextures.trophy ?? PIXI.Texture.EMPTY;
+			}
+			if (clientFactionId && defeatedFactionId && clientFactionId === defeatedFactionId) {
+				return this.immunityIconTextures.skull ?? PIXI.Texture.EMPTY;
+			}
+
+			// 1) Явный локальный исход (нужен, чтобы проигравший атакер видел череп)
+			const cached = immunityOutcomeByKey?.[key];
+			if (cached === 'win') return this.immunityIconTextures.trophy ?? PIXI.Texture.EMPTY;
+			if (cached === 'lose') return this.immunityIconTextures.skull ?? PIXI.Texture.EMPTY;
+
+			// 2) Фолбек по summary-полям, которые сервер может отдавать во время иммунитета
+			if (clientFactionId && winningFactionId === clientFactionId) return this.immunityIconTextures.trophy ?? PIXI.Texture.EMPTY;
+			if (clientFactionId && defendingFactionId === clientFactionId && winningFactionId && winningFactionId !== clientFactionId) {
+				return this.immunityIconTextures.skull ?? PIXI.Texture.EMPTY;
+			}
+
+			// 3) Третья сторона (не участвовала) — щит
+			return this.immunityIconTextures.shield ?? PIXI.Texture.EMPTY;
+		};
+
+		const createImmunityBadge = (texture: PIXI.Texture): PIXI.Container => {
+			const container = new PIXI.Container();
+
+			const icon = new PIXI.Sprite(texture);
+			icon.anchor.set(0.5, 0.5);
+			icon.width = 36;
+			icon.height = 36;
+			container.addChild(icon);
+
+			return container;
+		};
 		
 		// Рендерим иммунитет для клеток
 		tiles.forEach(tile => {
@@ -755,13 +833,17 @@ export class PixiHexGrid {
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
 				immunityContainer.position.set(x, y);
+
+				const defendingFactionId = (tile.defending_faction_id ?? null) as string | null;
+				const winningFactionId = ((tile.winning_faction_id ?? null) ?? (tile.faction_id ?? null)) as string | null;
+				const defeatedFactionId = (tile.defeated_faction_id ?? null) as string | null;
+				const key = `tile:${tile.id}`;
+				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
+				const badge = createImmunityBadge(badgeTexture);
+				badge.position.set(0, -this.tileHeight * 0.2);
+				immunityContainer.addChild(badge);
 				
-				// Создаем серую обводку
-				const border = createHexBorder(this.tileWidth, this.tileHeight, immunityColor, 3);
-				border.y = 6.5; // Та же позиция, что и для боевых границ
-				immunityContainer.addChild(border);
-				
-				this.eventsContainer.addChild(immunityContainer);
+				this.immunityContainer.addChild(immunityContainer);
 			}
 		});
 		
@@ -772,13 +854,17 @@ export class PixiHexGrid {
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
 				immunityContainer.position.set(x, y);
+
+				const defendingFactionId = (mine.defending_faction_id ?? null) as string | null;
+				const winningFactionId = ((mine.winning_faction_id ?? null) ?? (mine.faction_id ?? null)) as string | null;
+				const defeatedFactionId = (mine.defeated_faction_id ?? null) as string | null;
+				const key = `mine:${mine.id}`;
+				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
+				const badge = createImmunityBadge(badgeTexture);
+				badge.position.set(0, -this.tileHeight * 0.2);
+				immunityContainer.addChild(badge);
 				
-				// Создаем серую обводку
-				const border = createHexBorder(this.tileWidth, this.tileHeight, immunityColor, 3);
-				border.y = 6.5; // Та же позиция, что и для боевых границ
-				immunityContainer.addChild(border);
-				
-				this.eventsContainer.addChild(immunityContainer);
+				this.immunityContainer.addChild(immunityContainer);
 			}
 		});
 	}

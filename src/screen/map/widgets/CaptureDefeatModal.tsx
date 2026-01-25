@@ -582,12 +582,12 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 							pointerEvents: 'none',
 						}}
 					>
-						{/* Внутренний зеленый кружок */}
+						{/* Внутренний красный кружок (поражение) */}
 						<div style={{
 							width: 8,
 							height: 8,
 							borderRadius: '50%',
-							background: colors.green,
+							background: colors.red,
 						}} />
 					</div>
 					

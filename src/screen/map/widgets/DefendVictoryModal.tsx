@@ -56,15 +56,15 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 		return () => window.clearInterval(id);
 	}, [immunity_expires_at]);
 	
-	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
-	const attackPercent = totalValue > 0 ? attackValue / totalValue : 0.5;
+	// Для защиты: зелёная (защита+HP) должна быть СЛЕВА, красная (атака) справа
+	const defensePercent = totalValue > 0 ? defensePlusHpValue / totalValue : 0.5;
 	
-	// Вычисляем позицию кружка в пикселях (на границе между зеленым и красным)
+	// Вычисляем позицию кружка в пикселях (центр), ОТ ЛЕВОГО края прогрессбара
 	const circlePos = React.useMemo(() => {
 		const minPos = CIRCLE_RADIUS;
 		const maxPos = PROGRESS_BAR_WIDTH - CIRCLE_RADIUS;
-		return minPos + attackPercent * (maxPos - minPos);
-	}, [attackPercent]);
+		return minPos + defensePercent * (maxPos - minPos);
+	}, [defensePercent]);
 	
 	// Добавляем стили для скрытия скроллбара
 	React.useEffect(() => {
@@ -447,91 +447,94 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 						</div>
 					</div>
 					
-					{/* Прогрессбар */}
-					<div
-						style={{
-							position: 'absolute',
-							top: 50,
-							right: 54,
-							width: 187,
-							height: 16,
-							border: `1px solid ${colors.black}`,
-							borderRadius: 10,
-							overflow: 'hidden',
-							zIndex: 47,
-						}}
-					>
-						{/* Красное заполнение (защита) - слева */}
-						<div style={{
-							position: 'absolute',
-							top: 0,
-							left: 0,
-							width: `${(1 - attackPercent) * 100}%`,
-							height: '100%',
-							background: colors.red,
-							borderRadius: 10,
-						}}>
-							{/* Внутренняя тень - верхняя половина */}
+					{/* Прогрессбар + кружок (в одном контейнере, чтобы позиционирование было корректным) */}
+					<div style={{ position: 'absolute', top: 49, right: 54, width: PROGRESS_BAR_WIDTH, height: 18, zIndex: 47 }}>
+						{/* Прогрессбар */}
+						<div
+							style={{
+								position: 'absolute',
+								top: 1,
+								left: 0,
+								width: PROGRESS_BAR_WIDTH,
+								height: 16,
+								border: `1px solid ${colors.black}`,
+								borderRadius: 10,
+								overflow: 'hidden',
+								zIndex: 47,
+							}}
+						>
+							{/* Зеленое заполнение (защита+HP) - слева */}
 							<div style={{
 								position: 'absolute',
 								top: 0,
-								left: 2,
-								width: 'calc(100% - 4px)',
-								height: '50%',
-								background: colors.red_glare,
-								borderRadius: '4px 4px 0 0',
-							}} />
-						</div>
-						
-						{/* Зеленое заполнение (атака) - справа */}
-						<div style={{
-							position: 'absolute',
-							top: 0,
-							right: 0,
-							width: `${attackPercent * 100}%`,
-							height: '100%',
-							background: colors.green_bright_shadow,
-							borderRadius: 10,
-							overflow: 'hidden',
-						}}>
-							{/* Внутренняя тень заполнения - нижняя половина */}
+								left: 0,
+								width: `${defensePercent * 100}%`,
+								height: '100%',
+								background: colors.green_bright_shadow,
+								borderRadius: 10,
+								overflow: 'hidden',
+							}}>
+								{/* Внутренняя тень заполнения - нижняя половина */}
+								<div style={{
+									position: 'absolute',
+									top: '50%',
+									left: 2,
+									width: 'calc(100% - 4px)',
+									height: '50%',
+									background: colors.green,
+									borderRadius: '4px 4px 0 0',
+								}} />
+							</div>
+							
+							{/* Красное заполнение (атака) - справа */}
 							<div style={{
 								position: 'absolute',
-								top: '50%',
-								left: 2,
-								width: 'calc(100% - 4px)',
-								height: '50%',
+								top: 0,
+								right: 0,
+								width: `${(1 - defensePercent) * 100}%`,
+								height: '100%',
+								background: colors.red,
+								borderRadius: 10,
+							}}>
+								{/* Внутренняя тень - верхняя половина */}
+								<div style={{
+									position: 'absolute',
+									top: 0,
+									left: 2,
+									width: 'calc(100% - 4px)',
+									height: '50%',
+									background: colors.red_glare,
+									borderRadius: '4px 4px 0 0',
+								}} />
+							</div>
+						</div>
+						
+						{/* Кружок на границе */}
+						<div 
+							style={{
+								position: 'absolute',
+								top: 0,
+								left: circlePos - CIRCLE_RADIUS,
+								width: 18,
+								height: 18,
+								borderRadius: '50%',
+								background: colors.white,
+								border: `1px solid ${colors.black}`,
+								zIndex: 48,
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								pointerEvents: 'none',
+							}}
+						>
+							{/* Внутренний зеленый кружок (победа) */}
+							<div style={{
+								width: 8,
+								height: 8,
+								borderRadius: '50%',
 								background: colors.green,
-								borderRadius: '4px 4px 0 0',
 							}} />
 						</div>
-					</div>
-					
-					{/* Кружок на прогрессбаре - статическая позиция (граница между атакой и защитой) */}
-					<div 
-						style={{
-							position: 'absolute',
-							top: 49,
-							right: 54 + circlePos - CIRCLE_RADIUS,
-							width: 18,
-							height: 18,
-							borderRadius: '50%',
-							background: colors.white,
-							border: `1px solid ${colors.black}`,
-							zIndex: 48,
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-							pointerEvents: 'none',
-						}}
-					>
-						{/* Внутренний красный кружок */}
-						<div style={{
-							width: 8,
-							height: 8,
-							borderRadius: '50%',
-							background: colors.red,
-						}} />
 					</div>
 					
 					{/* Текст "battle results" */}
