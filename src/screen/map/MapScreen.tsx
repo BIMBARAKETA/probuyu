@@ -3489,21 +3489,37 @@ useEffect(() => {
 	{battleResultModal?.kind === 'capture_victory' && (
 		<CaptureVictoryModal
 			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
 		/>
 	)}
 	{battleResultModal?.kind === 'capture_defeat' && (
 		<CaptureDefeatModal
 			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
 		/>
 	)}
 	{battleResultModal?.kind === 'defend_victory' && (
 		<DefendVictoryModal
 			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
 		/>
 	)}
 	{battleResultModal?.kind === 'defend_defeat' && (
 		<DefendDefeatModal
 			onClose={() => setBattleResultModal(null)}
+			tileData={battleResultModal.tileData}
+			mineData={battleResultModal.mineData}
+			battleSummary={battleResultModal.battleSummary}
+			immunity_expires_at={battleResultModal.immunity_expires_at}
 		/>
 	)}
 	</div>
