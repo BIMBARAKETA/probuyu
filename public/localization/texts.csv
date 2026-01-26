@@ -471,3 +471,5 @@ map/immunity/will_be_immune,Клетка будет под иммунитето�
 map/immunity/for,в течение:,for:
 map/immunity/newcomer_buff,БОНУС НОВИЧКА,NEWCOMER BUFF
 map/immunity/hp_bonus,HP БОНУС,HP BONUS
+map/immunity/captured,ЗАХВАЧЕНО,CAPTURED
+map/immunity/defended,ЗАЩИЩЕНА,DEFENDED
