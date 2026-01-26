@@ -5,6 +5,7 @@ import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_s
 import attackIcon from '../../../assets/common/attack.png';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
 
 interface ImmuneCapturedModalProps {
@@ -134,6 +135,7 @@ export default function ImmuneCapturedModal({
 					boxSizing: 'border-box',
 					display: 'flex',
 					flexDirection: 'column',
+					...modalPopStyle(400),
 				}}
 				onClick={(e) => e.stopPropagation()}
 			>

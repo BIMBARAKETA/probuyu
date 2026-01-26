@@ -5,6 +5,7 @@ import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_s
 import Button from '../../../shared/widgets/active_elements/Button';
 import trophyIcon from '../../../assets/common/trophy.png';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
 
 interface VictoryModalProps {
@@ -128,6 +129,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					boxSizing: 'border-box',
 					display: 'flex',
 					flexDirection: 'column',
+					...modalPopStyle(400),
 				}}
 				onClick={(e) => e.stopPropagation()}
 			>

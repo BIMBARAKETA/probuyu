@@ -5,6 +5,7 @@ import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_s
 import Button from '../../../shared/widgets/active_elements/Button';
 import skullIcon from '../../../assets/common/skull.png';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
 
 interface DefeatModalProps {
@@ -128,6 +129,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					boxSizing: 'border-box',
 					display: 'flex',
 					flexDirection: 'column',
+					...modalPopStyle(400),
 				}}
 				onClick={(e) => e.stopPropagation()}
 			>

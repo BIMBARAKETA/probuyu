@@ -5,6 +5,7 @@ import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_s
 import defendIcon from '../../../assets/common/defend.png';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
 
 interface ImmuneDefendedModalProps {
@@ -134,6 +135,7 @@ export default function ImmuneDefendedModal({
 					boxSizing: 'border-box',
 					display: 'flex',
 					flexDirection: 'column',
+					...modalPopStyle(400),
 				}}
 				onClick={(e) => e.stopPropagation()}
 			>
