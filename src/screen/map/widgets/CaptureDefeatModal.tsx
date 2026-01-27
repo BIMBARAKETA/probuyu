@@ -36,7 +36,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
 	const attackWithBonus = attackValue + bonusDamage;
 	const defensePlusHpValue = defenseValue + maxHp;
-	const totalValue = attackValue + defensePlusHpValue;
+	const totalValue = attackWithBonus + defensePlusHpValue;
 
 	// Таймер иммунитета (реальный, берём из immunity_expires_at)
 	const [immunityTimer, setImmunityTimer] = React.useState<{ minutes: string; seconds: string }>({
@@ -61,7 +61,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 	}, [immunity_expires_at]);
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
-	const attackPercent = totalValue > 0 ? attackValue / totalValue : 0.5;
+	const attackPercent = totalValue > 0 ? attackWithBonus / totalValue : 0.5;
 	
 	// Вычисляем позицию кружка в пикселях (на границе между зеленым и красным)
 	const circlePos = React.useMemo(() => {
@@ -377,7 +377,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 										value1: `${defenseValue}`,
 										value2: `${defensePlusHpValue}`,
 										value2Color: colors.green,
-										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/hp_bonus')}` : undefined,
+										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/newcomer_buff')}` : undefined,
 									}
 								]
 							}}
@@ -728,7 +728,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{attackValue}
+							{attackWithBonus}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -740,7 +740,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{attackValue}
+							{attackWithBonus}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -750,7 +750,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{attackValue}
+							{attackWithBonus}
 						</div>
 					</div>
 					

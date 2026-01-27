@@ -36,7 +36,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
 	const attackWithBonus = attackValue + bonusDamage;
 	const defensePlusHpValue = defenseValue + maxHp;
-	const totalValue = attackValue + defensePlusHpValue;
+	const totalValue = attackWithBonus + defensePlusHpValue;
 
 	// Таймер иммунитета (реальный, берём из immunity_expires_at)
 	const [immunityTimer, setImmunityTimer] = React.useState<{ minutes: string; seconds: string }>({
@@ -313,7 +313,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 										value1: `${defenseValue}`,
 										value2: `${defensePlusHpValue}`,
 										value2Color: colors.green,
-										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/hp_bonus')}` : undefined,
+										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/newcomer_buff')}` : undefined,
 									},
 									{ 
 										text1: t('map/victory/total_attack'),
@@ -712,7 +712,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{attackValue}
+							{attackWithBonus}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -724,7 +724,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{attackValue}
+							{attackWithBonus}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -734,7 +734,7 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{attackValue}
+							{attackWithBonus}
 						</div>
 					</div>
 						</div>
