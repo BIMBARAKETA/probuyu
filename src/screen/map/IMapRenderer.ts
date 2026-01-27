@@ -9,7 +9,15 @@ export interface RenderData {
 	events: ApiEvent[];
 	factions: FactionListItem[];
 	clientFactionId?: string | null;
+	/**
+	 * Результат боя для КЛИЕНТА (нужен для UI-индикаторов во время иммунитета).
+	 * key формат: `tile:${tileId}` | `mine:${mineId}`
+	 */
+	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
 	tileDamage: Record<string, number>; // tile_id/mine_id -> current HP
+	
+	// Fog of war: Set of visible tile IDs (если не передан, показываем всё)
+	visibleTileIds?: Set<string>;
 	
 	// Viewport state
 	viewX: number;

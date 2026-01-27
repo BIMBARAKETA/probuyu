@@ -37,6 +37,7 @@ export class WebGLRenderer implements IMapRenderer {
 		backgroundColor: 0x0E254D,
 		preserveDrawingBuffer: false,
 		powerPreference: 'high-performance',
+		preferWebGLVersion: 1, // Используем WebGL1 для лучшей совместимости с Safari
 	});
 			
 			// Проверка успешности создания WebGL контекста
@@ -61,12 +62,19 @@ export class WebGLRenderer implements IMapRenderer {
 			// console.log('✅ [WebGL] WebGL renderer initialized successfully');
 			// console.log(`   - Resolution: ${this.app.renderer.resolution}x`);
 			
-			return true;
-		} catch (error) {
-			console.error('❌ [WebGL] Failed to initialize:', error);
-			return false;
+		return true;
+	} catch (error) {
+		console.error('❌ [WebGL] Failed to initialize:', error);
+		if (error instanceof Error) {
+			console.error('❌ [WebGL] Error details:', {
+				name: error.name,
+				message: error.message,
+				stack: error.stack,
+			});
 		}
+		return false;
 	}
+}
 	
 	/**
 	 * Отрисовать карту (асинхронно загружает текстуры)
@@ -77,12 +85,26 @@ export class WebGLRenderer implements IMapRenderer {
 			return;
 		}
 		
-		// Обновляем hex grid с новыми данными (ждем загрузки текстур)
-		await this.hexGrid.update(data);
-		
-		// PixiJS автоматически рендерит через ticker
-		// Но можем вызвать вручную для синхронности
-		this.app.renderer.render(this.app.stage);
+	// Обновляем hex grid с новыми данными (ждем загрузки текстур)
+	await this.hexGrid.update(data);
+	
+	// PixiJS автоматически рендерит через ticker
+	// Но можем вызвать вручную для синхронности
+	console.log(`🎬 [DEBUG] Calling app.renderer.render() - stage has ${this.app.stage.children.length} children`);
+	console.log(`📺 [DEBUG] Canvas info:`, {
+		width: this.app.view.width,
+		height: this.app.view.height,
+		style: this.app.view.style.cssText || 'no inline styles',
+		isConnected: this.app.view.isConnected,
+		display: window.getComputedStyle(this.app.view).display,
+		visibility: window.getComputedStyle(this.app.view).visibility,
+		opacity: window.getComputedStyle(this.app.view).opacity,
+		zIndex: window.getComputedStyle(this.app.view).zIndex,
+	});
+	console.log(`🎭 [DEBUG] Stage position: x=${this.app.stage.position.x.toFixed(0)}, y=${this.app.stage.position.y.toFixed(0)}, scale=${this.app.stage.scale.x.toFixed(2)}`);
+	
+	this.app.renderer.render(this.app.stage);
+	console.log(`✅ [DEBUG] Render completed - canvas should be visible now`);
 	}
 	
 	/**
@@ -153,6 +175,16 @@ export class WebGLRenderer implements IMapRenderer {
 	getTileAtScreenPosition(screenX: number, screenY: number): { x: number; y: number } | null {
 		if (!this.hexGrid) return null;
 		return this.hexGrid.getTileAtScreenPosition(screenX, screenY);
+	}
+	
+	/**
+	 * Получить границы допустимой области видимости (для ограничения камеры)
+	 */
+	getViewportBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
+		if (!this.hexGrid) {
+			return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+		}
+		return this.hexGrid.getViewportBounds();
 	}
 	
 	/**

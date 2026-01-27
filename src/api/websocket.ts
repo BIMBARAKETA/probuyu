@@ -20,16 +20,22 @@ export type WSMessageType =
   | 'TILE_UPGRADE_FUNDED'
   | 'TILE_UPGRADE_FINISH'
   | 'TILE_UPGRADE_FAILED'
+  | 'TILE_UPGRADE_PAUSED'
+  | 'TILE_UPGRADE_RESUMED'
   | 'MINE_UPGRADE_INITIATED'
   | 'MINE_UPGRADE_CONTRIBUTION'
   | 'MINE_UPGRADE_FUNDED'
   | 'MINE_UPGRADE_FINISH'
   | 'MINE_UPGRADE_FAILED'
+  | 'MINE_UPGRADE_PAUSED'
+  | 'MINE_UPGRADE_RESUMED'
   | 'BALANCE_UPDATED'
   | 'CAPITAL_SET'
   | 'MESSAGE_SENT'
   | 'TILE_IMMUNITY_EXPIRED'
-  | 'MINE_IMMUNITY_EXPIRED';
+  | 'MINE_IMMUNITY_EXPIRED'
+  | 'TILE_IMMUNITY_ACTIVATED'
+  | 'MINE_IMMUNITY_ACTIVATED';
 
 // WebSocket message interfaces
 export interface TileCaptureInitiatedData {
@@ -110,6 +116,23 @@ export interface MineUpgradeInitiatedData {
   gold_collected: number;
 }
 
+export interface MineUpgradePausedData {
+  mine_id: string;
+  x?: number;
+  y?: number;
+}
+
+export interface MineUpgradeResumedData extends Partial<MineUpgradeInitiatedData> {
+  mine_id: string;
+  status?: string;
+  server_time?: number; // optional unix seconds
+  end_time?: number;
+  goal?: number;
+  progress?: number;
+  x?: number;
+  y?: number;
+}
+
 export interface MineUpgradeContributionData {
   mine_id: string;
   user_id: string;
@@ -148,6 +171,23 @@ export interface TileUpgradeInitiatedData {
   end_time: number;
   gold_cost: number;
   gold_collected: number;
+}
+
+export interface TileUpgradePausedData {
+  tile_id: string;
+  x?: number;
+  y?: number;
+}
+
+export interface TileUpgradeResumedData extends Partial<TileUpgradeInitiatedData> {
+  tile_id: string;
+  status?: string;
+  server_time?: number; // optional unix seconds
+  end_time?: number;
+  goal?: number;
+  progress?: number;
+  x?: number;
+  y?: number;
 }
 
 export interface TileUpgradeContributionData {
@@ -251,6 +291,19 @@ export interface ImmunityExpiredData {
   owner_faction_id: string | null;
 }
 
+export interface ImmunityActivatedData {
+  tile_id?: string;
+  mine_id?: string;
+  x: number;
+  y: number;
+  owner_faction_id: string | null;
+  // Сервер шлёт их при активации иммунитета после финала боя
+  winning_faction_id?: string | null;
+  defeated_faction_id?: string | null;
+  immunity_expires_at: number; // Unix timestamp в секундах
+  server_time?: number; // Опциональное: текущее время сервера (Unix timestamp в секундах)
+}
+
 export interface WSMessage<T = any> {
   type: WSMessageType;
   user_id: string | null;
@@ -277,16 +330,22 @@ export interface WSEventHandlers {
   onMineUpgradeFunded?: (data: MineUpgradeFundedData, message: WSMessage<MineUpgradeFundedData>) => void;
   onMineUpgradeFinish?: (data: MineUpgradeFinishData, message: WSMessage<MineUpgradeFinishData>) => void;
   onMineUpgradeFailed?: (data: MineUpgradeFailedData, message: WSMessage<MineUpgradeFailedData>) => void;
+  onMineUpgradePaused?: (data: MineUpgradePausedData, message: WSMessage<MineUpgradePausedData>) => void;
+  onMineUpgradeResumed?: (data: MineUpgradeResumedData, message: WSMessage<MineUpgradeResumedData>) => void;
   onTileUpgradeInitiated?: (data: TileUpgradeInitiatedData, message: WSMessage<TileUpgradeInitiatedData>) => void;
   onTileUpgradeContribution?: (data: TileUpgradeContributionData, message: WSMessage<TileUpgradeContributionData>) => void;
   onTileUpgradeFunded?: (data: TileUpgradeFundedData, message: WSMessage<TileUpgradeFundedData>) => void;
   onTileUpgradeFinish?: (data: TileUpgradeFinishData, message: WSMessage<TileUpgradeFinishData>) => void;
   onTileUpgradeFailed?: (data: TileUpgradeFailedData, message: WSMessage<TileUpgradeFailedData>) => void;
+  onTileUpgradePaused?: (data: TileUpgradePausedData, message: WSMessage<TileUpgradePausedData>) => void;
+  onTileUpgradeResumed?: (data: TileUpgradeResumedData, message: WSMessage<TileUpgradeResumedData>) => void;
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
   onMessageSent?: (data: MessageSentData, message: WSMessage<MessageSentData>) => void;
   onTileImmunityExpired?: (data: ImmunityExpiredData, message: WSMessage<ImmunityExpiredData>) => void;
   onMineImmunityExpired?: (data: ImmunityExpiredData, message: WSMessage<ImmunityExpiredData>) => void;
+  onTileImmunityActivated?: (data: ImmunityActivatedData, message: WSMessage<ImmunityActivatedData>) => void;
+  onMineImmunityActivated?: (data: ImmunityActivatedData, message: WSMessage<ImmunityActivatedData>) => void;
   onConnected?: () => void;
   onDisconnected?: () => void;
   onError?: (error: Event) => void;
@@ -321,7 +380,7 @@ export class GameWebSocket {
     const currentToken = getCurrentToken();
     const token = currentToken.token;
     
-    if (!token || token === 'test') {
+    if (!token) {
       console.warn('⚠️ [WebSocket] No valid token available, skipping connection');
       return;
     }
@@ -645,6 +704,16 @@ export class GameWebSocket {
         // console.log('  - ✅ Handler executed');
         break;
 
+      case 'MINE_UPGRADE_PAUSED':
+        // console.log('⛏️⏸️ [WebSocket] MINE_UPGRADE_PAUSED');
+        this.handlers.onMineUpgradePaused?.(message.data, message);
+        break;
+
+      case 'MINE_UPGRADE_RESUMED':
+        // console.log('⛏️▶️ [WebSocket] MINE_UPGRADE_RESUMED');
+        this.handlers.onMineUpgradeResumed?.(message.data, message);
+        break;
+
       case 'TILE_UPGRADE_INITIATED':
         // console.log('🔧⚡ [WebSocket] TILE_UPGRADE_INITIATED');
         // console.log(`  - Tile ID: ${message.data.tile_id}`);
@@ -697,6 +766,16 @@ export class GameWebSocket {
         // console.log('  - ✅ Handler executed');
         break;
 
+      case 'TILE_UPGRADE_PAUSED':
+        // console.log('⏸️ [WebSocket] TILE_UPGRADE_PAUSED');
+        this.handlers.onTileUpgradePaused?.(message.data, message);
+        break;
+
+      case 'TILE_UPGRADE_RESUMED':
+        // console.log('▶️ [WebSocket] TILE_UPGRADE_RESUMED');
+        this.handlers.onTileUpgradeResumed?.(message.data, message);
+        break;
+
       case 'BALANCE_UPDATED':
         // console.log('💰 [WebSocket] BALANCE_UPDATED');
         // console.log(`  - Gold earned: ${message.data.gold_earned}`);
@@ -732,23 +811,45 @@ export class GameWebSocket {
         break;
 
       case 'TILE_IMMUNITY_EXPIRED':
-        // console.log('🛡️ [WebSocket] TILE_IMMUNITY_EXPIRED');
-        // console.log(`  - Tile ID: ${message.data.tile_id}`);
-        // console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
-        // console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
-        // console.log(`  - 🎬 Action: Calling handler onTileImmunityExpired`);
+        console.log('🛡️ [WebSocket] TILE_IMMUNITY_EXPIRED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onTileImmunityExpired`);
         this.handlers.onTileImmunityExpired?.(message.data, message);
-        // console.log('  - ✅ Handler executed');
+        console.log('  - ✅ Handler executed');
         break;
 
       case 'MINE_IMMUNITY_EXPIRED':
-        // console.log('🛡️⛏️ [WebSocket] MINE_IMMUNITY_EXPIRED');
-        // console.log(`  - Mine ID: ${message.data.mine_id}`);
-        // console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
-        // console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
-        // console.log(`  - 🎬 Action: Calling handler onMineImmunityExpired`);
+        console.log('🛡️⛏️ [WebSocket] MINE_IMMUNITY_EXPIRED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - 🎬 Action: Calling handler onMineImmunityExpired`);
         this.handlers.onMineImmunityExpired?.(message.data, message);
-        // console.log('  - ✅ Handler executed');
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_IMMUNITY_ACTIVATED':
+        console.log('🛡️✅ [WebSocket] TILE_IMMUNITY_ACTIVATED');
+        console.log(`  - Tile ID: ${message.data.tile_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - Immunity expires at: ${new Date(message.data.immunity_expires_at * 1000).toLocaleString()}`);
+        console.log(`  - 🎬 Action: Calling handler onTileImmunityActivated`);
+        this.handlers.onTileImmunityActivated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
+        break;
+
+      case 'MINE_IMMUNITY_ACTIVATED':
+        console.log('🛡️✅⛏️ [WebSocket] MINE_IMMUNITY_ACTIVATED');
+        console.log(`  - Mine ID: ${message.data.mine_id}`);
+        console.log(`  - Position: (${message.data.x}, ${message.data.y})`);
+        console.log(`  - Owner Faction: ${message.data.owner_faction_id}`);
+        console.log(`  - Immunity expires at: ${new Date(message.data.immunity_expires_at * 1000).toLocaleString()}`);
+        console.log(`  - 🎬 Action: Calling handler onMineImmunityActivated`);
+        this.handlers.onMineImmunityActivated?.(message.data, message);
+        console.log('  - ✅ Handler executed');
         break;
 
       default:

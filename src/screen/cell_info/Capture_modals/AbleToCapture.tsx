@@ -6,8 +6,7 @@ import '../../../core/fonts'; // Импортируем для инициали�
 // import { colors } from '../../../core/app_colors';
 import { TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ProgressBarHp } from '../../../shared/widgets/progress';
+import { TeamInfo, InfoBlock, DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
@@ -19,13 +18,15 @@ interface TileModalAbleToCaptureProps {
 	role: Role;
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
+	userAttack: number;
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -37,6 +38,8 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
+	const maxHp = tile.hp;
+	// const actualCurrentHp = currentHp ?? maxHp;
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 	
@@ -74,7 +77,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
         <ModalContainer
 			onClose={onClose}
 			width={358}
-			height={tile.is_immune && tile.immunity_expires_at ? 500 : 440}
+			height={tile.is_immune && tile.immunity_expires_at ? 529 : 471}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -113,14 +116,27 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						/>
 					</div>
 				</TeamInfo>
-				{/* В AbleToCapture всегда показываем maxHp/maxHp, так как модалка появляется только при начале атаки или иммунитете */}
-				{/* Сдвигаем HP блок ниже, чтобы не накладывался на "Территория" и "Уровень" */}
-				<ProgressBarHp 
-					currentHp={tile.hp} 
-					maxHp={tile.hp} 
-					totalDamage={0} 
-					top={tile.is_immune && tile.immunity_expires_at ? 320 : 280} 
-					left={14} 
+				
+				{/* Новый DetailedInfoWidget поверх TeamInfo */}
+				<DetailedInfoWidget 
+					top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}
+					// topHeaders={[teamName, ownerName]}
+					// bottomText={t('map/capture/capture_tile_title')}
+					tileData={{
+						zone: tile.zone,
+						level: tile.level,
+						texture: tile.texture
+					}}
+					mineData={mineData}
+					infoBlocks={{ 
+						count: 4,
+						blocks: [							
+							{ topText: t('map/tile_info/territory'), bottomText: territory },
+							{ topText: t('map/tile_info/level'), bottomText: level },
+							{ topText: t('map/tile_info/your_attack'), bottomText: `${userAttack}` },
+							{ topText: t('map/tile_info/hp'), bottomText: `${maxHp}` }
+						]
+					}}
 				/>
                 
 				{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
@@ -128,7 +144,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					<div
 						style={{
 							position: 'absolute',
-							top: tile.is_immune && tile.immunity_expires_at ? 412 : 376,
+							top: tile.is_immune && tile.immunity_expires_at ? 465 : 407,
 							left: 14,
 							width: 326,
 							height: 48,
@@ -152,7 +168,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				) : (
 					<Button 
 						text={t('map/capture/button_capture')} 
-						top={356} 
+						top={407} 
 						left={14} 
 						width={326} 
 						height={48} 

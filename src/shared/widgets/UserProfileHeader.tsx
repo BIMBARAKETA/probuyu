@@ -9,6 +9,8 @@ import { useNavigation } from '../../contexts/NavigationContext';
 import { Button } from './index';
 import cloudIcon from '../../assets/top-bottom-bar-icons/cloud.svg';
 import { BoldTitle } from '../../core/text_styles';
+// import type { BoostResponse } from '../../api/game';
+// import { BoostCard } from './BoostCard';
 
 interface Currency {
 	icon: string;
@@ -21,6 +23,7 @@ interface UserProfileHeaderProps {
 	level: number;
 	avatarUrl?: string;
 	currencies: Currency[];
+	// boosts?: BoostResponse[];
 	onOpenTalent?: () => void;
 	onOpenEconomy?: () => void;
 	onOpenReferral?: () => void;
@@ -42,6 +45,7 @@ export default function UserProfileHeader({
 	level, 
 	avatarUrl, 
 	currencies,
+	// boosts,
 	onOpenTalent,
 	onOpenEconomy,
 	onOpenReferral,
@@ -73,9 +77,19 @@ export default function UserProfileHeader({
 		}
 	};
 	const formattedGold = formatAmount(goldAmount);
+	
+	// // Фильтруем только активные бусты (с expires_at в будущем)
+	// const activeBoosts = boosts?.filter(boost => {
+	// 	if (!boost.expires_at) return false;
+	// 	const expiresAt = new Date(boost.expires_at).getTime();
+	// 	const now = new Date().getTime();
+	// 	return expiresAt > now;
+	// }) || [];
+	
 	return (
     <>
-    <div style={{
+		{/* Header */}
+		<div style={{
 			display: 'flex',
 			flexDirection: 'row',
 			justifyContent: 'space-between',
@@ -256,7 +270,7 @@ export default function UserProfileHeader({
 					/>
 				)}
 			</div>
-    </div>
+		</div>
         {showProfile && (
 			<ProfileModal 
 				onClose={() => setShowProfile(false)}
@@ -266,10 +280,10 @@ export default function UserProfileHeader({
                 avatarUrl={avatarUrl}
 				// Открываем все экраны профиля через глобальную навигацию,
 				// чтобы меню работало одинаково на всех экранах
-				// onOpenTasks={() => { 
-				// 	setCurrentScreen('EVENT'); 
-				// 	setShowProfile(false); 
-				// }}
+				onOpenTasks={() => { 
+					setCurrentScreen('EVENT'); 
+					setShowProfile(false); 
+				}}
 				onOpenTalent={onOpenTalent ?? (() => { 
 					setCurrentScreen('TALENT'); 
 					setShowProfile(false); 
@@ -290,10 +304,10 @@ export default function UserProfileHeader({
 					setCurrentScreen('SETTINGS');
 					setShowProfile(false);
 				})}
-				onOpenHelp={onOpenHelp ?? (() => {
-					// Debug screen removed
-					setShowProfile(false);
-				})}
+			onOpenHelp={onOpenHelp ?? (() => {
+				setCurrentScreen('HELP');
+				setShowProfile(false);
+			})}
 			/>
 		)}
     </>

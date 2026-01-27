@@ -19,10 +19,10 @@ function TopBarBackground(): ReactElement {
 			left: 0,
 			right: 0,
 			width: '100%', 
-			height: 68, 
+			height: '100%', 
 			background: colors.blue_panel, 
 			boxShadow: `inset 0 -6px 0 ${colors.blue_panel_shadow}, inset 0 -7px 0 ${colors.blue_panel_shadow_bright}`,
-			zIndex: 1
+			zIndex: 0
 		}} />
 	);
 }
@@ -249,41 +249,44 @@ export default function TopBar({
 
 	return (
 		<>
-			<div style={{ position: 'relative', width: '100%' }}>
+			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
 				<TopBarBackground />
 				
-				{/* Player Avatar */}
-				{username && (
-					<PlayerAvatar 
-						username={username}
-						level={level || 1}
-						avatarUrl={avatarUrl}
-						onClick={() => setShowProfile(true)}
-					/>
-				)}
-				
-				{/* Полоса с показателями: атака, защита, монетки */}
-				<div style={{ 
-					position: 'absolute', 
-					right: '16px',
-					top: '16px',
-					display: 'flex', 
-					alignItems: 'center', 
-					gap: '12px',
-					zIndex: 3
-				}}>
-					{/* Атака */}
-					{attack !== undefined && (
-						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
+				{/* Контент расположен ниже safe-area через padding-top (фон при этом покрывает safe area) */}
+				<div style={{ position: 'relative', width: '100%', height: 68, zIndex: 1 }}>
+					{/* Player Avatar */}
+					{username && (
+						<PlayerAvatar 
+							username={username}
+							level={level || 1}
+							avatarUrl={avatarUrl}
+							onClick={() => setShowProfile(true)}
+						/>
 					)}
 					
-					{/* Защита */}
-					{defense !== undefined && (
-						<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
-					)}
-					
-					{/* Монетки */}
-					<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
+					{/* Полоса с показателями: атака, защита, монетки */}
+					<div style={{ 
+						position: 'absolute', 
+						right: '16px',
+						top: '16px',
+						display: 'flex', 
+						alignItems: 'center', 
+						gap: '12px',
+						zIndex: 3
+					}}>
+						{/* Атака */}
+						{attack !== undefined && (
+							<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
+						)}
+						
+						{/* Защита */}
+						{defense !== undefined && (
+							<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
+						)}
+						
+						{/* Монетки */}
+						<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
+					</div>
 				</div>
 			</div>
 
@@ -299,10 +302,10 @@ export default function TopBar({
 					{ icon: currencyIcons.icon3, amount: goldBalance || 0, type: 'gold' },
 				]}
 				avatarUrl={avatarUrl}
-				// onOpenTasks={() => { 
-				// 	setCurrentScreen('EVENT'); 
-				// 	setShowProfile(false); 
-				// }}
+				onOpenTasks={() => { 
+					setCurrentScreen('EVENT'); 
+					setShowProfile(false); 
+				}}
 				onOpenTalent={() => { setCurrentScreen('TALENT'); setShowProfile(false); }}
 				onOpenEvents={() => { 
 					setCurrentScreen('EVENTS'); 
@@ -321,7 +324,7 @@ export default function TopBar({
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
-					// Debug screen removed
+					setCurrentScreen('HELP');
 					setShowProfile(false);
 				}}
 				onQuit={() => { 
@@ -330,10 +333,10 @@ export default function TopBar({
 					setShowProfile(false);
 				}}
 			/>,
-			document.body
-		)}
+		document.body
+	)}
 
-		{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
+	{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
 	</>
 	);
 }

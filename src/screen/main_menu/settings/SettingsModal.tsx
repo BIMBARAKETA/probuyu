@@ -74,9 +74,9 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 					level={profile?.level ?? 0}
 					avatarUrl={avatarPreviewUrl ?? profile?.photo_url ?? undefined}
 					currencies={[
-						{ icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
-						{ icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
-						{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
+						{ icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'other' },
+						{ icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'other' },
+						{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
 					]}
 				/>
 			</div>

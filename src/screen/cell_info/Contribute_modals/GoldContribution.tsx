@@ -6,6 +6,7 @@ import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { contributeTileUpgrade, contributeMineUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
+import coinIcon from '../../../assets/common/coin.png';
 
 // CSS анимация для вращения монетки
 const coinSpinKeyframes = `
@@ -26,6 +27,8 @@ interface TileModalGoldContributionProps {
 	balance: number;
 	currentGoal?: number;
 	maxGoal?: number;
+	zone?: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
+	level?: number;
 	tileId?: string;
 	mineId?: string;
 	onClose: () => void;
@@ -68,7 +71,7 @@ function GoalText({
 			<div style={{
 				width: 20,
 				height: 20,
-				backgroundImage: 'url(/src/assets/common/coin.png)',
+				backgroundImage: `url(${coinIcon})`,
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',
@@ -371,7 +374,7 @@ function BalanceWithCoin({
 			<div style={{
 				width: 20,
 				height: 20,
-				backgroundImage: 'url(/src/assets/common/coin.png)',
+				backgroundImage: `url(${coinIcon})`,
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',

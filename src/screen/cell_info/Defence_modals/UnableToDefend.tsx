@@ -5,22 +5,22 @@ import '../../../core/fonts'; // Импортируем для инициали�
 // import { colors } from '../../../core/app_colors';
 import { AttackAlert, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ProgressBarHp } from '../../../shared/widgets/progress';
+import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { AttackTime } from '../../../shared/widgets/status';
 import { NotifyBanner, ButtonMaskOverlay } from '../../../shared/widgets';
 import React from 'react';
 import { useTranslation } from '../../../localization';
-import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 interface TileModalUnableToDefendProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
+	yourDefense?: number;
+	totalDefense?: number;
 }
 
-export default function TileModal_UnableToDefend({ tile, onClose }: TileModalUnableToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, totalDefense }: TileModalUnableToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -42,8 +42,6 @@ export default function TileModal_UnableToDefend({ tile, onClose }: TileModalUna
 	};
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
-	const territory = getLocalizedZone(tile.zone, t);
-	const level = tile.level?.toString() ?? '1';
 
 	return (
 		<ModalContainer
@@ -59,25 +57,18 @@ export default function TileModal_UnableToDefend({ tile, onClose }: TileModalUna
 			{/* Стрелочки перехода убраны по требованию */}
 			
 			<AttackAlert top={98} left={14} />
-			<TeamInfo teamName={t('map/tile_info/unknown')} ownerName={t('map/tile_info/unknown')} top={134}>
-				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock
-						bottom={0}
-						left={-1}
-						width={162.5}
-						height={58}
-						leftLabel={t('map/tile_info/territory')}
-						leftValue={territory}
-						rightLabel={t('map/tile_info/level')}
-						rightValue={level}
-					/>
-				</div>
-			</TeamInfo>
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
-			{/* Оборачиваем HP бар, чтобы гарантировать z-index выше маски */}
-			<div style={{ position: 'absolute', top: 300, left: 14, zIndex: 20 }}>
-				<ProgressBarHp currentHp={0} maxHp={100} top={0} left={0} />
-			</div>
+			<DetailedInfoWidget
+				top={134}
+				tileData={{ zone: tile.zone, level: tile.level, texture: tile.texture }}
+				infoBlocks={{
+					count: 2,
+					blocks: [
+						{ topText: 'Your defense', bottomText: String(yourDefense ?? 0) },
+						{ topText: 'Defense', bottomText: String(totalDefense ?? 0) },
+					],
+				}}
+			/>
 			<NotifyBanner 
 				text={t('map/defence/captured_by_faction')}
 				palette="red" 

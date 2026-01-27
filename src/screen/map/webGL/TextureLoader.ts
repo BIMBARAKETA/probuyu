@@ -15,6 +15,7 @@ export class TextureLoader {
 	private readonly capitalAssets = import.meta.glob('../../../assets/map/illustrations_webp/capitals/**/*.webp', { eager: false, query: '?url', import: 'default' });
 	private readonly mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', { eager: false, query: '?url', import: 'default' });
 	private readonly oceanAsset = import.meta.glob('../../../assets/map/illustrations_webp/ocean.webp', { eager: false, query: '?url', import: 'default' });
+	private readonly fogAsset = import.meta.glob('../../../assets/map/illustrations_webp/fog.webp', { eager: false, query: '?url', import: 'default' });
 	
 	private constructor() {
 		// console.log('🖼️ [TextureLoader] Initialized with new illustrations_webp structure');
@@ -235,6 +236,49 @@ export class TextureLoader {
 		} catch (error) {
 			this.loadingPromises.delete(key);
 			console.error(`❌ [TextureLoader] Failed to load ocean: ${key}`, error);
+			throw error;
+		}
+	}
+	
+	/**
+	 * Загрузить текстуру тумана войны (fog of war)
+	 */
+	async loadFogTexture(): Promise<PIXI.Texture> {
+		const key = 'FOG';
+		
+		// Проверяем кэш
+		if (this.textureCache.has(key)) {
+			return this.textureCache.get(key)!;
+		}
+		
+		// Проверяем, не загружается ли уже
+		if (this.loadingPromises.has(key)) {
+			return this.loadingPromises.get(key)!;
+		}
+		
+		const assetKey = '../../../assets/map/illustrations_webp/fog.webp';
+		const loader = this.fogAsset[assetKey];
+		
+		if (!loader) {
+			console.error(`❌ [TextureLoader] Fog asset not found: ${assetKey}`);
+			throw new Error(`Fog asset not found: ${assetKey}`);
+		}
+		
+		// console.log(`🔄 [TextureLoader] Loading fog texture`);
+		
+		// Начинаем загрузку
+		const loadPromise = this.loadTextureFromAsset(loader, key);
+		this.loadingPromises.set(key, loadPromise);
+		
+		try {
+			const texture = await loadPromise;
+			this.textureCache.set(key, texture);
+			this.loadingPromises.delete(key);
+			// console.log(`✅ [TextureLoader] Fog loaded: ${key} (${texture.width}x${texture.height})`);
+			return texture;
+		} catch (error) {
+			this.loadingPromises.delete(key);
+			console.error(`❌ [TextureLoader] Failed to load fog: ${key}`, error);
 			throw error;
 		}
 	}

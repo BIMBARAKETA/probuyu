@@ -10,11 +10,24 @@ interface ModalContainerProps {
   onClose: () => void;
   width?: number;
   height?: number;
+  maxHeight?: number;
+  adaptiveHeight?: boolean; // Если true, высота будет адаптивной с учетом отступов
+  topOffset?: number; // Отступ сверху (по умолчанию 68px для топбара + 4px)
+  bottomOffset?: number; // Отступ снизу (по умолчанию 80px для футера + 4px)
   heightTransitionDuration?: number;
   animateAppear?: boolean;
   appearDurationMs?: number;
   title?: string;
   showCloseButton?: boolean;
+  closeButtonLeft?: number; // Кастомная позиция кнопки X слева
+  closeButtonRight?: number; // Кастомная позиция кнопки X справа
+  closeButtonPalette?: 'red' | 'green' | 'blue' | 'darkblue'; // Палитра кнопки закрытия
+  closeButtonText?: string; // Текст кнопки закрытия
+  closeButtonIcon?: string; // Иконка кнопки закрытия
+  closeButtonIconWidth?: number; // Ширина иконки
+  closeButtonIconHeight?: number; // Высота иконки
+  closeButtonIconOffsetTop?: number; // Смещение иконки по вертикали
+  closeButtonIconAnimationDirection?: 'down' | 'left'; // Направление анимации иконки
   titleFontSize?: number | string;
   titleLineHeight?: number | string;
 }
@@ -24,14 +37,46 @@ export default function ModalContainer({
   onClose,
   width = 358,
   height = 302,
+  maxHeight,
+  adaptiveHeight = false,
+  topOffset = 72, // 68px топбар + 4px отступ
+  bottomOffset = 84, // 80px футер + 4px отступ
   heightTransitionDuration = 0,
   animateAppear = false,
   appearDurationMs = 350,
   title,
   showCloseButton = true,
+  closeButtonLeft,
+  closeButtonRight,
+  closeButtonPalette = 'red',
+  closeButtonText = 'X',
+  closeButtonIcon,
+  closeButtonIconWidth = 23,
+  closeButtonIconHeight = 27,
+  closeButtonIconOffsetTop = 0,
+  closeButtonIconAnimationDirection = 'down',
   titleFontSize,
   titleLineHeight
 }: ModalContainerProps): ReactElement {
+  // Вычисляем адаптивную высоту если включено
+  const [adaptedHeight, setAdaptedHeight] = React.useState(height);
+
+  React.useEffect(() => {
+    if (!adaptiveHeight) return;
+
+    const updateHeight = () => {
+      const availableHeight = window.innerHeight - topOffset - bottomOffset;
+      const finalMaxHeight = maxHeight || height;
+      const newHeight = Math.min(availableHeight, finalMaxHeight);
+      setAdaptedHeight(Math.max(newHeight, 200)); // Минимум 200px
+    };
+
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, [adaptiveHeight, height, maxHeight, topOffset, bottomOffset]);
+
+  const finalHeight = adaptiveHeight ? adaptedHeight : height;
   return (
     <div 
       style={{ 
@@ -41,7 +86,7 @@ export default function ModalContainer({
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center', 
-        padding: 12, 
+        padding: 'calc(12px + var(--safe-area-top)) calc(12px + var(--safe-area-right)) calc(12px + var(--safe-area-bottom)) calc(12px + var(--safe-area-left))', 
         zIndex: 100 
       }} 
       onClick={onClose}
@@ -52,7 +97,7 @@ export default function ModalContainer({
           color: colors.white, 
           borderRadius: 20, 
           width, 
-          height, 
+          height: finalHeight, 
           padding: 16, 
           border: `2px solid ${colors.black}`, 
           position: 'relative',
@@ -101,14 +146,20 @@ export default function ModalContainer({
         {/* Кнопка закрытия */}
         {showCloseButton && (
           <Button
-            text="X"
+            text={closeButtonIcon ? undefined : closeButtonText}
+            iconSrc={closeButtonIcon}
+            iconAlt="close"
+            iconWidth={closeButtonIconWidth}
+            iconHeight={closeButtonIconHeight}
+            iconOffsetTop={closeButtonIconOffsetTop}
+            iconAnimationDirection={closeButtonIconAnimationDirection}
             top={14}
-            right={14}
+            {...(closeButtonLeft !== undefined ? { left: closeButtonLeft } : { right: closeButtonRight !== undefined ? closeButtonRight : 14 })}
             width={36}
             height={36}
             onClick={onClose}
             zIndex={10}
-            palette="red"
+            palette={closeButtonPalette}
           />
         )}
         

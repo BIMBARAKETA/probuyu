@@ -1,0 +1,754 @@
+import type { ReactElement } from 'react';
+import React from 'react';
+import { colors } from '../../../core/app_colors';
+import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import Button from '../../../shared/widgets/active_elements/Button';
+import trophyIcon from '../../../assets/common/trophy.png';
+import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
+import { useTranslation } from '../../../localization';
+
+interface VictoryModalProps {
+	onClose: () => void;
+	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
+	immunity_expires_at?: number | null; // unix timestamp (seconds)
+}
+
+export default function VictoryModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: VictoryModalProps): ReactElement {
+	const { t } = useTranslation();
+	
+	const PROGRESS_BAR_WIDTH = 187;
+	const CIRCLE_RADIUS = 9;
+	const TOPBAR_HEIGHT = 68; // Высота TopBar приложения
+	const FOOTER_HEIGHT = 60; // Высота Footer приложения
+	const MARGIN_TOP = 8; // Минимальный отступ от топбара
+	const MARGIN_BOTTOM = 8; // Минимальный отступ от футера
+	const HEADER_HEIGHT = 100; // Высота шапки модалки (трофей + заголовки)
+	const FOOTER_BUTTON_HEIGHT = 60; // Высота кнопки Continue (44) + отступы
+	
+	// Реальные значения результата боя (приходят с бэка во время иммунитета)
+	const attackValue = Number(battleSummary?.damage_total ?? 0);
+	const defenseValue = Number(battleSummary?.defense_contributed ?? 0);
+	const maxHp = Number(battleSummary?.max_hp ?? 0);
+	const bonusDamage = Number(battleSummary?.bonus_damage ?? 0);
+	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
+	const attackWithBonus = attackValue + bonusDamage;
+	const defensePlusHpValue = defenseValue + maxHp;
+	const totalValue = attackWithBonus + defensePlusHpValue;
+
+	// Таймер иммунитета (реальный, берём из immunity_expires_at)
+	const [immunityTimer, setImmunityTimer] = React.useState<{ minutes: string; seconds: string }>({
+		minutes: '00',
+		seconds: '00',
+	});
+	React.useEffect(() => {
+		if (!immunity_expires_at) return;
+		const tick = () => {
+			const now = Math.floor(Date.now() / 1000);
+			const remaining = Math.max(0, immunity_expires_at - now);
+			const minutes = Math.floor(remaining / 60);
+			const seconds = remaining % 60;
+			setImmunityTimer({
+				minutes: String(minutes).padStart(2, '0'),
+				seconds: String(seconds).padStart(2, '0'),
+			});
+		};
+		tick();
+		const id = window.setInterval(tick, 1000);
+		return () => window.clearInterval(id);
+	}, [immunity_expires_at]);
+	
+	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
+	const attackPercent = totalValue > 0 ? attackWithBonus / totalValue : 0.5;
+	
+	// Вычисляем позицию кружка в пикселях (на границе между зеленым и красным)
+	const circlePos = React.useMemo(() => {
+		const minPos = CIRCLE_RADIUS;
+		const maxPos = PROGRESS_BAR_WIDTH - CIRCLE_RADIUS;
+		return minPos + attackPercent * (maxPos - minPos);
+	}, [attackPercent]);
+	
+	// Добавляем стили для скрытия скроллбара
+	React.useEffect(() => {
+		const style = document.createElement('style');
+		style.textContent = `
+			.victory-modal-scroll::-webkit-scrollbar {
+				display: none;
+			}
+		`;
+		document.head.appendChild(style);
+		return () => {
+			document.head.removeChild(style);
+		};
+	}, []);
+	
+	// Адаптивная высота модалки с учетом размера экрана
+	const [modalHeight, setModalHeight] = React.useState(622);
+	
+	React.useEffect(() => {
+		const updateHeight = () => {
+			// Доступная высота = высота окна - (TopBar + отступ + отступ + Footer)
+			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MARGIN_TOP + MARGIN_BOTTOM + FOOTER_HEIGHT);
+			const maxHeight = 622; // Максимальная высота модалки
+			setModalHeight(Math.min(maxHeight, availableHeight));
+		};
+		
+		updateHeight();
+		window.addEventListener('resize', updateHeight);
+		
+		return () => window.removeEventListener('resize', updateHeight);
+	}, []);
+	return (
+		<div
+			style={{
+				position: 'fixed',
+				top: 0,
+				left: 0,
+				right: 0,
+				bottom: 0,
+				backgroundColor: 'rgba(0, 0, 0, 0.5)',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				padding: `${TOPBAR_HEIGHT + MARGIN_TOP}px 0 ${FOOTER_HEIGHT + MARGIN_BOTTOM}px 0`,
+				boxSizing: 'border-box',
+				zIndex: 1000,
+			}}
+			onClick={onClose}
+		>
+			<div
+				style={{
+					width: 358,
+					height: modalHeight,
+					background: colors.blue_dark_container,
+					borderRadius: 20,
+					border: `2px solid ${colors.black}`,
+					position: 'relative',
+					boxSizing: 'border-box',
+					display: 'flex',
+					flexDirection: 'column',
+					...modalPopStyle(400),
+				}}
+				onClick={(e) => e.stopPropagation()}
+			>
+				{/* Фиксированная шапка */}
+				<div style={{ position: 'relative', height: HEADER_HEIGHT, flexShrink: 0 }}>
+					{/* Картинка трофея */}
+					<img
+						src={trophyIcon}
+						alt="Trophy"
+						style={{
+							position: 'absolute',
+							top: 16,
+							left: 16,
+							width: 64,
+							height: 64,
+						}}
+					/>
+
+					{/* Текст VICTORY */}
+					<div style={{ position: 'absolute', top: 22, left: 88 }}>
+					{/* Черная обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 24 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/victory/title')}
+					</div>
+					{/* Белая заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 24 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/victory/title')}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 24 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/victory/title')}
+					</div>
+				</div>
+
+				{/* Текст The cell will be immune */}
+				<div style={{ position: 'absolute', top: 48, left: 88 }}>
+					{/* Синяя обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+							color: 'transparent',
+							WebkitTextStroke: `1.5px ${colors.blue_font}`,
+							textStroke: `1.5px ${colors.blue_font}`,
+						} as React.CSSProperties}
+					>
+						{t('map/immunity/will_be_immune')}
+					</div>
+					{/* Синяя заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							whiteSpace: 'nowrap',
+							color: colors.blue_font_outline,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+						} as React.CSSProperties}
+					>
+						{t('map/immunity/will_be_immune')}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/immunity/will_be_immune')}
+					</div>
+				</div>
+
+				{/* Текст for: и таймер - вторая строка */}
+				<div style={{ position: 'absolute', top: 67, left: 88, display: 'inline-block', lineHeight: 1 }}>
+					{/* Синяя обводка */}
+					<div
+						style={{
+							...MediumValueTextStroke({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							top: 0,
+							whiteSpace: 'nowrap',
+							color: 'transparent',
+							WebkitTextStroke: `1.5px ${colors.blue_font}`,
+							textStroke: `1.5px ${colors.blue_font}`,
+						} as React.CSSProperties}
+					>
+						{t('map/immunity/for')} {immunityTimer.minutes}:{immunityTimer.seconds}
+					</div>
+					{/* Синяя заливка */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							position: 'absolute',
+							left: 0,
+							top: 0,
+							whiteSpace: 'nowrap',
+							color: colors.blue_font_outline,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+						} as React.CSSProperties}
+					>
+						{t('map/immunity/for')} {immunityTimer.minutes}:{immunityTimer.seconds}
+					</div>
+					{/* Невидимый для размера */}
+					<div
+						style={{
+							...MediumValueTextFill({ fontSize: 16 }),
+							visibility: 'hidden',
+							whiteSpace: 'nowrap',
+						} as React.CSSProperties}
+					>
+						{t('map/immunity/for')} {immunityTimer.minutes}:{immunityTimer.seconds}
+					</div>
+				</div>
+
+					{/* Кнопка закрытия */}
+					<Button
+						text="X"
+						top={14}
+						right={14}
+						width={36}
+						height={36}
+						onClick={onClose}
+						zIndex={10}
+						palette="red"
+					/>
+				</div>
+
+				{/* Скролл-панель с контентом */}
+				<div 
+					style={{
+						flex: 1,
+						overflowY: 'auto',
+						overflowX: 'hidden',
+						position: 'relative',
+						minHeight: 0,
+						scrollbarWidth: 'none', // Firefox
+						msOverflowStyle: 'none', // IE and Edge
+					} as React.CSSProperties}
+					className="victory-modal-scroll"
+				>
+					{/* Контейнер для абсолютно позиционированных элементов */}
+					<div style={{ position: 'relative', minHeight: 452 }}>
+						{/* DetailedInfoWidget */}
+						<DetailedInfoWidget 
+							top={0}
+							bottomText="Default Cell"
+							tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
+							mineData={mineData}
+							infoBlocks={{ 
+								count: 2,
+								height: 80,
+								blocks: [
+									{ 
+										text1: t('map/victory/total_attack'),
+										value1: `${attackValue}`,
+										value2: `${attackWithBonus}`,
+										value2Color: colors.green,
+										text3: bonusDamage > 0 ? `+${bonusDamage} ${t('map/immunity/newcomer_buff')}` : undefined,
+									},
+									{ 
+										text1: t('map/victory/total_defense_hp'),
+										value1: `${defenseValue}`,
+										value2: `${defensePlusHpValue}`,
+										value2Color: colors.green,
+										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/newcomer_buff')}` : undefined,
+									}
+								]
+							}}
+						/>
+
+						{/* Контейнер 326x157 */}
+						<div
+							style={{
+								position: 'absolute',
+								top: 298,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								width: 326,
+								height: 157,
+								background: colors.blue_container,
+								borderRadius: 12,
+								border: `1px solid ${colors.black}`,
+							}}
+						>
+					{/* Вторая тень - белая с прозрачностью, z-index меньше */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 0,
+							left: 0,
+							right: 0,
+							height: 70,
+							boxShadow: `inset 0 -7px 0 rgba(255, 255, 255, 0.2)`,
+							borderRadius: 12,
+							pointerEvents: 'none',
+							zIndex: 44,
+						}}
+					/>
+					{/* Первая тень - синяя, z-index больше */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 0,
+							left: 0,
+							right: 0,
+							height: 70,
+							boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}`,
+							borderRadius: 12,
+							pointerEvents: 'none',
+							zIndex: 45,
+						}}
+					/>
+					
+					{/* Горизонтальная линия */}
+					<div
+						style={{
+							position: 'absolute',
+							top: 86,
+							left: 0,
+							width: '100%',
+							height: 1,
+							background: colors.blue_bright_container,
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Текст "Atk" */}
+					<div style={{ position: 'absolute', top: 45, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 16 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/atk')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/atk')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/atk')}
+						</div>
+					</div>
+					
+					{/* Текст "Dfn+hp" */}
+					<div style={{ position: 'absolute', top: 45, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 16 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/dfn_hp')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/dfn_hp')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 16 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/dfn_hp')}
+						</div>
+					</div>
+					
+					{/* Прогрессбар */}
+					<div
+						style={{
+							position: 'absolute',
+							top: 50,
+							left: 54,
+							width: 187,
+							height: 16,
+							border: `1px solid ${colors.black}`,
+							borderRadius: 10,
+							overflow: 'hidden',
+							zIndex: 47,
+						}}
+					>
+						{/* Зеленое заполнение (атака) - слева */}
+						<div style={{
+							position: 'absolute',
+							top: 0,
+							left: 0,
+							width: `${attackPercent * 100}%`,
+							height: '100%',
+							background: colors.green_bright_shadow,
+							borderRadius: 10,
+							overflow: 'hidden',
+						}}>
+							{/* Внутренняя тень заполнения - нижняя половина */}
+							<div style={{
+								position: 'absolute',
+								top: '50%',
+								left: 2,
+								width: 'calc(100% - 4px)',
+								height: '50%',
+								background: colors.green,
+								borderRadius: '4px 4px 0 0',
+							}} />
+						</div>
+						
+						{/* Красное заполнение (защита) - справа */}
+						<div style={{
+							position: 'absolute',
+							top: 0,
+							right: 0,
+							width: `${(1 - attackPercent) * 100}%`,
+							height: '100%',
+							background: colors.red,
+							borderRadius: 10,
+						}}>
+							{/* Внутренняя тень - верхняя половина */}
+							<div style={{
+								position: 'absolute',
+								top: 0,
+								left: 2,
+								width: 'calc(100% - 4px)',
+								height: '50%',
+								background: colors.red_glare,
+								borderRadius: '4px 4px 0 0',
+							}} />
+						</div>
+					</div>
+					
+					{/* Кружок на прогрессбаре - статическая позиция (граница между атакой и защитой) */}
+					<div 
+						style={{
+							position: 'absolute',
+							top: 49,
+							left: 54 + circlePos - CIRCLE_RADIUS,
+							width: 18,
+							height: 18,
+							borderRadius: '50%',
+							background: colors.white,
+							border: `1px solid ${colors.black}`,
+							zIndex: 48,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							pointerEvents: 'none',
+						}}
+					>
+						{/* Внутренний зеленый кружок */}
+						<div style={{
+							width: 8,
+							height: 8,
+							borderRadius: '50%',
+							background: colors.green,
+						}} />
+					</div>
+					
+					{/* Текст "battle results" */}
+					<div style={{ position: 'absolute', top: 8, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 18 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/battle_results')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 18 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/battle_results')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 18 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/battle_results')}
+						</div>
+					</div>
+					
+					{/* Текст "Total attack:" */}
+					<div style={{ position: 'absolute', bottom: 34, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/total_attack')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/total_attack')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/total_attack')}
+						</div>
+					</div>
+					
+					{/* Текст "Total defense + HP:" */}
+					<div style={{ position: 'absolute', bottom: 10, left: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/total_defense_hp')}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								left: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/total_defense_hp')}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{t('map/victory/total_defense_hp')}
+						</div>
+					</div>
+					
+					{/* Текст "180" справа */}
+					<div style={{ position: 'absolute', bottom: 34, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{attackWithBonus}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{attackWithBonus}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{attackWithBonus}
+						</div>
+					</div>
+					
+					{/* Текст "170" справа */}
+					<div style={{ position: 'absolute', bottom: 10, right: 12, zIndex: 47, display: 'inline-block', lineHeight: 1 }}>
+						{/* Черная обводка */}
+						<div
+							style={{
+								...MediumValueTextStroke({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{defenseValue} + {maxHp}
+						</div>
+						{/* Белая заливка */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								position: 'absolute',
+								right: 0,
+								top: 0,
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{defenseValue} + {maxHp}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...MediumValueTextFill({ fontSize: 14 }),
+								visibility: 'hidden',
+								whiteSpace: 'nowrap',
+							} as React.CSSProperties}
+						>
+							{defenseValue} + {maxHp}
+						</div>
+					</div>
+						</div>
+					</div>
+				</div>
+
+				{/* Фиксированная кнопка Continue */}
+				<div style={{ position: 'relative', height: FOOTER_BUTTON_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+					<Button
+						text={t('map/victory/continue')}
+						width={326}
+						height={44}
+						onClick={onClose}
+						palette="green"
+					/>
+				</div>
+			</div>
+		</div>
+	);
+}

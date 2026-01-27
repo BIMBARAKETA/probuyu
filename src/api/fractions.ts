@@ -139,6 +139,10 @@ export interface FactionResponse {
 	capital_tile_id: string | null;
 	gold_balance: number;
 	created_at: number | string;
+	// public aggregates (backend may return them for /api/factions/{id})
+	total_tiles?: number;
+	attack?: number;
+	defense?: number;
 }
 
 export interface FactionSummary {
@@ -164,6 +168,49 @@ export interface FactionMember {
 export interface FactionMembersResponse {
 	members: FactionMember[];
 	total: number;
+}
+
+// Получение участников фракции по ID (для просмотра чужой фракции)
+export async function fetchFactionMembersById(
+	factionId: string,
+	limit = 100,
+	offset = 0,
+	signal?: AbortSignal
+): Promise<FactionMembersResponse> {
+	const currentToken = getCurrentToken();
+	// console.log(`👥 Fetching faction ${factionId} members (limit=${limit}, offset=${offset}) with token: ${currentToken.name} (${currentToken.description})`);
+
+	if (USE_MOCKS) {
+		await new Promise(r => setTimeout(r, 120));
+		const size = Math.max(0, Math.min(10, limit));
+		const members: FactionMember[] = Array.from({ length: size }).map((_, i) => ({
+			user_id: `user-${offset + i + 1}`,
+			role: (i % 10 === 0 ? 'OWNER' : i % 5 === 0 ? 'OFFICER' : 'MEMBER'),
+			joined_at: Math.floor(Date.now() / 1000) - i * 86400,
+			first_name: `User ${offset + i + 1}`,
+			attack: 10 + i,
+			defense: 5 + i,
+			gold_balance: 0,
+			photo_url: null,
+			faction_points: 0,
+		}));
+		return { members, total: 42 };
+	}
+
+	const baseUrl = `${API_URL}/api/factions/${encodeURIComponent(factionId)}/members`;
+	const urlWithParams = `${baseUrl}?limit=${limit}&offset=${offset}`;
+	const res = await fetch(urlWithParams, {
+		headers: {
+			Accept: 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch faction ${factionId} members failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
 }
 
 export async function fetchMyFaction(signal?: AbortSignal): Promise<FactionSummary> {
@@ -201,23 +248,20 @@ export async function fetchMyFaction(signal?: AbortSignal): Promise<FactionSumma
 }
 
 // Получение информации о фракции по ID
-export async function fetchFactionById(factionId: string, signal?: AbortSignal): Promise<FactionSummary> {
+export async function fetchFactionById(factionId: string, signal?: AbortSignal): Promise<FactionResponse> {
 	const currentToken = getCurrentToken();
 	// console.log(`🛡️ Fetching faction ${factionId} with token: ${currentToken.name} (${currentToken.description})`);
 
 	if (USE_MOCKS) {
 		await new Promise(r => setTimeout(r, 120));
 		return {
-			faction: {
-				id: factionId,
-				owner_id: 'owner-1',
-				name: 'Foreign Faction',
-				capital_tile_id: null,
-				gold_balance: 0, // Для чужих фракций баланс может быть скрыт
-				created_at: Math.floor(Date.now() / 1000),
-			},
-			tiles: [],
-			mines: [],
+			id: factionId,
+			owner_id: 'owner-1',
+			owner_name: 'Owner',
+			name: 'Foreign Faction',
+			capital_tile_id: null,
+			gold_balance: 0, // Для чужих фракций баланс может быть скрыт
+			created_at: Math.floor(Date.now() / 1000),
 		};
 	}
 
