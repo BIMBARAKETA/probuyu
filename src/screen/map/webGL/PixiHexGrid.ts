@@ -970,10 +970,8 @@ export class PixiHexGrid {
 		_tile: ApiTile,
 		clientFactionId?: string | null
 	): void {
-		// Рисуем ТОЛЬКО если апгрейд происходит у нашей фракции
-		if (!clientFactionId || event.initiator_faction_id !== clientFactionId) {
-			return;
-		}
+		// Рисуем апгрейды ДЛЯ ВСЕХ фракций (бэкенд шлёт эти события всем).
+		// Если нужно визуально отличать "наш" апгрейд, можно использовать clientFactionId ниже.
 		
 		// Вычисляем прогресс апгрейда
 		const upgradePercent = event.progress / event.goal; // 0.0 - 1.0

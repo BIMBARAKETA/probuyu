@@ -961,6 +961,36 @@ useEffect(() => {
 			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')));
 			// console.log('  - Removed upgrade event UI');
 		},
+		onMineUpgradePaused: (data) => {
+			// Hide upgrade UI (green border + timer) while paused
+			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')));
+		},
+		onMineUpgradeResumed: (data, message) => {
+			// Restore upgrade UI when resumed (if payload contains required fields)
+			const end_time = (data as any).end_time as number | undefined;
+			const goal = ((data as any).goal ?? (data as any).gold_cost) as number | undefined;
+			const progress = ((data as any).progress ?? (data as any).gold_collected) as number | undefined;
+			const x = (data as any).x as number | undefined;
+			const y = (data as any).y as number | undefined;
+			if (!end_time || goal == null || progress == null || x == null || y == null) return;
+			const serverTime = (data as any).server_time || Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, end_time - serverTime);
+			const initiatorFactionId =
+				((message as any).faction_id as string | null) ??
+				(minesRef.current.find(m => m.id === data.mine_id)?.faction_id ?? 'unknown');
+			const newEvent: ApiEvent = {
+				tile_id: data.mine_id,
+				x,
+				y,
+				type: 'MINE_UPGRADE',
+				initiator_faction_id: initiatorFactionId,
+				end_time,
+				goal,
+				progress,
+				time_remaining: timeRemaining,
+			};
+			setEvents(prev => [...prev.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')), newEvent]);
+		},
 		// Tile handlers (for regular tiles)
 		onTileCaptureInitiated: (data) => {
 			// reset my defense contribution accumulator for this tile battle
@@ -1303,6 +1333,35 @@ useEffect(() => {
 		// Remove upgrade UI (green border, progress bar, timer) - same as TILE_UPGRADE_FUNDED
 		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
 			// console.log('  - Removed upgrade event UI');
+		},
+		onTileUpgradePaused: (data) => {
+			// Hide upgrade UI (green border + timer) while paused
+			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
+		},
+		onTileUpgradeResumed: (data, message) => {
+			const end_time = (data as any).end_time as number | undefined;
+			const goal = ((data as any).goal ?? (data as any).gold_cost) as number | undefined;
+			const progress = ((data as any).progress ?? (data as any).gold_collected) as number | undefined;
+			const x = (data as any).x as number | undefined;
+			const y = (data as any).y as number | undefined;
+			if (!end_time || goal == null || progress == null || x == null || y == null) return;
+			const serverTime = (data as any).server_time || Math.floor(Date.now() / 1000);
+			const timeRemaining = Math.max(0, end_time - serverTime);
+			const initiatorFactionId =
+				((message as any).faction_id as string | null) ??
+				(tilesRef.current.find(t => t.id === data.tile_id)?.faction_id ?? 'unknown');
+			const newEvent: ApiEvent = {
+				tile_id: data.tile_id,
+				x,
+				y,
+				type: 'TILE_UPGRADE',
+				initiator_faction_id: initiatorFactionId,
+				end_time,
+				goal,
+				progress,
+				time_remaining: timeRemaining,
+			};
+			setEvents(prev => [...prev.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')), newEvent]);
 		},
 		onCapitalSet: (data: { tile_id: string; tile_x: number; tile_y: number; faction_id: string; faction_name: string }) => {
 			// console.log('🎮 [MapScreen] Handling CAPITAL_SET', data);

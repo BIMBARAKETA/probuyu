@@ -20,11 +20,15 @@ export type WSMessageType =
   | 'TILE_UPGRADE_FUNDED'
   | 'TILE_UPGRADE_FINISH'
   | 'TILE_UPGRADE_FAILED'
+  | 'TILE_UPGRADE_PAUSED'
+  | 'TILE_UPGRADE_RESUMED'
   | 'MINE_UPGRADE_INITIATED'
   | 'MINE_UPGRADE_CONTRIBUTION'
   | 'MINE_UPGRADE_FUNDED'
   | 'MINE_UPGRADE_FINISH'
   | 'MINE_UPGRADE_FAILED'
+  | 'MINE_UPGRADE_PAUSED'
+  | 'MINE_UPGRADE_RESUMED'
   | 'BALANCE_UPDATED'
   | 'CAPITAL_SET'
   | 'MESSAGE_SENT'
@@ -112,6 +116,23 @@ export interface MineUpgradeInitiatedData {
   gold_collected: number;
 }
 
+export interface MineUpgradePausedData {
+  mine_id: string;
+  x?: number;
+  y?: number;
+}
+
+export interface MineUpgradeResumedData extends Partial<MineUpgradeInitiatedData> {
+  mine_id: string;
+  status?: string;
+  server_time?: number; // optional unix seconds
+  end_time?: number;
+  goal?: number;
+  progress?: number;
+  x?: number;
+  y?: number;
+}
+
 export interface MineUpgradeContributionData {
   mine_id: string;
   user_id: string;
@@ -150,6 +171,23 @@ export interface TileUpgradeInitiatedData {
   end_time: number;
   gold_cost: number;
   gold_collected: number;
+}
+
+export interface TileUpgradePausedData {
+  tile_id: string;
+  x?: number;
+  y?: number;
+}
+
+export interface TileUpgradeResumedData extends Partial<TileUpgradeInitiatedData> {
+  tile_id: string;
+  status?: string;
+  server_time?: number; // optional unix seconds
+  end_time?: number;
+  goal?: number;
+  progress?: number;
+  x?: number;
+  y?: number;
 }
 
 export interface TileUpgradeContributionData {
@@ -292,11 +330,15 @@ export interface WSEventHandlers {
   onMineUpgradeFunded?: (data: MineUpgradeFundedData, message: WSMessage<MineUpgradeFundedData>) => void;
   onMineUpgradeFinish?: (data: MineUpgradeFinishData, message: WSMessage<MineUpgradeFinishData>) => void;
   onMineUpgradeFailed?: (data: MineUpgradeFailedData, message: WSMessage<MineUpgradeFailedData>) => void;
+  onMineUpgradePaused?: (data: MineUpgradePausedData, message: WSMessage<MineUpgradePausedData>) => void;
+  onMineUpgradeResumed?: (data: MineUpgradeResumedData, message: WSMessage<MineUpgradeResumedData>) => void;
   onTileUpgradeInitiated?: (data: TileUpgradeInitiatedData, message: WSMessage<TileUpgradeInitiatedData>) => void;
   onTileUpgradeContribution?: (data: TileUpgradeContributionData, message: WSMessage<TileUpgradeContributionData>) => void;
   onTileUpgradeFunded?: (data: TileUpgradeFundedData, message: WSMessage<TileUpgradeFundedData>) => void;
   onTileUpgradeFinish?: (data: TileUpgradeFinishData, message: WSMessage<TileUpgradeFinishData>) => void;
   onTileUpgradeFailed?: (data: TileUpgradeFailedData, message: WSMessage<TileUpgradeFailedData>) => void;
+  onTileUpgradePaused?: (data: TileUpgradePausedData, message: WSMessage<TileUpgradePausedData>) => void;
+  onTileUpgradeResumed?: (data: TileUpgradeResumedData, message: WSMessage<TileUpgradeResumedData>) => void;
   onBalanceUpdated?: (data: BalanceUpdatedData, message: WSMessage<BalanceUpdatedData>) => void;
   onCapitalSet?: (data: CapitalSetData, message: WSMessage<CapitalSetData>) => void;
   onMessageSent?: (data: MessageSentData, message: WSMessage<MessageSentData>) => void;
@@ -662,6 +704,16 @@ export class GameWebSocket {
         // console.log('  - ✅ Handler executed');
         break;
 
+      case 'MINE_UPGRADE_PAUSED':
+        // console.log('⛏️⏸️ [WebSocket] MINE_UPGRADE_PAUSED');
+        this.handlers.onMineUpgradePaused?.(message.data, message);
+        break;
+
+      case 'MINE_UPGRADE_RESUMED':
+        // console.log('⛏️▶️ [WebSocket] MINE_UPGRADE_RESUMED');
+        this.handlers.onMineUpgradeResumed?.(message.data, message);
+        break;
+
       case 'TILE_UPGRADE_INITIATED':
         // console.log('🔧⚡ [WebSocket] TILE_UPGRADE_INITIATED');
         // console.log(`  - Tile ID: ${message.data.tile_id}`);
@@ -712,6 +764,16 @@ export class GameWebSocket {
         // console.log(`  - 🎬 Action: Calling handler onTileUpgradeFailed`);
         this.handlers.onTileUpgradeFailed?.(message.data, message);
         // console.log('  - ✅ Handler executed');
+        break;
+
+      case 'TILE_UPGRADE_PAUSED':
+        // console.log('⏸️ [WebSocket] TILE_UPGRADE_PAUSED');
+        this.handlers.onTileUpgradePaused?.(message.data, message);
+        break;
+
+      case 'TILE_UPGRADE_RESUMED':
+        // console.log('▶️ [WebSocket] TILE_UPGRADE_RESUMED');
+        this.handlers.onTileUpgradeResumed?.(message.data, message);
         break;
 
       case 'BALANCE_UPDATED':
