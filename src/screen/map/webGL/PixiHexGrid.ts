@@ -2,11 +2,13 @@ import * as PIXI from 'pixi.js';
 import type { RenderData } from '../IMapRenderer';
 import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
-import { createHPBar, createHexBorder, createTextWithShadow, formatTime, createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
+import { createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
 import { MOCK_MODE } from '../../../config';
-import trophyIcon from '../../../assets/common/trophy.png';
-import skullIcon from '../../../assets/common/skull.png';
-import shieldIcon from '../../../assets/common/defend.png';
+import immuneIcon from '../../../assets/common/immune.webp';
+import skullIcon from '../../../assets/common/skull.webp';
+import trophyIcon from '../../../assets/common/trophy.webp';
+import battleIcon from '../../../assets/common/battle.webp';
+import upgradeIcon from '../../../assets/common/upgrade.webp';
 
 /**
  * Управляет hex grid сеткой на PixiJS
@@ -46,12 +48,17 @@ export class PixiHexGrid {
 	private renderCallback?: () => void; // Callback для принудительной перерисовки
 	private currentImmunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
 
-	// Текстуры иконок иммунитета (грузим через PIXI.Assets.load, иначе может не отрисоваться без доп. ререндера)
-	private immunityIconTextures: { trophy?: PIXI.Texture; skull?: PIXI.Texture; shield?: PIXI.Texture } = {};
-	private immunityIconsLoadingPromise?: Promise<void>;
+	// Текстуры UI-иконок на карте (грузим через PIXI.Assets.load)
+	private uiIconTextures: { immune?: PIXI.Texture; skull?: PIXI.Texture; trophy?: PIXI.Texture; battle?: PIXI.Texture; upgrade?: PIXI.Texture } = {};
+	private uiIconsLoadingPromise?: Promise<void>;
 
 	// Кэш данных для предотвращения лишних перерисовок
 	private lastDataHash: string = '';
+
+	// UI icon tuning
+	private static readonly UI_ICON_SIZE = 48;
+	// "Чуть ниже" = ближе к центру тайла (меньше отрицательный сдвиг)
+	private static readonly UI_ICON_OFFSET_Y_FACTOR = 0.12;
 	
 	constructor(stage: PIXI.Container, renderCallback?: () => void) {
 		this.stage = stage;
@@ -130,8 +137,8 @@ export class PixiHexGrid {
 		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
 		// Обновляем слой иммунитета
-		if (data.tiles.some(t => t.is_immune) || data.mines.some(m => m.is_immune)) {
-			await this.ensureImmunityIconsLoaded();
+		if (data.events.length > 0 || data.tiles.some(t => t.is_immune) || data.mines.some(m => m.is_immune)) {
+			await this.ensureUiIconsLoaded();
 		}
 		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey);
 		
@@ -139,30 +146,34 @@ export class PixiHexGrid {
 		this.startEventTimer();
 	}
 
-	private async ensureImmunityIconsLoaded(): Promise<void> {
-		if (this.immunityIconTextures.trophy && this.immunityIconTextures.skull && this.immunityIconTextures.shield) {
+	private async ensureUiIconsLoaded(): Promise<void> {
+		if (this.uiIconTextures.immune && this.uiIconTextures.skull && this.uiIconTextures.trophy && this.uiIconTextures.battle && this.uiIconTextures.upgrade) {
 			return;
 		}
-		if (!this.immunityIconsLoadingPromise) {
-			this.immunityIconsLoadingPromise = Promise.all([
-				PIXI.Assets.load(trophyIcon),
+		if (!this.uiIconsLoadingPromise) {
+			this.uiIconsLoadingPromise = Promise.all([
+				PIXI.Assets.load(immuneIcon),
 				PIXI.Assets.load(skullIcon),
-				PIXI.Assets.load(shieldIcon),
+				PIXI.Assets.load(trophyIcon),
+				PIXI.Assets.load(battleIcon),
+				PIXI.Assets.load(upgradeIcon),
 			])
-				.then(([trophy, skull, shield]) => {
-					this.immunityIconTextures = {
-						trophy: trophy as PIXI.Texture,
+				.then(([immune, skull, trophy, battle, upgrade]) => {
+					this.uiIconTextures = {
+						immune: immune as PIXI.Texture,
 						skull: skull as PIXI.Texture,
-						shield: shield as PIXI.Texture,
+						trophy: trophy as PIXI.Texture,
+						battle: battle as PIXI.Texture,
+						upgrade: upgrade as PIXI.Texture,
 					};
 				})
 				.catch((e) => {
 					// Не ломаем карту, просто не показываем индикатор
-					console.error('❌ [PixiHexGrid] Failed to load immunity icon textures', e);
-					this.immunityIconsLoadingPromise = undefined;
+					console.error('❌ [PixiHexGrid] Failed to load UI icon textures', e);
+					this.uiIconsLoadingPromise = undefined;
 				});
 		}
-		await this.immunityIconsLoadingPromise;
+		await this.uiIconsLoadingPromise;
 	}
 	
 	/**
@@ -791,27 +802,25 @@ export class PixiHexGrid {
 			winningFactionId: string | null,
 			defeatedFactionId: string | null
 		): PIXI.Texture => {
-			// 0) Если сервер прислал победителя/проигравшего — это самый точный и мгновенный сигнал (не требует клика).
+			// Новый UX: trophy.webp / skull.webp / immune.webp.
 			if (clientFactionId && winningFactionId && clientFactionId === winningFactionId) {
-				return this.immunityIconTextures.trophy ?? PIXI.Texture.EMPTY;
+				return this.uiIconTextures.trophy ?? PIXI.Texture.EMPTY;
 			}
 			if (clientFactionId && defeatedFactionId && clientFactionId === defeatedFactionId) {
-				return this.immunityIconTextures.skull ?? PIXI.Texture.EMPTY;
+				return this.uiIconTextures.skull ?? PIXI.Texture.EMPTY;
 			}
 
 			// 1) Явный локальный исход (нужен, чтобы проигравший атакер видел череп)
 			const cached = immunityOutcomeByKey?.[key];
-			if (cached === 'win') return this.immunityIconTextures.trophy ?? PIXI.Texture.EMPTY;
-			if (cached === 'lose') return this.immunityIconTextures.skull ?? PIXI.Texture.EMPTY;
+			if (cached === 'win') return this.uiIconTextures.trophy ?? PIXI.Texture.EMPTY;
+			if (cached === 'lose') return this.uiIconTextures.skull ?? PIXI.Texture.EMPTY;
 
 			// 2) Фолбек по summary-полям, которые сервер может отдавать во время иммунитета
-			if (clientFactionId && winningFactionId === clientFactionId) return this.immunityIconTextures.trophy ?? PIXI.Texture.EMPTY;
 			if (clientFactionId && defendingFactionId === clientFactionId && winningFactionId && winningFactionId !== clientFactionId) {
-				return this.immunityIconTextures.skull ?? PIXI.Texture.EMPTY;
+				return this.uiIconTextures.skull ?? PIXI.Texture.EMPTY;
 			}
 
-			// 3) Третья сторона (не участвовала) — щит
-			return this.immunityIconTextures.shield ?? PIXI.Texture.EMPTY;
+			return this.uiIconTextures.immune ?? PIXI.Texture.EMPTY;
 		};
 
 		const createImmunityBadge = (texture: PIXI.Texture): PIXI.Container => {
@@ -819,8 +828,8 @@ export class PixiHexGrid {
 
 			const icon = new PIXI.Sprite(texture);
 			icon.anchor.set(0.5, 0.5);
-			icon.width = 36;
-			icon.height = 36;
+			icon.width = PixiHexGrid.UI_ICON_SIZE;
+			icon.height = PixiHexGrid.UI_ICON_SIZE;
 			container.addChild(icon);
 
 			return container;
@@ -840,7 +849,7 @@ export class PixiHexGrid {
 				const key = `tile:${tile.id}`;
 				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
 				const badge = createImmunityBadge(badgeTexture);
-				badge.position.set(0, -this.tileHeight * 0.2);
+				badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
 				immunityContainer.addChild(badge);
 				
 				this.immunityContainer.addChild(immunityContainer);
@@ -861,7 +870,7 @@ export class PixiHexGrid {
 				const key = `mine:${mine.id}`;
 				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
 				const badge = createImmunityBadge(badgeTexture);
-				badge.position.set(0, -this.tileHeight * 0.2);
+				badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
 				immunityContainer.addChild(badge);
 				
 				this.immunityContainer.addChild(immunityContainer);
@@ -881,84 +890,20 @@ export class PixiHexGrid {
 		clientFactionId?: string | null,
 		factions?: any[]
 	): void {
-		// Определяем тип взаимодействия
-		let battleType: 'our_attack' | 'enemy_attack_our_tile' | 'other_battle' | null = null;
-		
-		if (clientFactionId && factions) {
-			if (event.initiator_faction_id === clientFactionId) {
-				battleType = 'our_attack';
-			} else if (tile.faction_id === clientFactionId) {
-				battleType = 'enemy_attack_our_tile';
-			} else {
-				battleType = 'other_battle';
-			}
-		}
-		
-		// Находим оригинальный тайл или шахту из данных карты для получения максимального HP
-		const isMineEvent = event.tile_id && event.tile_id.startsWith('mine-');
-		let maxHp: number;
-		
-		if (isMineEvent) {
-			// Для шахт: извлекаем mine_id и ищем шахту
-			const mineId = event.tile_id.replace('mine-', '');
-			const mine = mines.find(m => m.id === mineId);
-			maxHp = mine?.hp ?? tile.hp ?? event.goal;
-		} else {
-			// Для тайлов: ищем по ID или координатам
-			const originalTile = tiles.find(t => t.id === event.tile_id) 
-				?? tiles.find(t => t.x === event.x && t.y === event.y);
-			maxHp = originalTile?.hp ?? tile.hp ?? event.goal;
-		}
-		
-		// Вычисляем прогресс атаки (оставшееся HP)
-		// currentHp берется из tileDamage (из эндпоинта боевки)
-		// maxHp берется из данных карты (tile.hp или mine.hp)
-		const tileId = event.tile_id;
-		const currentHp = this.tileDamage[tileId] ?? maxHp;
-		const hpPercent = Math.max(0, Math.min(1, currentHp / maxHp)); // 0.0 - 1.0, где 1.0 = полное HP, 0.0 = нет HP
-		
-		// Определяем цвета
-		let hpColor = 0xFC2F27; // Красный по умолчанию
-		const borderColor = 0xFC2F27; // Красная граница
-		
-		if (battleType) {
-			switch (battleType) {
-				case 'our_attack':
-					hpColor = 0xFC2F27; // Красный HP бар для наших атак
-					break;
-				case 'enemy_attack_our_tile':
-					hpColor = 0xB3FD09; // Зеленый HP бар для защиты
-					break;
-				case 'other_battle':
-					hpColor = 0xFC2F27; // Красный HP бар
-					break;
-			}
-		}
-		
-		// 1. Красная граница вокруг тайла
-		const border = createHexBorder(this.tileWidth, this.tileHeight, borderColor);
-		border.y = 6.5; // Опускаем границу еще ниже
-		container.addChild(border);
-		
-		// 2. HP бар
-		const hpBar = createHPBar(
-			this.tileWidth,
-			this.tileHeight,
-			hpPercent,
-			hpColor,
-			this.tileHeight
-		);
-		container.addChild(hpBar);
-		
-		// 3. Таймер (только при высоком zoom)
-		if (this.viewScale > 0.5) { // Показываем таймер только при приближении
-			const remainingTime = this.getBattleTimeRemaining(event);
-			const timeText = formatTime(remainingTime);
-			
-			const timer = createTextWithShadow(timeText, 14, 'Bowlby One SC'); // Увеличен размер с 8 до 14
-			timer.position.set(0, -this.tileHeight * 0.2);
-			container.addChild(timer);
-		}
+		void event;
+		void tile;
+		void tiles;
+		void mines;
+		void clientFactionId;
+		void factions;
+		// Новый UX: только иконка боя (без обводок/баров/таймера)
+		const texture = this.uiIconTextures.battle ?? PIXI.Texture.EMPTY;
+		const icon = new PIXI.Sprite(texture);
+		icon.anchor.set(0.5, 0.5);
+		icon.width = PixiHexGrid.UI_ICON_SIZE;
+		icon.height = PixiHexGrid.UI_ICON_SIZE;
+		icon.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
+		container.addChild(icon);
 	}
 	
 	/**
@@ -970,40 +915,19 @@ export class PixiHexGrid {
 		_tile: ApiTile,
 		clientFactionId?: string | null
 	): void {
+		void event;
+		void _tile;
+		void clientFactionId;
 		// Рисуем апгрейды ДЛЯ ВСЕХ фракций (бэкенд шлёт эти события всем).
 		// Если нужно визуально отличать "наш" апгрейд, можно использовать clientFactionId ниже.
-		
-		// Вычисляем прогресс апгрейда
-		const upgradePercent = event.progress / event.goal; // 0.0 - 1.0
-		
-		// Зелёные цвета для апгрейда
-		const borderColor = 0xB3FD09; // Зелёная граница
-		const progressColor = 0xB3FD09; // Зелёный прогресс-бар
-		
-		// 1. Зелёная граница вокруг тайла
-		const border = createHexBorder(this.tileWidth, this.tileHeight, borderColor);
-		border.y = 10; // Опускаем границу еще ниже
-		container.addChild(border);
-		
-		// 2. Зелёный прогресс-бар
-		const progressBar = createHPBar(
-			this.tileWidth,
-			this.tileHeight,
-			upgradePercent,
-			progressColor,
-			this.tileHeight
-		);
-		container.addChild(progressBar);
-		
-		// 3. Таймер (только при высоком zoom)
-		if (this.viewScale > 0.5) {
-			const remainingTime = this.getBattleTimeRemaining(event);
-			const timeText = formatTime(remainingTime);
-			
-			const timer = createTextWithShadow(timeText, 14, 'Bowlby One SC'); // Увеличен размер с 8 до 14
-			timer.position.set(0, -this.tileHeight * 0.2);
-			container.addChild(timer);
-		}
+		// Новый UX: только иконка апгрейда
+		const texture = this.uiIconTextures.upgrade ?? PIXI.Texture.EMPTY;
+		const icon = new PIXI.Sprite(texture);
+		icon.anchor.set(0.5, 0.5);
+		icon.width = PixiHexGrid.UI_ICON_SIZE;
+		icon.height = PixiHexGrid.UI_ICON_SIZE;
+		icon.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
+		container.addChild(icon);
 	}
 	
 	/**

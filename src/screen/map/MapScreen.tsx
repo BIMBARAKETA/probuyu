@@ -2781,7 +2781,29 @@ useEffect(() => {
 						setModalType('basic');
 					}} 
 					role={role}
-          navigate={(t) => setModalType(t)}
+          navigate={(next) => {
+						// ВАЖНО: при переходе в donation нужно сначала получить upgradeStatus,
+						// иначе модалка "исчезает" (условие рендера: modalType === 'donation' && upgradeStatus).
+						if (next === 'donation' && selected.tile) {
+							(async () => {
+								try {
+									const status = await getTileUpgradeStatus(selected.tile!.id);
+									setUpgradeStatus(status);
+									setModalType('donation');
+								} catch (err) {
+									console.error('❌ Failed to fetch upgrade status for donation modal:', err);
+									setNotification({
+										text: `Не удалось загрузить данные улучшения: ${err instanceof Error ? err.message : String(err)}`,
+										palette: 'red',
+									});
+									// Остаемся в текущей модалке, не закрываем.
+									setModalType('contribute');
+								}
+							})();
+							return;
+						}
+						setModalType(next as any);
+					}}
 				/>
 			)}
 			

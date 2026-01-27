@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { Button } from '../../../shared/widgets';
+import { Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { GoalProgress } from '../../../shared/widgets/progress';
@@ -43,6 +43,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 	const [isLoading, setIsLoading] = useState(false);
+	const [errorText, setErrorText] = useState<string | null>(null);
 	
 	// Получаем стоимость улучшения для текущего уровня
 	const upgradeCost = getUpgradeCost(tile.level);
@@ -51,17 +52,19 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		if (isLoading) return;
 		
 		setIsLoading(true);
+		setErrorText(null);
 		try {
 			// console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
 			await initiateTileUpgrade(tile.id);
 			// console.log('✅ Upgrade initiated successfully');
+			// Переходим дальше только при успехе (иначе модалка "пропадает" и UX ломается)
+			navigate('donation');
 		} catch (error) {
-			console.error('❌ Failed to initiate upgrade (opening donation modal anyway for UX):', error);
+			console.error('❌ Failed to initiate upgrade:', error);
+			const msg = error instanceof Error ? error.message : String(error);
+			setErrorText(`Не удалось начать улучшение. ${msg}`);
 		} finally {
 			setIsLoading(false);
-			// Всегда открываем следующую модалку, даже если апи упало,
-			// чтобы не ломать UX при тестах / временных ошибках бэка
-			navigate('donation');
 		}
 	};
 	
@@ -110,6 +113,14 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
         onClick={handleInitiateUpgrade}
 				palette="green"
 			/>
+			{errorText && (
+				<NotifyBanner
+					text={errorText}
+					palette="red"
+					isVisible={true}
+					onClose={() => setErrorText(null)}
+				/>
+			)}
 		</ModalContainer>
 	);
 }
