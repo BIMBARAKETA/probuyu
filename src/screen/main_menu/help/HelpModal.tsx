@@ -3,8 +3,6 @@ import React from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { useTranslation } from '../../../localization';
-import { fetchUserProfile, type UserProfile } from '../../../api/game';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import QnaButton from '../widgets/qna_button';
 import Button from '../../../shared/widgets/active_elements/Button';
@@ -18,28 +16,10 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
   void onClose;
   const { t, language } = useTranslation();
   const isRussian = language === 'ru';
-  const [profile, setProfile] = React.useState<UserProfile | null>(null);
   const [videoModalOpen, setVideoModalOpen] = React.useState(false);
   const [videoModalTitle, setVideoModalTitle] = React.useState('');
   const [videoUrl, setVideoUrl] = React.useState('');
   const [videoDescription, setVideoDescription] = React.useState('');
-
-  // Загрузка профиля пользователя
-  React.useEffect(() => {
-    const controller = new AbortController();
-    
-    fetchUserProfile(controller.signal)
-      .then((profile) => {
-        setProfile(profile);
-      })
-      .catch((err) => {
-        if (err.name !== 'AbortError') {
-          console.error('Failed to fetch user profile:', err);
-        }
-      });
-
-    return () => controller.abort();
-  }, []);
 
   return (
     <>
@@ -55,29 +35,6 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
         backgroundSize: 'auto',
         zIndex: 59,
       }} />
-
-      {/* User Profile Header фиксировано сверху */}
-      <div style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 68,
-        background: colors.blue_dark_container,
-        zIndex: 61,
-        overflow: 'visible',
-      }}>
-        <UserProfileHeader 
-          username={profile?.first_name || 'Player'}
-          level={profile?.level ?? 0}
-          avatarUrl={profile?.photo_url}
-          currencies={[
-            { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'other' },
-            { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'other' },
-            { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
-          ]}
-        />
-      </div>
 
       {/* Main content container с закругленными углами */}
       <div style={{

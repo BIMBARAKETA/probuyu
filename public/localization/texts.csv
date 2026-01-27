@@ -190,6 +190,7 @@ footer_menu/main_footer/chests,СУНДУКИ,CHESTS
 footer_menu/main_footer/shop,МАГАЗИН,SHOP
 map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
 map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
+map/tile_info/gold,ЗОЛОТО,GOLD
 map/tile_info/level,УРОВЕНЬ,LEVEL
 map/tile_info/hp,ХП,HP
 map/tile_info/damage,УРОН,DAMAGE

@@ -1,14 +1,16 @@
 import type { ReactElement } from 'react'; 
-import React from 'react';
+import React, { useState } from 'react';
 import { colors } from '../../core/app_colors';
 import currencyIcon1 from '../../assets/common/attack.png';
 import currencyIcon2 from '../../assets/common/defend.png';
 import currencyIcon3 from '../../assets/common/coin.png';
 import ProfileModal from './ProfileModal';
 import { useNavigation } from '../../contexts/NavigationContext';
+import { useUserProfile } from '../../contexts/UserProfileContext';
 import { Button } from './index';
 import cloudIcon from '../../assets/top-bottom-bar-icons/cloud.svg';
 import { BoldTitle } from '../../core/text_styles';
+import starIcon from '../../assets/common/star.png';
 // import type { BoostResponse } from '../../api/game';
 // import { BoostCard } from './BoostCard';
 
@@ -18,11 +20,14 @@ interface Currency {
 	type: 'xp' | 'gold' | 'other';
 }
 
+type ScreenType = 'MAP' | 'FACTION' | 'CHEST' | 'SHOP' | 'EVENT' | 'TALENT' | 'SETTINGS' | 'ECONOMY' | 'REFERRAL' | 'EVENTS' | 'HELP' | 'SEASONAL_PRIZE' | 'COALITIONS_LIST' | 'CHAT' | string;
+
 interface UserProfileHeaderProps {
-	username: string;
-	level: number;
-	avatarUrl?: string;
-	currencies: Currency[];
+	// Текущий экран для определения каких валют показывать
+	currentScreen?: ScreenType;
+	// Опциональные пропсы для переопределения (для особых случаев)
+	customCurrencies?: Currency[];
+	currencyTypeToDisplay?: 'xp' | 'gold' | 'other'; // Какой тип валюты отображать (по умолчанию 'gold')
 	// boosts?: BoostResponse[];
 	onOpenTalent?: () => void;
 	onOpenEconomy?: () => void;
@@ -30,7 +35,6 @@ interface UserProfileHeaderProps {
 	onOpenSettings?: () => void;
 	onOpenHelp?: () => void;
 	onOpenClans?: () => void;
-	isUserInFaction?: boolean;
 }
 
 // Export currency icons for use in other components
@@ -41,10 +45,9 @@ export const currencyIcons = {
 };
 
 export default function UserProfileHeader({ 
-	username, 
-	level, 
-	avatarUrl, 
-	currencies,
+	currentScreen,
+	customCurrencies,
+	currencyTypeToDisplay,
 	// boosts,
 	onOpenTalent,
 	onOpenEconomy,
@@ -52,9 +55,9 @@ export default function UserProfileHeader({
 	onOpenSettings,
 	onOpenHelp,
 	onOpenClans,
-	isUserInFaction = true,
 }: UserProfileHeaderProps): ReactElement {
-    const [showProfile, setShowProfile] = React.useState(false);
+    const [showProfile, setShowProfile] = useState(false);
+    const { profile, isUserInFaction, factionLoading } = useUserProfile(); // Используем глобальный кэшированный профиль и статус фракции
     const { setCurrentScreen } = useNavigation();
     
     // Если onOpenClans не передан, используем функцию по умолчанию для открытия экрана CHAT
@@ -62,9 +65,45 @@ export default function UserProfileHeader({
 		setCurrentScreen('CHAT');
 	});
 	
-	// Находим золото в currencies
-	const goldCurrency = currencies.find(c => c.type === 'gold');
-	const goldAmount = goldCurrency?.amount || 0;
+	// Формируем массив валют в зависимости от экрана
+	let currencies: Currency[];
+	let defaultCurrencyType: 'xp' | 'gold' | 'other' = 'gold';
+	
+	if (customCurrencies) {
+		// Если переданы custom currencies - используем их
+		currencies = customCurrencies;
+	} else if (currentScreen === 'CHEST') {
+		// Для экрана CHEST показываем только звезды
+		currencies = [
+			{ icon: starIcon, amount: profile?.stars ?? 0, type: 'other' as const },
+		];
+		defaultCurrencyType = 'other';
+	} else if (currentScreen === 'SHOP') {
+		// Для экрана SHOP показываем звезды и золото
+		currencies = [
+			{ icon: starIcon, amount: profile?.stars ?? 0, type: 'other' as const },
+			{ icon: currencyIcon3, amount: profile?.gold_balance ?? 0, type: 'gold' as const },
+		];
+		defaultCurrencyType = 'other';
+	} else {
+		// Для всех остальных экранов показываем Attack, Defense, Gold
+		currencies = [
+			{ icon: currencyIcon1, amount: profile?.attack ?? 0, type: 'other' as const },
+			{ icon: currencyIcon2, amount: profile?.defense ?? 0, type: 'other' as const },
+			{ icon: currencyIcon3, amount: profile?.gold_balance ?? 0, type: 'gold' as const },
+		];
+	}
+	
+	// Используем переданный currencyTypeToDisplay или дефолтный для экрана
+	const finalCurrencyType = currencyTypeToDisplay || defaultCurrencyType;
+	
+	// Находим нужную валюту в currencies по типу
+	const displayCurrency = currencies.find(c => c.type === finalCurrencyType);
+	const displayAmount = displayCurrency?.amount || 0;
+	
+	const username = profile?.first_name || 'Player';
+	const level = profile?.level || 1;
+	const avatarUrl = profile?.photo_url;
 	
 	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
 	const formatAmount = (num: number): string => {
@@ -76,7 +115,7 @@ export default function UserProfileHeader({
 			return floored.toString();
 		}
 	};
-	const formattedGold = formatAmount(goldAmount);
+	const formattedAmount = formatAmount(displayAmount);
 	
 	// // Фильтруем только активные бусты (с expires_at в будущем)
 	// const activeBoosts = boosts?.filter(boost => {
@@ -217,12 +256,12 @@ export default function UserProfileHeader({
 				alignItems: 'center',
 				gap: '12px',
 			}}>
-				{/* Монетки */}
+				{/* Валюта */}
 				<div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-					{/* Иконка монетки */}
+					{/* Иконка валюты */}
 					<img 
-						src={currencyIcon3} 
-						alt="Coin" 
+						src={displayCurrency?.icon || currencyIcon3} 
+						alt="Currency" 
 						style={{ 
 							position: 'absolute',
 							left: '-12px',
@@ -233,12 +272,14 @@ export default function UserProfileHeader({
 						}} 
 					/>
 					{/* Панель с значением */}
-					<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
-						<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
-						<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
+					<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, minWidth: 79, height: 28, border: `0.5px solid ${colors.black}`, display: 'inline-block' }}>
+						<div style={{ position: 'absolute', top: 7.5, left: 1, right: 0, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
+						<div style={{ minWidth: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8, paddingLeft: 24, paddingRight: 10, boxSizing: 'border-box', display: 'inline-block' }}>
+							<span style={{ visibility: 'hidden', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, whiteSpace: 'nowrap' }}>{formattedAmount}</span>
+						</div>
 						<div style={{ 
 							...BoldTitle({ 
-								position: { top: 7, right: 12, bottom: 8, left: 28 }
+								position: { top: 7, right: 10, bottom: 8, left: 24 }
 							}),
 							fontSize: 16,
 							lineHeight: '20px',
@@ -250,13 +291,13 @@ export default function UserProfileHeader({
 							justifyContent: 'flex-start',
 							pointerEvents: 'none'
 						} as React.CSSProperties}>
-							{formattedGold}
+							{formattedAmount}
 						</div>
 					</div>
 				</div>
 				
-				{/* Кнопка чата */}
-				{isUserInFaction && (
+				{/* Кнопка чата (показываем только после загрузки статуса фракции) */}
+				{!factionLoading && isUserInFaction && (
 					<Button 
 						onClick={handleOpenClans}
 						iconSrc={cloudIcon}

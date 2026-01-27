@@ -11,7 +11,6 @@ import LightEffect from '../../../shared/widgets/LightEffect';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
-import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -180,27 +179,6 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			backgroundSize: 'contain',
 			zIndex: 59,
 		}} />
-
-		{/* User Profile Header */}
-		<div style={{
-			position: 'fixed',
-			top: 0,
-			left: 0,
-			right: 0,
-			zIndex: 61,
-			overflow: 'visible',
-		}}>
-			<UserProfileHeader 
-				username={userProfile?.first_name || 'Player'}
-				level={userProfile?.level || 1}
-				avatarUrl={userProfile?.photo_url}
-				currencies={[
-					{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
-					{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
-					{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
-				]}
-			/>
-		</div>
 
 		{/* Main content container with header */}
 		<div style={{

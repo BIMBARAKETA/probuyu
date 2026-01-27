@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { TabSwitcher } from '../../../shared/widgets';
@@ -116,28 +115,6 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 		backgroundSize: 'contain',
 		zIndex: 59,
 	}} />
-	
-	{/* User Profile Header */}
-	<div style={{
-		position: 'fixed',
-		top: 0,
-		left: 0,
-		right: 0,
-		zIndex: 61,
-		overflow: 'visible',
-	}}>
-		<UserProfileHeader 
-			username={userProfile?.first_name || 'Player'}
-			level={userProfile?.level || 1}
-			avatarUrl={userProfile?.photo_url}
-			currencies={[
-				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
-				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
-				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
-			]}
-			isUserInFaction={!!localStorage.getItem('fraction_id')}
-		/>
-	</div>
 	
 	<div style={{
 		position: 'fixed',
