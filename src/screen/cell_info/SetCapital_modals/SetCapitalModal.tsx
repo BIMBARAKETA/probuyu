@@ -6,7 +6,7 @@ import '../../../core/fonts';
 import { colors } from '../../../core/app_colors';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { InfoBlock } from '../../../shared/widgets/info';
-import { Button, NotifyBanner } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import capitalEast from '../../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
 import capitalWest from '../../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
@@ -20,12 +20,10 @@ interface SetCapitalModalProps {
 	onClose: () => void;
 	role: Role;
 	onConfirm?: () => void;
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 }
 
-export default function SetCapitalModal({ tile, onClose, onConfirm, notification, onCloseNotification, onSetNotification }: SetCapitalModalProps): ReactElement {
+export default function SetCapitalModal({ tile, onClose, onConfirm, onSetNotification }: SetCapitalModalProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [isLoading, setIsLoading] = useState(false);
@@ -201,15 +199,6 @@ export default function SetCapitalModal({ tile, onClose, onConfirm, notification
 				palette="green" 
 			/>
 
-			{notification && (
-				<NotifyBanner 
-					text={notification.text}
-					palette={notification.palette}
-					isVisible={true}
-					onClose={onCloseNotification}
-				/>
-			)}
-			
 		</ModalContainer>
 	);
 }

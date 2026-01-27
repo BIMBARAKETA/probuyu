@@ -7,7 +7,7 @@ import { AttackAlert, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { AttackTime } from '../../../shared/widgets/status';
-import { NotifyBanner, ButtonMaskOverlay } from '../../../shared/widgets';
+import { ButtonMaskOverlay } from '../../../shared/widgets';
 import React from 'react';
 import { useTranslation } from '../../../localization';
 
@@ -18,24 +18,19 @@ interface TileModalUnableToDefendProps {
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	yourDefense?: number;
 	totalDefense?: number;
+	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 }
 
-export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, totalDefense }: TileModalUnableToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, totalDefense, onSetNotification }: TileModalUnableToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
 	const [isMaskActive, setIsMaskActive] = React.useState(false);
-	const [isNotifyVisible, setIsNotifyVisible] = React.useState(false);
 
 	const handleButtonClick = () => {
 		// Запуск маски
 		setIsMaskActive(true);
-		// Показ уведомления
-		setIsNotifyVisible(true);
-		// Скрыть уведомление спустя время и поднять маску
-		setTimeout(() => {
-			setIsNotifyVisible(false);
-		}, 1800);
+		onSetNotification?.({ text: t('map/defence/captured_by_faction'), palette: 'red' });
 		setTimeout(() => {
 			setIsMaskActive(false);
 		}, 2000);
@@ -68,12 +63,6 @@ export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, t
 						{ topText: 'Defense', bottomText: String(totalDefense ?? 0) },
 					],
 				}}
-			/>
-			<NotifyBanner 
-				text={t('map/defence/captured_by_faction')}
-				palette="red" 
-				isVisible={isNotifyVisible}
-				onClose={() => setIsNotifyVisible(false)}
 			/>
 			<Button
 				text={t('map/defence/button_defend')}

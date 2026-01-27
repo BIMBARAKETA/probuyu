@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { Button, NotifyBanner } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { GoalProgress } from '../../../shared/widgets/progress';
@@ -28,9 +28,10 @@ interface TileModalContributeProps {
 	onClose: () => void;
 	role: Role;
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
+	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 }
 
-export default function TileModal_Contribute({ tile, factions, onClose, navigate }: TileModalContributeProps): ReactElement {
+export default function TileModal_Contribute({ tile, factions, onClose, navigate, onSetNotification }: TileModalContributeProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -43,7 +44,6 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 	const [isLoading, setIsLoading] = useState(false);
-	const [errorText, setErrorText] = useState<string | null>(null);
 	
 	// Получаем стоимость улучшения для текущего уровня
 	const upgradeCost = getUpgradeCost(tile.level);
@@ -52,7 +52,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		if (isLoading) return;
 		
 		setIsLoading(true);
-		setErrorText(null);
+		onSetNotification?.(null);
 		try {
 			// console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
 			await initiateTileUpgrade(tile.id);
@@ -62,7 +62,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		} catch (error) {
 			console.error('❌ Failed to initiate upgrade:', error);
 			const msg = error instanceof Error ? error.message : String(error);
-			setErrorText(`Не удалось начать улучшение. ${msg}`);
+			onSetNotification?.({ text: `Не удалось начать улучшение. ${msg}`, palette: 'red' });
 		} finally {
 			setIsLoading(false);
 		}
@@ -113,14 +113,6 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
         onClick={handleInitiateUpgrade}
 				palette="green"
 			/>
-			{errorText && (
-				<NotifyBanner
-					text={errorText}
-					palette="red"
-					isVisible={true}
-					onClose={() => setErrorText(null)}
-				/>
-			)}
 		</ModalContainer>
 	);
 }

@@ -4,7 +4,7 @@ import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
-import { TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
+import { TopStatText, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock, DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
@@ -22,11 +22,9 @@ interface TileModalAbleToCaptureProps {
 	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -177,14 +175,6 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					/>
 				)}
 
-		{notification && (
-			<NotifyBanner 
-				text={notification.text}
-				palette={notification.palette}
-				isVisible={true}
-				onClose={onCloseNotification}
-			/>
-		)}
 			</ModalContainer>
 	);
 }

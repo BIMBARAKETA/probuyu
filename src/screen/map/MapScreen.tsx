@@ -2804,6 +2804,7 @@ useEffect(() => {
 						}
 						setModalType(next as any);
 					}}
+					onSetNotification={setNotification}
 				/>
 			)}
 			
@@ -2834,8 +2835,6 @@ useEffect(() => {
 					yourDefense={yourDefense}
 					totalDefense={totalDefense}
 					onDefend={handleDefend}
-					notification={notification}
-					onCloseNotification={() => setNotification(null)}
 				/>
 			);
 		})()}
@@ -2854,6 +2853,7 @@ useEffect(() => {
 						? (totalDefenseByMineIdRef.current[selected.mineId!] ?? mines.find(m => m.id === selected.mineId!)?.defense_contributed ?? 0)
 						: (totalDefenseByTileIdRef.current[selected.tile!.id] ?? tiles.find(t => t.id === selected.tile!.id)?.defense_contributed ?? selected.tile!.defense_contributed ?? 0)
 					)}
+					onSetNotification={setNotification}
 				/>
 			)}
 			
@@ -2917,8 +2917,6 @@ useEffect(() => {
 					mineData={mineData}
 					totalDamage={totalDamage}
 					currentHp={currentHp}
-					notification={notification}
-					onCloseNotification={() => setNotification(null)}
 				/>
 			);
 		})()}
@@ -2937,6 +2935,7 @@ useEffect(() => {
 						? (totalDefenseByMineIdRef.current[selected.mineId!] ?? mines.find(m => m.id === selected.mineId!)?.defense_contributed ?? 0)
 						: (totalDefenseByTileIdRef.current[selected.tile!.id] ?? tiles.find(t => t.id === selected.tile!.id)?.defense_contributed ?? selected.tile!.defense_contributed ?? 0)
 					)}
+					onSetNotification={setNotification}
 				/>
 			)}
 			
@@ -3084,8 +3083,6 @@ useEffect(() => {
 						setNotification(null);
 					}} 
 					role={role}
-					notification={notification}
-					onCloseNotification={() => setNotification(null)}
 					totalDamage={totalDamage}
 					currentHp={currentHp}
 					userAttack={userProfile?.attack ?? 0}
@@ -3141,8 +3138,6 @@ useEffect(() => {
 					setNotification(null);
 				}}
 				onDefend={handleDefend}
-				notification={notification}
-				onCloseNotification={() => setNotification(null)}
 				yourDefense={Number(userProfile?.defense ?? 0)}
 				totalDefense={Number(selected.mineId
 					? (totalDefenseByMineIdRef.current[selected.mineId!] ?? mines.find(m => m.id === selected.mineId!)?.defense_contributed ?? 0)
@@ -3190,8 +3185,6 @@ useEffect(() => {
 				}
 			}}
 			contributors={upgradeStatus.contributions}
-			notification={notification}
-			onCloseNotification={() => setNotification(null)}
 			/>
 		)}
 
@@ -3206,8 +3199,6 @@ useEffect(() => {
 				}}
 				role={role}
 				navigate={(t) => setModalType(t)}
-				notification={notification}
-				onCloseNotification={() => setNotification(null)}
 				onSetNotification={setNotification}
 			/>
 		)}
@@ -3226,8 +3217,6 @@ useEffect(() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 				}}
-				notification={notification}
-				onCloseNotification={() => setNotification(null)}
 				onSetNotification={setNotification}
 			/>
 		)}
@@ -3290,8 +3279,6 @@ useEffect(() => {
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
 			// tasksCount={tasksCount}
-			notification={notification}
-			onCloseNotification={() => setNotification(null)}
 			onSetNotification={setNotification}
 			targetFactionId={selected.capitalFactionId !== clientFactionId ? selected.capitalFactionId : undefined}
 		/>
@@ -3308,8 +3295,6 @@ useEffect(() => {
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
 			// tasksCount={tasksCount}
-			notification={notification}
-			onCloseNotification={() => setNotification(null)}
 			onSetNotification={setNotification}
 		/>
 	)}

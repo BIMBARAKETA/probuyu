@@ -4,7 +4,7 @@ import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
-import { AttackAlert, Button, ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
+import { AttackAlert, Button, ButtonMaskOverlay } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { AttackTime } from '../../../shared/widgets/status';
@@ -21,11 +21,9 @@ interface TileModalAbleToDefendProps {
 	yourDefense?: number;
 	totalDefense?: number;
 	onDefend?: (tile: ApiTile) => Promise<void>;
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToDefend({ tile, factions: _factions, onClose, navigate: _navigate, battleTimeRemaining, yourDefense, totalDefense, onDefend, notification, onCloseNotification }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ tile, factions: _factions, onClose, navigate: _navigate, battleTimeRemaining, yourDefense, totalDefense, onDefend }: TileModalAbleToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -107,14 +105,6 @@ export default function TileModal_AbleToDefend({ tile, factions: _factions, onCl
 			/>
 			<ButtonMaskOverlay top={394} left={14} width={326} height={48} isVisible={isButtonDisabled} zIndex={35} />
 
-			{notification && (
-				<NotifyBanner
-					text={notification.text}
-					palette={notification.palette}
-					isVisible={true}
-					onClose={onCloseNotification}
-				/>
-			)}
 		</ModalContainer>
 	);
 }
