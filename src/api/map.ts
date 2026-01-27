@@ -545,6 +545,118 @@ export function loadClientFactionIdFromStorage(): string | null {
 	return null;
 }
 
+// Fog of War response interface
+export interface FogOfWarResponse {
+	my_faction: {
+		id: string;
+		tiles: ApiTile[];
+	} | null;
+	visible_enemy_factions: Array<{
+		id: string;
+		tiles: ApiTile[];
+	}>;
+	neutral_tiles: ApiTile[];
+	neutral_mines: ApiMine[];
+}
+
+// Fog of war endpoint
+const FOG_OF_WAR_URL = `${API_URL}/api/factions/my/detailed`;
+
+// Fetch fog of war map data
+async function fetchFogOfWarMap(signal?: AbortSignal): Promise<FogOfWarResponse> {
+	console.log('🌫️ [DEBUG] Fetching fog of war map from:', FOG_OF_WAR_URL);
+	const res = await fetch(FOG_OF_WAR_URL, { headers: authHeaders(), signal });
+	console.log('🌫️ [DEBUG] Fog of war response status:', res.status);
+	
+	if (!res.ok) {
+		throw new Error(`Failed to fetch fog of war map: ${res.status}`);
+	}
+	
+	const data: FogOfWarResponse = await res.json();
+	console.log('✅ [DEBUG] Fog of war data received:', {
+		myFaction: !!data.my_faction,
+		myFactionTiles: data.my_faction?.tiles?.length || 0,
+		enemyFactions: data.visible_enemy_factions?.length || 0,
+		neutralTiles: data.neutral_tiles?.length || 0,
+		neutralMines: data.neutral_mines?.length || 0,
+	});
+	
+	return data;
+}
+
+// Combined fetch function for fog of war mode
+export async function fetchAllGameDataWithFogOfWar(signal?: AbortSignal): Promise<{
+	tiles: ApiTile[];
+	mines: ApiMine[];
+	visibleTileIds: Set<string>;
+	clientFactionId: string | null;
+	eventsData: EventsResponse;
+	factionsData: FactionsListResponse;
+}> {
+	console.log('🌫️ [DEBUG] fetchAllGameDataWithFogOfWar called');
+	console.log('🌫️ [DEBUG] Starting parallel requests...');
+	
+	// Make all requests in parallel
+	const [fogData, eventsData, factionsData] = await Promise.all([
+		fetchFogOfWarMap(signal),
+		fetchMapEvents(signal),
+		fetchFactionsList(signal),
+	]);
+	
+	console.log('🌫️ [DEBUG] Parallel requests completed');
+	
+	// Combine all tiles
+	const tiles: ApiTile[] = [];
+	const visibleTileIds = new Set<string>();
+	let clientFactionId: string | null = null;
+	
+	// Add my faction tiles (with faction_id!)
+	if (fogData.my_faction) {
+		clientFactionId = fogData.my_faction.id;
+		const myTiles = fogData.my_faction.tiles.map(t => ({
+			...t,
+			faction_id: fogData.my_faction!.id  // Проставляем faction_id
+		}));
+		tiles.push(...myTiles);
+		myTiles.forEach(t => visibleTileIds.add(t.id));
+	}
+	
+	// Add enemy faction tiles (with faction_id!)
+	fogData.visible_enemy_factions.forEach(faction => {
+		const enemyTiles = faction.tiles.map(t => ({
+			...t,
+			faction_id: faction.id  // Проставляем faction_id
+		}));
+		tiles.push(...enemyTiles);
+		enemyTiles.forEach(t => visibleTileIds.add(t.id));
+	});
+	
+	// Add neutral tiles (faction_id should be null)
+	tiles.push(...fogData.neutral_tiles);
+	fogData.neutral_tiles.forEach(t => visibleTileIds.add(t.id));
+	
+	// Combine all mines (and add their IDs to visibleTileIds!)
+	const mines: ApiMine[] = [...fogData.neutral_mines];
+	mines.forEach(m => visibleTileIds.add(m.id));  // Добавляем ID шахт в visible
+	
+	console.log('✅ [DEBUG] Fog of war data processed:', {
+		totalTiles: tiles.length,
+		totalMines: mines.length,
+		totalFactions: (fogData.my_faction ? 1 : 0) + fogData.visible_enemy_factions.length,
+		visibleTileIds: visibleTileIds.size,
+		clientFactionId,
+	});
+	
+	return {
+		tiles,
+		mines,
+		visibleTileIds,
+		clientFactionId,
+		eventsData,
+		factionsData,
+	};
+}
+
 // Combined fetch function that loads all data and saves to localStorage
 export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 	mapData: MapResponse;

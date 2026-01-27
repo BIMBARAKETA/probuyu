@@ -1,4 +1,5 @@
-import './disable-console'; // Disable all console logs
+// TEMPORARILY DISABLED FOR DEBUGGING:
+// import './disable-console'; // Disable all console logs
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
@@ -41,10 +42,9 @@ window.addEventListener('orientationchange', () => {
   setTimeout(setViewportHeight, 100);
 });
 
+// TEMPORARILY DISABLED StrictMode for debugging infinite re-renders
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <LocalizationProvider defaultLanguage="en">
-      <App />
-    </LocalizationProvider>
-  </StrictMode>,
+  <LocalizationProvider defaultLanguage="en">
+    <App />
+  </LocalizationProvider>
 );
