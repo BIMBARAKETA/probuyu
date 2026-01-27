@@ -2678,7 +2678,7 @@ useEffect(() => {
 						return (
 							<div style={{
 								position: 'fixed',
-								top: 68, // Под TopBar (высота 68px)
+								top: 'calc(68px + var(--safe-area-top))', // Под TopBar + safe area
 								left: 16,
 								display: 'flex',
 								flexDirection: 'row',
@@ -2720,7 +2720,7 @@ useEffect(() => {
 					{notification && (
 						<div style={{
 							position: 'fixed',
-							top: 100,
+							top: 'calc(100px + var(--safe-area-top))',
 							left: '50%',
 							transform: 'translateX(-50%)',
 							zIndex: 1000,

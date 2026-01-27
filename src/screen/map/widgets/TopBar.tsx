@@ -19,7 +19,7 @@ function TopBarBackground(): ReactElement {
 			left: 0,
 			right: 0,
 			width: '100%', 
-			height: 68, 
+			height: 'calc(68px + var(--safe-area-top))', 
 			background: colors.blue_panel, 
 			boxShadow: `inset 0 -6px 0 ${colors.blue_panel_shadow}, inset 0 -7px 0 ${colors.blue_panel_shadow_bright}`,
 			zIndex: 1
@@ -249,41 +249,44 @@ export default function TopBar({
 
 	return (
 		<>
-			<div style={{ position: 'relative', width: '100%' }}>
+			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))' }}>
 				<TopBarBackground />
 				
-				{/* Player Avatar */}
-				{username && (
-					<PlayerAvatar 
-						username={username}
-						level={level || 1}
-						avatarUrl={avatarUrl}
-						onClick={() => setShowProfile(true)}
-					/>
-				)}
-				
-			{/* Полоса с показателями: атака, защита, монетки */}
-			<div style={{ 
-				position: 'absolute', 
-				right: '16px',
-				top: '16px',
-				display: 'flex', 
-				alignItems: 'center', 
-				gap: '12px',
-				zIndex: 3
-			}}>
-				{/* Атака */}
-					{attack !== undefined && (
-						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
+				{/* Контент сдвигаем вниз на safe-area-top (фон при этом покрывает safe area) */}
+				<div style={{ position: 'relative', width: '100%', height: 68, transform: 'translateY(var(--safe-area-top))' }}>
+					{/* Player Avatar */}
+					{username && (
+						<PlayerAvatar 
+							username={username}
+							level={level || 1}
+							avatarUrl={avatarUrl}
+							onClick={() => setShowProfile(true)}
+						/>
 					)}
 					
-					{/* Защита */}
-					{defense !== undefined && (
-						<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
-					)}
-					
-					{/* Монетки */}
-					<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
+					{/* Полоса с показателями: атака, защита, монетки */}
+					<div style={{ 
+						position: 'absolute', 
+						right: '16px',
+						top: '16px',
+						display: 'flex', 
+						alignItems: 'center', 
+						gap: '12px',
+						zIndex: 3
+					}}>
+						{/* Атака */}
+						{attack !== undefined && (
+							<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
+						)}
+						
+						{/* Защита */}
+						{defense !== undefined && (
+							<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
+						)}
+						
+						{/* Монетки */}
+						<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
+					</div>
 				</div>
 			</div>
 

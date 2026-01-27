@@ -86,7 +86,7 @@ export default function ModalContainer({
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center', 
-        padding: 12, 
+        padding: 'calc(12px + var(--safe-area-top)) calc(12px + var(--safe-area-right)) calc(12px + var(--safe-area-bottom)) calc(12px + var(--safe-area-left))', 
         zIndex: 100 
       }} 
       onClick={onClose}
