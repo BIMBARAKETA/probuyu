@@ -4,7 +4,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { ButtonMaskOverlay, TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
+import { ButtonMaskOverlay, TopStatText, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
@@ -14,17 +14,15 @@ interface TileModalCapturedProps {
         tile: ApiTile;
         onClose: () => void;
         role: Role;
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 	totalDamage?: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	userAttack: number;
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 }
 
-export default function TileModal_Captured({ onClose, notification, onCloseNotification, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
+export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -120,14 +118,6 @@ export default function TileModal_Captured({ onClose, notification, onCloseNotif
 			/>
 		<ButtonMaskOverlay top={406} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
-		{notification && (
-			<NotifyBanner 
-				text={notification.text}
-				palette={notification.palette}
-				isVisible={true}
-				onClose={onCloseNotification}
-			/>
-		)}
 	</ModalContainer>
 	);
 }

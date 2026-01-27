@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
-import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
+import { ButtonMaskOverlay } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
@@ -13,13 +13,11 @@ interface TileModalDefenceProps {
 	factions: FactionListItem[];
 	onClose: () => void;
 	onDefend: (tile: ApiTile) => Promise<void>;
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 	yourDefense?: number;
 	totalDefense?: number;
 }
 
-export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, notification, onCloseNotification, yourDefense, totalDefense }: TileModalDefenceProps): ReactElement {
+export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, yourDefense, totalDefense }: TileModalDefenceProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
@@ -78,14 +76,6 @@ export default function TileModalDefence({ tile, factions: _factions, onClose, o
     {/* Маска на кнопке: показываем только во время блокировки (анимации) */}
     <ButtonMaskOverlay top={394} left={14} width={326} height={48} isVisible={isButtonDisabled} zIndex={35} />
 		
-		{notification && (
-			<NotifyBanner 
-				text={notification.text}
-				palette={notification.palette}
-				isVisible={true}
-				onClose={onCloseNotification}
-			/>
-		)}
 		</ModalContainer>
 	);
 }

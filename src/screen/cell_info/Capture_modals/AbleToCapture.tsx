@@ -4,7 +4,7 @@ import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
-import { TopStatText, Button, NotifyBanner } from '../../../shared/widgets';
+import { TopStatText, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock, DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
@@ -19,14 +19,12 @@ interface TileModalAbleToCaptureProps {
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
 	userAttack: number;
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 }
 
-export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, notification, onCloseNotification, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
+export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -40,6 +38,10 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const level = tile.level?.toString() ?? '1';
 	const maxHp = tile.hp;
 	// const actualCurrentHp = currentHp ?? maxHp;
+
+	// Для шахт меняем отображение
+	const leftLabel = mineData ? t('map/tile_info/gold') : t('map/tile_info/territory');
+	const leftValue = mineData ? `${mineData.output}/HR` : territory;
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 	
@@ -108,8 +110,8 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 							left={-1}
 							width={162.5}
 							height={58}
-							leftLabel={t('map/tile_info/territory')}
-							leftValue={territory}
+							leftLabel={leftLabel}
+							leftValue={leftValue}
 							rightLabel={t('map/tile_info/level')}
 							rightValue={level}
 							valueFontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
@@ -131,7 +133,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					infoBlocks={{ 
 						count: 4,
 						blocks: [							
-							{ topText: t('map/tile_info/territory'), bottomText: territory },
+							{ topText: leftLabel, bottomText: leftValue },
 							{ topText: t('map/tile_info/level'), bottomText: level },
 							{ topText: t('map/tile_info/your_attack'), bottomText: `${userAttack}` },
 							{ topText: t('map/tile_info/hp'), bottomText: `${maxHp}` }
@@ -177,14 +179,6 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					/>
 				)}
 
-		{notification && (
-			<NotifyBanner 
-				text={notification.text}
-				palette={notification.palette}
-				isVisible={true}
-				onClose={onCloseNotification}
-			/>
-		)}
 			</ModalContainer>
 	);
 }

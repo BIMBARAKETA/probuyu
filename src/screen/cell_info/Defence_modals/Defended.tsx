@@ -4,7 +4,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
-import { AttackAlert, NotifyBanner } from '../../../shared/widgets';
+import { AttackAlert } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { AttackTime } from '../../../shared/widgets/status';
@@ -18,28 +18,21 @@ interface TileModalDefendedProps {
   navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'foreign_tile_info') => void;
 	yourDefense?: number;
 	totalDefense?: number;
+	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 }
 
-export default function TileModal_Defended({ tile, onClose, yourDefense, totalDefense }: TileModalDefendedProps): ReactElement {
+export default function TileModal_Defended({ tile, onClose, yourDefense, totalDefense, onSetNotification }: TileModalDefendedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
-	const [showNotification, setShowNotification] = useState(false);
 	const [isAnimating, setIsAnimating] = useState(false);
 
 	const handleDefendClick = () => {
 		if (isAnimating) return; // Предотвращаем повторные клики во время анимации
 		
 		setIsAnimating(true);
-		setShowNotification(true);
-		
-		// Скрываем уведомление через 3 секунды
-		setTimeout(() => {
-			setShowNotification(false);
-			setTimeout(() => {
-				setIsAnimating(false);
-			}, 2000); // Увеличено время ожидания для полной анимации (dropping + exiting)
-		}, 3000);
+		onSetNotification?.({ text: t('map/defence/defence_success'), palette: 'green' });
+		setTimeout(() => setIsAnimating(false), 3000);
 	};
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
@@ -70,16 +63,6 @@ export default function TileModal_Defended({ tile, onClose, yourDefense, totalDe
 					],
 				}}
 			/>
-			
-		{/* Анимированное уведомление */}
-		{showNotification && (
-			<NotifyBanner 
-				text={t('map/defence/defence_success')}
-				palette="green" 
-				isVisible={showNotification}
-				onClose={() => setShowNotification(false)}
-			/>
-		)}
 			
 			{/* Кнопка с анимацией уведомления */}
 			<Button 

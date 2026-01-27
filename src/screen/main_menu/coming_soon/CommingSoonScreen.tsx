@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { colors } from '../../../core/app_colors';
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import React from 'react';
 
@@ -41,31 +40,9 @@ export default function CommingSoonScreen({ onClose }: CommingSoonScreenProps): 
         bottom: 0,
         backgroundColor: colors.blue_dark_container,
         background: `url(${background}) repeat`,
-        backgroundSize: 'auto',
+        backgroundSize: 'contain',
         zIndex: 59,
       }} />
-
-      {/* User Profile Header фиксировано сверху */}
-      <div style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 68,
-        zIndex: 61,
-        overflow: 'visible',
-      }}>
-        <UserProfileHeader 
-          username={profile?.first_name || 'Player'}
-          level={profile?.level ?? 0}
-          avatarUrl={profile?.photo_url}
-          currencies={[
-            { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'other' },
-            { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'other' },
-            { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
-          ]}
-        />
-      </div>
 
       {/* Main content container с закругленными углами */}
       <div style={{
@@ -75,7 +52,6 @@ export default function CommingSoonScreen({ onClose }: CommingSoonScreenProps): 
         right: 0,
         bottom: 0,
         width: '100vw',
-        background: colors.blue_dark_container,
         display: 'flex',
         flexDirection: 'column',
         zIndex: 60,
@@ -99,9 +75,9 @@ export default function CommingSoonScreen({ onClose }: CommingSoonScreenProps): 
           <div
             style={{
               fontFamily: 'Bowlby One SC, cursive, sans-serif',
-              fontSize: 40,
+              fontSize: 30,
               fontWeight: 400,
-              WebkitTextStroke: '2px #000000',
+              WebkitTextStroke: '1.5px #000000',
               color: '#FFFFFF',
               textAlign: 'center',
               marginBottom: 16,
@@ -114,13 +90,14 @@ export default function CommingSoonScreen({ onClose }: CommingSoonScreenProps): 
           <div
             style={{
               fontFamily: 'Bowlby One SC, cursive, sans-serif',
-              fontSize: 22,
+              fontSize: 16,
               fontWeight: 400,
-              WebkitTextStroke: '1px #000000',
+              WebkitTextStroke: '0.5px #000000',
               color: '#FFFFFF',
               textAlign: 'center',
               maxWidth: 450,
-              marginTop: -24,
+              marginTop: -18,
+              lineHeight: 1.2,
             }}
           >
             new content and challenges are on the way!

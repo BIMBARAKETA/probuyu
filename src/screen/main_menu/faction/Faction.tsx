@@ -11,7 +11,7 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ScrollPanel, DonorCard, Button, /* MemberCardContainer, */ NotifyBanner } from '../../../shared/widgets';
+import { ScrollPanel, DonorCard, Button /* MemberCardContainer */ } from '../../../shared/widgets';
 // import { ProgressBar } from '../../../shared/widgets/progress';
 import coin from '../../../assets/common/coin.png';
 import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
@@ -44,13 +44,11 @@ interface FactionProps {
 	role: Role;
     navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' /* | 'create_task' | 'delete_task' | 'update_task' | 'coalitions' */) => void;
 	// tasksCount: number;
-	notification?: { text: string; palette: 'green' | 'red' } | null;
-	onCloseNotification?: () => void;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 	targetFactionId?: string; // ID фракции для отображения (если не указан - показываем свою фракцию)
 }
 
-export default function Faction({ tile, onClose, navigate, /* tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
+export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onSetNotification, targetFactionId }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
     // const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
@@ -1084,16 +1082,6 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ not
 			}} />
 			
 			</div>
-			
-			{/* Уведомление (используем готовый NotifyBanner) */}
-			{notification && (
-				<NotifyBanner 
-					text={notification.text}
-					palette={notification.palette}
-					isVisible={true}
-					onClose={onCloseNotification}
-				/>
-			)}
 			
 		</ModalContainer>
 	);

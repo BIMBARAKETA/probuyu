@@ -11,7 +11,6 @@ import warChestImage from '../../../../assets/chests/war_chest.png';
 import eliteChestIcon from '../../../../assets/chests/elite_chest.png';
 import type { PurchaseLootboxResponse, LootboxRewardGift, UserProfile } from '../../../../api/game';
 import { fetchUserProfile } from '../../../../api/game';
-import { UserProfileHeader, currencyIcons } from '../../../../shared/widgets';
 import background from '../../../../assets/main_menu/menu_background.png';
 import coinIcon from '../../../../assets/common/coin.png';
 import defenceIcon from '../../../../assets/common/defend.png';
@@ -1596,26 +1595,6 @@ useEffect(() => {
 				backgroundSize: 'contain',
 				zIndex: 10000,
 			}} />
-			
-			{/* User Profile Header */}
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				right: 0,
-				zIndex: 10002,
-				overflow: 'visible',
-			}}>
-				<UserProfileHeader 
-					username={profile?.first_name || 'Player'}
-					level={profile?.level || 1}
-					currencies={[
-						{ icon: currencyIcons.icon1, amount: profile?.attack || 0, type: 'other' },
-						{ icon: currencyIcons.icon2, amount: profile?.defense || 0, type: 'other' },
-						{ icon: currencyIcons.icon3, amount: profile?.gold_balance || 0, type: 'gold' },
-					]}
-				/>
-			</div>
 			
 			{/* Контейнер модалки */}
 			<div 

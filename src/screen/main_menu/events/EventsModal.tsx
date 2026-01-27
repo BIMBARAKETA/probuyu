@@ -2,7 +2,6 @@ import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import { ContentContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
@@ -52,27 +51,6 @@ export default function EventsModal(): ReactElement {
 				backgroundSize: 'contain',
 				zIndex: 59,
 			}} />
-			
-			{/* User Profile Header */}
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				right: 0,
-				zIndex: 61,
-				overflow: 'visible',
-			}}>
-				<UserProfileHeader 
-					username={profile?.first_name || 'Player'}
-					level={profile?.level || 1}
-					avatarUrl={profile?.photo_url}
-					currencies={[
-						{ icon: currencyIcons.icon1, amount: profile?.attack || 0, type: 'other' },
-						{ icon: currencyIcons.icon2, amount: profile?.defense || 0, type: 'other' },
-						{ icon: currencyIcons.icon3, amount: profile?.gold_balance || 0, type: 'gold' },
-					]}
-				/>
-			</div>
 			
 			{/* Основной контент: режимы Events / Seasonal Prize */}
 			<div style={{

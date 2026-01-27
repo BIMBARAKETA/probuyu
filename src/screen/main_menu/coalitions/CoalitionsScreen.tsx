@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { colors } from '../../../core/app_colors';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { TabSwitcher } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -117,21 +116,6 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
             zIndex: 59,
             pointerEvents: 'none',
         }} />
-
-        {/* Header */}
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61, overflow: 'visible' }}>
-            <UserProfileHeader 
-                username={userProfile?.first_name || 'Player'}
-                level={userProfile?.level || 1}
-                avatarUrl={userProfile?.photo_url}
-                currencies={[
-                    { icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
-                    { icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
-                    { icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
-                ]}
-                isUserInFaction={!!localStorage.getItem('fraction_id')}
-            />
-        </div>
 
         {/* Content */}
         <div style={{ position: 'fixed', top: 84, left: 0, right: 0, bottom: 0, width: '100vw', background: colors.blue_dark_container, display: 'flex', flexDirection: 'column', zIndex: 60, overflow: 'hidden', borderRadius: '10px 10px 0 0', pointerEvents: 'auto' }}>

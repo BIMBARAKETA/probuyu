@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import background from '../../../assets/main_menu/menu_background.png';
-import { MemberCardContainer, Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
+import { MemberCardContainer, Button } from '../../../shared/widgets';
 import type { UserProfile, Lootbox, PurchaseLootboxResponse } from '../../../api/game';
 import { fetchLootboxes, purchaseLootbox } from '../../../api/game';
 import BuyChest from './submodals/BuyChest';
@@ -191,28 +191,6 @@ export default function ChestModal({
 		zIndex: 59,
 	}} />
 	
-	{/* User Profile Header */}
-	<div style={{
-		position: 'fixed',
-		top: 0,
-		left: 0,
-		right: 0,
-		zIndex: 61,
-		overflow: 'visible',
-	}}>
-		<UserProfileHeader 
-			username={userProfile?.first_name || 'Player'}
-			level={userProfile?.level || 1}
-			avatarUrl={userProfile?.photo_url}
-			currencies={[
-				// Панель со звёздами вместо атаки/дефа
-				{ icon: starIcon, amount: userProfile?.stars || 0, type: 'other' },
-				// Панель с золотом
-				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
-			]}
-		/>
-	</div>
-	
 	<div style={{
 		position: 'fixed',
 		top: 84,
@@ -358,6 +336,21 @@ export default function ChestModal({
 								alignItems: 'center',
 							}}
 						>
+							{/* Контур (stroke) */}
+							<div
+								style={{
+									...BoldTitle(),
+									fontSize: 20,
+									color: 'transparent',
+									WebkitTextStroke: '2.5px #000000',
+									textStroke: '2.5px #000000',
+									textTransform: 'none',
+									position: 'absolute',
+								} as React.CSSProperties}
+							>
+								{getChestTitle(lb).toUpperCase()}
+							</div>
+							{/* Заливка (fill) */}
 							<div
 								style={{
 									...BoldTitle(),
@@ -365,8 +358,19 @@ export default function ChestModal({
 									color: colors.white,
 									WebkitTextStroke: '0 transparent',
 									textStroke: '0 transparent',
-									textShadow: '0px 1px 0px #000',
 									textTransform: 'none',
+									position: 'absolute',
+								} as React.CSSProperties}
+							>
+								{getChestTitle(lb).toUpperCase()}
+							</div>
+							{/* Невидимый для размера */}
+							<div
+								style={{
+									...BoldTitle(),
+									fontSize: 20,
+									textTransform: 'none',
+									visibility: 'hidden',
 								} as React.CSSProperties}
 							>
 								{getChestTitle(lb).toUpperCase()}
