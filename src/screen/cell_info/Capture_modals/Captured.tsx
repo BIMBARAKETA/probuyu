@@ -20,6 +20,8 @@ interface TileModalCapturedProps {
 	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {

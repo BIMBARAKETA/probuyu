@@ -15,6 +15,8 @@ interface TileModalDefenceProps {
 	onDefend: (tile: ApiTile) => Promise<void>;
 	yourDefense?: number;
 	totalDefense?: number;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, yourDefense, totalDefense }: TileModalDefenceProps): ReactElement {

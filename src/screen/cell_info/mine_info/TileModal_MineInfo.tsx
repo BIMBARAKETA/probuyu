@@ -24,6 +24,8 @@ interface TileModalMineInfoProps {
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info') => void;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 export default function TileModal_MineInfo({ onClose, mineId, onSetNotification }: TileModalMineInfoProps): ReactElement {

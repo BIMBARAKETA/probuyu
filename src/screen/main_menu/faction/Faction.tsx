@@ -46,6 +46,8 @@ interface FactionProps {
 	// tasksCount: number;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
 	targetFactionId?: string; // ID фракции для отображения (если не указан - показываем свою фракцию)
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onSetNotification, targetFactionId }: FactionProps): ReactElement {

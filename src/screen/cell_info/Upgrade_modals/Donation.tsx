@@ -36,6 +36,8 @@ interface TileModalDonationProps {
 	isActiveUpgrade?: boolean; // Флаг, что это активное улучшение (для изменения текста кнопки)
 	onOpenGoldContribution?: () => void;
 	contributors?: TileUpgradeContributor[]; // Список топ донатеров
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 // Контейнер с уровнями и прогресс-баром

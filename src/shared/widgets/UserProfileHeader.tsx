@@ -23,6 +23,11 @@ interface Currency {
 type ScreenType = 'MAP' | 'FACTION' | 'CHEST' | 'SHOP' | 'EVENT' | 'TALENT' | 'SETTINGS' | 'ECONOMY' | 'REFERRAL' | 'EVENTS' | 'HELP' | 'SEASONAL_PRIZE' | 'COALITIONS_LIST' | 'CHAT' | string;
 
 interface UserProfileHeaderProps {
+	username?: string;
+	level?: number;
+	avatarUrl?: string;
+	isUserInFaction?: boolean;
+	currencies?: Currency[];
 	// Текущий экран для определения каких валют показывать
 	currentScreen?: ScreenType;
 	// Опциональные пропсы для переопределения (для особых случаев)
