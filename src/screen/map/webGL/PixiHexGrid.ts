@@ -289,12 +289,12 @@ export class PixiHexGrid {
 						}
 					} else if (item.type === 'mine') {
 						const mine = item.data;
-						await this.textureLoader.loadMineTexture(mine.type, mine.zone);
-						preloadedCount++;
-					} else if (item.type === 'ocean') {
-						await this.textureLoader.loadOceanTexture();
-						preloadedCount++;
-					}
+				await this.textureLoader.loadMineTexture(mine.type, mine.zone);
+				preloadedCount++;
+			} else if (item.type === 'ocean') {
+				await this.textureLoader.loadFogTexture();
+				preloadedCount++;
+				}
 				} catch (error) {
 					// Игнорируем ошибки предзагрузки
 				}
@@ -679,20 +679,24 @@ export class PixiHexGrid {
 					isCapital: false,
 					extraObjects: mineExtraObjects.length > 0 ? mineExtraObjects : undefined
 				};
-				} else {
-					// Обрабатываем океанский тайл (item.type === 'ocean')
-					const oceanTexture = await this.textureLoader.loadOceanTexture();
-					const oceanSprite = new PIXI.Sprite(oceanTexture);
-					oceanSprite.anchor.set(0.5, 0.5);
-					oceanSprite.position.set(screenX, screenY);
-					
-					// Масштабируем до размера тайла
-					const scaleMultiplier = MOCK_MODE ? 1.85 : 1.5;
-					const scale = Math.max(this.tileWidth / oceanTexture.width, this.tileHeight / oceanTexture.height) * scaleMultiplier;
-					oceanSprite.scale.set(scale, scale);
-					
-					return { sprite: oceanSprite, item, index, isCapital: false, mineSprite: null };
-				}
+		} else {
+			// Обрабатываем тайл тумана войны (item.type === 'ocean')
+			const fogTexture = await this.textureLoader.loadFogTexture();
+			const fogSprite = new PIXI.Sprite(fogTexture);
+			fogSprite.anchor.set(0.5, 0.5);
+			
+			// Добавляем смещение вниз для лучшего совмещения с тайлами фракций
+			const yOffset = 6.5; // Такое же смещение как у обводок
+			fogSprite.position.set(screenX, screenY + yOffset);
+				
+			// Масштабируем до размера тайла
+			// Для тумана используем больший множитель чтобы избежать зазоров
+			const scaleMultiplier = MOCK_MODE ? 1.95 : 1.6;
+			const scale = Math.max(this.tileWidth / fogTexture.width, this.tileHeight / fogTexture.height) * scaleMultiplier;
+			fogSprite.scale.set(scale, scale);
+			
+			return { sprite: fogSprite, item, index, isCapital: false, mineSprite: null };
+			}
 			} catch (error) {
 				console.warn(`Failed to load texture:`, error, item);
 				// Fallback: создаем цветной прямоугольник
