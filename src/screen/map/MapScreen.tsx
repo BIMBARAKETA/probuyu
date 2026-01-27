@@ -1000,12 +1000,15 @@ useEffect(() => {
 		},
 		onTileCaptured: (data, message) => {
 			console.log('🎮 [MapScreen] Handling TILE_CAPTURED', data);
+			const timestamp = Date.now();
+			console.log(`⏰ [CAPTURE] Timestamp: ${timestamp}`);
 			// Prepare battle result modal payload (show it later when immunity is activated)
 			const myFactionId = clientFactionIdRef.current;
 			const prevTile = tilesRef.current.find(t => t.id === data.tile_id);
 			const prevOwner = prevTile?.faction_id ?? null;
 			const winnerFactionId = data.faction_id || message.faction_id;
 			console.log(`  - Winner faction: ${winnerFactionId} (from data: ${data.faction_id}, from message: ${message.faction_id})`);
+			console.log(`  - Previous owner: ${prevOwner}`);
 			
 			if (myFactionId) {
 				const tileTileData = prevTile ? { zone: prevTile.zone, level: prevTile.level, texture: prevTile.texture } : undefined;
@@ -1026,21 +1029,22 @@ useEffect(() => {
 				return newDamage;
 			});
 			
-			// Update tile's faction_id to winner faction and restore HP to max
-			setTiles(prevTiles => {
-					const updatedTiles = prevTiles.map(t => {
-						if (t.id === data.tile_id) {
-							// Находим оригинальный тайл для получения максимального HP
-							const originalTile = prevTiles.find(orig => orig.id === data.tile_id);
-							const maxHp = originalTile?.hp || t.hp; // Используем текущее HP как максимальное, если не найдено
-							return { 
-								...t, 
-								faction_id: winnerFactionId,
-								hp: maxHp // Восстанавливаем HP до максимума при захвате
-							};
-						}
-						return t;
-					});
+		// Update tile's faction_id to winner faction and restore HP to max
+		setTiles(prevTiles => {
+				const updatedTiles = prevTiles.map(t => {
+					if (t.id === data.tile_id) {
+						// Находим оригинальный тайл для получения максимального HP
+						const originalTile = prevTiles.find(orig => orig.id === data.tile_id);
+						const maxHp = originalTile?.hp || t.hp; // Используем текущее HP как максимальное, если не найдено
+						console.log(`🏰 [CAPTURE] Updated tile ${data.tile_id}: faction_id changed from ${t.faction_id} to ${winnerFactionId}`);
+						return { 
+							...t, 
+							faction_id: winnerFactionId,
+							hp: maxHp // Восстанавливаем HP до максимума при захвате
+						};
+					}
+					return t;
+				});
 					
 					// Сохраняем обновленные данные в localStorage (используем функциональное обновление для mines)
 					setMines(currentMines => {
@@ -1225,12 +1229,16 @@ useEffect(() => {
 		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
 			// console.log('  - Removed upgrade event UI');
 		},
-		onTileImmunityActivated: (data: any) => {
-			console.log('🛡️✅ [MapScreen] Handling TILE_IMMUNITY_ACTIVATED', data);
-			if (!data.tile_id) {
-				console.warn('⚠️ TILE_IMMUNITY_ACTIVATED notification without tile_id');
-				return;
-			}
+	onTileImmunityActivated: (data: any) => {
+		const timestamp = Date.now();
+		console.log('🛡️✅ [MapScreen] Handling TILE_IMMUNITY_ACTIVATED', data);
+		console.log(`⏰ [IMMUNITY] Timestamp: ${timestamp}`);
+		if (!data.tile_id) {
+			console.warn('⚠️ TILE_IMMUNITY_ACTIVATED notification without tile_id');
+			return;
+		}
+		const currentTile = tilesRef.current.find(t => t.id === data.tile_id);
+		console.log(`🏰 [IMMUNITY] Current tile faction_id: ${currentTile?.faction_id}, winner: ${data.winning_faction_id ?? data.owner_faction_id}`);
 			
 			// Update tile state - set immunity
 			setTiles(prevTiles => {
@@ -1250,20 +1258,19 @@ useEffect(() => {
 						prevOwnerFactionId && newOwnerFactionId && prevOwnerFactionId === newOwnerFactionId ? 'defended' : 'captured';
 				}
 
-				const updatedTiles = prevTiles.map(t =>
-					t.id === data.tile_id
-						? {
-								...t,
-								is_immune: true,
-								immunity_expires_at: data.immunity_expires_at,
-								// Server sends these fields in *_IMMUNITY_ACTIVATED — save them so UI can show trophy/skull/shield without click.
-								// Important: don't use fallback to old tile values — otherwise icons (trophy/skull) may "stick" from previous battle.
-								winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
-								defeated_faction_id: data.defeated_faction_id ?? null,
-								defending_faction_id: data.defending_faction_id ?? null,
-							}
-						: t
-				);
+			const updatedTiles = prevTiles.map(t =>
+				t.id === data.tile_id
+					? {
+							...t,
+							is_immune: true,
+							immunity_expires_at: data.immunity_expires_at,
+							// Server sends these fields in *_IMMUNITY_ACTIVATED — save them so UI can show trophy/skull/shield without click.
+							// Important: don't use fallback to old tile values — otherwise icons (trophy/skull) may "stick" from previous battle.
+							winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
+							defeated_faction_id: data.defeated_faction_id ?? null,
+						}
+					: t
+			);
 				console.log(`✅ [MapScreen] Updated tile ${data.tile_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
 				return updatedTiles;
 			});
@@ -1279,7 +1286,6 @@ useEffect(() => {
 							immunity_expires_at: data.immunity_expires_at,
 							winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
 							defeated_faction_id: data.defeated_faction_id ?? null,
-							defending_faction_id: data.defending_faction_id ?? null,
 						}
 					};
 				}
@@ -1307,18 +1313,17 @@ useEffect(() => {
 						prevOwnerFactionId && newOwnerFactionId && prevOwnerFactionId === newOwnerFactionId ? 'defended' : 'captured';
 				}
 
-				const updatedMines = prevMines.map(m =>
-					m.id === data.mine_id
-						? {
-								...m,
-								is_immune: true,
-								immunity_expires_at: data.immunity_expires_at,
-								winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
-								defeated_faction_id: data.defeated_faction_id ?? null,
-								defending_faction_id: data.defending_faction_id ?? null,
-							}
-						: m
-				);
+			const updatedMines = prevMines.map(m =>
+				m.id === data.mine_id
+					? {
+							...m,
+							is_immune: true,
+							immunity_expires_at: data.immunity_expires_at,
+							winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
+							defeated_faction_id: data.defeated_faction_id ?? null,
+						}
+					: m
+			);
 				console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
 				return updatedMines;
 			});
@@ -1465,25 +1470,60 @@ useEffect(() => {
 				// Построить Set видимых тайлов из fog of war response
 				const newVisibleTileIds = new Set<string>();
 				
-				// Добавить тайлы моей фракции
-				if (fogData.my_faction?.tiles) {
-					fogData.my_faction.tiles.forEach(tile => newVisibleTileIds.add(tile.id));
-				}
-				
-				// Добавить видимые тайлы вражеских фракций
-				if (fogData.visible_enemy_factions) {
-					fogData.visible_enemy_factions.forEach(faction => {
-						faction.tiles?.forEach(tile => newVisibleTileIds.add(tile.id));
+			// Добавить тайлы и шахты моей фракции
+			let myTilesCount = 0;
+			let myMinesCount = 0;
+			if (fogData.my_faction) {
+				if (fogData.my_faction.tiles) {
+					fogData.my_faction.tiles.forEach((tile: ApiTile) => {
+						newVisibleTileIds.add(tile.id);
+						myTilesCount++;
 					});
 				}
-				
-				// Добавить нейтральные тайлы
-				if (fogData.neutral_tiles) {
-					fogData.neutral_tiles.forEach(tile => newVisibleTileIds.add(tile.id));
+				if (fogData.my_faction.mines) {
+					fogData.my_faction.mines.forEach((mine: ApiMine) => {
+						newVisibleTileIds.add(mine.id);
+						myMinesCount++;
+					});
+					console.log('⛏️ [FOG REFRESH] Added my faction mines to visible:', myMinesCount);
+				} else {
+					console.warn('⚠️ [FOG REFRESH] No mines in my_faction!');
 				}
-				
-				console.log('🌫️ [FOG REFRESH] Updated visible tiles:', newVisibleTileIds.size);
-				setVisibleTileIds(newVisibleTileIds);
+			}
+			
+			// Добавить видимые тайлы и шахты вражеских фракций
+			if (fogData.visible_enemy_factions) {
+				fogData.visible_enemy_factions.forEach(faction => {
+					faction.tiles?.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+					faction.mines?.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+				});
+			}
+			
+			// Добавить нейтральные тайлы
+			let neutralTilesCount = 0;
+			if (fogData.neutral_tiles) {
+				fogData.neutral_tiles.forEach(tile => {
+					newVisibleTileIds.add(tile.id);
+					neutralTilesCount++;
+				});
+			}
+			
+			// Добавить нейтральные шахты
+			let neutralMinesCount = 0;
+			if (fogData.neutral_mines) {
+				fogData.neutral_mines.forEach(mine => {
+					newVisibleTileIds.add(mine.id);
+					neutralMinesCount++;
+				});
+			}
+			
+			console.log('🌫️ [FOG REFRESH] Updated visible:', {
+				tiles: myTilesCount + neutralTilesCount,
+				myMines: myMinesCount,
+				neutralMines: neutralMinesCount,
+				total: newVisibleTileIds.size
+			});
+			setVisibleTileIds(newVisibleTileIds);
 			} catch (error) {
 				console.error('❌ [FOG REFRESH] Failed to refresh fog of war:', error);
 			}
@@ -1760,10 +1800,15 @@ useEffect(() => {
 	// Check if mine belongs to client's faction
 	console.log('🔍 [MINE DEBUG] Checking mine ownership:', {
 		mine_faction_id: mine.faction_id,
+		mine_faction_id_type: typeof mine.faction_id,
 		clientFactionId,
+		clientFactionId_type: typeof clientFactionId,
 		are_equal: mine.faction_id === clientFactionId,
+		are_equal_strict: mine.faction_id === clientFactionId,
 		mine_id: mine.id,
 		mine_coords: `(${mine.x}, ${mine.y})`,
+		mine_type: mine.type,
+		mine: mine,
 	});
 	if (mine.faction_id === clientFactionId) {
 		console.log('  -> Own faction mine, checking for active MINE_UPGRADE event...');

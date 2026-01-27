@@ -550,10 +550,12 @@ export interface FogOfWarResponse {
 	my_faction: {
 		id: string;
 		tiles: ApiTile[];
+		mines: ApiMine[];
 	} | null;
 	visible_enemy_factions: Array<{
 		id: string;
 		tiles: ApiTile[];
+		mines: ApiMine[];
 	}>;
 	neutral_tiles: ApiTile[];
 	neutral_mines: ApiMine[];
@@ -576,10 +578,24 @@ export async function fetchFogOfWarMap(signal?: AbortSignal): Promise<FogOfWarRe
 	console.log('✅ [DEBUG] Fog of war data received:', {
 		myFaction: !!data.my_faction,
 		myFactionTiles: data.my_faction?.tiles?.length || 0,
+		myFactionMines: data.my_faction?.mines?.length || 0,
 		enemyFactions: data.visible_enemy_factions?.length || 0,
 		neutralTiles: data.neutral_tiles?.length || 0,
 		neutralMines: data.neutral_mines?.length || 0,
 	});
+	
+	// Детальный лог шахт моей фракции
+	if (data.my_faction?.mines && data.my_faction.mines.length > 0) {
+		console.log('⛏️ [MINES DEBUG] My faction mines:', data.my_faction.mines.map(m => ({
+			id: m.id,
+			type: m.type,
+			zone: m.zone,
+			faction_id: m.faction_id,
+			coords: `(${m.x}, ${m.y})`
+		})));
+	} else {
+		console.warn('⚠️ [MINES DEBUG] No mines in my_faction from API!');
+	}
 	
 	return data;
 }
@@ -741,11 +757,40 @@ export async function fetchAllGameDataWithFogOfWar(signal?: AbortSignal): Promis
 	fogData.neutral_tiles.forEach(t => visibleTileIds.add(t.id));
 	
 	// Combine all mines (and add their IDs to visibleTileIds!)
-	const mines: ApiMine[] = fogData.neutral_mines.map(m => ({
+	const mines: ApiMine[] = [];
+	
+	// Add my faction mines (with faction_id!)
+	if (fogData.my_faction?.mines) {
+		const myMines = fogData.my_faction.mines.map(m => ({
+			...m,
+			faction_id: fogData.my_faction!.id,  // Проставляем faction_id
+			is_attackable: false
+		}));
+		mines.push(...myMines);
+		myMines.forEach(m => visibleTileIds.add(m.id));
+		console.log('⛏️ [INIT] Added my faction mines:', myMines.length);
+	}
+	
+	// Add enemy faction mines (with faction_id!)
+	fogData.visible_enemy_factions.forEach(faction => {
+		if (faction.mines) {
+			const enemyMines = faction.mines.map(m => ({
+				...m,
+				faction_id: faction.id,  // Проставляем faction_id
+				is_attackable: false
+			}));
+			mines.push(...enemyMines);
+			enemyMines.forEach(m => visibleTileIds.add(m.id));
+		}
+	});
+	
+	// Add neutral mines
+	const neutralMines = fogData.neutral_mines.map(m => ({
 		...m,
 		is_attackable: false  // Будет проставлено позже в applyAttackableFlags
 	}));
-	mines.forEach(m => visibleTileIds.add(m.id));  // Добавляем ID шахт в visible
+	mines.push(...neutralMines);
+	neutralMines.forEach(m => visibleTileIds.add(m.id));  // Добавляем ID шахт в visible
 	
 	// Проставляем is_attackable флаги на основе соседства с тайлами клиентской фракции
 	applyAttackableFlags(tiles, mines, clientFactionId);

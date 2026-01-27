@@ -606,9 +606,10 @@ export class PixiHexGrid {
 					// Применить colorization для тайлов с faction_id (ТОЛЬКО для видимых тайлов!)
 					const extraObjects: PIXI.Container[] = [];
 					
-					if (isVisible && tile.faction_id) {
-						const faction = factions.find(f => f.id === tile.faction_id);
-						if (faction) {
+				if (isVisible && tile.faction_id) {
+					const faction = factions.find(f => f.id === tile.faction_id);
+					if (faction) {
+						console.log(`🏰 [RENDER BORDER] Drawing border for tile ${tile.id}, faction: ${tile.faction_id}, color: ${faction.color}`);
 							const color = this.getFactionColor(faction);
 							
 							// 1. Создаем слой с тинтом (будет снизу и окрасит всё, включая края и верхушки)
@@ -1126,6 +1127,8 @@ export class PixiHexGrid {
 		};
 		
 		// Рендерим иммунитет для клеток
+		const immuneTiles = tiles.filter(t => t.is_immune);
+		console.log(`🛡️ [RENDER IMMUNITY] Rendering immunity for ${immuneTiles.length} tiles`);
 		tiles.forEach(tile => {
 			if (tile.is_immune) {
 				const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
@@ -1135,12 +1138,13 @@ export class PixiHexGrid {
 
 				const defendingFactionId = (tile.defending_faction_id ?? null) as string | null;
 				const winningFactionId = ((tile.winning_faction_id ?? null) ?? (tile.faction_id ?? null)) as string | null;
-				const defeatedFactionId = (tile.defeated_faction_id ?? null) as string | null;
-				const key = `tile:${tile.id}`;
-				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
-				const badge = createImmunityBadge(badgeTexture);
-				badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
-				immunityContainer.addChild(badge);
+			const defeatedFactionId = (tile.defeated_faction_id ?? null) as string | null;
+			const key = `tile:${tile.id}`;
+			const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
+			const badge = createImmunityBadge(badgeTexture);
+			badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
+			console.log(`🛡️ [RENDER IMMUNITY] Drawing immunity icon for tile ${tile.id}, faction: ${tile.faction_id}, winning: ${winningFactionId}, defeated: ${defeatedFactionId}`);
+			immunityContainer.addChild(badge);
 				
 				this.immunityContainer.addChild(immunityContainer);
 			}

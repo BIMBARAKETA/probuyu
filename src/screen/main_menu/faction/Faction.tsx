@@ -53,7 +53,6 @@ interface FactionProps {
 export default function Faction({ tile, onClose, navigate, /* tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
-	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
     // const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
 	const [isUpgradeCapitalButtonPressed, setIsUpgradeCapitalButtonPressed] = React.useState(false);
 	const [myData, setMyData] = useState<FactionSummary | null>(null);
@@ -458,13 +457,13 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ not
 					</div>
 				</div>
 				
-				{/* Скроллируемая панель */}
-				<ScrollPanel
-					top={384}
-					left={16}
-					width={326}
-					height={targetFactionId ? 120 : 180}
-					headerHeight={60}
+			{/* Скроллируемая панель */}
+			<ScrollPanel
+				top={384}
+				left={16}
+				width={326}
+				height={120}
+				headerHeight={60}
 					headerContent={
 						<>
 									{/* Текст participants - контур */}
@@ -867,117 +866,8 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ not
 							</MemberCardContainer>
 						)}
 					</div>
-				</div>
-				
-			{/* Кнопка gold distribution (только для своей фракции) */}
-			{!targetFactionId && (
-			<div 
-				style={{ position: 'absolute', top: 572, left: 16 }}
-					onMouseDown={() => setIsGoldButton1Pressed(true)}
-					onMouseUp={() => setIsGoldButton1Pressed(false)}
-					onMouseLeave={() => setIsGoldButton1Pressed(false)}
-					onTouchStart={() => setIsGoldButton1Pressed(true)}
-					onTouchEnd={() => setIsGoldButton1Pressed(false)}
-				>
-				<Button
-					palette="darkblue"
-					width={326}
-					height={52}
-					onClick={() => {}}
-				>
-					<div style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						width: '100%',
-						height: '100%',
-						display: 'flex',
-						alignItems: 'center',
-						paddingLeft: 12,
-						zIndex: 12,
-					}}>
-					{/* Контур текста */}
-					<div style={{ 
-						...ButtonText(),
-						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-						color: 'transparent',
-						position: 'absolute',
-						top: '50%',
-						left: 12,
-						transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-						transition: 'transform 0.35s ease-in-out',
-					} as React.CSSProperties}>
-						{t('map/faction/button_gold_distribution')}
-					</div>
-						{/* Заливка текста */}
-						<div style={{ 
-							...ButtonText(),
-							fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-							color: '#ffffff',
-							WebkitTextStroke: '0 transparent',
-							textStroke: '0 transparent',
-							textShadow: 'none',
-							position: 'absolute',
-							top: '50%',
-							left: 12,
-							transform: isGoldButton1Pressed ? 'translate(0, -50%)' : 'translate(0, calc(-50% - 4px))',
-							transition: 'transform 0.15s ease-in-out',
-						} as React.CSSProperties}>
-							{t('map/faction/button_gold_distribution')}
-						</div>
-						</div>
-						
-						{/* Треугольник - черный контур (больший) */}
-						<svg
-							width="15"
-							height="21"
-							viewBox="0 0 15 21"
-							style={{
-								position: 'absolute',
-								top: 'calc(50% - 4px)',
-								right: isGoldButton1Pressed ? 9 : 15,
-								transform: 'translateY(-50%)',
-								transition: 'right 0.4s ease-in-out',
-								zIndex: 11,
-							}}
-						>
-							<polygon
-								points="2,2 13,10.5 2,19"
-								fill={colors.black}
-								stroke={colors.black}
-								strokeWidth="3"
-								strokeLinejoin="round"
-								strokeLinecap="round"
-							/>
-						</svg>
-						
-						{/* Треугольник - белая заливка (меньший) */}
-						<svg
-							width="11"
-							height="17"
-							viewBox="0 0 11 17"
-							style={{
-								position: 'absolute',
-								top: 'calc(50% - 4px)',
-								right: isGoldButton1Pressed ? 11 : 17,
-								transform: 'translateY(-50%)',
-								transition: 'right 0.3s ease-in-out',
-								zIndex: 12,
-							}}
-						>
-							<polygon
-								points="2,2 10,8.5 2,15"
-								fill="#ffffff"
-								stroke="#ffffff"
-								strokeWidth="2"
-								strokeLinejoin="round"
-								strokeLinecap="round"
-							/>
-						</svg>
-					</Button>
-				</div>
-			)}
-				
+			</div>
+			
             {/* Кнопка Coalitions (только для владельца) - ЗАКОММЕНТИРОВАНО */}
             {/* 
             {isOwner && (
@@ -1077,10 +967,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ not
             )}
             */}
 
-			{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
-			{!targetFactionId && (
-			<div 
-				style={{ position: 'absolute', top: 752, left: 16 }}
+		{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
+		{!targetFactionId && (
+		<div 
+			style={{ position: 'absolute', top: 572, left: 16 }}
 				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
 				onMouseUp={() => setIsUpgradeCapitalButtonPressed(false)}
 				onMouseLeave={() => setIsUpgradeCapitalButtonPressed(false)}
@@ -1190,7 +1080,7 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ not
             <div style={{ 
 				height: 16, 
 				position: 'relative', 
-				top: targetFactionId ? 564 : 804 
+				top: targetFactionId ? 564 : 624 
 			}} />
 			
 			</div>

@@ -693,15 +693,13 @@ useEffect(() => {
 	}
 	}, [
 		rendererStatus,
-		apiTiles.length, mines.length, events.length, factions.length, // Используем длины вместо массивов
+		apiTiles, mines, events, factions, // ИСПРАВЛЕНО: используем массивы как в main (не длины!)
 		clientFactionId,
-		// НЕ добавляем tileDamage - это объект, будет пересоздаваться каждый раз
-		// Вместо этого передаем его в renderData, но не следим за изменениями
-		visibleTileIds?.size, // FOG OF WAR: используем size вместо самого Set
-		view.x, view.y, view.scale, // Используем отдельные свойства вместо объекта
-		canvasSize.width, canvasSize.height,
+		immunityOutcomeByKey,
+		tileDamage, // Добавлен tileDamage как в main
+		view, // Используем объект view как в main
+		canvasSize, // Используем объект canvasSize как в main
 		tileWidth, tileHeight, cols, rows,
-		// НЕ добавляем onRenderComplete - он стабильный благодаря useCallback в родителе
 	]);
 	
 	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }
