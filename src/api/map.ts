@@ -563,7 +563,7 @@ export interface FogOfWarResponse {
 const FOG_OF_WAR_URL = `${API_URL}/api/factions/my/detailed`;
 
 // Fetch fog of war map data
-async function fetchFogOfWarMap(signal?: AbortSignal): Promise<FogOfWarResponse> {
+export async function fetchFogOfWarMap(signal?: AbortSignal): Promise<FogOfWarResponse> {
 	console.log('🌫️ [DEBUG] Fetching fog of war map from:', FOG_OF_WAR_URL);
 	const res = await fetch(FOG_OF_WAR_URL, { headers: authHeaders(), signal });
 	console.log('🌫️ [DEBUG] Fog of war response status:', res.status);

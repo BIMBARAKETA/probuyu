@@ -42,14 +42,14 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
   
   const menuItems = [
-    { key: 'tasks', label: t('player_header/tasks'), icon: iconTasks, onClick: onOpenTasks },
+    // { key: 'tasks', label: t('player_header/tasks'), icon: iconTasks, onClick: onOpenTasks },
     { key: 'talent', label: t('player_header/talent'), icon: iconTalent, onClick: onOpenTalent },
-    { key: 'events', label: t('player_header/events'), icon: iconEvents, onClick: onOpenEvents },
+    // { key: 'events', label: t('player_header/events'), icon: iconEvents, onClick: onOpenEvents },
     { key: 'economy', label: t('player_header/economy'), icon: iconEconomy, onClick: onOpenEconomy },
     { key: 'referral', label: t('player_header/referral'), icon: iconReferral, onClick: onOpenReferral },
     { key: 'settings', label: t('player_header/settings'), icon: iconSettings, onClick: onOpenSettings },
-    { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
-    { key: 'notify_debug', label: 'Notify Debug', icon: iconSettings, onClick: onOpenNotifyDebug }, // Используем iconSettings временно
+    // { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
+    // { key: 'notify_debug', label: 'Notify Debug', icon: iconSettings, onClick: onOpenNotifyDebug }, // Используем iconSettings временно
   ];
   
   return (
