@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React, { useEffect, useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { Button, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
 import WithdrawStarsModal from './WithdrawStarsModal';
@@ -34,7 +34,6 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
     const [notifyVisible, setNotifyVisible] = useState(false);
     const [notifyPalette, setNotifyPalette] = useState<'green' | 'red'>('green');
     const [notifyText, setNotifyText] = useState('');
-    
     
     const [profile, setProfile] = useState<UserProfile | null>(null);
 
@@ -83,27 +82,6 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 				backgroundSize: 'contain',
 				zIndex: 59,
 			}} />
-
-			{/* User Profile Header */}
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				right: 0,
-				zIndex: 61,
-				overflow: 'visible',
-			}}>
-				<UserProfileHeader 
-					username={profile?.username || profile?.first_name || 'Player'}
-					level={profile?.level ?? 0}
-					avatarUrl={profile?.photo_url}
-					currencies={[
-						{ icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'other' },
-						{ icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'other' },
-						{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
-					]}
-				/>
-			</div>
 
 			{/* Main content container with header */}
 			<div style={{

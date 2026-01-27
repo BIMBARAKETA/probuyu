@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
+import { useUserProfile } from '../../contexts/UserProfileContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
 import { fetchAllGameData, fetchMap, fetchTileDetails, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type TileDetailsResponse } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
@@ -55,6 +56,7 @@ import TasksScreen from '../main_menu/tasks/tasks_screen';
 import Season7Modal from '../main_menu/season7/Season7Modal';
 import TopBar from './widgets/TopBar';
 import { BoostCard } from '../../shared/widgets/BoostCard';
+import UserProfileHeader from '../../shared/widgets/UserProfileHeader';
 import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
@@ -94,6 +96,7 @@ export default function MapScreen() {
 		setShowMainMenu,
 		setIsBottomBarHidden,
 	} = useNavigation();
+	const { profile: userProfile, updateBalance } = useUserProfile(); // Используем глобальный кэшированный профиль
 	const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 	const [error, setError] = useState<string>('');
 	const [tiles, setTiles] = useState<ApiTile[]>([]);
@@ -101,7 +104,6 @@ export default function MapScreen() {
 	const [events, setEvents] = useState<ApiEvent[]>([]);
 	const [factions, setFactions] = useState<FactionListItem[]>([]);
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
-	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
 	type ModalType = 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' | 'create_task' | 'delete_task' | 'update_task' | 'faction_list' | 'foreign_tile_info' | 'declare_war' | 'sign_pact' | 'boosts' | 'talent' | 'coalitions' | 'set_capital';
 	const [modalType, setModalType] = useState<ModalType>('basic');
@@ -134,7 +136,7 @@ export default function MapScreen() {
 
 	// --- Battle result modals (shown when user clicks an immune tile/mine) ---
 	type TileDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
-	type MineDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	type MineDataForModal = { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
 	type BattleResultKind =
 		| 'capture_victory'
 		| 'capture_defeat'
@@ -767,7 +769,7 @@ useEffect(() => {
 				const prevOwner = prevMine?.faction_id ?? null;
 				const winnerFactionId = data.faction_id || message.faction_id;
 				const mineTileData = { zone: (prevMine?.zone ?? 'NORTH') as any, level: 1, texture: 0 } as TileDataForModal;
-				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any } as MineDataForModal) : undefined;
+				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any, output: prevMine.output } as MineDataForModal) : undefined;
 				if (myFactionId) {
 					if (winnerFactionId === myFactionId) {
 						queueBattleResult(`mine:${data.mine_id}`, { kind: 'capture_victory', tileData: mineTileData, mineData });
@@ -833,7 +835,7 @@ useEffect(() => {
 			const prevOwner = prevMine?.faction_id ?? null;
 			if (myFactionId && prevOwner === myFactionId && data.new_owner_faction_id !== myFactionId) {
 				const mineTileData = { zone: (prevMine?.zone ?? 'NORTH') as any, level: 1, texture: 0 } as TileDataForModal;
-				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any } as MineDataForModal) : undefined;
+				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any, output: prevMine.output } as MineDataForModal) : undefined;
 				queueBattleResult(`mine:${data.mine_id}`, { kind: 'defend_defeat', tileData: mineTileData, mineData });
 			}
 			// Update mine owner
@@ -865,7 +867,7 @@ useEffect(() => {
 			const attackerFactionId = message?.faction_id;
 			if (myFactionId && attackerFactionId) {
 				const mineTileData = { zone: (prevMine?.zone ?? 'NORTH') as any, level: 1, texture: 0 } as TileDataForModal;
-				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any } as MineDataForModal) : undefined;
+				const mineData = prevMine ? ({ zone: prevMine.zone, type: prevMine.type as any, output: prevMine.output } as MineDataForModal) : undefined;
 				if (attackerFactionId === myFactionId) {
 					queueBattleResult(`mine:${data.mine_id}`, { kind: 'capture_defeat', tileData: mineTileData, mineData });
 				} else if (prevOwner === myFactionId) {
@@ -1240,11 +1242,7 @@ useEffect(() => {
 				// console.log(`  - New balance: ${data.new_balance}`);
 				
 				// Update user profile with new balance
-				setUserProfile(prevProfile =>
-					prevProfile
-						? { ...prevProfile, gold_balance: data.new_balance }
-						: null
-				);
+				updateBalance(data.new_balance);
 			},
 		onTileUpgradeInitiated: (data, message) => {
 			// console.log('🎮 [MapScreen] Handling TILE_UPGRADE_INITIATED', data);
@@ -1773,24 +1771,8 @@ useEffect(() => {
 
 	// Load user profile
 	const loadUserProfile = useCallback(async (signal?: AbortSignal) => {
-		try {
-			// В моковом режиме используем моковый профиль
-			if (MOCK_MODE) {
-				// console.log('🎮 MOCK_MODE: Using mock user profile');
-				const mockProfile = getMockUserProfile();
-				setUserProfile(mockProfile);
-				// console.log(`✅ Mock profile loaded: ${mockProfile.first_name} (${mockProfile.gold_balance} золота)`);
-				return;
-			}
-			
-			// console.log('👤 Loading user profile...');
-			const profile = await fetchUserProfile(signal);
-			setUserProfile(profile);
-			// console.log(`✅ User profile loaded: ${profile.first_name} (${profile.gold_balance} золота)`);
-		} catch (error) {
-			if (signal?.aborted) return;
-			// console.error('❌ Failed to load user profile:', error);
-		}
+		// Profile is now loaded by UserProfileContext
+		// MOCK_MODE profile handling removed - context handles this
 	}, []);
 
 
@@ -2194,7 +2176,7 @@ useEffect(() => {
 			const myFactionId = clientFactionId;
 			if (myFactionId) {
 				const mineTileData: TileDataForModal = { zone: mine.zone, level: 1, texture: 0 };
-				const mineData = { zone: mine.zone, type: mine.type };
+				const mineData = { zone: mine.zone, type: mine.type, output: mine.output };
 				const defendingFactionId = mine.defending_faction_id ?? null;
 				const winningFactionId = (mine.winning_faction_id ?? null) ?? (mine.faction_id ?? null);
 				const defeatedFactionId = mine.defeated_faction_id ?? null;
@@ -2738,6 +2720,19 @@ useEffect(() => {
 				</>
 			)}
 
+		{/* Глобальный UserProfileHeader для всех экранов кроме MAP */}
+		{currentScreen !== 'MAP' && !showChat && (
+			<div style={{
+				position: 'fixed',
+				top: 0,
+				left: 0,
+				right: 0,
+				zIndex: 61,
+				overflow: 'visible',
+			}}>
+				<UserProfileHeader currentScreen={currentScreen} />
+			</div>
+		)}
 
 			{clansOpen && (
 				<div style={{ position: 'fixed', inset: 0, background: '#00000055', zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={() => !creating && setClansOpen(false)}>
@@ -2864,14 +2859,14 @@ useEffect(() => {
 			
 			let actualTile = selected.tile;
 			const currentTile = selected.tile; // Для TypeScript
-			let mineData: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' } | undefined;
+			let mineData: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number } | undefined;
 			
 			// Если это шахта (mineId есть или tile.id начинается с "mine-")
 			if (selected.mineId || currentTile.id.startsWith('mine-')) {
 				const mineId = selected.mineId || currentTile.id.replace('mine-', '');
 				const actualMine = mines.find(m => m.id === mineId);
 				if (actualMine) {
-					mineData = { zone: actualMine.zone, type: actualMine.type };
+					mineData = { zone: actualMine.zone, type: actualMine.type, output: actualMine.output };
 					// ВСЕГДА обновляем pseudoTile с актуальными данными шахты из карты
 					actualTile = {
 						id: `mine-${actualMine.id}`,
@@ -2946,14 +2941,14 @@ useEffect(() => {
 			
 			let actualTile = selected.tile;
 			const currentTile = selected.tile; // Для TypeScript
-			let mineData: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' } | undefined;
+			let mineData: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number } | undefined;
 			
 			// Если это шахта (mineId есть или tile.id начинается с "mine-")
 			if (selected.mineId || currentTile.id.startsWith('mine-')) {
 				const mineId = selected.mineId || currentTile.id.replace('mine-', '');
 				const actualMine = mines.find(m => m.id === mineId);
 				if (actualMine) {
-					mineData = { zone: actualMine.zone, type: actualMine.type };
+					mineData = { zone: actualMine.zone, type: actualMine.type, output: actualMine.output };
 					// ВСЕГДА обновляем pseudoTile с актуальными данными шахты из карты
 					actualTile = {
 						id: `mine-${actualMine.id}`,

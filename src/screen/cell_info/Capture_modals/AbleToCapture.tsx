@@ -19,7 +19,7 @@ interface TileModalAbleToCaptureProps {
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
 	userAttack: number;
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 }
@@ -38,6 +38,10 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const level = tile.level?.toString() ?? '1';
 	const maxHp = tile.hp;
 	// const actualCurrentHp = currentHp ?? maxHp;
+
+	// Для шахт меняем отображение
+	const leftLabel = mineData ? t('map/tile_info/gold') : t('map/tile_info/territory');
+	const leftValue = mineData ? `${mineData.output}/HR` : territory;
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 	
@@ -106,8 +110,8 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 							left={-1}
 							width={162.5}
 							height={58}
-							leftLabel={t('map/tile_info/territory')}
-							leftValue={territory}
+							leftLabel={leftLabel}
+							leftValue={leftValue}
 							rightLabel={t('map/tile_info/level')}
 							rightValue={level}
 							valueFontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
@@ -129,7 +133,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					infoBlocks={{ 
 						count: 4,
 						blocks: [							
-							{ topText: t('map/tile_info/territory'), bottomText: territory },
+							{ topText: leftLabel, bottomText: leftValue },
 							{ topText: t('map/tile_info/level'), bottomText: level },
 							{ topText: t('map/tile_info/your_attack'), bottomText: `${userAttack}` },
 							{ topText: t('map/tile_info/hp'), bottomText: `${maxHp}` }

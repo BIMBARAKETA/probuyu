@@ -38,6 +38,9 @@ const baseFontStyle = {
   fontWeight: 400,
   WebkitTextStroke: `1px ${colors.black}`,
   textStroke: `1px ${colors.black}`,
+  willChange: 'transform',
+  backfaceVisibility: 'hidden',
+  WebkitBackfaceVisibility: 'hidden',
 } as const;
 
 // Стили для заголовков (только внешний вид)
@@ -106,6 +109,9 @@ export const SmallTextFill = (props: TextStyleProps = {}) => {
     WebkitTextStroke: '0 transparent',
     textStroke: '0 transparent',
     textShadow: 'none',
+    willChange: 'transform',
+    backfaceVisibility: 'hidden',
+    WebkitBackfaceVisibility: 'hidden',
     ...(position && {
       position: 'absolute' as const,
       ...position,
@@ -274,6 +280,9 @@ export const MediumValueTextFill = (props: TextStyleProps = {}) => {
     WebkitTextStroke: '0 transparent',
     textStroke: '0 transparent',
     textShadow: 'none',
+    willChange: 'transform',
+    backfaceVisibility: 'hidden',
+    WebkitBackfaceVisibility: 'hidden',
     ...(position && {
       position: 'absolute' as const,
       ...position,
@@ -315,6 +324,9 @@ export const ExtremelyLowValueTextFill = (props: TextStyleProps = {}) => {
     WebkitTextStroke: '0 transparent',
     textStroke: '0 transparent',
     textShadow: 'none',
+    willChange: 'transform',
+    backfaceVisibility: 'hidden',
+    WebkitBackfaceVisibility: 'hidden',
     ...(position && {
       position: 'absolute' as const,
       ...position,

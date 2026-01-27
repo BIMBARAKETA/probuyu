@@ -32,6 +32,7 @@ export type WSMessageType =
   | 'BALANCE_UPDATED'
   | 'CAPITAL_SET'
   | 'MESSAGE_SENT'
+  | 'FACTION_MESSAGE_SENT'
   | 'TILE_IMMUNITY_EXPIRED'
   | 'MINE_IMMUNITY_EXPIRED'
   | 'TILE_IMMUNITY_ACTIVATED'
@@ -796,7 +797,8 @@ export class GameWebSocket {
         break;
 
       case 'MESSAGE_SENT':
-        // console.log('💬 [WebSocket] MESSAGE_SENT received');
+      case 'FACTION_MESSAGE_SENT':
+        // console.log('💬 [WebSocket] MESSAGE_SENT/FACTION_MESSAGE_SENT received');
         // console.log('  - Message ID:', message.data.id);
         // console.log('  - User ID:', message.data.user_id);
         // console.log('  - Text:', message.data.text);

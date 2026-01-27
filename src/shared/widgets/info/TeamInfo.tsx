@@ -87,7 +87,10 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           color: 'transparent',
           WebkitTextStroke: `2.5px ${colors.black}`,
           textStroke: `2.5px ${colors.black}`,
-          letterSpacing: '0.5px'
+          letterSpacing: '0.5px',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+          WebkitBackfaceVisibility: 'hidden',
         } as React.CSSProperties}>
           {teamName}
         </div>
@@ -107,7 +110,10 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           textStroke: '0 transparent',
           textShadow: 'none',
           color: colors.white,
-          letterSpacing: '0.5px'
+          letterSpacing: '0.5px',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+          WebkitBackfaceVisibility: 'hidden',
         } as React.CSSProperties}>
           {teamName}
         </div>
@@ -127,7 +133,10 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           overflowWrap: 'break-word',
           lineHeight: `${ownerFontSize}px`,
           color: 'transparent',
-          letterSpacing: '0.5px'
+          letterSpacing: '0.5px',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+          WebkitBackfaceVisibility: 'hidden',
         } as React.CSSProperties}>
           {ownerName}
         </div>
@@ -147,7 +156,10 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
           overflowWrap: 'break-word',
           lineHeight: `${ownerFontSize}px`,
           color: colors.white,
-          letterSpacing: '0.5px'
+          letterSpacing: '0.5px',
+          willChange: 'transform',
+          backfaceVisibility: 'hidden',
+          WebkitBackfaceVisibility: 'hidden',
         } as React.CSSProperties}>
           {ownerName}
         </div>

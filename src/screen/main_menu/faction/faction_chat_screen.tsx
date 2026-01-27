@@ -63,8 +63,8 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 		// Определяем имя пользователя:
 		// 1. Если это текущий пользователь - "You"
 		// 2. Если пользователь найден в текущих участниках - используем его имя
-		// 3. Если пользователь вышел из фракции - "Пидор"
-		let username = 'Пидор';
+		// 3. Если пользователь вышел из фракции - "Предатель"
+		let username = 'Предатель';
 		let isUnknownUser = false;
 		
 		if (isCurrentUser) {
@@ -74,7 +74,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			username = userIdToName.current[messageUserId];
 		} else {
 			// Пользователь вышел из фракции
-			username = 'Пидор';
+			username = 'Предатель';
 			isUnknownUser = true;
 		}
 		
@@ -233,7 +233,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			await chatApi.sendMessage(message);
 			
 			// Сообщение добавится автоматически через WebSocket
-			// Не добавляем здесь, чтобы избежать дублирования
+			// Не добавляем здесь, чтобы отображать только после получения от сервера
 		} catch (err) {
 			console.error('Failed to send message:', err);
 			setError(err instanceof Error ? err.message : 'Failed to send message');

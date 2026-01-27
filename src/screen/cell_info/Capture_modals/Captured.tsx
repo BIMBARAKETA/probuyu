@@ -17,7 +17,7 @@ interface TileModalCapturedProps {
 	totalDamage?: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	userAttack: number;
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC' };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 }

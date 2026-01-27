@@ -2,7 +2,6 @@ import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
-import { UserProfileHeader, currencyIcons } from '../../../shared/widgets';
 import type { UserProfile } from '../../../api/game';
 import { fetchUserProfile } from '../../../api/game';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -55,27 +54,6 @@ export default function SeasonalPrizeScreen(): ReactElement {
 				backgroundSize: 'contain',
 				zIndex: 59,
 			}} />
-
-			{/* User Profile Header */}
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				right: 0,
-				zIndex: 61,
-				overflow: 'visible',
-			}}>
-				<UserProfileHeader
-					username={profile?.first_name || 'Player'}
-					level={profile?.level || 1}
-					avatarUrl={profile?.photo_url}
-					currencies={[
-						{ icon: currencyIcons.icon1, amount: profile?.attack || 0, type: 'other' },
-						{ icon: currencyIcons.icon2, amount: profile?.defense || 0, type: 'other' },
-						{ icon: currencyIcons.icon3, amount: profile?.gold_balance || 0, type: 'gold' },
-					]}
-				/>
-			</div>
 
 			{/* Основной контент Seasonal Prize */}
 			<div style={{

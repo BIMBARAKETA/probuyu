@@ -6,7 +6,6 @@ import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MemberCardContainer } from '../../../shared/widgets';
 import { DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { fetchBoosts, fetchUserProfile, purchaseBoost, type Boost, type UserProfile } from '../../../api/game';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import ConfirmPurchase from './submodals/confirm_purchase';
 import NotifyBanner from '../../../shared/widgets/active_elements/NotifyBanner';
 import attackIcon from '../../../assets/common/attack.png?url';
@@ -109,27 +108,6 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
 			backgroundSize: 'contain',
 			zIndex: 39,
 		}} />
-
-		{/* User Profile Header фиксирован сверху */}
-		<div style={{
-			position: 'fixed',
-			top: 0,
-			left: 0,
-			right: 0,
-			zIndex: 61,
-			overflow: 'visible',
-		}}>
-			<UserProfileHeader 
-				username={profile?.first_name || 'Player'}
-				level={profile?.level ?? 0}
-				avatarUrl={profile?.photo_url}
-				currencies={[
-					{ icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
-					{ icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
-					{ icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
-				]}
-			/>
-		</div>
 
 		{/* Main content container с закругленными углами */}
 		<div style={{

@@ -83,13 +83,9 @@ function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; i
 }
 
 function PlayerAvatar({ 
-	username, 
-	level, 
 	avatarUrl,
 	onClick 
 }: { 
-	username: string; 
-	level: number; 
 	avatarUrl?: string;
 	onClick?: () => void;
 }): ReactElement {
@@ -98,94 +94,14 @@ function PlayerAvatar({
 			style={{
 				position: 'absolute',
 				left: '16px',
-				top: '6px', // Выравниваем центр аватарки с центром панели с монеткой (панель: top 16px, высота 28px, центр 30px; аватарка: высота 48px, центр 24px, значит top = 30 - 24 = 6px)
-				width: '153px',
+				top: '6px',
+				width: '48px',
 				height: '48px',
 				cursor: onClick ? 'pointer' : 'default',
 				zIndex: 3
 			}}
 			onClick={onClick}
 		>
-			{/* Username + Level container */}
-			<div style={{
-				position: 'absolute',
-				left: '32px',
-				top: '3px',
-				display: 'flex',
-				flexDirection: 'column',
-				gap: '8px',
-				padding: '6px 6px 6px 24px',
-				background: 'rgba(0, 0, 0, 0.4)',
-				border: `0.5px solid ${colors.black}`,
-				borderRadius: '0px 6px 6px 0px',
-				boxShadow: 'inset 0px 8px 0px 0px rgba(255, 255, 255, 0.1)',
-				zIndex: 1,
-			}}>
-				{/* Username text */}
-				<div style={{
-					fontFamily: 'Bowlby One SC, cursive, sans-serif',
-					fontWeight: 400,
-					fontSize: '12px',
-					lineHeight: '16px',
-					color: colors.white,
-					textShadow: `0px 0.5px 0px ${colors.black}`,
-					WebkitTextStroke: `1px ${colors.black}`,
-				}}>
-					{username}
-				</div>
-
-				{/* Level progress bar */}
-				<div style={{
-					width: '91px',
-					height: '6px',
-					background: 'rgba(0, 0, 0, 0.4)',
-					border: `0.5px solid ${colors.black}`,
-					borderRadius: '4px',
-					boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
-					position: 'relative',
-				}}>
-					{/* Progress fill (mocked at 60%) */}
-					<div style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						width: '56px', // ~60% of 91px
-						height: '100%',
-						background: colors.green,
-						border: `0.5px solid ${colors.black}`,
-						borderRadius: '4px',
-						boxShadow: 'inset 0px 2px 0px 0px rgba(255, 255, 255, 0.5)',
-					}} />
-
-					{/* Level badge on top */}
-					<div style={{
-						position: 'absolute',
-						top: '-3px',
-						left: 0,
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						padding: '0px 2px',
-						background: colors.green,
-						border: `0.5px solid ${colors.black}`,
-						borderRadius: '2px',
-						boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.4)',
-					}}>
-						<span style={{
-							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							fontWeight: 400,
-							fontSize: '10px',
-							lineHeight: '12px',
-							color: colors.white,
-							textShadow: `0px 0.5px 0px ${colors.black}`,
-							WebkitTextStroke: `0.5px ${colors.black}`,
-						}}>
-							{level}
-						</span>
-					</div>
-				</div>
-			</div>
-
 			{/* Green frame with avatar */}
 			<div style={{
 				position: 'absolute',
@@ -252,41 +168,36 @@ export default function TopBar({
 			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
 				<TopBarBackground />
 				
-				{/* Контент расположен ниже safe-area через padding-top (фон при этом покрывает safe area) */}
-				<div style={{ position: 'relative', width: '100%', height: 68, zIndex: 1 }}>
-					{/* Player Avatar */}
-					{username && (
-						<PlayerAvatar 
-							username={username}
-							level={level || 1}
-							avatarUrl={avatarUrl}
-							onClick={() => setShowProfile(true)}
-						/>
+				{/* Player Avatar */}
+				{username && (
+					<PlayerAvatar 
+						avatarUrl={avatarUrl}
+						onClick={() => setShowProfile(true)}
+					/>
+				)}
+				
+				{/* Полоса с показателями: атака, защита, монетки */}
+				<div style={{ 
+					position: 'absolute', 
+					right: '16px',
+					top: '16px',
+					display: 'flex', 
+					alignItems: 'center', 
+					gap: '12px',
+					zIndex: 3
+				}}>
+					{/* Атака */}
+					{attack !== undefined && (
+						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
 					)}
 					
-					{/* Полоса с показателями: атака, защита, монетки */}
-					<div style={{ 
-						position: 'absolute', 
-						right: '16px',
-						top: '16px',
-						display: 'flex', 
-						alignItems: 'center', 
-						gap: '12px',
-						zIndex: 3
-					}}>
-						{/* Атака */}
-						{attack !== undefined && (
-							<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
-						)}
-						
-						{/* Защита */}
-						{defense !== undefined && (
-							<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
-						)}
-						
-						{/* Монетки */}
-						<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
-					</div>
+					{/* Защита */}
+					{defense !== undefined && (
+						<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
+					)}
+					
+					{/* Монетки */}
+					<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
 				</div>
 			</div>
 
