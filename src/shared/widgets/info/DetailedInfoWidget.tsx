@@ -33,6 +33,7 @@ type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
 interface MineData {
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 	type: MineType;
+	output: number;
 }
 
 // Vite: нельзя надёжно ссылаться на ассеты как на "/src/assets/...".
@@ -373,14 +374,25 @@ export default function DetailedInfoWidget({
 				transform: 'translateX(-50%)',
 				width: innerWidth + (padding * 2), // 314 + 6 + 6 = 326
 				height: totalHeight,
-				background: colors.blue_container,
-				borderRadius: 12,
-				border: `1px solid ${colors.black}`,
-				overflow: 'hidden',
 				zIndex: 50,
 			}}
 		>
-			{/* Top Headers - отображается только если передан */}
+			{/* Основной контейнер с обрезкой */}
+			<div
+				style={{
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					width: '100%',
+					height: '100%',
+					background: colors.blue_container,
+					borderRadius: 12,
+					border: `1px solid ${colors.black}`,
+					overflow: 'hidden',
+					zIndex: 1,
+				}}
+			>
+				{/* Top Headers - отображается только если передан */}
 			{topHeaders && topHeaders.length > 0 && (
 				<>
 					{/* Первый заголовок - fontSize 24, top 10, left 14 */}
@@ -475,56 +487,7 @@ export default function DetailedInfoWidget({
 					border: `1px solid ${colors.blue_outline}`,
 					overflow: 'hidden',
 				}}
-			>
-				{/* Картинка тайла в центре */}
-				{(mineData || tileData) && (() => {
-					// Определяем смещение для разных групп картинок
-					let offsetPixels = 0; // По умолчанию без смещения
-					
-					// Группа 1: +8px - все шахты кроме восточных (north, south, west)
-					const isNonEastMine = mineData && (
-						mineData.zone === 'NORTH' || 
-						mineData.zone === 'SOUTH' || 
-						mineData.zone === 'WEST'
-					);
-					
-					// Группа 2: +10px - тайлы south_3 и west_3
-					const isTile10px = tileData && 
-						tileData.level === 1 && 
-						tileData.texture === 2 && 
-						(tileData.zone === 'SOUTH' || tileData.zone === 'WEST');
-					
-					// Группа 3: +14px - все восточные шахты
-					const isEastMine = mineData && mineData.zone === 'EAST';
-					
-					// Применяем смещение
-					if (isNonEastMine) {
-						offsetPixels = 8;
-					} else if (isTile10px) {
-						offsetPixels = 10;
-					} else if (isEastMine) {
-						offsetPixels = 14;
-					}
-					
-					const topOffset = `calc(50% - 15px + ${offsetPixels}px)`;
-					
-					return (
-						<img
-							src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
-							alt={mineData ? "mine" : "tile"}
-							style={{
-								position: 'absolute',
-								top: topOffset,
-								left: '50%',
-								transform: 'translate(-50%, -50%)',
-								width: 190,
-								height: 190,
-								objectFit: 'contain',
-							}}
-						/>
-					);
-				})()}
-			</div>
+			/>
 			
 			{/* Bottom Text - отображается только если передан */}
 			{bottomText && (
@@ -626,7 +589,7 @@ export default function DetailedInfoWidget({
 							left: -1,
 							width: blockWidth,
 							height: blockHeight,
-							borderTop: `1px solid ${colors.blue_bright_container}`,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
 							pointerEvents: 'none',
 							zIndex: 46, // Контур над тенями
 						}}
@@ -651,7 +614,7 @@ export default function DetailedInfoWidget({
 							right: -1,
 							width: blockWidth,
 							height: blockHeight,
-							borderTop: `1px solid ${colors.blue_bright_container}`,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
 							pointerEvents: 'none',
 							zIndex: 46, // Контур над тенями
 						}}
@@ -666,7 +629,7 @@ export default function DetailedInfoWidget({
 							transform: 'translateX(-50%)',
 							width: 1,
 							height: blockHeight - 2,
-							background: colors.blue_bright_container,
+							background: 'rgba(255, 255, 255, 0.2)',
 							zIndex: 46,
 						}}
 					/>
@@ -713,7 +676,7 @@ export default function DetailedInfoWidget({
 							left: -1,
 							width: blockWidth,
 							height: blockHeight,
-							borderTop: `1px solid ${colors.blue_bright_container}`,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
 							pointerEvents: 'none',
 							zIndex: 46,
 						}}
@@ -739,7 +702,7 @@ export default function DetailedInfoWidget({
 							right: -1,
 							width: blockWidth,
 							height: blockHeight,
-							borderTop: `1px solid ${colors.blue_bright_container}`,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
 							pointerEvents: 'none',
 							zIndex: 46,
 						}}
@@ -754,7 +717,7 @@ export default function DetailedInfoWidget({
 							transform: 'translateX(-50%)',
 							width: 1,
 							height: blockHeight - 2,
-							background: colors.blue_bright_container,
+							background: 'rgba(255, 255, 255, 0.2)',
 							zIndex: 46,
 						}}
 					/>
@@ -780,7 +743,7 @@ export default function DetailedInfoWidget({
 							left: -1,
 							width: blockWidth,
 							height: 58,
-							borderTop: `1px solid ${colors.blue_bright_container}`,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
 							pointerEvents: 'none',
 							zIndex: 46,
 						}}
@@ -806,7 +769,7 @@ export default function DetailedInfoWidget({
 							right: -1,
 							width: blockWidth,
 							height: 58,
-							borderTop: `1px solid ${colors.blue_bright_container}`,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
 							pointerEvents: 'none',
 							zIndex: 46,
 						}}
@@ -821,7 +784,7 @@ export default function DetailedInfoWidget({
 							transform: 'translateX(-50%)',
 							width: 1,
 							height: 58 - 2,
-							background: colors.blue_bright_container,
+							background: 'rgba(255, 255, 255, 0.2)',
 							zIndex: 46,
 						}}
 					/>
@@ -860,6 +823,25 @@ export default function DetailedInfoWidget({
 						/>
 					)}
 				</>
+			)}
+			</div>
+			
+			{/* Картинка тайла в центре - вынесена за пределы контейнера с overflow, чтобы не обрезалась */}
+			{(mineData || tileData) && (
+				<img
+					src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
+					alt={mineData ? "mine" : "tile"}
+					style={{
+						position: 'absolute',
+						top: innerRectTop + innerHeight / 2 - 15,
+						left: '50%',
+						transform: 'translate(-50%, -50%)',
+						width: 190,
+						height: 190,
+						objectFit: 'contain',
+						zIndex: 2,
+					}}
+				/>
 			)}
 		</div>
 	);

@@ -121,6 +121,9 @@ export default function ModalContainer({
               WebkitTextStroke: `2.5px ${colors.black}`,
               textStroke: `2.5px ${colors.black}`,
               zIndex: 1,
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
               ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
               ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>
@@ -137,6 +140,9 @@ export default function ModalContainer({
               textShadow: 'none',
               color: colors.white,
               zIndex: 2,
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
               ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
               ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>

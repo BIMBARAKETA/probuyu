@@ -34,6 +34,9 @@ export default function TopStatText({ text, top = 62, left = 14 }: TopStatTextPr
         transform: 'translateY(-6px)',
         zIndex: 100,
         whiteSpace: 'nowrap',
+        willChange: 'transform',
+        backfaceVisibility: 'hidden',
+        WebkitBackfaceVisibility: 'hidden',
       } as React.CSSProperties}>
         {text}
       </div>
@@ -46,6 +49,9 @@ export default function TopStatText({ text, top = 62, left = 14 }: TopStatTextPr
         transform: 'translateY(-6px)',
         zIndex: 101,
         whiteSpace: 'nowrap',
+        willChange: 'transform',
+        backfaceVisibility: 'hidden',
+        WebkitBackfaceVisibility: 'hidden',
       } as React.CSSProperties}>
         {text}
       </div>

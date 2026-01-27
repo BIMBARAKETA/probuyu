@@ -5,7 +5,6 @@ import SubmenuHeader from '../widgets/SubmenuHeader';
 import { MediumValueTextStroke, MediumValueTextFill, DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import starIcon from '../../../assets/common/star.png?url';
-import UserProfileHeader, { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import background from '../../../assets/main_menu/menu_background.png';
 import { fetchUserProfile, fetchBoosts, purchaseBoost, type UserProfile, type Boost } from '../../../api/game';
 import { tokenManager } from '../../../mock/tokens';
@@ -358,21 +357,6 @@ export default function ShopModal(): ReactElement {
                 backgroundSize: 'contain',
                 zIndex: 39,
             }} />
-
-            {/* User Profile Header */}
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 61, overflow: 'visible' }}>
-                <UserProfileHeader 
-                    username={profile?.first_name || 'Player'}
-                    level={profile?.level ?? 0}
-                    avatarUrl={profile?.photo_url}
-                    currencies={[
-                        // Панель со звёздами вместо атаки/дефа
-                        { icon: starCurrencyIcon, amount: profile?.stars ?? 0, type: 'other' },
-                        // Панель с золотом
-                        { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
-                    ]}
-                />
-            </div>
 
             {/* Основной контейнер на всю ширину */}
             <div style={{
