@@ -1540,170 +1540,9 @@ useEffect(() => {
 		}
 		if (nearbyMines.length > 0) {
 			// console.log(`⛏️ Nearby mines (±2):`, nearbyMines.map(m => `(${m.x},${m.y})`).join(', '));
-		}
-		
-		// First, try to find API tile
-		const tile = tiles.find(t => t.x === x && t.y === y);
-		if (tile) {
-			// console.log(`🎯 API Tile found:`);
-			// console.log(`  ID: ${tile.id}`);
-			// console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
-			// console.log(`  Faction ID: ${tile.faction_id}`);
-			// console.log(`  Client Faction ID: ${clientFactionId}`);
-
-			// Проверяем, является ли пользователь стримером без столицы
-			if (userProfile?.is_streamer) {
-				// Проверяем, есть ли у пользователя фракция с столицей
-				const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
-				const hasCapital = myFaction?.capital_tile_id;
-				
-				// Если стример и нет столицы (или нет фракции) - открываем SetCapitalModal при клике на любую ячейку
-				if (!hasCapital) {
-					// console.log('  -> Streamer without capital clicked tile, opening SET CAPITAL modal.');
-					setSelected({ tile, mineId: undefined });
-					setModalType('set_capital');
-					return;
-				}
-			}
-
-			// Проверяем, есть ли активное событие BATTLE (атаки) на этот тайл
-			const battleEvent = getBattleEventForTile(tile.id);
-			if (battleEvent && battleEvent.type === 'BATTLE') {
-				// Запрашиваем актуальную информацию о битве
-				try {
-					const status = await getTileCombatStatus(tile.id);
-					// console.log('✅ Combat status fetched:', status);
-					setCombatStatus(status);
-					
-					// Обновляем tileDamage с актуальным current_hp из API
-					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
-					
-					// Обновляем событие с актуальным прогрессом (общий урон)
-					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
-					setEvents(prevEvents =>
-						prevEvents.map(e =>
-							e.tile_id === tile.id && e.type === 'BATTLE'
-								? { ...e, progress: totalDamage }
-								: e
-						)
-					);
-				} catch (error) {
-					console.error('❌ Failed to fetch combat status:', error);
-					setCombatStatus(null);
-				}
-				
-				// Если мы атакуем
-				if (battleEvent.initiator_faction_id === clientFactionId) {
-					// console.log('  -> Active battle event found where we are attacking, opening CAPTURED modal.');
-					setSelected({ tile, mineId: undefined });
-					setModalType('captured');
-					return;
-				}
-				// Если нас атакуют (мы защищаемся)
-				if (tile.faction_id === clientFactionId) {
-					// console.log('  -> Active battle event found where we are defending, opening DEFENDING modal.');
-					setSelected({ tile, mineId: undefined });
-					setModalType('defending');
-					return;
-				}
-			}
-
-			// Проверяем, является ли этот тайл столицей (любой фракции)
-			const isCapital = factions.some(faction => faction.capital_tile_id === tile.id);
-			// console.log(`  -> Checking if capital: ${isCapital}`);
-
-			if (tile.faction_id === null) {
-				// console.log('  -> No faction, opening CAPTURE modal with real data.');
-				// Запрашиваем реальные данные боевого статуса только если есть активный бой
-				const activeBattleEvent = getBattleEventForTile(tile.id);
-				if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
-					try {
-						const status = await getTileCombatStatus(tile.id);
-						setCombatStatus(status);
-						// Обновляем tileDamage с актуальным current_hp из API
-						setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
-						// Обновляем событие с актуальным прогрессом (общий урон)
-						const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
-						setEvents(prevEvents =>
-							prevEvents.map(e =>
-								e.tile_id === tile.id && e.type === 'BATTLE'
-									? { ...e, progress: totalDamage }
-									: e
-							)
-						);
-					} catch (error) {
-						console.error('❌ Failed to fetch combat status for capture:', error);
-						// Продолжаем открывать модалку даже если запрос не удался
-					}
-				} else {
-					// Нет активного боя - очищаем combat status
-					setCombatStatus(null);
-				}
-				setModalType('capture');
-			} else if (isCapital) {
-				// console.log('  -> CAPITAL tile, opening FACTION modal.');
-				// Сохраняем ID фракции столицы для передачи в модал
-				setSelected({ tile, mineId: undefined, capitalFactionId: tile.faction_id });
-				setModalType('faction');
-				return; // Выходим раньше, чтобы избежать перезаписи selected
-		} else if (tile.faction_id === clientFactionId) {
-			// console.log('  -> Own faction tile (not capital), checking for active TILE_UPGRADE event...');
-			
-			// Проверяем, есть ли активное событие TILE_UPGRADE для этого тайла
-			const upgradeEvent = events.find(e => e.tile_id === tile.id && e.type === 'TILE_UPGRADE');
-			
-			if (upgradeEvent) {
-				// console.log('  -> Active TILE_UPGRADE event found, fetching upgrade status...');
-				
-				// Запрашиваем актуальную информацию об улучшении
-				try {
-					const status = await getTileUpgradeStatus(tile.id);
-					// console.log('✅ Upgrade status fetched:', status);
-					setUpgradeStatus(status);
-					setModalType('donation'); // Открываем модальное окно Donation с реальными данными
-				} catch (error) {
-					console.error('❌ Failed to fetch upgrade status:', error);
-					setModalType('donation'); // Открываем модальное окно даже если запрос не удался
-				}
-			} else {
-				// console.log('  -> No active TILE_UPGRADE event, opening CONTRIBUTE TO TILE modal.');
-				setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
-			}
-			} else {
-				// Enemy/foreign tile - для всех показываем AbleToCapture с реальными данными
-				// Запрашиваем реальные данные боевого статуса только если есть активный бой
-				const activeBattleEvent = getBattleEventForTile(tile.id);
-				if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
-					try {
-						const status = await getTileCombatStatus(tile.id);
-						setCombatStatus(status);
-						// Обновляем tileDamage с актуальным current_hp из API
-						setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
-						// Обновляем событие с актуальным прогрессом (общий урон)
-						const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
-						setEvents(prevEvents =>
-							prevEvents.map(e =>
-								e.tile_id === tile.id && e.type === 'BATTLE'
-									? { ...e, progress: totalDamage }
-									: e
-							)
-						);
-					} catch (error) {
-						console.error('❌ Failed to fetch combat status for capture:', error);
-						// Продолжаем открывать модалку даже если запрос не удался
-					}
-				} else {
-					// Нет активного боя - очищаем combat status
-					setCombatStatus(null);
-				}
-				setModalType('capture');
-			}
-
-			setSelected({ tile, mineId: undefined });
-			return;
-		}
-		
-	// If no API tile found, check if there's a mine at this position
+	}
+	
+	// First, check if there's a mine at this position (mines have priority over tiles)
 	const mine = mines.find(m => m.x === x && m.y === y);
 	if (mine) {
 		// console.log(`🎯 Mine-only position clicked:`);
@@ -1850,9 +1689,170 @@ useEffect(() => {
 		}
 		return;
 	}
+	
+	// If no mine found, check if there's a tile at this position
+	const tile = tiles.find(t => t.x === x && t.y === y);
+	if (tile) {
+		// console.log(`🎯 API Tile found:`);
+		// console.log(`  ID: ${tile.id}`);
+		// console.log(`  Coordinates: (${tile.x}, ${tile.y})`);
+		// console.log(`  Faction ID: ${tile.faction_id}`);
+		// console.log(`  Client Faction ID: ${clientFactionId}`);
+
+		// Проверяем, является ли пользователь стримером без столицы
+		if (userProfile?.is_streamer) {
+			// Проверяем, есть ли у пользователя фракция с столицей
+			const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
+			const hasCapital = myFaction?.capital_tile_id;
+			
+			// Если стример и нет столицы (или нет фракции) - открываем SetCapitalModal при клике на любую ячейку
+			if (!hasCapital) {
+				// console.log('  -> Streamer without capital clicked tile, opening SET CAPITAL modal.');
+				setSelected({ tile, mineId: undefined });
+				setModalType('set_capital');
+				return;
+			}
+		}
+
+		// Проверяем, есть ли активное событие BATTLE (атаки) на этот тайл
+		const battleEvent = getBattleEventForTile(tile.id);
+		if (battleEvent && battleEvent.type === 'BATTLE') {
+			// Запрашиваем актуальную информацию о битве
+			try {
+				const status = await getTileCombatStatus(tile.id);
+				// console.log('✅ Combat status fetched:', status);
+				setCombatStatus(status);
+				
+				// Обновляем tileDamage с актуальным current_hp из API
+				setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+				
+				// Обновляем событие с актуальным прогрессом (общий урон)
+				const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+				setEvents(prevEvents =>
+					prevEvents.map(e =>
+						e.tile_id === tile.id && e.type === 'BATTLE'
+							? { ...e, progress: totalDamage }
+							: e
+					)
+				);
+			} catch (error) {
+				console.error('❌ Failed to fetch combat status:', error);
+				setCombatStatus(null);
+			}
+			
+			// Если мы атакуем
+			if (battleEvent.initiator_faction_id === clientFactionId) {
+				// console.log('  -> Active battle event found where we are attacking, opening CAPTURED modal.');
+				setSelected({ tile, mineId: undefined });
+				setModalType('captured');
+				return;
+			}
+			// Если нас атакуют (мы защищаемся)
+			if (tile.faction_id === clientFactionId) {
+				// console.log('  -> Active battle event found where we are defending, opening DEFENDING modal.');
+				setSelected({ tile, mineId: undefined });
+				setModalType('defending');
+				return;
+			}
+		}
+
+		// Проверяем, является ли этот тайл столицей (любой фракции)
+		const isCapital = factions.some(faction => faction.capital_tile_id === tile.id);
+		// console.log(`  -> Checking if capital: ${isCapital}`);
+
+		if (tile.faction_id === null) {
+			// console.log('  -> No faction, opening CAPTURE modal with real data.');
+			// Запрашиваем реальные данные боевого статуса только если есть активный бой
+			const activeBattleEvent = getBattleEventForTile(tile.id);
+			if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
+				try {
+					const status = await getTileCombatStatus(tile.id);
+					setCombatStatus(status);
+					// Обновляем tileDamage с актуальным current_hp из API
+					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+					// Обновляем событие с актуальным прогрессом (общий урон)
+					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+					setEvents(prevEvents =>
+						prevEvents.map(e =>
+							e.tile_id === tile.id && e.type === 'BATTLE'
+								? { ...e, progress: totalDamage }
+								: e
+						)
+					);
+				} catch (error) {
+					console.error('❌ Failed to fetch combat status for capture:', error);
+					// Продолжаем открывать модалку даже если запрос не удался
+				}
+			} else {
+				// Нет активного боя - очищаем combat status
+				setCombatStatus(null);
+			}
+			setModalType('capture');
+		} else if (isCapital) {
+			// console.log('  -> CAPITAL tile, opening FACTION modal.');
+			// Сохраняем ID фракции столицы для передачи в модал
+			setSelected({ tile, mineId: undefined, capitalFactionId: tile.faction_id });
+			setModalType('faction');
+			return; // Выходим раньше, чтобы избежать перезаписи selected
+		} else if (tile.faction_id === clientFactionId) {
+			// console.log('  -> Own faction tile (not capital), checking for active TILE_UPGRADE event...');
+			
+			// Проверяем, есть ли активное событие TILE_UPGRADE для этого тайла
+			const upgradeEvent = events.find(e => e.tile_id === tile.id && e.type === 'TILE_UPGRADE');
+			
+			if (upgradeEvent) {
+				// console.log('  -> Active TILE_UPGRADE event found, fetching upgrade status...');
+				
+				// Запрашиваем актуальную информацию об улучшении
+				try {
+					const status = await getTileUpgradeStatus(tile.id);
+					// console.log('✅ Upgrade status fetched:', status);
+					setUpgradeStatus(status);
+					setModalType('donation'); // Открываем модальное окно Donation с реальными данными
+				} catch (error) {
+					console.error('❌ Failed to fetch upgrade status:', error);
+					setModalType('donation'); // Открываем модальное окно даже если запрос не удался
+				}
+			} else {
+				// console.log('  -> No active TILE_UPGRADE event, opening CONTRIBUTE TO TILE modal.');
+				setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
+			}
+		} else {
+			// Enemy/foreign tile - для всех показываем AbleToCapture с реальными данными
+			// Запрашиваем реальные данные боевого статуса только если есть активный бой
+			const activeBattleEvent = getBattleEventForTile(tile.id);
+			if (activeBattleEvent && activeBattleEvent.type === 'BATTLE') {
+				try {
+					const status = await getTileCombatStatus(tile.id);
+					setCombatStatus(status);
+					// Обновляем tileDamage с актуальным current_hp из API
+					setTileDamage(prev => ({ ...prev, [tile.id]: status.current_hp }));
+					// Обновляем событие с актуальным прогрессом (общий урон)
+					const totalDamage = status.damages.reduce((sum, d) => sum + d.total_damage, 0);
+					setEvents(prevEvents =>
+						prevEvents.map(e =>
+							e.tile_id === tile.id && e.type === 'BATTLE'
+								? { ...e, progress: totalDamage }
+								: e
+						)
+					);
+				} catch (error) {
+					console.error('❌ Failed to fetch combat status for capture:', error);
+					// Продолжаем открывать модалку даже если запрос не удался
+				}
+			} else {
+				// Нет активного боя - очищаем combat status
+				setCombatStatus(null);
+			}
+			setModalType('capture');
+		}
+
+		setSelected({ tile, mineId: undefined });
+		return;
+	}
 		
-		// console.log(`❌ No tile or mine found at coordinates (${x}, ${y})`);
-	};
+	// console.log(`❌ No tile or mine found at coordinates (${x}, ${y})`);
+};
 
 	const [tileDamage, setTileDamage] = useState<Record<string, number>>({});
 
@@ -2265,6 +2265,8 @@ useEffect(() => {
 					role={role}
 					navigate={(t) => setModalType(t)}
 					onCapture={handleCapture}
+					userAttack={userProfile?.attack || 0}
+					mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 					totalDamage={totalDamage}
 					currentHp={currentHp}
 					notification={notification}
@@ -2429,6 +2431,8 @@ useEffect(() => {
 					role={role}
 					notification={notification}
 					onCloseNotification={() => setNotification(null)}
+					userAttack={userProfile?.attack || 0}
+					mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 					totalDamage={totalDamage}
 					currentHp={currentHp}
 					onCapture={handleCapture}
