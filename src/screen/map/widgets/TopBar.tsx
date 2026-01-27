@@ -19,10 +19,10 @@ function TopBarBackground(): ReactElement {
 			left: 0,
 			right: 0,
 			width: '100%', 
-			height: 'calc(68px + var(--safe-area-top))', 
+			height: '100%', 
 			background: colors.blue_panel, 
 			boxShadow: `inset 0 -6px 0 ${colors.blue_panel_shadow}, inset 0 -7px 0 ${colors.blue_panel_shadow_bright}`,
-			zIndex: 1
+			zIndex: 0
 		}} />
 	);
 }
@@ -249,11 +249,11 @@ export default function TopBar({
 
 	return (
 		<>
-			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))' }}>
+			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
 				<TopBarBackground />
 				
-				{/* Контент сдвигаем вниз на safe-area-top (фон при этом покрывает safe area) */}
-				<div style={{ position: 'relative', width: '100%', height: 68, transform: 'translateY(var(--safe-area-top))' }}>
+				{/* Контент расположен ниже safe-area через padding-top (фон при этом покрывает safe area) */}
+				<div style={{ position: 'relative', width: '100%', height: 68, zIndex: 1 }}>
 					{/* Player Avatar */}
 					{username && (
 						<PlayerAvatar 
