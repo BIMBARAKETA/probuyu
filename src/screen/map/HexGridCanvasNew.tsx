@@ -699,6 +699,7 @@ useEffect(() => {
 		tileDamage, // Добавлен tileDamage как в main
 		view, // Используем объект view как в main
 		canvasSize, // Используем объект canvasSize как в main
+		visibleTileIds, // FOG OF WAR: добавлено для обновления карты при изменении видимости
 		tileWidth, tileHeight, cols, rows,
 	]);
 	

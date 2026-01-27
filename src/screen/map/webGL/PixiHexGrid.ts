@@ -185,8 +185,13 @@ export class PixiHexGrid {
 		// Учитываем иммунитет в хеше для детекции изменений иммунитета
 		const immuneTilesCount = data.tiles.filter(t => t.is_immune).length;
 		const immuneMinesCount = data.mines.filter(m => m.is_immune).length;
+		// Учитываем fog of war в хеше для детекции изменений видимости
+		const visibleTilesCount = data.visibleTileIds?.size ?? 0;
 		
-		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${immuneTilesCount}-${immuneMinesCount}-${samples}`;
+		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${immuneTilesCount}-${immuneMinesCount}-${visibleTilesCount}-${samples}`;
+		
+		// Обновляем visibleTileIds ДО вызова updateTileLayer, чтобы он использовал актуальные данные
+		this.visibleTileIds = data.visibleTileIds; // FOG OF WAR
 		
 		if (this.lastDataHash !== dataHash || dataChanged) {
 			// console.log(`🔄 [PixiHexGrid] Re-rendering tiles. Reason: ${dataChanged ? 'Data Ref Changed' : 'Hash/View Changed'}`);
@@ -201,7 +206,6 @@ export class PixiHexGrid {
 		this.currentClientFactionId = data.clientFactionId;
 		this.currentFactions = data.factions;
 		this.tileDamage = data.tileDamage;
-		this.visibleTileIds = data.visibleTileIds; // FOG OF WAR
 		this.currentImmunityOutcomeByKey = data.immunityOutcomeByKey;
 		
 		// Загружаем UI иконки если есть события или иммунитет
@@ -368,19 +372,20 @@ export class PixiHexGrid {
 			const tilesWithFactions = tiles.filter(t => t.faction_id);
 			console.log(`🏰 [DEBUG] Tiles with factions: ${tilesWithFactions.length}`);
 			
-		// Агрессивная очистка старых спрайтов
-		console.log(`🧹 [DEBUG] Clearing ${this.tilesContainer.children.length} existing sprites`);
-		
-		// Уничтожаем все существующие спрайты и их текстуры
-		this.tilesContainer.children.forEach((child: any) => {
-			if (child.destroy) {
-				child.destroy({ children: true, texture: false, baseTexture: false });
-			}
-		});
-		
-		this.tilesContainer.removeChildren();
-		this.tileSprites.clear();
-		console.log(`🧹 [DEBUG] Cleared old sprites, container now has ${this.tilesContainer.children.length} children`);
+	// Агрессивная очистка старых спрайтов
+	console.log(`🧹 [DEBUG] Clearing ${this.tilesContainer.children.length} existing sprites`);
+	
+	// Уничтожаем все существующие спрайты и их текстуры
+	this.tilesContainer.children.forEach((child: any) => {
+		if (child.destroy) {
+			// Уничтожаем спрайт И его текстуру (чтобы очистить кеш серых текстур тумана войны)
+			child.destroy({ children: true, texture: true, baseTexture: true });
+		}
+	});
+	
+	this.tilesContainer.removeChildren();
+	this.tileSprites.clear();
+	console.log(`🧹 [DEBUG] Cleared old sprites, container now has ${this.tilesContainer.children.length} children`)
 		
 		// Создаем Map для быстрой проверки столиц
 		const capitalTileIds = new Set(

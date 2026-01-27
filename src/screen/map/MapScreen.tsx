@@ -1275,43 +1275,174 @@ useEffect(() => {
 				return updatedTiles;
 			});
 			
-			// Update selected.tile if modal is open for this tile
-			setSelected(prevSelected => {
-				if (prevSelected.tile && prevSelected.tile.id === data.tile_id) {
-					return {
-						...prevSelected,
-						tile: {
-							...prevSelected.tile,
-							is_immune: true,
-							immunity_expires_at: data.immunity_expires_at,
-							winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
-							defeated_faction_id: data.defeated_faction_id ?? null,
-						}
-					};
-				}
-				return prevSelected;
-			});
-		},
-		onMineImmunityActivated: (data: any) => {
-			console.log('🛡️✅ [MapScreen] Handling MINE_IMMUNITY_ACTIVATED', data);
-			if (!data.mine_id) {
-				console.warn('⚠️ MINE_IMMUNITY_ACTIVATED notification without mine_id');
-				return;
+		// Update selected.tile if modal is open for this tile
+		setSelected(prevSelected => {
+			if (prevSelected.tile && prevSelected.tile.id === data.tile_id) {
+				return {
+					...prevSelected,
+					tile: {
+						...prevSelected.tile,
+						is_immune: true,
+						immunity_expires_at: data.immunity_expires_at,
+						winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
+						defeated_faction_id: data.defeated_faction_id ?? null,
+					}
+				};
 			}
-			
-			// Update mine state - set immunity
-			setMines(prevMines => {
-				const key = `mine:${data.mine_id}`;
-				if (data.defeated_faction_id == null) {
-					immunityPublicOutcomeByKeyRef.current[key] = 'captured';
-				} else if (data.winning_faction_id == null) {
-					immunityPublicOutcomeByKeyRef.current[key] = 'defended';
-				} else {
-					const prevOwnerFactionId = prevMines.find(m => m.id === data.mine_id)?.faction_id ?? null;
-					const newOwnerFactionId = (data.owner_faction_id ?? data.winning_faction_id ?? null);
-					immunityPublicOutcomeByKeyRef.current[key] =
-						prevOwnerFactionId && newOwnerFactionId && prevOwnerFactionId === newOwnerFactionId ? 'defended' : 'captured';
+			return prevSelected;
+		});
+		
+		// Обновляем туман войны сразу после активации иммунитета (захвата клетки)
+		// чтобы показать видимость в радиусе 2 ячеек от новой клетки
+		if (!MOCK_MODE) {
+			console.log('🌫️ [FOG UPDATE] Starting fog of war update after tile immunity activation');
+			fetchFogOfWarMap().then(fogData => {
+				console.log('🌫️ [FOG UPDATE] Received fog data:', {
+					my_faction_tiles: fogData.my_faction?.tiles?.length || 0,
+					my_faction_mines: fogData.my_faction?.mines?.length || 0,
+					visible_enemy_factions: fogData.visible_enemy_factions?.length || 0,
+					neutral_tiles: fogData.neutral_tiles?.length || 0,
+					neutral_mines: fogData.neutral_mines?.length || 0,
+				});
+				
+				const newVisibleTileIds = new Set<string>();
+				
+				// Добавить тайлы и шахты моей фракции
+				if (fogData.my_faction) {
+					if (fogData.my_faction.tiles) {
+						fogData.my_faction.tiles.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+					}
+					if (fogData.my_faction.mines) {
+						fogData.my_faction.mines.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+					}
 				}
+				
+				// Добавить видимые тайлы и шахты вражеских фракций
+				if (fogData.visible_enemy_factions) {
+					fogData.visible_enemy_factions.forEach(faction => {
+						faction.tiles?.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+						faction.mines?.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+					});
+				}
+				
+				// Добавить нейтральные тайлы
+				if (fogData.neutral_tiles) {
+					fogData.neutral_tiles.forEach(tile => newVisibleTileIds.add(tile.id));
+				}
+				
+				// Добавить нейтральные шахты
+				if (fogData.neutral_mines) {
+					fogData.neutral_mines.forEach(mine => newVisibleTileIds.add(mine.id));
+				}
+				
+			console.log(`🌫️ [FOG UPDATE] Created new visible set with ${newVisibleTileIds.size} tiles`);
+			
+			// Обновляем массив tiles, добавляя новые видимые клетки из fogData
+			setTiles(prevTiles => {
+				const existingTileIds = new Set(prevTiles.map(t => t.id));
+				const newTiles: ApiTile[] = [];
+				
+				// Добавить новые тайлы моей фракции
+				if (fogData.my_faction?.tiles) {
+					fogData.my_faction.tiles.forEach(tile => {
+						if (!existingTileIds.has(tile.id)) {
+							newTiles.push(tile);
+						}
+					});
+				}
+				
+				// Добавить новые видимые тайлы вражеских фракций
+				if (fogData.visible_enemy_factions) {
+					fogData.visible_enemy_factions.forEach(faction => {
+						faction.tiles?.forEach(tile => {
+							if (!existingTileIds.has(tile.id)) {
+								newTiles.push(tile);
+							}
+						});
+					});
+				}
+				
+				// Добавить новые нейтральные тайлы
+				if (fogData.neutral_tiles) {
+					fogData.neutral_tiles.forEach(tile => {
+						if (!existingTileIds.has(tile.id)) {
+							newTiles.push(tile);
+						}
+					});
+				}
+				
+				console.log(`🌫️ [FOG UPDATE] Adding ${newTiles.length} new tiles to the map`);
+				return newTiles.length > 0 ? [...prevTiles, ...newTiles] : prevTiles;
+			});
+			
+			// Обновляем массив mines, добавляя новые видимые шахты из fogData
+			setMines(prevMines => {
+				const existingMineIds = new Set(prevMines.map(m => m.id));
+				const newMines: ApiMine[] = [];
+				
+				// Добавить новые шахты моей фракции
+				if (fogData.my_faction?.mines) {
+					fogData.my_faction.mines.forEach(mine => {
+						if (!existingMineIds.has(mine.id)) {
+							newMines.push(mine);
+						}
+					});
+				}
+				
+				// Добавить новые видимые шахты вражеских фракций
+				if (fogData.visible_enemy_factions) {
+					fogData.visible_enemy_factions.forEach(faction => {
+						faction.mines?.forEach(mine => {
+							if (!existingMineIds.has(mine.id)) {
+								newMines.push(mine);
+							}
+						});
+					});
+				}
+				
+				// Добавить новые нейтральные шахты
+				if (fogData.neutral_mines) {
+					fogData.neutral_mines.forEach(mine => {
+						if (!existingMineIds.has(mine.id)) {
+							newMines.push(mine);
+						}
+					});
+				}
+				
+				console.log(`🌫️ [FOG UPDATE] Adding ${newMines.length} new mines to the map`);
+				return newMines.length > 0 ? [...prevMines, ...newMines] : prevMines;
+			});
+			
+			console.log(`🌫️ [FOG UPDATE] Calling setVisibleTileIds to trigger re-render`);
+			setVisibleTileIds(newVisibleTileIds);
+			console.log(`✅ [FOG UPDATE] setVisibleTileIds called successfully`);
+			}).catch(error => {
+				console.error('❌ [FOG UPDATE] Failed to refresh fog of war after tile capture:', error);
+			});
+		} else {
+			console.log('🌫️ [FOG UPDATE] Skipped - MOCK_MODE is enabled');
+		}
+	},
+	onMineImmunityActivated: (data: any) => {
+		console.log('🛡️✅ [MapScreen] Handling MINE_IMMUNITY_ACTIVATED', data);
+		if (!data.mine_id) {
+			console.warn('⚠️ MINE_IMMUNITY_ACTIVATED notification without mine_id');
+			return;
+		}
+		
+		// Update mine state - set immunity
+		setMines(prevMines => {
+			const key = `mine:${data.mine_id}`;
+			if (data.defeated_faction_id == null) {
+				immunityPublicOutcomeByKeyRef.current[key] = 'captured';
+			} else if (data.winning_faction_id == null) {
+				immunityPublicOutcomeByKeyRef.current[key] = 'defended';
+			} else {
+				const prevOwnerFactionId = prevMines.find(m => m.id === data.mine_id)?.faction_id ?? null;
+				const newOwnerFactionId = (data.owner_faction_id ?? data.winning_faction_id ?? null);
+				immunityPublicOutcomeByKeyRef.current[key] =
+					prevOwnerFactionId && newOwnerFactionId && prevOwnerFactionId === newOwnerFactionId ? 'defended' : 'captured';
+			}
 
 			const updatedMines = prevMines.map(m =>
 				m.id === data.mine_id
@@ -1324,10 +1455,141 @@ useEffect(() => {
 						}
 					: m
 			);
-				console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
-				return updatedMines;
+			console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
+			return updatedMines;
+		});
+		
+		// Обновляем туман войны сразу после активации иммунитета шахты (захвата шахты)
+		// чтобы показать видимость в радиусе 2 ячеек от новой шахты
+		if (!MOCK_MODE) {
+			console.log('🌫️ [FOG UPDATE] Starting fog of war update after mine immunity activation');
+			fetchFogOfWarMap().then(fogData => {
+				console.log('🌫️ [FOG UPDATE] Received fog data:', {
+					my_faction_tiles: fogData.my_faction?.tiles?.length || 0,
+					my_faction_mines: fogData.my_faction?.mines?.length || 0,
+					visible_enemy_factions: fogData.visible_enemy_factions?.length || 0,
+					neutral_tiles: fogData.neutral_tiles?.length || 0,
+					neutral_mines: fogData.neutral_mines?.length || 0,
+				});
+				
+				const newVisibleTileIds = new Set<string>();
+				
+				// Добавить тайлы и шахты моей фракции
+				if (fogData.my_faction) {
+					if (fogData.my_faction.tiles) {
+						fogData.my_faction.tiles.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+					}
+					if (fogData.my_faction.mines) {
+						fogData.my_faction.mines.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+					}
+				}
+				
+				// Добавить видимые тайлы и шахты вражеских фракций
+				if (fogData.visible_enemy_factions) {
+					fogData.visible_enemy_factions.forEach(faction => {
+						faction.tiles?.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+						faction.mines?.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+					});
+				}
+				
+				// Добавить нейтральные тайлы
+				if (fogData.neutral_tiles) {
+					fogData.neutral_tiles.forEach(tile => newVisibleTileIds.add(tile.id));
+				}
+				
+				// Добавить нейтральные шахты
+				if (fogData.neutral_mines) {
+					fogData.neutral_mines.forEach(mine => newVisibleTileIds.add(mine.id));
+				}
+				
+			console.log(`🌫️ [FOG UPDATE] Created new visible set with ${newVisibleTileIds.size} tiles`);
+			
+			// Обновляем массив tiles, добавляя новые видимые клетки из fogData
+			setTiles(prevTiles => {
+				const existingTileIds = new Set(prevTiles.map(t => t.id));
+				const newTiles: ApiTile[] = [];
+				
+				// Добавить новые тайлы моей фракции
+				if (fogData.my_faction?.tiles) {
+					fogData.my_faction.tiles.forEach(tile => {
+						if (!existingTileIds.has(tile.id)) {
+							newTiles.push(tile);
+						}
+					});
+				}
+				
+				// Добавить новые видимые тайлы вражеских фракций
+				if (fogData.visible_enemy_factions) {
+					fogData.visible_enemy_factions.forEach(faction => {
+						faction.tiles?.forEach(tile => {
+							if (!existingTileIds.has(tile.id)) {
+								newTiles.push(tile);
+							}
+						});
+					});
+				}
+				
+				// Добавить новые нейтральные тайлы
+				if (fogData.neutral_tiles) {
+					fogData.neutral_tiles.forEach(tile => {
+						if (!existingTileIds.has(tile.id)) {
+							newTiles.push(tile);
+						}
+					});
+				}
+				
+				console.log(`🌫️ [FOG UPDATE] Adding ${newTiles.length} new tiles to the map`);
+				return newTiles.length > 0 ? [...prevTiles, ...newTiles] : prevTiles;
 			});
-		},
+			
+			// Обновляем массив mines, добавляя новые видимые шахты из fogData
+			setMines(prevMines => {
+				const existingMineIds = new Set(prevMines.map(m => m.id));
+				const newMines: ApiMine[] = [];
+				
+				// Добавить новые шахты моей фракции
+				if (fogData.my_faction?.mines) {
+					fogData.my_faction.mines.forEach(mine => {
+						if (!existingMineIds.has(mine.id)) {
+							newMines.push(mine);
+						}
+					});
+				}
+				
+				// Добавить новые видимые шахты вражеских фракций
+				if (fogData.visible_enemy_factions) {
+					fogData.visible_enemy_factions.forEach(faction => {
+						faction.mines?.forEach(mine => {
+							if (!existingMineIds.has(mine.id)) {
+								newMines.push(mine);
+							}
+						});
+					});
+				}
+				
+				// Добавить новые нейтральные шахты
+				if (fogData.neutral_mines) {
+					fogData.neutral_mines.forEach(mine => {
+						if (!existingMineIds.has(mine.id)) {
+							newMines.push(mine);
+						}
+					});
+				}
+				
+				console.log(`🌫️ [FOG UPDATE] Adding ${newMines.length} new mines to the map`);
+				return newMines.length > 0 ? [...prevMines, ...newMines] : prevMines;
+			});
+			
+			console.log(`🌫️ [FOG UPDATE] Calling setVisibleTileIds to trigger re-render`);
+			setVisibleTileIds(newVisibleTileIds);
+			console.log(`✅ [FOG UPDATE] setVisibleTileIds called successfully`);
+			}).catch(error => {
+				console.error('❌ [FOG UPDATE] Failed to refresh fog of war after mine capture:', error);
+			});
+		} else {
+			console.log('🌫️ [FOG UPDATE] Skipped - MOCK_MODE is enabled');
+		}
+	},
 		onCapitalSet: (data: { tile_id: string; tile_x: number; tile_y: number; faction_id: string; faction_name: string }) => {
 			// console.log('🎮 [MapScreen] Handling CAPITAL_SET', data);
 			// console.log(`  - Capital set on tile ${data.tile_id} at (${data.tile_x}, ${data.tile_y})`);
@@ -2357,28 +2619,28 @@ useEffect(() => {
 						</div>
 					</div>
 
-			<HexGridCanvas
-				cols={cols}
-				rows={rows}
-				tileWidth={62}
-				tileHeight={41}
-				className="map-svg"
-				apiTiles={tiles}
-				onTileClick={handleTileClick}
-				mines={mines}
-				events={events}
-				mineIconByType={mineIconByType}
-				capitalIconByZone={capitalIconByZone}
-				clientFactionId={clientFactionId}
-				immunityOutcomeByKey={immunityOutcomeByKey}
-				factions={factions}
-				tileDamage={tileDamage}
-			getBattleEventForTile={getBattleEventForTile}
-			getBattleInteractionType={getBattleInteractionType}
-			getBattleTimeRemaining={getBattleTimeRemaining}
-			visibleTileIds={visibleTileIds}
-			onRenderComplete={handleRenderComplete}
-		/>
+		<HexGridCanvas
+			cols={cols}
+			rows={rows}
+			tileWidth={62}
+			tileHeight={41}
+			className="map-svg"
+			apiTiles={tiles}
+			onTileClick={handleTileClick}
+			mines={mines}
+			events={events}
+			mineIconByType={mineIconByType}
+			capitalIconByZone={capitalIconByZone}
+			clientFactionId={clientFactionId}
+			immunityOutcomeByKey={immunityOutcomeByKey}
+			factions={factions}
+			tileDamage={tileDamage}
+		getBattleEventForTile={getBattleEventForTile}
+		getBattleInteractionType={getBattleInteractionType}
+		getBattleTimeRemaining={getBattleTimeRemaining}
+		visibleTileIds={visibleTileIds}
+		onRenderComplete={handleRenderComplete}
+	/>
 					
 					{/* Глобальное уведомление поверх всего интерфейса */}
 					{notification && (
