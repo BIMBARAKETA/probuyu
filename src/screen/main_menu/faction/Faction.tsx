@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { fetchMyFaction, fetchFactionById, fetchMyFactionMembers, type FactionSummary, type FactionMember } from '../../../api/fractions';
+import { fetchMyFaction, fetchFactionById, fetchMyFactionMembers, fetchFactionMembersById, type FactionSummary, type FactionMember, type FactionResponse } from '../../../api/fractions';
 import { upgradeCapital } from '../../../api/game';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
@@ -39,7 +39,7 @@ const getMemberPhotoUrl = (photoUrl: string | null | undefined, fallback: string
 };
 
 interface FactionProps {
-    tile?: ApiTile;
+	tile?: ApiTile; // передаем кликнутую клетку столицы (чтобы показать x/y/zone/level без tiles[])
 	onClose: () => void;
 	role: Role;
     navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list' | 'remove_player' | 'promote_player' /* | 'create_task' | 'delete_task' | 'update_task' | 'coalitions' */) => void;
@@ -50,7 +50,7 @@ interface FactionProps {
 	targetFactionId?: string; // ID фракции для отображения (если не указан - показываем свою фракцию)
 }
 
-export default function Faction({ onClose, navigate, /* tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
+export default function Faction({ tile, onClose, navigate, /* tasksCount, */ notification, onCloseNotification, onSetNotification, targetFactionId }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [isGoldButton1Pressed, setIsGoldButton1Pressed] = React.useState(false);
@@ -58,7 +58,8 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
     const [isGoldButton3Pressed, setIsGoldButton3Pressed] = React.useState(false);
     // const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
 	const [isUpgradeCapitalButtonPressed, setIsUpgradeCapitalButtonPressed] = React.useState(false);
-	const [data, setData] = useState<FactionSummary | null>(null);
+	const [myData, setMyData] = useState<FactionSummary | null>(null);
+	const [foreignFaction, setForeignFaction] = useState<FactionResponse | null>(null);
 	const [membersTotal, setMembersTotal] = useState<number>(0);
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [, setLoading] = useState<boolean>(false);
@@ -71,49 +72,48 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 			try {
 				setLoading(true);
 				setError(null);
-				
-				// Если указан targetFactionId - загружаем эту фракцию, иначе свою
-				const factionPromise = targetFactionId 
-					? fetchFactionById(targetFactionId)
-					: fetchMyFaction();
-				
-				// Членов фракции загружаем только для своей фракции
-				const membersPromise = targetFactionId 
-					? Promise.resolve({ members: [], total: 0 })
-					: fetchMyFactionMembers(10, 0);
-				
-				const [faction, membersResp] = await Promise.all([
-					factionPromise,
-					membersPromise,
+
+				// Чужая фракция: бек возвращает только FactionResponse (без tiles/mines)
+				if (targetFactionId) {
+					const [faction, membersResp] = await Promise.all([
+						fetchFactionById(targetFactionId),
+						fetchFactionMembersById(targetFactionId, 10, 0),
+					]);
+					if (abort) return;
+					setForeignFaction(faction);
+					setMyData(null);
+					setMembersTotal(membersResp.total);
+					setMembers(membersResp.members);
+					setIsOwner(false);
+					return;
+				}
+
+				// Своя фракция: подробный ответ FactionSummary
+				const [factionSummary, membersResp] = await Promise.all([
+					fetchMyFaction(),
+					fetchMyFactionMembers(10, 0),
 				]);
 				if (abort) return;
-				
-			// DEBUG: Логируем данные участников для проверки photo_url
-			// console.log('🔍 [Faction] Members data:', membersResp.members);
-			// membersResp.members.forEach((m, idx) => {
-			// 	console.log(`  Member ${idx}: ${m.first_name}, photo_url: "${m.photo_url}"`);
-			// });
-				
-				setData(faction);
+
+				setMyData(factionSummary);
+				setForeignFaction(null);
 				setMembersTotal(membersResp.total);
 				setMembers(membersResp.members);
-                try {
-                    const raw = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
-                    const parts = (raw || '').split('.');
-                    if (parts.length >= 2) {
-                        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-                        const uid: string | undefined = payload?.id;
-                        if (uid && faction?.faction?.owner_id) {
-                            setIsOwner(uid === faction.faction.owner_id);
-                        } else {
-                            setIsOwner(false);
-                        }
-                    } else {
-                        setIsOwner(false);
-                    }
-                } catch {
-                    // setIsOwner(false);
-                }
+
+				try {
+					const raw = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
+					const parts = (raw || '').split('.');
+					if (parts.length >= 2) {
+						const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+						const uid: string | undefined = payload?.id;
+						const ownerId = factionSummary?.faction?.owner_id ?? undefined;
+						setIsOwner(!!uid && !!ownerId && uid === ownerId);
+					} else {
+						setIsOwner(false);
+					}
+				} catch {
+					setIsOwner(false);
+				}
 			} catch (e) {
 				if (abort) return;
 				setError(e instanceof Error ? e.message : 'Failed to load faction');
@@ -137,23 +137,34 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 	
 	// Определяем, просматриваем ли мы чужую фракцию
 	const isForeignFaction = !!targetFactionId;
+
+	const faction = isForeignFaction ? foreignFaction : myData?.faction;
+	const tiles = isForeignFaction ? [] : (myData?.tiles ?? []);
+	const mines = isForeignFaction ? [] : (myData?.mines ?? []);
 	
-	const shortTeamName = data?.faction.name?.length && data?.faction.name.length > 12 ? data?.faction.name.substring(0, 12) : data?.faction.name;
+	const shortTeamName =
+		faction?.name?.length && faction.name.length > 12
+			? faction.name.substring(0, 12)
+			: faction?.name;
 
 	const teamName = shortTeamName || t('map/faction/default_team_name');
 	const ownerName =
-		data?.faction.owner_name ||
-		(data?.faction.owner_id ? data.faction.owner_id.slice(0, 8) : t('map/faction/default_owner_name'));
-	const capitalTile = data?.tiles.find((t: ApiTile) => t.id === data?.faction.capital_tile_id) || null;
+		faction?.owner_name ||
+		(faction?.owner_id ? faction.owner_id.slice(0, 8) : t('map/faction/default_owner_name'));
+	// Для чужой фракции бек не дает tiles[], поэтому берем координаты/зону/уровень из кликнутого тайла столицы.
+	const capitalTile =
+		(isForeignFaction ? tile : tiles.find((t: ApiTile) => t.id === faction?.capital_tile_id)) || null;
 	const territory = getLocalizedZone(capitalTile?.zone || 'SOUTH', t);
 	const levelValue = String(capitalTile?.level ?? 1);
 	const mainCellText = capitalTile
 		? t('map/faction/main_cell', { x: capitalTile.x, y: capitalTile.y })
 		: t('map/faction/main_cell_unknown');
-	const cellsCountText = t('map/faction/number_of_cells', { count: data?.tiles.length ?? 0 });
-	const minesCountText = t('map/faction/number_of_mines', { count: data?.mines.length ?? 0 });
-	const treasuryText = t('map/faction/treasury', { amount: data?.faction.gold_balance ?? 0 });
+	const cellsCountText = t('map/faction/number_of_cells', { count: isForeignFaction ? (faction?.total_tiles ?? 0) : tiles.length });
+	const minesCountText = t('map/faction/number_of_mines', { count: mines.length });
+	const treasuryText = t('map/faction/treasury', { amount: faction?.gold_balance ?? 0 });
 	const participantsText = `${membersTotal || 0}/100`;
+	const attackValue = isForeignFaction ? (faction?.attack ?? 0) : (myData?.attack ?? 0);
+	const defenseValue = isForeignFaction ? (faction?.defense ?? 0) : (myData?.defense ?? 0);
 	
 		return (
 		<ModalContainer
@@ -441,9 +452,9 @@ export default function Faction({ onClose, navigate, /* tasksCount, */ notificat
 							width={162.5}
 							height={58}
 							leftLabel={t('map/common/attack')}
-							leftValue={String(data?.attack ?? 0)}
+							leftValue={String(attackValue)}
 							rightLabel={t('map/common/defence')}
-							rightValue={String(data?.defense ?? 0)}
+							rightValue={String(defenseValue)}
 							labelFontSize={isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined}
 						/>
 					</div>

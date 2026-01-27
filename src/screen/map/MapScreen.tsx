@@ -3281,6 +3281,7 @@ useEffect(() => {
 
 	{modalType === 'faction' && (
 		<Faction 
+			tile={selected.tile ?? undefined}
 			onClose={() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
