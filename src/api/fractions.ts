@@ -11,7 +11,7 @@ const USE_MOCKS = false;
 
 export async function createFraction(name: string, signal?: AbortSignal): Promise<CreateFractionResponse> {
     const currentToken = getCurrentToken();
-    console.log(`🏭 Creating fraction "${name}" with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🏭 Creating fraction "${name}" with token: ${currentToken.name} (${currentToken.description})`);
     
     if (USE_MOCKS) {
         await new Promise(r => setTimeout(r, 150));
@@ -44,7 +44,7 @@ export interface FractionListItem {
 
 export async function fetchFractionsList(limit = 50, offset = 0, signal?: AbortSignal): Promise<FractionListItem[]> {
     const currentToken = getCurrentToken();
-    console.log(`📋 Fetching fractions list with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`📋 Fetching fractions list with token: ${currentToken.name} (${currentToken.description})`);
     
     if (USE_MOCKS) {
         await new Promise(r => setTimeout(r, 120));
@@ -91,11 +91,11 @@ export interface MyFactionApiResponse {
   
 export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionResponse | null> {
 	const currentToken = getCurrentToken();
-	console.log(`🏰 Fetching user's faction with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`🏰 Fetching user's faction with token: ${currentToken.name} (${currentToken.description})`);
   
 	// Special mock for neutral user
 	if (currentToken.token === 'neutral_mock') {
-		console.log('🙂 Neutral mock user - not in any faction');
+		// console.log('🙂 Neutral mock user - not in any faction');
 		return null;
 	}
   
@@ -114,7 +114,7 @@ export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionRespo
 	});
   
 	if (res.status === 404 || res.status === 400) {
-	  console.log('🙂 User is not in a faction');
+	  // console.log('🙂 User is not in a faction');
 	  return null;
 	}
   
@@ -125,7 +125,7 @@ export async function getMyFaction(signal?: AbortSignal): Promise<MyFactionRespo
   
 	const apiResponse: MyFactionApiResponse = await res.json();
 	const faction = apiResponse.faction;
-	console.log(`✅ Fetched user's faction: ${faction.name} (ID: ${faction.id})`);
+	// console.log(`✅ Fetched user's faction: ${faction.name} (ID: ${faction.id})`);
 	return faction;
   } 
 
@@ -139,6 +139,10 @@ export interface FactionResponse {
 	capital_tile_id: string | null;
 	gold_balance: number;
 	created_at: number | string;
+	// public aggregates (backend may return them for /api/factions/{id})
+	total_tiles?: number;
+	attack?: number;
+	defense?: number;
 }
 
 export interface FactionSummary {
@@ -166,9 +170,52 @@ export interface FactionMembersResponse {
 	total: number;
 }
 
+// Получение участников фракции по ID (для просмотра чужой фракции)
+export async function fetchFactionMembersById(
+	factionId: string,
+	limit = 100,
+	offset = 0,
+	signal?: AbortSignal
+): Promise<FactionMembersResponse> {
+	const currentToken = getCurrentToken();
+	// console.log(`👥 Fetching faction ${factionId} members (limit=${limit}, offset=${offset}) with token: ${currentToken.name} (${currentToken.description})`);
+
+	if (USE_MOCKS) {
+		await new Promise(r => setTimeout(r, 120));
+		const size = Math.max(0, Math.min(10, limit));
+		const members: FactionMember[] = Array.from({ length: size }).map((_, i) => ({
+			user_id: `user-${offset + i + 1}`,
+			role: (i % 10 === 0 ? 'OWNER' : i % 5 === 0 ? 'OFFICER' : 'MEMBER'),
+			joined_at: Math.floor(Date.now() / 1000) - i * 86400,
+			first_name: `User ${offset + i + 1}`,
+			attack: 10 + i,
+			defense: 5 + i,
+			gold_balance: 0,
+			photo_url: null,
+			faction_points: 0,
+		}));
+		return { members, total: 42 };
+	}
+
+	const baseUrl = `${API_URL}/api/factions/${encodeURIComponent(factionId)}/members`;
+	const urlWithParams = `${baseUrl}?limit=${limit}&offset=${offset}`;
+	const res = await fetch(urlWithParams, {
+		headers: {
+			Accept: 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch faction ${factionId} members failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
+}
+
 export async function fetchMyFaction(signal?: AbortSignal): Promise<FactionSummary> {
 	const currentToken = getCurrentToken();
-	console.log(`🛡️ Fetching my faction with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`🛡️ Fetching my faction with token: ${currentToken.name} (${currentToken.description})`);
 
 	if (USE_MOCKS) {
 		await new Promise(r => setTimeout(r, 120));
@@ -200,9 +247,41 @@ export async function fetchMyFaction(signal?: AbortSignal): Promise<FactionSumma
 	return res.json();
 }
 
+// Получение информации о фракции по ID
+export async function fetchFactionById(factionId: string, signal?: AbortSignal): Promise<FactionResponse> {
+	const currentToken = getCurrentToken();
+	// console.log(`🛡️ Fetching faction ${factionId} with token: ${currentToken.name} (${currentToken.description})`);
+
+	if (USE_MOCKS) {
+		await new Promise(r => setTimeout(r, 120));
+		return {
+			id: factionId,
+			owner_id: 'owner-1',
+			owner_name: 'Owner',
+			name: 'Foreign Faction',
+			capital_tile_id: null,
+			gold_balance: 0, // Для чужих фракций баланс может быть скрыт
+			created_at: Math.floor(Date.now() / 1000),
+		};
+	}
+
+	const res = await fetch(`${API_URL}/api/factions/${encodeURIComponent(factionId)}`, {
+		headers: {
+			Accept: 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch faction ${factionId} failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
+}
+
 export async function fetchMyFactionMembers(limit = 100, offset = 0, signal?: AbortSignal): Promise<FactionMembersResponse> {
 	const currentToken = getCurrentToken();
-	console.log(`👥 Fetching my faction members (limit=${limit}, offset=${offset}) with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`👥 Fetching my faction members (limit=${limit}, offset=${offset}) with token: ${currentToken.name} (${currentToken.description})`);
 
 	if (USE_MOCKS) {
 		await new Promise(r => setTimeout(r, 120));
@@ -241,7 +320,7 @@ export interface DeleteMemberRequest {
 
 export async function deleteMyFactionMember(body: DeleteMemberRequest, signal?: AbortSignal): Promise<void> {
     const currentToken = getCurrentToken();
-    console.log(`🗑️ Deleting member ${body.user_id} with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`🗑️ Deleting member ${body.user_id} with token: ${currentToken.name} (${currentToken.description})`);
 
     if (USE_MOCKS) {
         await new Promise(r => setTimeout(r, 120));
@@ -277,7 +356,7 @@ export interface ChangeRoleResponse {
 // NB: по требованию — всегда повышаем только до MEMBER, игнорируя входной role
 export async function promoteToMember(userId: string, signal?: AbortSignal): Promise<ChangeRoleResponse> {
     const currentToken = getCurrentToken();
-    console.log(`⬆️ Promoting ${userId} to OFFICER with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`⬆️ Promoting ${userId} to OFFICER with token: ${currentToken.name} (${currentToken.description})`);
 
     if (USE_MOCKS) {
         await new Promise(r => setTimeout(r, 120));
@@ -314,10 +393,10 @@ export interface LeaveFactionResponse {
 
 export async function leaveFaction(signal?: AbortSignal): Promise<LeaveFactionResponse> {
     const currentToken = getCurrentToken();
-    console.log(`👋 Leaving faction with token: ${currentToken.name} (${currentToken.description})`);
+    // console.log(`👋 Leaving faction with token: ${currentToken.name} (${currentToken.description})`);
     
     const url = `${API_URL}/api/factions/leave`;
-    console.log(`🌐 Making leave request to: ${url}`);
+    // console.log(`🌐 Making leave request to: ${url}`);
     
     const res = await fetch(url, {
         method: 'POST',
@@ -328,7 +407,7 @@ export async function leaveFaction(signal?: AbortSignal): Promise<LeaveFactionRe
         signal,
     });
     
-    console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+    // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
     if (!res.ok) {
         const text = await res.text().catch(() => '');
@@ -357,7 +436,7 @@ export async function leaveFaction(signal?: AbortSignal): Promise<LeaveFactionRe
     const data = await res.json();
     
     console.group('📊 LEAVE FACTION API RESPONSE');
-    console.log(`📦 Server response:`, data);
+    // console.log(`📦 Server response:`, data);
     console.groupEnd();
     
     // Преобразуем пустой ответ в ожидаемый формат
@@ -366,17 +445,17 @@ export async function leaveFaction(signal?: AbortSignal): Promise<LeaveFactionRe
         message: 'Successfully left faction'
     };
     
-    console.log(`✅ Transformed response:`, response);
+    // console.log(`✅ Transformed response:`, response);
     
     return response;
 }
 
 export async function joinFaction(factionId: string, signal?: AbortSignal): Promise<JoinFactionResponse> {
 	const currentToken = getCurrentToken();
-	console.log(`🤝 Joining faction ${factionId} with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`🤝 Joining faction ${factionId} with token: ${currentToken.name} (${currentToken.description})`);
 	
 	const url = `${API_URL}/api/factions/${encodeURIComponent(factionId)}/join`;
-	console.log(`🌐 Making join request to: ${url}`);
+	// console.log(`🌐 Making join request to: ${url}`);
 	
 	const res = await fetch(url, {
 		method: 'POST',
@@ -387,7 +466,7 @@ export async function joinFaction(factionId: string, signal?: AbortSignal): Prom
 		signal,
 	});
 	
-	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	// console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
 	
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
@@ -417,8 +496,8 @@ export async function joinFaction(factionId: string, signal?: AbortSignal): Prom
 	const data = await res.json();
 	
 	console.group('📊 JOIN FACTION API RESPONSE');
-	console.log(`🎯 Target faction: ${factionId}`);
-	console.log(`📦 Server response:`, data);
+	// console.log(`🎯 Target faction: ${factionId}`);
+	// console.log(`📦 Server response:`, data);
 	console.groupEnd();
 	
 	// Сервер возвращает объект фракции, а не { success, message }
@@ -428,7 +507,7 @@ export async function joinFaction(factionId: string, signal?: AbortSignal): Prom
 		message: `Successfully joined faction "${data.name}"`
 	};
 	
-	console.log(`✅ Transformed response:`, response);
+	// console.log(`✅ Transformed response:`, response);
 	
 	return response;
 }
@@ -446,10 +525,10 @@ export interface SetCapitalResponse {
 
 export async function setCapital(tileId: string, signal?: AbortSignal): Promise<SetCapitalResponse> {
 	const currentToken = getCurrentToken();
-	console.log(`🏰 Setting capital on tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`🏰 Setting capital on tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 	
 	const url = `${API_URL}/api/factions/set-capital`;
-	console.log(`🌐 Making set capital request to: ${url}`);
+	// console.log(`🌐 Making set capital request to: ${url}`);
 	
 	const res = await fetch(url, {
 		method: 'POST',
@@ -461,7 +540,7 @@ export async function setCapital(tileId: string, signal?: AbortSignal): Promise<
 		signal,
 	});
 	
-	console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
+	// console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
 	
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
@@ -493,8 +572,8 @@ export async function setCapital(tileId: string, signal?: AbortSignal): Promise<
 	const data = await res.json().catch(() => ({}));
 	
 	console.group('📊 SET CAPITAL API RESPONSE');
-	console.log(`🎯 Tile ID: ${tileId}`);
-	console.log(`📦 Server response:`, data);
+	// console.log(`🎯 Tile ID: ${tileId}`);
+	// console.log(`📦 Server response:`, data);
 	console.groupEnd();
 	
 	return {

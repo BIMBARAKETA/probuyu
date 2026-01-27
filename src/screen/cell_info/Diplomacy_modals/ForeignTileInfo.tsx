@@ -26,7 +26,6 @@ interface TileModalForeignTileInfoProps {
       | 'defence_tile'
       | 'upgrade'
       | 'donation'
-      | 'armistice'
   ) => void;
   teamName: string;
   ownerName: string;
@@ -70,21 +69,12 @@ export default function TileModal_ForeignTileInfo({ onClose, navigate, teamName,
 
       <ProgressBarHp currentHp={100} maxHp={100} top={264} left={14} />
 
-      {/* Две кнопки: Armistice (слева) и Capture (справа) */}
-      <Button
-        text={t('map/diplomacy/button_armistice')}
-        top={356}
-        left={14}
-        width={156}
-        height={48}
-        onClick={() => navigate('armistice')}
-        palette="green"
-      />
+      {/* Кнопка Capture на всю ширину */}
       <Button
         text={t('map/capture/button_capture')}
         top={356}
-        left={184}
-        width={156}
+        left={14}
+        width={326}
         height={48}
         onClick={() => navigate('capture')}
       />

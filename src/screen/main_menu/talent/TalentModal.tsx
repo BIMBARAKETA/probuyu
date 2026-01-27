@@ -392,7 +392,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
   // Listen for token changes and reload profile
   React.useEffect(() => {
     const unsubscribe = tokenManager.onTokenChange(() => {
-      console.log('🔄 [TalentModal] Token changed, reloading profile...');
+      // console.log('🔄 [TalentModal] Token changed, reloading profile...');
       const abort = new AbortController();
       
       loadProfile(abort.signal);
@@ -712,9 +712,9 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
           level={profile?.level ?? 0}
           avatarUrl={profile?.photo_url}
           currencies={[
-            { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'gold' },
-            { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'xp' },
-            { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'other' },
+            { icon: currencyIcons.icon1, amount: profile?.attack ?? 0, type: 'other' },
+            { icon: currencyIcons.icon2, amount: profile?.defense ?? 0, type: 'other' },
+            { icon: currencyIcons.icon3, amount: profile?.gold_balance ?? 0, type: 'gold' },
           ]}
         />
       </div>

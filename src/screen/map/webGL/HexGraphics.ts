@@ -76,7 +76,8 @@ export function createHPBar(
 export function createHexBorder(
 	tileWidth: number,
 	tileHeight: number,
-	color: number // Hex color: 0xRRGGBB
+	color: number, // Hex color: 0xRRGGBB
+	thickness: number = 4
 ): PIXI.Graphics {
 	const graphics = new PIXI.Graphics();
 	
@@ -103,8 +104,7 @@ export function createHexBorder(
 		{ x: 60.1354, y: 14.879 }
 	];
 	
-	// Рисуем outline толщиной 4px (увеличена для лучшей видимости)
-	graphics.lineStyle(4, color, 1);
+	// Рисуем outline заданной толщины
 	graphics.beginPath();
 	
 	hexPoints.forEach((point, i) => {
@@ -118,7 +118,97 @@ export function createHexBorder(
 	});
 	
 	graphics.closePath();
-	graphics.stroke();
+	graphics.stroke({ width: thickness, color: color, join: 'round', cap: 'round' });
+	
+	return graphics;
+}
+
+/**
+ * Создать маску в форме границы гексагона
+ */
+export function createHexBorderMask(
+	tileWidth: number,
+	tileHeight: number,
+	thickness: number = 12
+): PIXI.Graphics {
+	const graphics = new PIXI.Graphics();
+	
+	const svgWidth = 62;
+	const svgHeight = 42;
+	const centerX = svgWidth / 2;
+	const centerY = svgHeight / 2;
+	
+	// ВРУЧНУЮ ПОПРАВИТЬ ЗДЕСЬ:
+	const manualOffsetX = 0; // Положительное число сдвинет вырез ВПРАВО
+	const manualOffsetY = 4; // Положительное число сдвинет вырез ВНИЗ (установлено -1 для компенсации)
+	
+	const hexPoints = [
+		{ x: 40.076, y: 1.40635 },
+		{ x: 10.1693, y: 6.71555 },
+		{ x: 2.12401, y: 26.7077 },
+		{ x: 22.1833, y: 40.1804 },
+		{ x: 52.09, y: 34.8712 },
+		{ x: 60.1354, y: 14.879 }
+	];
+
+	graphics.beginPath();
+	hexPoints.forEach((point, i) => {
+		const x = (point.x - centerX + manualOffsetX) * (tileWidth / svgWidth) * 1.5;
+		const y = (point.y - centerY + manualOffsetY) * (tileHeight / svgHeight) * 1.5;
+		if (i === 0) graphics.moveTo(x, y);
+		else graphics.lineTo(x, y);
+	});
+	graphics.closePath();
+	
+	graphics.stroke({ width: thickness, color: 0xFFFFFF });
+	
+	return graphics;
+}
+
+/**
+ * Создать сплошную маску гексагона для выреза центра
+ */
+export function createInnerHexFillMask(
+	tileWidth: number,
+	tileHeight: number,
+	inset: number = 5
+): PIXI.Graphics {
+	const graphics = new PIXI.Graphics();
+	const svgWidth = 62;
+	const svgHeight = 42;
+	const centerX = 31;
+	const centerY = 21;
+	
+	const manualOffsetX = 0; 
+	const manualOffsetY = 4; 
+
+	const hexPoints = [
+		{ x: 40.076, y: 1.40635 },
+		{ x: 10.1693, y: 6.71555 },
+		{ x: 2.12401, y: 26.7077 },
+		{ x: 22.1833, y: 40.1804 },
+		{ x: 52.09, y: 34.8712 },
+		{ x: 60.1354, y: 14.879 }
+	];
+
+	graphics.beginPath();
+	hexPoints.forEach((point, i) => {
+		const x = (point.x - centerX + manualOffsetX) * (tileWidth / svgWidth) * 1.5;
+		const y = (point.y - centerY + manualOffsetY) * (tileHeight / svgHeight) * 1.5;
+		
+		// Вычисляем направление от центра для инсета
+		const dirX = (point.x - centerX) / 31.0;
+		const dirY = (point.y - centerY) / 21.0;
+		
+		// Сдвигаем точку внутрь на inset пикселей
+		const finalX = x - dirX * inset;
+		const finalY = y - dirY * inset;
+
+		if (i === 0) graphics.moveTo(finalX, finalY);
+		else graphics.lineTo(finalX, finalY);
+	});
+	graphics.closePath();
+	graphics.fill(0xFFFFFF);
 	
 	return graphics;
 }

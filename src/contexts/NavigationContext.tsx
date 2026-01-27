@@ -1,21 +1,25 @@
 import React, { createContext, useContext, useState, type ReactNode } from 'react';
 
-export type NavItemKey = 'FACTION' | 'COALITIONS' | 'MAP' | 'CHEST' | 'SHOP';
+// export type NavItemKey = 'FACTION' | 'COALITIONS' | 'MAP' | 'CHEST' | 'SHOP';
+export type NavItemKey = 'FACTION' | 'REFERRAL' | 'MAP' | 'CHEST' | 'SHOP';
 
 // Полный список экранов приложения (без модалок)
 export type ScreenKey =
 	| 'MAP'
-	| 'EVENT'            // экран задач (TasksScreen)
-	| 'EVENTS'           // экран с правилами сезона / EventsModal
+	| 'EVENT' // экран задач (TasksScreen)
+	| 'EVENTS' // экран с правилами сезона / EventsModal
 	| 'CHEST'
 	| 'SHOP'
 	| 'FACTION'
-	| 'COALITIONS_LIST'  // экран списка коалиций
+	| 'CHAT' // экран чата
+	| 'COALITIONS_LIST' // экран списка коалиций
 	| 'SEASONAL_PRIZE'
 	| 'TALENT'
-	| 'ECONOMY'          // экран экономики
-	| 'REFERRAL'        // экран рефералок
-	| 'SETTINGS';        // экран настроек
+	| 'ECONOMY' // экран экономики
+	| 'REFERRAL' // экран рефералок
+	| 'SETTINGS' // экран настроек
+	| 'HELP' // экран помощи
+	| 'COMING_SOON'; // экран "скоро будет"
 
 interface NavigationContextType {
 	// Текущий экран (единственный активный экран в каждый момент)
@@ -65,8 +69,8 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 	const setCurrentScreen = (screen: ScreenKey) => {
 		setCurrentScreenState((prev) => {
 			if (prev !== screen) {
-				console.log(`💛 закрыт экран ${prev}`);
-				console.log(`💛 открыт экран ${screen}`);
+				// console.log(`💛 закрыт экран ${prev}`);
+				// console.log(`💛 открыт экран ${screen}`);
 			}
 			return screen;
 		});
@@ -82,8 +86,10 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 		// Переходим на экран, соответствующий активной кнопке футера
 		if (activeItem === 'MAP') {
 			setCurrentScreen('MAP');
-		} else if (activeItem === 'COALITIONS') {
-			setCurrentScreen('COALITIONS_LIST');
+		} else if (activeItem === 'REFERRAL') {
+			setCurrentScreen('REFERRAL');
+		// } else if (activeItem === 'COALITIONS') {
+		// 	setCurrentScreen('COALITIONS_LIST');
 		} else if (activeItem === 'CHEST') {
 			setCurrentScreen('CHEST');
 		} else if (activeItem === 'SHOP') {

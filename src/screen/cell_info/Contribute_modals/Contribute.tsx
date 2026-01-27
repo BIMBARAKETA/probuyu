@@ -3,9 +3,9 @@ import { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { Button } from '../../../shared/widgets';
+import { Button, NotifyBanner } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
+import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { GoalProgress } from '../../../shared/widgets/progress';
 import { initiateTileUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
@@ -43,6 +43,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
 	const [isLoading, setIsLoading] = useState(false);
+	const [errorText, setErrorText] = useState<string | null>(null);
 	
 	// Получаем стоимость улучшения для текущего уровня
 	const upgradeCost = getUpgradeCost(tile.level);
@@ -51,17 +52,19 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		if (isLoading) return;
 		
 		setIsLoading(true);
+		setErrorText(null);
 		try {
-			console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
+			// console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
 			await initiateTileUpgrade(tile.id);
-			console.log('✅ Upgrade initiated successfully');
+			// console.log('✅ Upgrade initiated successfully');
+			// Переходим дальше только при успехе (иначе модалка "пропадает" и UX ломается)
+			navigate('donation');
 		} catch (error) {
-			console.error('❌ Failed to initiate upgrade (opening donation modal anyway for UX):', error);
+			console.error('❌ Failed to initiate upgrade:', error);
+			const msg = error instanceof Error ? error.message : String(error);
+			setErrorText(`Не удалось начать улучшение. ${msg}`);
 		} finally {
 			setIsLoading(false);
-			// Всегда открываем следующую модалку, даже если апи упало,
-			// чтобы не ломать UX при тестах / временных ошибках бэка
-			navigate('donation');
 		}
 	};
 	
@@ -72,7 +75,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={372}
+			height={452}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/contribute/title')}
@@ -81,35 +84,43 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 			
 			{/* Стрелочки перехода убраны по требованию */}
 			
-			<TeamInfo teamName={teamName} ownerName={ownerName}>
-				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-					<InfoBlock
-						bottom={0}
-						left={-1}
-						width={162.5}
-						height={58}
-						leftLabel={t('map/tile_info/territory')}
-						leftValue={territory}
-						rightLabel={t('map/tile_info/level')}
-						rightValue={level}
-						valueFontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
-					/>
-				</div>
-			</TeamInfo>
+			<DetailedInfoWidget
+				top={62}
+				tileData={{
+					zone: tile.zone,
+					level: tile.level,
+					texture: tile.texture,
+				}}
+				infoBlocks={{
+					count: 2,
+					blocks: [
+						{ topText: t('map/tile_info/territory'), bottomText: territory },
+						{ topText: t('map/tile_info/level'), bottomText: level },
+					],
+				}}
+			/>
 			<GoalProgress
 				current={0}
 				max={upgradeCost}
-				top={234}
+				top={304}
 				left={14}
 				fontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
 			/>
       <Button 
 				text={t('map/contribute/button_contribute_gold')} 
-				top={308} 
+				top={368} 
 				left={14} 
         onClick={handleInitiateUpgrade}
 				palette="green"
 			/>
+			{errorText && (
+				<NotifyBanner
+					text={errorText}
+					palette="red"
+					isVisible={true}
+					onClose={() => setErrorText(null)}
+				/>
+			)}
 		</ModalContainer>
 	);
 }

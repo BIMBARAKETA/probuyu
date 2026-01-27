@@ -54,6 +54,7 @@ function generateMockTiles(): ApiTile[] {
 				defense: Math.floor(Math.random() * 100) + 50, // Защита 50-150
 				faction_id: factionId,
 				texture: 0, // Всегда используем текстуру 0 (mock_tile.webp)
+				is_attackable: false,
 			});
 		}
 	}
@@ -90,6 +91,7 @@ function generateMockMines(): ApiMine[] {
 			defense: Math.floor(Math.random() * 100) + 50,
 			output: outputMap[type],
 			faction_id: generateFactionId(factionIndex),
+			is_attackable: false,
 		});
 	}
 	
@@ -200,23 +202,81 @@ function generateMockFactions(tiles: ApiTile[], mines: ApiMine[]): FactionListIt
 	return factions;
 }
 
+// Простые "axial" соседи (6 направлений) для моков.
+// Важно: в боевом режиме мы полагаемся на серверный is_attackable, так что это только для MOCK_MODE.
+function getHexNeighbors(x: number, y: number): Array<[number, number]> {
+	return [
+		[x + 1, y],
+		[x - 1, y],
+		[x, y + 1],
+		[x, y - 1],
+		[x + 1, y - 1],
+		[x - 1, y + 1],
+	];
+}
+
+function applyMockAttackableFlags(tiles: ApiTile[], mines: ApiMine[]) {
+	const userFactionId = generateFactionId(0); // в MOCK_MODE MapScreen выбирает faction-0 как "нашу"
+
+	// Собираем координаты наших клеток/шахт
+	const ownedCoords = new Set<string>();
+	for (const t of tiles) {
+		if (t.faction_id === userFactionId) ownedCoords.add(`${t.x},${t.y}`);
+	}
+	for (const m of mines) {
+		if (m.faction_id === userFactionId) ownedCoords.add(`${m.x},${m.y}`);
+	}
+
+	// Соседние координаты
+	const neighborCoords = new Set<string>();
+	for (const key of ownedCoords) {
+		const [xStr, yStr] = key.split(',');
+		const x = Number(xStr);
+		const y = Number(yStr);
+		for (const [nx, ny] of getHexNeighbors(x, y)) {
+			// в моках карта ограничена прямоугольником
+			if (nx < 0 || ny < 0 || nx >= MOCK_MAP_CONFIG.cols || ny >= MOCK_MAP_CONFIG.rows) continue;
+			neighborCoords.add(`${nx},${ny}`);
+		}
+	}
+
+	const attackableIds = new Set<string>();
+
+	// Тайлы на соседних координатах, которые не наши
+	for (const t of tiles) {
+		if (!neighborCoords.has(`${t.x},${t.y}`)) continue;
+		if (t.faction_id !== userFactionId) attackableIds.add(t.id);
+	}
+
+	// Шахты на соседних координатах, которые не наши
+	for (const m of mines) {
+		if (!neighborCoords.has(`${m.x},${m.y}`)) continue;
+		if (m.faction_id !== userFactionId) attackableIds.add(m.id);
+	}
+
+	// Проставляем флаги
+	for (const t of tiles) t.is_attackable = attackableIds.has(t.id);
+	for (const m of mines) m.is_attackable = attackableIds.has(m.id);
+}
+
 // Основная функция генерации моковых данных
 export function generateMockMapData() {
-	console.log(`🎮 Generating mock map data: ${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows} (cols × rows)`);
+	// console.log(`🎮 Generating mock map data: ${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows} (cols × rows)`);
 	
 	const tiles = generateMockTiles();
 	const mines = generateMockMines();
+	applyMockAttackableFlags(tiles, mines);
 	const events = generateMockEvents(tiles, mines);
 	const factions = generateMockFactions(tiles, mines);
 	
-	console.log(`✅ Mock map generated:`, {
-		tiles: tiles.length,
-		mines: mines.length,
-		events: events.length,
-		factions: factions.length,
-		size: `${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows}`,
-		mockTile: 'mock_tile.webp'
-	});
+	// console.log(`✅ Mock map generated:`, {
+	// 	tiles: tiles.length,
+	// 	mines: mines.length,
+	// 	events: events.length,
+	// 	factions: factions.length,
+	// 	size: `${MOCK_MAP_CONFIG.cols}x${MOCK_MAP_CONFIG.rows}`,
+	// 	mockTile: 'mock_tile.webp'
+	// });
 	
 	return {
 		mapData: { tiles, mines },

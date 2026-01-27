@@ -9,7 +9,7 @@ export default function BottomBar({ onOpenClans, onOpenSeasonalPrize, onOpenSeas
 	
 	return (
 		<div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, display: 'flex', flexDirection: 'column' }}>
-		<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px 16px', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
+		<div style={{ background: colors.blue_panel, boxShadow: `inset 0 2px 0 ${colors.blackShadow}`, padding: '12px 16px calc(16px + var(--safe-area-bottom))', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
 					<Button 
 						onClick={onOpenClans}
 						iconSrc={cloudIcon}

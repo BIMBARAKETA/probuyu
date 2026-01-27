@@ -219,7 +219,7 @@ export default function TileModalUpgrade({ onClose, navigate, currentLevel = 1, 
 	const handleUpgradeClick = () => {
 		// Апгрейд уже активен (событие UPGRADE существует)
 		// Просто открываем donation modal для внесения золота
-		console.log('🔧 Opening Donation modal (upgrade already in progress)');
+		// console.log('🔧 Opening Donation modal (upgrade already in progress)');
 		if (navigate) {
 			navigate('donation');
 		}

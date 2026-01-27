@@ -20,7 +20,8 @@ interface TasksScreenProps {
 
 export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, userProfile }: TasksScreenProps = {}): ReactElement {
 	void onBackClick;
-	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'COALITIONS');
+	// const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'COALITIONS');
+	const [, setActiveNavItem] = useState<NavItemKey>(activeMenuItem || 'REFERRAL');
 	const [activeSegment, setActiveSegment] = useState<TaskCategory>('social');
 	const { t } = useTranslation();
 	
@@ -75,7 +76,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 	};
 
 	const _handleNavigate = (item: NavItemKey) => {
-		console.log('Navigate to:', item);
+		// console.log('Navigate to:', item);
 		setActiveNavItem(item);
 		// Вызываем родительский колбэк навигации, если он передан
 		if (onNavigate) {
@@ -134,6 +135,7 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
 				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
 			]}
+			isUserInFaction={!!localStorage.getItem('fraction_id')}
 		/>
 	</div>
 	

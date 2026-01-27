@@ -17,11 +17,11 @@ export class TextureLoader {
 	private readonly oceanAsset = import.meta.glob('../../../assets/map/illustrations_webp/ocean.webp', { eager: false, query: '?url', import: 'default' });
 	
 	private constructor() {
-		console.log('🖼️ [TextureLoader] Initialized with new illustrations_webp structure');
-		console.log(`  Default tiles: ${Object.keys(this.defaultTileAssets).length}`);
-		console.log(`  Improved tiles: ${Object.keys(this.improvedTileAssets).length}`);
-		console.log(`  Capitals: ${Object.keys(this.capitalAssets).length}`);
-		console.log(`  Mines: ${Object.keys(this.mineAssets).length}`);
+		// console.log('🖼️ [TextureLoader] Initialized with new illustrations_webp structure');
+		// console.log(`  Default tiles: ${Object.keys(this.defaultTileAssets).length}`);
+		// console.log(`  Improved tiles: ${Object.keys(this.improvedTileAssets).length}`);
+		// console.log(`  Capitals: ${Object.keys(this.capitalAssets).length}`);
+		// console.log(`  Mines: ${Object.keys(this.mineAssets).length}`);
 	}
 	
 	static getInstance(): TextureLoader {
@@ -66,9 +66,9 @@ export class TextureLoader {
 			loader = this.improvedTileAssets[assetKey];
 		}
 		
-		console.log(`🔄 [TextureLoader] Loading tile: ${key}`);
-		console.log(`   Level: ${level}, Zone: ${zone}, Texture: ${textureNum}`);
-		console.log(`   Asset key: ${assetKey}`);
+		// console.log(`🔄 [TextureLoader] Loading tile: ${key}`);
+		// console.log(`   Level: ${level}, Zone: ${zone}, Texture: ${textureNum}`);
+		// console.log(`   Asset key: ${assetKey}`);
 		
 		if (!loader) {
 			console.error(`❌ [TextureLoader] Asset not found: ${assetKey}`);
@@ -118,9 +118,9 @@ export class TextureLoader {
 		const fileName = this.getCapitalFileName(zone, level);
 		const assetKey = `../../../assets/map/illustrations_webp/capitals/${fileName}`;
 		
-		console.log(`🔄 [TextureLoader] Loading capital: ${key}`);
-		console.log(`   Zone: ${zone}, Level: ${level}`);
-		console.log(`   Asset key: ${assetKey}`);
+		// console.log(`🔄 [TextureLoader] Loading capital: ${key}`);
+		// console.log(`   Zone: ${zone}, Level: ${level}`);
+		// console.log(`   Asset key: ${assetKey}`);
 		
 		const loader = this.capitalAssets[assetKey];
 		if (!loader) {
@@ -137,7 +137,7 @@ export class TextureLoader {
 			const texture = await loadPromise;
 			this.textureCache.set(key, texture);
 			this.loadingPromises.delete(key);
-			console.log(`✅ [TextureLoader] Capital loaded: ${key} (${texture.width}x${texture.height})`);
+			// console.log(`✅ [TextureLoader] Capital loaded: ${key} (${texture.width}x${texture.height})`);
 			return texture;
 		} catch (error) {
 			this.loadingPromises.delete(key);
@@ -168,9 +168,9 @@ export class TextureLoader {
 		const fileName = this.getMineFileName(type, zone);
 		const assetKey = `../../../assets/map/illustrations_webp/mine_tiles/${fileName}`;
 		
-		console.log(`🔄 [TextureLoader] Loading mine: ${key}`);
-		console.log(`   Type: ${type}, Zone: ${zone}`);
-		console.log(`   Asset key: ${assetKey}`);
+		// console.log(`🔄 [TextureLoader] Loading mine: ${key}`);
+		// console.log(`   Type: ${type}, Zone: ${zone}`);
+		// console.log(`   Asset key: ${assetKey}`);
 		
 		const loader = this.mineAssets[assetKey];
 		if (!loader) {
@@ -187,7 +187,7 @@ export class TextureLoader {
 			const texture = await loadPromise;
 			this.textureCache.set(key, texture);
 			this.loadingPromises.delete(key);
-			console.log(`✅ [TextureLoader] Mine loaded: ${key} (${texture.width}x${texture.height})`);
+			// console.log(`✅ [TextureLoader] Mine loaded: ${key} (${texture.width}x${texture.height})`);
 			return texture;
 		} catch (error) {
 			this.loadingPromises.delete(key);
@@ -220,7 +220,7 @@ export class TextureLoader {
 			throw new Error(`Ocean asset not found: ${assetKey}`);
 		}
 		
-		console.log(`🔄 [TextureLoader] Loading ocean texture`);
+		// console.log(`🔄 [TextureLoader] Loading ocean texture`);
 		
 		// Начинаем загрузку
 		const loadPromise = this.loadTextureFromAsset(loader, key);
@@ -230,7 +230,7 @@ export class TextureLoader {
 			const texture = await loadPromise;
 			this.textureCache.set(key, texture);
 			this.loadingPromises.delete(key);
-			console.log(`✅ [TextureLoader] Ocean loaded: ${key} (${texture.width}x${texture.height})`);
+			// console.log(`✅ [TextureLoader] Ocean loaded: ${key} (${texture.width}x${texture.height})`);
 			return texture;
 		} catch (error) {
 			this.loadingPromises.delete(key);
@@ -252,7 +252,7 @@ export class TextureLoader {
 			
 			// DEBUG: Лог для отладки
 			if (Math.random() < 0.1) { // 10% chance
-				console.log(`🖼️ [TextureLoader] Loaded: ${key} (${texture.width}x${texture.height})`);
+				// console.log(`🖼️ [TextureLoader] Loaded: ${key} (${texture.width}x${texture.height})`);
 			}
 			
 			return texture;
@@ -352,7 +352,7 @@ export class TextureLoader {
 		this.textureCache.clear();
 		this.loadingPromises.clear();
 		
-		console.log('🧹 [TextureLoader] Cache cleared');
+		// console.log('🧹 [TextureLoader] Cache cleared');
 	}
 	
 	/**

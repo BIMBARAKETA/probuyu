@@ -218,7 +218,7 @@ export default function ChestOpeningSimple({ onClose, purchaseResult }: ChestOpe
 	const handleChestClick = () => {
 		if (isAnimating) return;
 		
-		console.log('🎁 Starting chest opening animation');
+		// console.log('🎁 Starting chest opening animation');
 		setIsAnimating(true);
 		isShakingRef.current = false;
 		setTriggerFade(true);

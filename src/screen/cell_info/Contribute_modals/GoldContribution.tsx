@@ -6,6 +6,7 @@ import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { contributeTileUpgrade, contributeMineUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
+import coinIcon from '../../../assets/common/coin.png';
 
 // CSS анимация для вращения монетки
 const coinSpinKeyframes = `
@@ -26,6 +27,8 @@ interface TileModalGoldContributionProps {
 	balance: number;
 	currentGoal?: number;
 	maxGoal?: number;
+	zone?: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
+	level?: number;
 	tileId?: string;
 	mineId?: string;
 	onClose: () => void;
@@ -68,7 +71,7 @@ function GoalText({
 			<div style={{
 				width: 20,
 				height: 20,
-				backgroundImage: 'url(/src/assets/common/coin.png)',
+				backgroundImage: `url(${coinIcon})`,
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',
@@ -371,7 +374,7 @@ function BalanceWithCoin({
 			<div style={{
 				width: 20,
 				height: 20,
-				backgroundImage: 'url(/src/assets/common/coin.png)',
+				backgroundImage: `url(${coinIcon})`,
 				backgroundSize: 'contain',
 				backgroundRepeat: 'no-repeat',
 				backgroundPosition: 'center',
@@ -409,7 +412,7 @@ export default function TileModalGoldContribution({
 	// НО не обновляем во время анимации вклада
 	React.useEffect(() => {
 		if (!isContributionAnimating) {
-			console.log(`🔄 [GoldContribution] Updating goalValue from ${goalValue} to ${currentGoal}`);
+			// console.log(`🔄 [GoldContribution] Updating goalValue from ${goalValue} to ${currentGoal}`);
 			setGoalValue(currentGoal);
 		}
 	}, [currentGoal, isContributionAnimating]);
@@ -418,7 +421,7 @@ export default function TileModalGoldContribution({
 	// НО не обновляем во время анимации вклада
 	React.useEffect(() => {
 		if (!isContributionAnimating) {
-			console.log(`💰 [GoldContribution] Updating balance from ${currentBalance} to ${balance}`);
+			// console.log(`💰 [GoldContribution] Updating balance from ${currentBalance} to ${balance}`);
 			setCurrentBalance(balance);
 		}
 	}, [balance, isContributionAnimating]);
@@ -458,14 +461,14 @@ export default function TileModalGoldContribution({
 		if (tileId || mineId) {
 			try {
 				if (tileId) {
-					console.log(`💰 Contributing ${currentInputValue} gold to tile ${tileId}`);
+					// console.log(`💰 Contributing ${currentInputValue} gold to tile ${tileId}`);
 					await contributeTileUpgrade(tileId, currentInputValue);
 				} else if (mineId) {
-					console.log(`💰 Contributing ${currentInputValue} gold to mine ${mineId}`);
+					// console.log(`💰 Contributing ${currentInputValue} gold to mine ${mineId}`);
 					await contributeMineUpgrade(mineId, currentInputValue);
 				}
 				
-				console.log('✅ Gold contribution successful');
+				// console.log('✅ Gold contribution successful');
 					
 					// После успешного запроса запускаем анимацию
 					setIsCoinSpinning(true);
@@ -508,7 +511,7 @@ export default function TileModalGoldContribution({
 						} else {
 							setIsCoinSpinning(false);
 							setIsContributionAnimating(false); // Разблокируем синхронизацию после анимации
-							console.log('✅ [GoldContribution] Animation finished, values will sync with props on next update');
+							// console.log('✅ [GoldContribution] Animation finished, values will sync with props on next update');
 						}
 					};
 					

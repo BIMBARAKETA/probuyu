@@ -53,99 +53,105 @@ function TeamGerb(): ReactElement {
   );
 }
 
-// Тексты команды (как на остальных экранах: фиксированный базовый размер шрифта)
+// Тексты команды (с поддержкой переноса текста как в модалке коалиций)
 function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: string }): ReactElement {
+  const nameFontSize = 20;
+  const ownerFontSize = 16;
+  const gap = 6;
+  
   return (
     <div style={{
       position: 'absolute',
-      top: 22,
+      top: 54,
       left: 105,
-      width: 213, // чтобы справа оставалось 8px до края контейнера (326 - 105 - 213 = 8)
-      height: 50,
+      width: 213,
       background: 'transparent',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      gap: gap,
+      transform: 'translateY(-50%)',
       zIndex: 4
     }}>
-      {/* Название команды - двухслойное, всегда в одну строку */}
-      <>
-        {/* Контур (stroke) */}
+      {/* Название команды - двухслойное */}
+      <div style={{ position: 'relative', width: '100%' }}>
         <div style={{
           ...BoldTitle(),
+          fontSize: nameFontSize,
           marginBottom: 0,
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          whiteSpace: 'nowrap',
-          maxWidth: '100%',
-          overflow: 'hidden',
+          width: '100%',
+          paddingLeft: 1,
+          wordWrap: 'break-word',
+          overflowWrap: 'break-word',
+          lineHeight: `${nameFontSize}px`,
           color: 'transparent',
           WebkitTextStroke: `2.5px ${colors.black}`,
           textStroke: `2.5px ${colors.black}`,
-          letterSpacing: '0.5px',
-          zIndex: 1
+          letterSpacing: '0.5px'
         } as React.CSSProperties}>
           {teamName}
         </div>
-        {/* Заливка (fill) */}
         <div style={{
           ...BoldTitle(),
+          fontSize: nameFontSize,
           marginBottom: 0,
           position: 'absolute',
           top: 0,
           left: 0,
-          whiteSpace: 'nowrap',
-          maxWidth: '100%',
-          overflow: 'hidden',
+          width: '100%',
+          paddingLeft: 1,
+          wordWrap: 'break-word',
+          overflowWrap: 'break-word',
+          lineHeight: `${nameFontSize}px`,
           WebkitTextStroke: '0 transparent',
           textStroke: '0 transparent',
           textShadow: 'none',
           color: colors.white,
-          letterSpacing: '0.5px',
-          zIndex: 2
+          letterSpacing: '0.5px'
         } as React.CSSProperties}>
           {teamName}
         </div>
-      </>
+      </div>
       
-      {/* Имя владельца - двухслойное, всегда в одну строку */}
-      <>
-        {/* Контур (stroke) */}
+      {/* Имя владельца - двухслойное */}
+      <div style={{ position: 'relative', width: '100%' }}>
         <div style={{
           ...SmallCursiveSubTitle(),
+          fontSize: ownerFontSize,
           WebkitTextStroke: `2.5px ${colors.blue_font}`,
           textStroke: `2.5px ${colors.blue_font}`,
           transform: 'translateY(-2px)',
-          position: 'absolute',
-          top: 28,
-          left: 0,
-          whiteSpace: 'nowrap',
-          maxWidth: '100%',
-          overflow: 'hidden',
+          width: '100%',
+          paddingLeft: 1,
+          wordWrap: 'break-word',
+          overflowWrap: 'break-word',
+          lineHeight: `${ownerFontSize}px`,
           color: 'transparent',
-          letterSpacing: '0.5px',
-          zIndex: 1
+          letterSpacing: '0.5px'
         } as React.CSSProperties}>
           {ownerName}
         </div>
-        {/* Заливка (fill) */}
         <div style={{
           ...SmallCursiveSubTitle(),
+          fontSize: ownerFontSize,
           WebkitTextStroke: '0 transparent',
           textStroke: '0 transparent',
           textShadow: 'none',
           transform: 'translateY(-2px)',
           position: 'absolute',
-          top: 28,
+          top: 0,
           left: 0,
-          whiteSpace: 'nowrap',
-          maxWidth: '100%',
-          overflow: 'hidden',
+          width: '100%',
+          paddingLeft: 1,
+          wordWrap: 'break-word',
+          overflowWrap: 'break-word',
+          lineHeight: `${ownerFontSize}px`,
           color: colors.white,
-          letterSpacing: '0.5px',
-          zIndex: 2
+          letterSpacing: '0.5px'
         } as React.CSSProperties}>
           {ownerName}
         </div>
-      </>
+      </div>
     </div>
   );
 }

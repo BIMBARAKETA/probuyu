@@ -73,7 +73,7 @@ export interface Task {
 
 const getHeaders = () => {
 	const currentToken = getCurrentToken();
-	console.log(`🔑 Tasks API - Using token: ${currentToken.name} (${currentToken.description})`);
+	// console.log(`🔑 Tasks API - Using token: ${currentToken.name} (${currentToken.description})`);
 	
 	return {
 		'Content-Type': 'application/json',
@@ -244,7 +244,7 @@ export const tasksApi = {
 	 */
 	async getTasksWithStatus(category?: TaskCategory): Promise<TasksWithStatus> {
 		try {
-			console.log('📋 Fetching tasks with status...');
+			// console.log('📋 Fetching tasks with status...');
 			
 			// Шаг 1: Параллельно загружаем оба эндпоинта
 			const [allTasksResponse, myTasksResponse] = await Promise.all([
@@ -252,10 +252,10 @@ export const tasksApi = {
 				fetchMyTasks(),
 			]);
 			
-			console.log('✅ Received tasks:', {
-				total: allTasksResponse.tasks.length,
-				completed: myTasksResponse.tasks.length,
-			});
+			// console.log('✅ Received tasks:', {
+			// 	total: allTasksResponse.tasks.length,
+			// 	completed: myTasksResponse.tasks.length,
+			// });
 			
 			// Шаг 2: Создаем Map выполненных задач для O(1) поиска
 			const completedTasksMap = new Map<string, boolean>(
@@ -275,12 +275,12 @@ export const tasksApi = {
 			// Шаг 5: Считаем статистику
 			const completedCount = enrichedTasks.filter(t => t.status === 'completed').length;
 			
-			console.log('📊 Tasks statistics:', {
-				category: category || 'all',
-				total: enrichedTasks.length,
-				completed: completedCount,
-				available: enrichedTasks.length - completedCount,
-			});
+			// console.log('📊 Tasks statistics:', {
+			// 	category: category || 'all',
+			// 	total: enrichedTasks.length,
+			// 	completed: completedCount,
+			// 	available: enrichedTasks.length - completedCount,
+			// });
 			
 			return {
 				tasks: enrichedTasks,

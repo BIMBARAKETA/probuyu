@@ -16,13 +16,13 @@ const USE_MOCKS = false; // Use real API for auth
 export async function login(initData: string, signal?: AbortSignal): Promise<LoginResponse> {
   if (USE_MOCKS) {
     // Mock implementation - but log real data for debugging
-    console.log('🔧 Using MOCK auth (server auth not working)');
-    console.log('📝 Real init data would be:', initData.substring(0, 50) + '...');
+    // console.log('🔧 Using MOCK auth (server auth not working)');
+    // console.log('📝 Real init data would be:', initData.substring(0, 50) + '...');
     
     await new Promise(r => setTimeout(r, 200));
     const mockToken = 'mock_jwt_token_' + Date.now();
     
-    console.log('✅ Mock auth successful, token:', mockToken.substring(0, 20) + '...');
+    // console.log('✅ Mock auth successful, token:', mockToken.substring(0, 20) + '...');
     
     return {
       access_token: mockToken,
@@ -33,8 +33,8 @@ export async function login(initData: string, signal?: AbortSignal): Promise<Log
 
   const url = `${API_URL}/api/auth/login`;
   
-  console.log('🔐 Authenticating with:', url);
-  console.log('📝 Init data:', initData);
+  // console.log('🔐 Authenticating with:', url);
+  // console.log('📝 Init data:', initData);
   
   try {
     const res = await fetch(url, {
@@ -47,8 +47,8 @@ export async function login(initData: string, signal?: AbortSignal): Promise<Log
       signal,
     });
 
-    console.log('🔐 Auth response status:', res.status, res.statusText);
-    console.log('📋 Auth response headers:', Object.fromEntries(res.headers.entries()));
+    // console.log('🔐 Auth response status:', res.status, res.statusText);
+    // console.log('📋 Auth response headers:', Object.fromEntries(res.headers.entries()));
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');
@@ -75,16 +75,16 @@ export async function login(initData: string, signal?: AbortSignal): Promise<Log
     }
 
     const data = await res.json();
-    console.log('✅ Auth Response data:', data);
+    // console.log('✅ Auth Response data:', data);
     
     // Store JWT token in localStorage
     if (data.access_token) {
       localStorage.setItem('jwt', data.access_token);
-      console.log('💾 JWT token stored in localStorage:', `${data.access_token.substring(0, 20)}...`);
+      // console.log('💾 JWT token stored in localStorage:', `${data.access_token.substring(0, 20)}...`);
       
       // Verify token was saved
       const savedToken = localStorage.getItem('jwt');
-      console.log('✅ Token verification - saved successfully:', savedToken === data.access_token);
+      // console.log('✅ Token verification - saved successfully:', savedToken === data.access_token);
     } else {
       console.warn('⚠️ No access_token in response data');
     }
@@ -125,22 +125,22 @@ export function getTelegramInitData(): string {
   if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
     const tg = window.Telegram.WebApp;
     
-    console.log('📱 Telegram WebApp detected');
-    console.log('🔍 WebApp initData:', tg.initData);
-    console.log('👤 WebApp initDataUnsafe:', tg.initDataUnsafe);
+    // console.log('📱 Telegram WebApp detected');
+    // console.log('🔍 WebApp initData:', tg.initData);
+    // console.log('👤 WebApp initDataUnsafe:', tg.initDataUnsafe);
     
     // Use real initData if available
     if (tg.initData && tg.initData.trim() !== '') {
-      console.log('✅ Using real Telegram initData');
+      // console.log('✅ Using real Telegram initData');
       
       // Parse and analyze the data
       const parsed = parseInitData(tg.initData);
-      console.log('🔍 Parsed init data:', parsed);
-      console.log('📅 Auth date:', new Date(parsed.auth_date * 1000).toISOString());
-      console.log('🔐 Has hash:', !!parsed.hash);
-      console.log('✍️ Has signature:', !!parsed.signature);
-      console.log('👤 User ID:', parsed.user?.id);
-      console.log('📏 Data length:', tg.initData.length);
+      // console.log('🔍 Parsed init data:', parsed);
+      // console.log('📅 Auth date:', new Date(parsed.auth_date * 1000).toISOString());
+      // console.log('🔐 Has hash:', !!parsed.hash);
+      // console.log('✍️ Has signature:', !!parsed.signature);
+      // console.log('👤 User ID:', parsed.user?.id);
+      // console.log('📏 Data length:', tg.initData.length);
       
       return tg.initData;
     } else {
@@ -156,13 +156,13 @@ export function getTelegramInitData(): string {
 // Auto-login function to be called on page load
 export async function autoLogin(): Promise<void> {
   try {
-    console.log('🚀 Starting auto-login...');
+    // console.log('🚀 Starting auto-login...');
     
     const initData = getTelegramInitData();
-    console.log('📋 Using init data:', initData.substring(0, 50) + '...');
+    // console.log('📋 Using init data:', initData.substring(0, 50) + '...');
     
     await login(initData);
-    console.log('✅ Auto-login successful');
+    // console.log('✅ Auto-login successful');
   } catch (error) {
     console.error('❌ Auto-login failed:', error);
     // Don't throw - let the app continue with mock data

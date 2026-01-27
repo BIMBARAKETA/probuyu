@@ -9,13 +9,26 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { BoldTitle, DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 import { Selector, ScrollPanel, Button, MemberCardContainer } from '../../../shared/widgets';
-import top1Photo from '../../../assets/profile_photos/top1don.jpg';
-import top2Photo from '../../../assets/profile_photos/top2don.jpg';
-import top3Photo from '../../../assets/profile_photos/top3don.jpg';
+import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
+import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import coinIcon from '../../../assets/common/coin.png';
+import triangleIcon from '../../../assets/main_menu/triangle.png';
 import { useTranslation } from '../../../localization';
+
+// Helper функция для получения URL фото участника
+const getMemberPhotoUrl = (photoUrl: string | null | undefined, fallback: string): string => {
+	// console.log(`🖼️ [getMemberPhotoUrl] Input: "${photoUrl}", Fallback: "${fallback}"`);
+	// Если есть реальный URL от API - используем его
+	if (photoUrl && photoUrl.trim() !== '') {
+		// console.log(`  ✅ Using API photo_url: "${photoUrl}"`);
+		return photoUrl;
+	}
+	// Иначе используем fallback
+	// console.log(`  ⚠️ Using fallback: "${fallback}"`);
+	return fallback;
+};
 
 interface FactionMembersListProps {
     tile?: ApiTile;
@@ -32,6 +45,7 @@ interface MemberCardProps {
 	avatar: string;
 	name: string;
 	role: string;
+	rawRole?: string; // Оригинальная роль: 'OWNER' | 'OFFICER' | 'MEMBER'
 	level: number;
 	status: string;
 	attack: number;
@@ -51,6 +65,7 @@ function MemberCard({
 	avatar,
 	name,
 	role,
+	rawRole,
 	status,
 	attack,
 	defence,
@@ -84,8 +99,8 @@ function MemberCard({
 				};
 			case 'common':
 				return {
-					gradient: colors.green,
-					solid: colors.green
+					gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
+					solid: colors.blue_container
 				};
 		}
 	};
@@ -441,7 +456,9 @@ function MemberCard({
 		<div style={{
 			position: 'absolute',
 			bottom: 16,
-			right: 12
+			right: 12,
+			overflow: 'hidden',
+			borderRadius: 10
 		}}>
 			<Button
 				text={t('map/faction/members_list/button_increase')}
@@ -450,6 +467,18 @@ function MemberCard({
 				palette="blue"
 				onClick={() => { onSelectMember(userId); navigate('promote_player'); }}
 			/>
+			{/* ButtonMaskOverlay для блокировки кнопки повышения офицеров */}
+			{rawRole === 'OFFICER' && (
+				<ButtonMaskOverlay
+					top={0}
+					left={0}
+					width={147}
+					height={36}
+					isVisible={true}
+					zIndex={20}
+					opacity={0.5}
+				/>
+			)}
 		</div>
 		)}
 		</MemberCardContainer>
@@ -482,6 +511,13 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				setError(null);
 				const resp = await fetchMyFactionMembers(100, 0);
 				if (abort) return;
+				
+			// DEBUG: Логируем данные участников для проверки photo_url
+			// console.log('🔍 [FactionMembersList] Members data:', resp.members);
+			// resp.members.forEach((m, idx) => {
+			// 	console.log(`  Member ${idx}: ${m.first_name}, photo_url: "${m.photo_url}"`);
+			// });
+				
 				setMembers(resp.members);
 				setTotal(resp.total);
 
@@ -529,7 +565,20 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 
 	return (
 		<>
-		<ModalContainer onClose={handleClose} width={358} height={600} animateAppear appearDurationMs={400}>
+		<ModalContainer 
+			onClose={handleClose} 
+			width={358} 
+			height={600} 
+			animateAppear 
+			appearDurationMs={400} 
+			closeButtonLeft={16}
+			closeButtonPalette="blue"
+			closeButtonIcon={triangleIcon}
+			closeButtonIconWidth={16}
+			closeButtonIconHeight={20}
+			closeButtonIconOffsetTop={1}
+			closeButtonIconAnimationDirection="left"
+		>
 			{/* Кастомный заголовок в две строки */}
 			<>
 				{/* Контур (stroke) - первая строка */}
@@ -537,8 +586,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					...BoldTitle(),
 					margin: 0,
 					position: 'absolute',
-					top: 14,
-					left: 16,
+					top: 12,
+					left: '50%',
+					transform: 'translateX(-50%)',
 					color: 'transparent',
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
@@ -549,8 +599,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					...BoldTitle(),
 					margin: 0,
 					position: 'absolute',
-					top: 14,
-					left: 16,
+					top: 12,
+					left: '50%',
+					transform: 'translateX(-50%)',
 					WebkitTextStroke: '0 transparent',
 					textStroke: '0 transparent',
 					textShadow: 'none',
@@ -563,8 +614,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
-				top: 44,
-				left: 16,
+				top: 42,
+				left: '50%',
+				transform: 'translateX(-50%)',
 				color: 'transparent',
 				WebkitTextStroke: `2.5px ${colors.black}`,
 				textStroke: `2.5px ${colors.black}`,
@@ -575,8 +627,9 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
-				top: 44,
-				left: 16,
+				top: 42,
+				left: '50%',
+				transform: 'translateX(-50%)',
 				WebkitTextStroke: '0 transparent',
 				textStroke: '0 transparent',
 				textShadow: 'none',
@@ -720,9 +773,10 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 								key={it.m.user_id}
 								top={it.top}
 								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
-								avatar={idx === 0 ? top1Photo : idx === 1 ? top2Photo : idx === 2 ? top3Photo : top3Photo}
+								avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
 								name={it.m.first_name || it.m.user_id.slice(0, 8)}
 								role={localizedRole}
+								rawRole={rawRole}
 								level={1}
 								status={joinedStatus}
 								attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}

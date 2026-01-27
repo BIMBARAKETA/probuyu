@@ -27,7 +27,7 @@ async function convertDirectory(sourceDir, destDir) {
 
         if (item.isDirectory()) {
             // Рекурсивно обрабатываем поддиректорию
-            console.log(`📁 Processing directory: ${path.relative(inputDir, sourcePath)}`);
+            // console.log(`📁 Processing directory: ${path.relative(inputDir, sourcePath)}`);
             await convertDirectory(sourcePath, destPath);
         } else if (item.isFile() && item.name.toLowerCase().endsWith('.png')) {
             // Конвертируем PNG файл
@@ -56,8 +56,8 @@ async function convertDirectory(sourceDir, destDir) {
                 convertedCount++;
 
                 const relativePath = path.relative(inputDir, sourcePath);
-                console.log(`✅ ${relativePath}`);
-                console.log(`   ${(inputSize / 1024).toFixed(0)} KB → ${(outputSize / 1024).toFixed(0)} KB (saved ${savedPercent}%)`);
+                // console.log(`✅ ${relativePath}`);
+                // console.log(`   ${(inputSize / 1024).toFixed(0)} KB → ${(outputSize / 1024).toFixed(0)} KB (saved ${savedPercent}%)`);
             } catch (error) {
                 const relativePath = path.relative(inputDir, sourcePath);
                 console.error(`❌ Error converting ${relativePath}:`, error.message);
@@ -68,10 +68,10 @@ async function convertDirectory(sourceDir, destDir) {
 }
 
 // Запускаем конвертацию
-console.log('🔄 Converting PNG illustrations to WebP...');
-console.log(`   Input:  ${inputDir}`);
-console.log(`   Output: ${outputDir}`);
-console.log('');
+// console.log('🔄 Converting PNG illustrations to WebP...');
+// console.log(`   Input:  ${inputDir}`);
+// console.log(`   Output: ${outputDir}`);
+// console.log('');
 
 convertDirectory(inputDir, outputDir)
     .then(() => {

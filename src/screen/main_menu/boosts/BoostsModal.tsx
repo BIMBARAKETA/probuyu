@@ -17,6 +17,7 @@ import chestIcon from '../../../assets/main_menu/chest_icon.png?url';
 import starIcon from '../../../assets/common/star.png?url';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
+import { useTranslation } from '../../../localization';
 
 interface BoostsModalProps {
 	onClose: () => void;
@@ -27,6 +28,7 @@ interface BoostsModalProps {
 export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: BoostsModalProps): ReactElement {
 	void activeMenuItem;
 	void onNavigate;
+	const { t, language } = useTranslation();
 	const [boosts, setBoosts] = React.useState<Boost[]>([]);
 	const [loading, setLoading] = React.useState<boolean>(true);
     const [profile, setProfile] = React.useState<UserProfile | null>(null);
@@ -60,13 +62,13 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
 	// Listen for token changes and reload profile
 	React.useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange(() => {
-			console.log('🔄 [BoostsModal] Token changed, reloading profile...');
+			// console.log('🔄 [BoostsModal] Token changed, reloading profile...');
 			const abort = new AbortController();
 			
 			fetchUserProfile(abort.signal)
 				.then(profile => {
 					setProfile(profile);
-					console.log(`✅ [BoostsModal] Profile updated: ${profile.first_name}`);
+					// console.log(`✅ [BoostsModal] Profile updated: ${profile.first_name}`);
 				})
 				.catch(error => {
 					if (abort.signal.aborted) return;
@@ -198,12 +200,12 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
                     <MemberCardContainer top={0} width={358} height={64}>
 						<img src={icon} alt="boost" style={{ position: 'absolute', top: 14, left: 12, width: 28, height: 28, transform: boost.attack_percentage != null ? 'scaleX(-1)' : 'none' }} />
 				<div style={{
-							...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 16, color: colors.white,
+							...DonationThinText(), position: 'absolute', top: 9, left: 52, fontSize: 15, color: colors.white, textShadow: `0px 1.5px 0px ${colors.black}`,
 					} as React.CSSProperties}>
 							{boost.title}
 				</div>
 				<div style={{
-							...SmallCursiveSubTitle(), position: 'absolute', bottom: 10, left: 52, fontSize: 14, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.5px ${colors.black}`, letterSpacing: '0.3px',
+							...SmallCursiveSubTitle(), position: 'absolute', bottom: 10, left: 52, fontSize: language === 'ru' ? 14 : 16, color: colors.blue_cyan_grad_bright, WebkitTextStroke: `0.3px ${colors.black}`, letterSpacing: '0.3px',
 				} as React.CSSProperties}>
 							{subtitle}
 				</div>
@@ -246,9 +248,9 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
                         const abort = new AbortController();
                         try {
                             await purchaseBoost(selectedBoost.id, abort.signal);
-                            setNotify({ text: `${selectedBoost.title} is activated`, palette: 'green', visible: true });
+                            setNotify({ text: `${selectedBoost.title} ${t('notifications/boost/activated')}`, palette: 'green', visible: true });
                         } catch (e: any) {
-                            setNotify({ text: e?.message || 'Purchase failed', palette: 'red', visible: true });
+                            setNotify({ text: e?.message || t('notifications/boost/purchase_failed'), palette: 'red', visible: true });
                         } finally {
                             setSelectedBoost(null);
                         }

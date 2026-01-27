@@ -6,6 +6,11 @@ import currencyIcon2 from '../../assets/common/defend.png';
 import currencyIcon3 from '../../assets/common/coin.png';
 import ProfileModal from './ProfileModal';
 import { useNavigation } from '../../contexts/NavigationContext';
+import { Button } from './index';
+import cloudIcon from '../../assets/top-bottom-bar-icons/cloud.svg';
+import { BoldTitle } from '../../core/text_styles';
+// import type { BoostResponse } from '../../api/game';
+// import { BoostCard } from './BoostCard';
 
 interface Currency {
 	icon: string;
@@ -18,11 +23,14 @@ interface UserProfileHeaderProps {
 	level: number;
 	avatarUrl?: string;
 	currencies: Currency[];
+	// boosts?: BoostResponse[];
 	onOpenTalent?: () => void;
 	onOpenEconomy?: () => void;
 	onOpenReferral?: () => void;
 	onOpenSettings?: () => void;
 	onOpenHelp?: () => void;
+	onOpenClans?: () => void;
+	isUserInFaction?: boolean;
 }
 
 // Export currency icons for use in other components
@@ -37,17 +45,51 @@ export default function UserProfileHeader({
 	level, 
 	avatarUrl, 
 	currencies,
+	// boosts,
 	onOpenTalent,
 	onOpenEconomy,
 	onOpenReferral,
 	onOpenSettings,
 	onOpenHelp,
+	onOpenClans,
+	isUserInFaction = true,
 }: UserProfileHeaderProps): ReactElement {
     const [showProfile, setShowProfile] = React.useState(false);
     const { setCurrentScreen } = useNavigation();
+    
+    // Если onOpenClans не передан, используем функцию по умолчанию для открытия экрана CHAT
+    const handleOpenClans = onOpenClans || (() => {
+		setCurrentScreen('CHAT');
+	});
+	
+	// Находим золото в currencies
+	const goldCurrency = currencies.find(c => c.type === 'gold');
+	const goldAmount = goldCurrency?.amount || 0;
+	
+	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
+	const formatAmount = (num: number): string => {
+		const floored = Math.floor(num); // Округляем вниз до целого
+		if (floored >= 10000) {
+			const thousands = Math.floor(floored / 1000);
+			return `${thousands}k`;
+		} else {
+			return floored.toString();
+		}
+	};
+	const formattedGold = formatAmount(goldAmount);
+	
+	// // Фильтруем только активные бусты (с expires_at в будущем)
+	// const activeBoosts = boosts?.filter(boost => {
+	// 	if (!boost.expires_at) return false;
+	// 	const expiresAt = new Date(boost.expires_at).getTime();
+	// 	const now = new Date().getTime();
+	// 	return expiresAt > now;
+	// }) || [];
+	
 	return (
     <>
-    <div style={{
+		{/* Header */}
+		<div style={{
 			display: 'flex',
 			flexDirection: 'row',
 			justifyContent: 'space-between',
@@ -167,60 +209,68 @@ export default function UserProfileHeader({
 				</div>
 			</div>
 
-			{/* Right: Currencies (width: 181px) */}
+			{/* Right: Монетки и кнопка чата */}
 			<div style={{
-				width: '181px',
 				display: 'flex',
 				flexDirection: 'row',
 				justifyContent: 'flex-end',
 				alignItems: 'center',
 				gap: '12px',
-				overflow: 'visible',
 			}}>
-				{currencies.map((currency, index) => (
-					<div key={index} style={{
-						display: 'flex',
-						alignItems: 'center',
-						gap: '10px',
-						padding: '4px 8px 4px 20px',
-						background: 'rgba(0, 0, 0, 0.4)',
-						border: `0.5px solid ${colors.black}`,
-						borderRadius: '8px',
-						boxShadow: 'inset 0px 6px 0px 0px rgba(255, 255, 255, 0.1)',
-						height: '28px',
-						position: 'relative',
-						overflow: 'visible',
-						clipPath: 'none',
-					}}>
-						{/* Currency icon (absolute positioned to the left, outside the border-radius container) */}
-						<div style={{
+				{/* Монетки */}
+				<div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+					{/* Иконка монетки */}
+					<img 
+						src={currencyIcon3} 
+						alt="Coin" 
+						style={{ 
 							position: 'absolute',
 							left: '-12px',
-							top: '50%',
-							transform: 'translateY(-50%)',
-							width: '32px',
-							height: '32px',
-							backgroundImage: `url(${currency.icon})`,
-							backgroundSize: 'contain',
-							backgroundPosition: 'center',
-							backgroundRepeat: 'no-repeat',
-							zIndex: 10,
-						}} />
-						<div style={{
-							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							fontWeight: 400,
-							fontSize: '16px',
+							transform: 'scaleX(-1)',
+							width: 32, 
+							height: 32, 
+							zIndex: 3
+						}} 
+					/>
+					{/* Панель с значением */}
+					<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
+						<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
+						<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
+						<div style={{ 
+							...BoldTitle({ 
+								position: { top: 7, right: 12, bottom: 8, left: 28 }
+							}),
+							fontSize: 16,
 							lineHeight: '20px',
-							color: colors.white,
-							textShadow: `0px 0.5px 0px ${colors.black}`,
+							letterSpacing: '0px',
 							WebkitTextStroke: `0.5px ${colors.black}`,
-						}}>
-							{Math.round(currency.amount)}
+							textStroke: `0.5px ${colors.black}`,
+							display: 'flex', 
+							alignItems: 'center', 
+							justifyContent: 'flex-start',
+							pointerEvents: 'none'
+						} as React.CSSProperties}>
+							{formattedGold}
 						</div>
 					</div>
-				))}
+				</div>
+				
+				{/* Кнопка чата */}
+				{isUserInFaction && (
+					<Button 
+						onClick={handleOpenClans}
+						iconSrc={cloudIcon}
+						iconAlt="Cloud"
+						iconWidth={24}
+						iconHeight={24}
+						width={44}
+						height={44}
+						iconOffsetTop={2}
+						palette="blue"
+					/>
+				)}
 			</div>
-    </div>
+		</div>
         {showProfile && (
 			<ProfileModal 
 				onClose={() => setShowProfile(false)}
@@ -254,10 +304,10 @@ export default function UserProfileHeader({
 					setCurrentScreen('SETTINGS');
 					setShowProfile(false);
 				})}
-				onOpenHelp={onOpenHelp ?? (() => {
-					// Debug screen removed
-					setShowProfile(false);
-				})}
+			onOpenHelp={onOpenHelp ?? (() => {
+				setCurrentScreen('HELP');
+				setShowProfile(false);
+			})}
 			/>
 		)}
     </>

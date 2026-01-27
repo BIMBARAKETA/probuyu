@@ -24,7 +24,7 @@ interface Message {
 }
 
 export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps = {}): ReactElement {
-	console.log('🚀 FactionChatScreen mounted - VERSION 2.0');
+	// console.log('🚀 FactionChatScreen mounted - VERSION 2.0');
 	
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [messages, setMessages] = useState<Message[]>([]);
@@ -90,25 +90,25 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 
 	// Загрузка currentUserId СРАЗУ при монтировании
 	useEffect(() => {
-		console.log('✅ useEffect [LOAD USER ID] triggered!');
-		console.log('🔐 Loading currentUserId from JWT...');
+		// console.log('✅ useEffect [LOAD USER ID] triggered!');
+		// console.log('🔐 Loading currentUserId from JWT...');
 		
 		// Отладка: проверяем все токены в localStorage
-		console.log('📦 localStorage keys:', Object.keys(localStorage));
-		console.log('📦 jwt:', localStorage.getItem('jwt'));
-		console.log('📦 auth_token:', localStorage.getItem('auth_token'));
-		console.log('📦 pxl_active_token:', localStorage.getItem('pxl_active_token'));
+		// console.log('📦 localStorage keys:', Object.keys(localStorage));
+		// console.log('📦 jwt:', localStorage.getItem('jwt'));
+		// console.log('📦 auth_token:', localStorage.getItem('auth_token'));
+		// console.log('📦 pxl_active_token:', localStorage.getItem('pxl_active_token'));
 		
 		try {
 			// Проверяем оба возможных ключа
 			let jwt = localStorage.getItem('jwt') || localStorage.getItem('auth_token');
-			console.log('JWT exists?', !!jwt);
+			// console.log('JWT exists?', !!jwt);
 			
 			if (jwt) {
 				const payload = JSON.parse(atob(jwt.split('.')[1]));
-				console.log('JWT payload:', payload);
+				// console.log('JWT payload:', payload);
 				const userId = payload.sub || payload.user_id || payload.id;
-				console.log('🔑 Loaded currentUserId from JWT:', userId);
+				// console.log('🔑 Loaded currentUserId from JWT:', userId);
 				setCurrentUserId(userId);
 			} else {
 				console.warn('⚠️ No JWT token found in localStorage');
@@ -138,20 +138,20 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 				setMembersTotal(membersResponse.total);
 				setMembers(membersResponse.members);
 				
-				// Populate userIdToName map
-				console.log('👥 Members loaded:', membersResponse.members);
-				const nameMap: Record<string, string> = {};
-				membersResponse.members.forEach(member => {
-					console.log('👤 Processing member:', {
-						user_id: member.user_id,
-						first_name: member.first_name
-					});
-					if (member.user_id && member.first_name) {
-						nameMap[member.user_id] = member.first_name;
-					}
-				});
-				console.log('📋 userIdToName map populated:', nameMap);
-				userIdToName.current = nameMap;
+			// Populate userIdToName map
+			// console.log('👥 Members loaded:', membersResponse.members);
+			const nameMap: Record<string, string> = {};
+			membersResponse.members.forEach(member => {
+				// console.log('👤 Processing member:', {
+				// 	user_id: member.user_id,
+				// 	first_name: member.first_name
+				// });
+				if (member.user_id && member.first_name) {
+					nameMap[member.user_id] = member.first_name;
+				}
+			});
+			// console.log('📋 userIdToName map populated:', nameMap);
+			userIdToName.current = nameMap;
 				
 			// Сообщения приходят с новыми сверху, разворачиваем для отображения
 			const convertedMessages = messagesResponse.messages
@@ -174,36 +174,36 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 
 	// WebSocket подключение для реал-тайм сообщений
 	useEffect(() => {
-		console.log('✅ useEffect [WEBSOCKET HANDLER] triggered!');
-		console.log('🔧 Setting up WebSocket handler, currentUserId:', currentUserId);
+		// console.log('✅ useEffect [WEBSOCKET HANDLER] triggered!');
+		// console.log('🔧 Setting up WebSocket handler, currentUserId:', currentUserId);
 		
 		if (!currentUserId) {
-			console.log('⏳ Waiting for currentUserId to be loaded... (currentUserId is null/undefined)');
+			// console.log('⏳ Waiting for currentUserId to be loaded... (currentUserId is null/undefined)');
 			return;
 		}
 		
-		console.log('✅ currentUserId loaded, proceeding to setup handler...');
+		// console.log('✅ currentUserId loaded, proceeding to setup handler...');
 		
 		const ws = getWebSocket();
 		
 		const messageHandler = (data: MessageSentData) => {
-			console.log('📨 WebSocket message handler called!', data);
+			// console.log('📨 WebSocket message handler called!', data);
 			
 			// Конвертируем и добавляем сообщение
 			const newMessage = convertApiMessage(data, currentUserId);
 			
-			console.log('✅ Converted message:', newMessage);
+			// console.log('✅ Converted message:', newMessage);
 			
 			setMessages(prev => {
-				console.log('📋 Current messages count:', prev.length);
+				// console.log('📋 Current messages count:', prev.length);
 				
 				// Проверяем, нет ли уже такого сообщения (по ID)
 				if (prev.some(msg => msg.id === newMessage.id)) {
-					console.log('⚠️ Message already exists, skipping');
+					// console.log('⚠️ Message already exists, skipping');
 					return prev;
 				}
 				
-				console.log('➕ Adding new message to list');
+				// console.log('➕ Adding new message to list');
 				return [...prev, newMessage];
 			});
 		};
@@ -213,10 +213,10 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			onMessageSent: messageHandler
 		});
 		
-		console.log('✅ WebSocket handler set up successfully');
+		// console.log('✅ WebSocket handler set up successfully');
 
 		return () => {
-			console.log('🧹 Cleaning up WebSocket handler (component unmounting)');
+			// console.log('🧹 Cleaning up WebSocket handler (component unmounting)');
 			// Не удаляем обработчик здесь, так как WebSocket глобальный
 			// и может использоваться в других местах
 			// ws.setHandlers({
@@ -251,7 +251,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 	};
 
 	const handleNavigate = (item: NavItemKey) => {
-		console.log('Navigate to:', item);
+		// console.log('Navigate to:', item);
 		setActiveNavItem(item);
 		
 		// Передаем навигацию наружу, если обработчик передан
