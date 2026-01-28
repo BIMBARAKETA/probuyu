@@ -153,9 +153,8 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 		(isForeignFaction ? tile : tiles.find((t: ApiTile) => t.id === faction?.capital_tile_id)) || null;
 	const territory = getLocalizedZone(capitalTile?.zone || 'SOUTH', t);
 	const levelValue = String(capitalTile?.level ?? 1);
-	const mainCellText = capitalTile
-		? t('map/faction/main_cell', { x: capitalTile.x, y: capitalTile.y })
-		: t('map/faction/main_cell_unknown');
+	// Время до улучшения (пока мокаем как "0h", в будущем можно брать из capitalTile или faction)
+	const upgradeTimeText = t('map/faction/upgrade_time', { time: '0h' });
 	const cellsCountText = t('map/faction/number_of_cells', { count: isForeignFaction ? (faction?.total_tiles ?? 0) : tiles.length });
 	const minesCountText = t('map/faction/number_of_mines', { count: mines.length });
 	const treasuryText = t('map/faction/treasury', { amount: faction?.gold_balance ?? 0 });
@@ -167,8 +166,8 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={580}
-			maxHeight={580}
+			height={618}
+			maxHeight={618}
 			adaptiveHeight={true}
 			topOffset={62}
 			bottomOffset={88}
@@ -199,13 +198,13 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				`}</style>
 				
 				{/* Контент */}
-				<TeamInfo 
-					teamName={teamName} 
-					ownerName={ownerName}
-					top={0}
-					width={326}
-					height={304}
-				>
+			<TeamInfo 
+				teamName={teamName} 
+				ownerName={ownerName}
+				top={0}
+				width={326}
+				height={342}
+			>
 					{/* InfoBlock на TeamInfo */}
 					<InfoBlock
 						top={94}
@@ -219,19 +218,19 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 						borderRadius={0}
 					/>
 					
-					{/* Дополнительный прямоугольник */}
-					<div style={{
-						position: 'absolute',
-						bottom: 0,
-						left: '50%',
-						transform: 'translateX(-50%)',
-						width: 326,
-						height: 157,
-						background: colors.blue_container,
-						boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
-						borderRadius: '0 0 12px 12px',
-						zIndex: 46,
-					}}>
+				{/* Дополнительный прямоугольник */}
+				<div style={{
+					position: 'absolute',
+					bottom: 0,
+					left: '50%',
+					transform: 'translateX(-50%)',
+					width: 326,
+					height: 195,
+					background: colors.blue_container,
+					boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
+					borderRadius: '0 0 12px 12px',
+					zIndex: 46,
+				}}>
 						{/* Вертикальная линия */}
 						<div style={{
 							position: 'absolute',
@@ -253,56 +252,56 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 							background: colors.blue_outline,
 						}} />
 						
-						{/* Внутренний прямоугольник */}
+					{/* Внутренний прямоугольник */}
+					<div style={{
+						position: 'absolute',
+						top: 12,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 302,
+						height: 160,
+						background: colors.blue_dark_container,
+						boxShadow: 'inset 0 4px 0 rgba(0, 0, 0, 0.25)',
+						borderRadius: 12,
+					}}>
+					{/* Текст upgrade time - контур */}
+					<div style={{
+						position: 'absolute',
+						top: 16,
+						left: 12,
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						fontSize: 16,
+						lineHeight: '20px',
+						color: 'transparent',
+						WebkitTextStroke: `2px ${colors.black}`,
+						textStroke: `2px ${colors.black}`,
+					} as React.CSSProperties}>
+						{upgradeTimeText}
+					</div>
+					{/* Текст upgrade time - заливка */}
+					<div style={{
+						position: 'absolute',
+						top: 16,
+						left: 12,
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontWeight: 400,
+						fontSize: 16,
+						lineHeight: '20px',
+						color: colors.white,
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						textShadow: 'none',
+						zIndex: 1,
+					} as React.CSSProperties}>
+						{upgradeTimeText}
+					</div>
+
+						{/* Текст number of cells - контур */}
 						<div style={{
 							position: 'absolute',
-							top: 12,
-							left: '50%',
-							transform: 'translateX(-50%)',
-							width: 302,
-							height: 122,
-							background: colors.blue_dark_container,
-							boxShadow: 'inset 0 4px 0 rgba(0, 0, 0, 0.25)',
-							borderRadius: 12,
-						}}>
-							{/* Текст main cell - контур */}
-							<div style={{
-								position: 'absolute',
-								top: 16,
-								left: 12,
-								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontWeight: 400,
-								fontSize: 16,
-								lineHeight: '12px',
-								color: 'transparent',
-								WebkitTextStroke: `2px ${colors.black}`,
-								textStroke: `2px ${colors.black}`,
-							} as React.CSSProperties}>
-								{mainCellText}
-							</div>
-							{/* Текст main cell - заливка */}
-							<div style={{
-								position: 'absolute',
-								top: 16,
-								left: 12,
-								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontWeight: 400,
-								fontSize: 16,
-								lineHeight: '12px',
-								color: colors.white,
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								zIndex: 1,
-							} as React.CSSProperties}>
-								{mainCellText}
-							</div>
-
-							{/* Текст number of cells - контур */}
-							<div style={{
-								position: 'absolute',
-								top: 42,
-								left: 12,
+							top: 66,
+							left: 12,
 								fontFamily: 'Bowlby One SC, cursive, sans-serif',
 								fontWeight: 400,
 								fontSize: 16,
@@ -313,11 +312,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 							} as React.CSSProperties}>
 								{cellsCountText}
 							</div>
-							{/* Текст number of cells - заливка */}
-							<div style={{
-								position: 'absolute',
-								top: 42,
-								left: 12,
+						{/* Текст number of cells - заливка */}
+						<div style={{
+							position: 'absolute',
+							top: 66,
+							left: 12,
 								fontFamily: 'Bowlby One SC, cursive, sans-serif',
 								fontWeight: 400,
 								fontSize: 16,
@@ -331,11 +330,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 								{cellsCountText}
 							</div>
 
-							{/* Текст number of mines - контур */}
-							<div style={{
-								position: 'absolute',
-								top: 68,
-								left: 12,
+						{/* Текст number of mines - контур */}
+						<div style={{
+							position: 'absolute',
+							top: 96,
+							left: 12,
 								fontFamily: 'Bowlby One SC, cursive, sans-serif',
 								fontWeight: 400,
 								fontSize: 16,
@@ -346,11 +345,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 							} as React.CSSProperties}>
 								{minesCountText}
 							</div>
-							{/* Текст number of mines - заливка */}
-							<div style={{
-								position: 'absolute',
-								top: 68,
-								left: 12,
+						{/* Текст number of mines - заливка */}
+						<div style={{
+							position: 'absolute',
+							top: 96,
+							left: 12,
 								fontFamily: 'Bowlby One SC, cursive, sans-serif',
 								fontWeight: 400,
 								fontSize: 16,
@@ -364,11 +363,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 								{minesCountText}
 							</div>
 
-							{/* Контейнер для текста "treasury" и монетки */}
-							<div style={{
-								position: 'absolute',
-								top: 90,
-								left: 12,
+						{/* Контейнер для текста "treasury" и монетки */}
+						<div style={{
+							position: 'absolute',
+							top: 126,
+							left: 12,
 								display: 'flex',
 								alignItems: 'center',
 								gap: 4,
@@ -423,13 +422,13 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					</div>
 				</TeamInfo>
 				
-				{/* Новый контейнер с инфоблоком */}
-				<div style={{
-					position: 'absolute',
-					top: 320,
-					left: '50%',
-					transform: 'translateX(-50%)',
-					width: 326,
+			{/* Новый контейнер с инфоблоком */}
+			<div style={{
+				position: 'absolute',
+				top: 358,
+				left: '50%',
+				transform: 'translateX(-50%)',
+				width: 326,
 					height: 58,
 					border: `1px solid ${colors.black}`,
 					borderRadius: 12,
@@ -457,13 +456,13 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					</div>
 				</div>
 				
-			{/* Скроллируемая панель */}
-			<ScrollPanel
-				top={384}
-				left={16}
-				width={326}
-				height={120}
-				headerHeight={60}
+		{/* Скроллируемая панель */}
+		<ScrollPanel
+			top={422}
+			left={16}
+			width={326}
+			height={120}
+			headerHeight={60}
 					headerContent={
 						<>
 									{/* Текст participants - контур */}
@@ -543,12 +542,12 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				</div>
 				</ScrollPanel>
 				
-			{/* Кнопка View list - скрыта для чужих фракций */}
-			{!isForeignFaction && (
-				<Button
-					palette="blue"
-					top={398}
-					right={32}
+		{/* Кнопка View list - скрыта для чужих фракций */}
+		{!isForeignFaction && (
+			<Button
+				palette="blue"
+				top={436}
+				right={32}
 					width={113}
 					height={36}
 					zIndex={100}
@@ -967,10 +966,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
             )}
             */}
 
-		{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
-		{!targetFactionId && (
-		<div 
-			style={{ position: 'absolute', top: 572, left: 16 }}
+	{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
+	{!targetFactionId && (
+	<div 
+		style={{ position: 'absolute', top: 610, left: 16 }}
 				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
 				onMouseUp={() => setIsUpgradeCapitalButtonPressed(false)}
 				onMouseLeave={() => setIsUpgradeCapitalButtonPressed(false)}
@@ -1080,7 +1079,7 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
             <div style={{ 
 				height: 16, 
 				position: 'relative', 
-				top: targetFactionId ? 564 : 624 
+				top: targetFactionId ? 602 : 662 
 			}} />
 			
 			</div>

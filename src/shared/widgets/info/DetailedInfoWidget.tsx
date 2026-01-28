@@ -63,12 +63,17 @@ interface DetailedInfoWidgetProps {
 	infoBlocks?: InfoBlocksConfig;
 	tileData?: TileData; // Данные тайла для отображения картинки
 	mineData?: MineData; // Данные шахты для отображения картинки
+	language?: string; // Язык для динамических размеров шрифтов
 }
 
 // Компонент для текстов внутри инфоблока
-function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts; blockTop: number; blockLeft: number }): ReactElement {
+function BlockTextsComponent({ block, blockTop, blockLeft, language }: { block: BlockTexts; blockTop: number; blockLeft: number; language?: string }): ReactElement {
 	// Проверяем, какой режим используется
 	const isExtendedMode = block.text1 !== undefined || block.value1 !== undefined || block.text3 !== undefined;
+	
+	// Размер шрифта для text3 с учетом языка
+	const isRussian = language === 'ru';
+	const text3FontSize = isRussian ? 10 : 12;
 	
 	if (isExtendedMode) {
 		// Режим 2: Расширенный (3 текста)
@@ -159,7 +164,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 						{/* Черная обводка */}
 						<div
 							style={{
-								...SmallTextStroke({ fontSize: 12 }),
+								...SmallTextStroke({ fontSize: text3FontSize }),
 								position: 'absolute',
 								left: '50%',
 								transform: 'translateX(-50%)',
@@ -173,7 +178,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 						{/* Белая заливка */}
 						<div
 							style={{
-								...SmallTextFill({ fontSize: 12 }),
+								...SmallTextFill({ fontSize: text3FontSize }),
 								position: 'absolute',
 								left: '50%',
 								transform: 'translateX(-50%)',
@@ -186,7 +191,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...SmallTextFill({ fontSize: 12 }),
+								...SmallTextFill({ fontSize: text3FontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -333,7 +338,8 @@ export default function DetailedInfoWidget({
 	topHeaders,
 	infoBlocks,
 	tileData,
-	mineData
+	mineData,
+	language
 }: DetailedInfoWidgetProps): ReactElement {
 	// Константы для размеров
 	const innerWidth = 314;
@@ -640,6 +646,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[0]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{infoBlocks.blocks[1] && (
@@ -647,6 +654,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
 						/>
 					)}
 				</>
@@ -796,6 +804,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[0]}
 							blockTop={totalHeight - blockHeight - 59}
 							blockLeft={blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{/* Верхний правый блок */}
@@ -804,6 +813,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight - 59}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{/* Нижний левый блок */}
@@ -812,6 +822,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[2]}
 							blockTop={totalHeight - 58}
 							blockLeft={blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{/* Нижний правый блок */}
@@ -820,6 +831,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[3]}
 							blockTop={totalHeight - 58}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
 						/>
 					)}
 				</>

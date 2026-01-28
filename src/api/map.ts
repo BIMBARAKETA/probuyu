@@ -735,13 +735,15 @@ export async function fetchAllGameDataWithFogOfWar(signal?: AbortSignal): Promis
 	// Add my faction tiles (with faction_id!)
 	if (fogData.my_faction) {
 		clientFactionId = fogData.my_faction.id;
-		const myTiles = fogData.my_faction.tiles.map(t => ({
-			...t,
-			faction_id: fogData.my_faction!.id,  // Проставляем faction_id
-			is_attackable: false  // Будет проставлено позже в applyAttackableFlags
-		}));
-		tiles.push(...myTiles);
-		myTiles.forEach(t => visibleTileIds.add(t.id));
+		if (fogData.my_faction.tiles) {
+			const myTiles = fogData.my_faction.tiles.map(t => ({
+				...t,
+				faction_id: fogData.my_faction!.id,  // Проставляем faction_id
+				is_attackable: false  // Будет проставлено позже в applyAttackableFlags
+			}));
+			tiles.push(...myTiles);
+			myTiles.forEach(t => visibleTileIds.add(t.id));
+		}
 	}
 	
 	// Add enemy faction tiles (with faction_id!)

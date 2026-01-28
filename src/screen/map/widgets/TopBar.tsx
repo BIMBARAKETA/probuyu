@@ -58,12 +58,14 @@ function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; i
 				}} 
 			/>
 			{/* Панель с значением */}
-			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
-				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
-				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
+			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, minWidth: 79, height: 28, border: `0.5px solid ${colors.black}`, display: 'inline-block' }}>
+				<div style={{ position: 'absolute', top: 7.5, left: 1, right: 0, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
+				<div style={{ minWidth: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8, paddingLeft: 24, paddingRight: 10, boxSizing: 'border-box', display: 'inline-block' }}>
+					<span style={{ visibility: 'hidden', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, whiteSpace: 'nowrap' }}>{formattedAmount}</span>
+				</div>
 				<div style={{ 
 					...BoldTitle({ 
-						position: { top: 7, right: 12, bottom: 8, left: 28 }
+						position: { top: 7, right: 10, bottom: 8, left: 24 }
 					}),
 					fontSize: 16,
 					lineHeight: '20px',
@@ -248,6 +250,7 @@ export default function TopBar({
 	)}
 
 	{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
+	
 	</>
 	);
 }

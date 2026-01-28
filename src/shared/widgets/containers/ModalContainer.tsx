@@ -117,6 +117,7 @@ export default function ModalContainer({
               position: 'absolute',
               top: 16,
               left: 16,
+              maxWidth: width - 72, // width - left(16) - right(14) - buttonWidth(36) - minGap(6)
               color: 'transparent',
               WebkitTextStroke: `2.5px ${colors.black}`,
               textStroke: `2.5px ${colors.black}`,
@@ -124,6 +125,9 @@ export default function ModalContainer({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              wordWrap: 'break-word',
+              overflowWrap: 'break-word',
+              whiteSpace: 'normal',
               ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
               ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>
@@ -135,6 +139,7 @@ export default function ModalContainer({
               position: 'absolute',
               top: 16,
               left: 16,
+              maxWidth: width - 72, // width - left(16) - right(14) - buttonWidth(36) - minGap(6)
               WebkitTextStroke: '0 transparent',
               textStroke: '0 transparent',
               textShadow: 'none',
@@ -143,6 +148,9 @@ export default function ModalContainer({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              wordWrap: 'break-word',
+              overflowWrap: 'break-word',
+              whiteSpace: 'normal',
               ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
               ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>
