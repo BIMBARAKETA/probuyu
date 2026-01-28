@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
-import { BoldTitle, DonationThinText, SmallCursiveSubTitle } from '../../../core/text_styles';
+import { BoldTitle, DonationThinTextFill, DonationThinTextStroke, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import coinIcon from '../../../assets/common/coin.png';
@@ -253,34 +253,59 @@ function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 }
 
 function EarningsBoostText({ boostPerMinute }: { boostPerMinute: number }): ReactElement {
+	const text = `Earnings boost: +${Number(boostPerMinute.toFixed(2))}/min`;
 	return (
-		<div style={{
-			...DonationThinText(),
-			fontSize: 'calc(var(--font-size-button) + 4px)',
-			position: 'absolute',
-			top: 72,
-			left: 12,
-			zIndex: 80,
-		} as React.CSSProperties}>
-			Earnings boost: +{Number(boostPerMinute.toFixed(2))}
-			/min
-		</div>
+		<>
+			<div style={{
+				...DonationThinTextStroke(),
+				fontSize: 'calc(var(--font-size-button) + 4px)',
+				position: 'absolute',
+				top: 72,
+				left: 12,
+				zIndex: 79,
+			} as React.CSSProperties}>
+				{text}
+			</div>
+			<div style={{
+				...DonationThinTextFill(),
+				fontSize: 'calc(var(--font-size-button) + 4px)',
+				position: 'absolute',
+				top: 72,
+				left: 12,
+				zIndex: 80,
+			} as React.CSSProperties}>
+				{text}
+			</div>
+		</>
 	);
 }
 
 function NextHpText({ hp }: { hp: number | null | undefined }): ReactElement | null {
 	if (hp == null) return null;
+	const text = `Next hp: ${hp}`;
 	return (
-		<div style={{
-			...DonationThinText(),
-			fontSize: 'calc(var(--font-size-button) + 4px)',
-			position: 'absolute',
-			top: 98,
-			left: 12,
-			zIndex: 80,
-		} as React.CSSProperties}>
-			Next hp: {hp}
-		</div>
+		<>
+			<div style={{
+				...DonationThinTextStroke(),
+				fontSize: 'calc(var(--font-size-button) + 4px)',
+				position: 'absolute',
+				top: 98,
+				left: 12,
+				zIndex: 79,
+			} as React.CSSProperties}>
+				{text}
+			</div>
+			<div style={{
+				...DonationThinTextFill(),
+				fontSize: 'calc(var(--font-size-button) + 4px)',
+				position: 'absolute',
+				top: 98,
+				left: 12,
+				zIndex: 80,
+			} as React.CSSProperties}>
+				{text}
+			</div>
+		</>
 	);
 }
 
@@ -315,6 +340,7 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, earningsBoost, nextHp }
 function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: number }): ReactElement {
 	const { t } = useTranslation();
 	const label = t('map/gold_contribution/goal_label');
+	const text = `${label} ${currentGoal}/${maxGoal}`;
 	return (
 		<div style={{
 			position: 'absolute',
@@ -325,8 +351,7 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 			gap: 0,
 			zIndex: 50,
 		}}>
-			<>
-				{/* Stroke слой */}
+			<div style={{ position: 'relative', display: 'inline-block' }}>
 				<div style={{
 					...BoldTitle(),
 					fontSize: 20,
@@ -335,10 +360,11 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 					color: 'transparent',
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
+					position: 'absolute',
+					inset: 0,
 				} as React.CSSProperties}>
-					{label} {currentGoal}/{maxGoal}
+					{text}
 				</div>
-				{/* Fill слой */}
 				<div style={{
 					...BoldTitle(),
 					fontSize: 20,
@@ -348,13 +374,11 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 					WebkitTextStroke: '0 transparent',
 					textStroke: '0 transparent',
 					textShadow: 'none',
-					position: 'absolute',
-					top: 0,
-					left: 0,
+					position: 'relative',
 				} as React.CSSProperties}>
-					{label} {currentGoal}/{maxGoal}
+					{text}
 				</div>
-			</>
+			</div>
 			<div style={{
 				width: 20,
 				height: 20,
