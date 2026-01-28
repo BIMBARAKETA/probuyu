@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import React, { useState, useEffect } from 'react';
-import type { ApiTile } from '../../../api/map';
+import type { ApiMine, ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
@@ -17,7 +17,7 @@ interface TileModalCapturedProps {
 	totalDamage?: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	userAttack: number;
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
+	mineData?: ApiMine;
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 	notification?: { text: string; palette: 'green' | 'red' } | null;

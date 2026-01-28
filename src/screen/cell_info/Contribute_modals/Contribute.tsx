@@ -11,14 +11,14 @@ import { initiateTileUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
-// Функция для получения стоимости улучшения в зависимости от уровня
-function getUpgradeCost(currentLevel: number): number {
+// Fallback стоимость улучшения (если сервер не прислал gold_to_next_level)
+function getUpgradeCostFallback(currentLevel: number): number {
 	switch (currentLevel) {
 		case 1: return 100;   // Уровень 1 → 2
 		case 2: return 250;   // Уровень 2 → 3
 		case 3: return 500;   // Уровень 3 → 4
 		case 4: return 1000;  // Уровень 4 (максимальный)
-		default: return 100;  // Fallback для неизвестных уровней
+		default: return 100;
 	}
 }
 
@@ -45,8 +45,9 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const level = tile.level?.toString() ?? '1';
 	const [isLoading, setIsLoading] = useState(false);
 	
-	// Получаем стоимость улучшения для текущего уровня
-	const upgradeCost = getUpgradeCost(tile.level);
+	// Стоимость улучшения до следующего уровня — берём с сервера (gold_to_next_level),
+	// чтобы не держать хардкод в UI.
+	const upgradeCost = (tile.gold_to_next_level ?? getUpgradeCostFallback(tile.level)) || 0;
 	
 	const handleInitiateUpgrade = async () => {
 		if (isLoading) return;

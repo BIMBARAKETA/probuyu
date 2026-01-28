@@ -122,6 +122,7 @@ function generateMockEvents(tiles: ApiTile[], mines: ApiMine[]): ApiEvent[] {
 				y: tile.y,
 				type: 'BATTLE',
 				initiator_faction_id: generateFactionId(Math.floor(Math.random() * MOCK_MAP_CONFIG.factionsCount)),
+				defending_faction_id: tile.faction_id ?? null,
 				end_time: endTime,
 				goal: maxHp,
 				progress: damage,

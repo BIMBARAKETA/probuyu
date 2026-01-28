@@ -9,6 +9,11 @@ export interface ApiTile {
 	faction_id: string | null;
 	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
 	is_attackable: boolean; // Можно ли атаковать эту клетку (сервер всегда отдает true/false)
+	/**
+	 * Стоимость апгрейда до следующего уровня (золото).
+	 * Приходит, например, в данных по тайлам/шахтам своей фракции.
+	 */
+	gold_to_next_level?: number | null;
 	is_immune?: boolean; // Есть ли иммунитет у клетки
 	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
 	/**
@@ -38,11 +43,25 @@ export interface ApiMine {
 	y: number;
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 	type: MineType;
+	/**
+	 * Уровень шахты (приходит в /api/factions/my/detailed).
+	 * На других эндпоинтах может отсутствовать, поэтому optional.
+	 */
+	level?: number;
 	hp: number;
 	defense: number;
 	output: number;
+	/**
+	 * Доход в минуту (приходит в /api/factions/my/detailed).
+	 * На других эндпоинтах может отсутствовать, поэтому optional.
+	 */
+	earnings_per_minute?: number;
 	faction_id: string | null;
 	is_attackable: boolean; // Можно ли атаковать эту шахту (сервер всегда отдает true/false)
+	/**
+	 * Стоимость апгрейда до следующего уровня (золото).
+	 */
+	gold_to_next_level?: number | null;
 	is_immune?: boolean; // Есть ли иммунитет у шахты
 	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
 	/**
@@ -65,10 +84,31 @@ export interface ApiEvent {
 	y: number;
 	type: "BATTLE" | "TILE_UPGRADE" | "MINE_UPGRADE";
 	initiator_faction_id: string;
+	/**
+	 * Для BATTLE: фракция-защитник (владелец на момент старта боя).
+	 * Нужна, чтобы корректно отличать "наш бой" от "чужого" (третья сторона).
+	 */
+	defending_faction_id?: string | null;
 	end_time: number; // Unix timestamp в секундах (с сервера)
 	goal: number; // Для BATTLE: максимальное HP тайла, для TILE_UPGRADE/MINE_UPGRADE: необходимое количество золота
 	progress: number; // Для BATTLE: нанесенный урон, для TILE_UPGRADE/MINE_UPGRADE: собранное золото
 	time_remaining: number; // Оставшееся время в секундах (вычисляется как end_time - server_time)
+	/**
+	 * Доп. поля для BATTLE из `/api/game/map/events` (бэкенд отдаёт их как summary по бою):
+	 * - total_damage: суммарный нанесённый урон всеми атакующими
+	 * - defense_contributed: суммарная защита (heal/defense) всеми защитниками
+	 */
+	total_damage?: number | null;
+	defense_contributed?: number | null;
+	/**
+	 * Для TILE_UPGRADE (и приходит также по WS при инициировании апгрейда).
+	 * Показываем в донат-модалке как "Next hp".
+	 */
+	next_level_hp?: number | null;
+	/**
+	 * Для MINE_UPGRADE: следующее значение earnings/min (с учётом бонуса фракции).
+	 */
+	next_earnings_per_minute?: number | null;
 }
 
 export interface MapResponse {
@@ -126,9 +166,11 @@ export interface FactionMineInfo {
 	y: number;
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 	type: MineType;
+	level?: number;
 	hp: number;
 	defense: number;
 	output: number;
+	earnings_per_minute?: number;
 	faction_id: string;
 }
 

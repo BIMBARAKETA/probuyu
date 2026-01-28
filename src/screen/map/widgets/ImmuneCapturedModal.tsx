@@ -7,11 +7,12 @@ import Button from '../../../shared/widgets/active_elements/Button';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
+import type { ApiMine } from '../../../api/map';
 
 interface ImmuneCapturedModalProps {
 	onClose: () => void;
 	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
+	mineData?: ApiMine;
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
 }
@@ -41,7 +42,7 @@ export default function ImmuneCapturedModal({
 	const bonusDamage = Number(battleSummary?.bonus_damage ?? 0);
 	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
 	const attackWithBonus = attackValue + bonusDamage;
-	const defensePlusHpValue = defenseValue + maxHp;
+	const defensePlusHpValue = defenseValue + maxHp + bonusHeal;
 	const totalValue = attackWithBonus + defensePlusHpValue;
 
 	// Таймер иммунитета (реальный, берём из immunity_expires_at)
@@ -670,7 +671,7 @@ export default function ImmuneCapturedModal({
 										whiteSpace: 'nowrap',
 									} as React.CSSProperties}
 								>
-									{defenseValue} + {maxHp}
+									{defensePlusHpValue}
 								</div>
 								<div
 									style={{
@@ -681,7 +682,7 @@ export default function ImmuneCapturedModal({
 										whiteSpace: 'nowrap',
 									} as React.CSSProperties}
 								>
-									{defenseValue} + {maxHp}
+									{defensePlusHpValue}
 								</div>
 								<div
 									style={{
@@ -690,7 +691,7 @@ export default function ImmuneCapturedModal({
 										whiteSpace: 'nowrap',
 									} as React.CSSProperties}
 								>
-									{defenseValue} + {maxHp}
+									{defensePlusHpValue}	
 								</div>
 							</div>
 

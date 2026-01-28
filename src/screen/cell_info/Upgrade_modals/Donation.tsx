@@ -27,8 +27,9 @@ interface TileModalDonationProps {
 	onClose: () => void;
 	currentLevel?: number;
 	upgradeTime?: string;
-	incomeBoost?: number;
-	autoRegen?: number;
+	incomeBoost?: number | null;
+	earningsBoost?: number | null; // Для шахт: прирост earnings/min
+	nextHp?: number | null;
 	progress?: number;
 	currentGoal?: number;
 	maxGoal?: number;
@@ -105,7 +106,7 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 }
 
 // Внутренний контейнер
-function InnerContainer({ currentLevel, upgradeTime, incomeBoost, autoRegen, progress }: { currentLevel: number; upgradeTime: string; incomeBoost: number; autoRegen: number; progress: number }): ReactElement {
+function InnerContainer({ currentLevel, upgradeTime, incomeBoost, earningsBoost, nextHp, progress }: { currentLevel: number; upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined; progress: number }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -119,7 +120,7 @@ function InnerContainer({ currentLevel, upgradeTime, incomeBoost, autoRegen, pro
 			zIndex: 40,
 		}}>
 			<LevelProgressContainer currentLevel={currentLevel} progress={progress} />
-			<AdditionalRectangle upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} />
+			<AdditionalRectangle upgradeTime={upgradeTime} incomeBoost={incomeBoost} earningsBoost={earningsBoost} nextHp={nextHp} />
 		</div>
 	);
 }
@@ -182,10 +183,24 @@ function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 	);
 }
 
-// Текст "Auto-Regen"
-function AutoRegenText({ regen }: { regen: number }): ReactElement {
-	const { t } = useTranslation();
-	const text = t('map/upgrade/auto_regen', { regen });
+function EarningsBoostText({ boostPerMinute }: { boostPerMinute: number }): ReactElement {
+	return (
+		<div style={{
+			...DonationThinText(),
+			fontSize: 'calc(var(--font-size-button) + 4px)',
+			position: 'absolute',
+			top: 72,
+			left: 12,
+			zIndex: 80,
+		} as React.CSSProperties}>
+			Earnings boost: +{Number(boostPerMinute.toFixed(2))}
+			/min
+		</div>
+	);
+}
+
+function NextHpText({ hp }: { hp: number | null | undefined }): ReactElement | null {
+	if (hp == null) return null;
 	return (
 		<div style={{
 			...DonationThinText(),
@@ -195,13 +210,13 @@ function AutoRegenText({ regen }: { regen: number }): ReactElement {
 			left: 12,
 			zIndex: 80,
 		} as React.CSSProperties}>
-			{text}
+			Next hp: {hp}
 		</div>
 	);
 }
 
 // Дополнительный прямоугольник
-function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeTime: string; incomeBoost: number; autoRegen: number }): ReactElement {
+function AdditionalRectangle({ upgradeTime, incomeBoost, earningsBoost, nextHp }: { upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
@@ -217,8 +232,12 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, autoRegen }: { upgradeT
 		}}>
 			<FutureBonusesText />
 			<UpgradeTimeText time={upgradeTime} />
-			<IncomeBoostText boost={incomeBoost} />
-			<AutoRegenText regen={autoRegen} />
+			{earningsBoost != null ? (
+				<EarningsBoostText boostPerMinute={earningsBoost} />
+			) : incomeBoost != null ? (
+				<IncomeBoostText boost={incomeBoost} />
+			) : null}
+			<NextHpText hp={nextHp} />
 		</div>
 	);
 }
@@ -477,7 +496,7 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, autoRegen = 100, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [] }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, earningsBoost = null, nextHp = null, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [] }: TileModalDonationProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
@@ -545,7 +564,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 			titleFontSize={titleFontSize}
 		>
 			<TimeWithBg top={70} left={16} hours={hours} minutes={minutes} seconds={seconds} />
-			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
+			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} earningsBoost={earningsBoost} nextHp={nextHp} progress={progress} />
 			<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />
 		<SecondInnerContainer 
                 moveRightSecond={isSecondContainerMovingRight} 

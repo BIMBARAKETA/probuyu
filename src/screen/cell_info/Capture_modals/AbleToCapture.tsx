@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
-import type { ApiTile, FactionListItem } from '../../../api/map';
+import type { ApiMine, ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
@@ -19,11 +19,17 @@ interface TileModalAbleToCaptureProps {
 	 	navigate?: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation') => void;
 	onCapture: (tile: ApiTile) => void;
 	userAttack: number;
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
+	mineData?: ApiMine;
 	totalDamage: number;
 	currentHp?: number; // Текущее HP из tileDamage или боевого статуса
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
+}
+
+function formatCompactNumber(value: number): string {
+	if (!Number.isFinite(value)) return '0';
+	const rounded2 = Math.round(value * 100) / 100;
+	return Number.isInteger(rounded2) ? String(rounded2) : rounded2.toFixed(2);
 }
 
 export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
@@ -37,13 +43,15 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const teamName = fullTeamName.length > 12 ? fullTeamName.substring(0, 12) : fullTeamName;
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
 	const territory = getLocalizedZone(tile.zone, t);
-	const level = tile.level?.toString() ?? '1';
+	const level = (mineData?.level ?? tile.level ?? 1).toString();
 	const maxHp = tile.hp;
 	// const actualCurrentHp = currentHp ?? maxHp;
 
 	// Для шахт меняем отображение
 	const leftLabel = mineData ? t('map/tile_info/gold') : t('map/tile_info/territory');
-	const leftValue = mineData ? `${mineData.output}/HR` : territory;
+	const leftValue = mineData
+		? `+${formatCompactNumber(((mineData.earnings_per_minute ?? mineData.output ?? 0) as number) * 60)}/hr`
+		: territory;
 
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 	

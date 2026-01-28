@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
-import type { ApiTile, FactionListItem } from '../../../api/map';
+import type { ApiMine, ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
@@ -21,9 +21,10 @@ interface TileModalAbleToDefendProps {
 	yourDefense?: number;
 	totalDefense?: number;
 	onDefend?: (tile: ApiTile) => Promise<void>;
+	mineData?: ApiMine; // Если защищаем шахту — отрисовываем именно шахту
 }
 
-export default function TileModal_AbleToDefend({ tile, factions: _factions, onClose, navigate: _navigate, battleTimeRemaining, yourDefense, totalDefense, onDefend }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ tile, factions: _factions, onClose, navigate: _navigate, battleTimeRemaining, yourDefense, totalDefense, onDefend, mineData }: TileModalAbleToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -87,7 +88,8 @@ export default function TileModal_AbleToDefend({ tile, factions: _factions, onCl
 		/>
 		<DetailedInfoWidget
 			top={134}
-			tileData={{ zone: tile.zone, level: tile.level, texture: tile.texture }}
+			tileData={mineData ? undefined : { zone: tile.zone, level: tile.level, texture: tile.texture }}
+			mineData={mineData}
 			infoBlocks={{
 				count: 2,
 				blocks: [
