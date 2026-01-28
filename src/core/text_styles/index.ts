@@ -157,9 +157,29 @@ export const ButtonText = (props: TextStyleProps = {}) => {
   };
 };
 
-// Стили для тонкого текста донейшн (только внешний вид)
-// Используется для: уровни прогресса, upgrade time, income boost, auto-regen, имена доноров, тексты кнопки, list of top donors
-export const DonationThinText = (props: TextStyleProps = {}) => {
+// Стили для контура (stroke layer) тонкого текста донейшн
+export const DonationThinTextStroke = (props: TextStyleProps = {}) => {
+  const { position, ...restProps } = props;
+  return {
+    ...baseFontStyle,
+    fontSize: 'var(--font-size-button)',
+    fontWeight: 200,
+    lineHeight: '20px',
+    letterSpacing: '-0.2px',
+    color: 'transparent',
+    textTransform: 'uppercase' as const,
+    WebkitTextStroke: `0.5px ${colors.black}`,
+    textStroke: `0.5px ${colors.black}`,
+    ...(position && {
+      position: 'absolute' as const,
+      ...position,
+    }),
+    ...restProps,
+  };
+};
+
+// Стили для заливки (fill layer) тонкого текста донейшн
+export const DonationThinTextFill = (props: TextStyleProps = {}) => {
   const { position, ...restProps } = props;
   return {
     ...baseFontStyle,
@@ -178,6 +198,12 @@ export const DonationThinText = (props: TextStyleProps = {}) => {
     }),
     ...restProps,
   };
+};
+
+// Стили для тонкого текста донейшн (двухслойная структура для обратной совместимости)
+// Используется для: уровни прогресса, upgrade time, income boost, auto-regen, имена доноров, тексты кнопки, list of top donors
+export const DonationThinText = (props: TextStyleProps = {}) => {
+  return DonationThinTextStroke(props); // Возвращаем stroke версию для обратной совместимости
 };
 
 // Стили для режимов (только внешний вид)

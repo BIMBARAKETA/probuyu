@@ -69,8 +69,8 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		}
 	};
 	
-	// Уменьшаем заголовок на 2px для русского, как в TileInfo
-	const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
+	// Увеличиваем заголовок на 4px для русского, как в модалке Захват клетки
+	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 
 	return (
 		<ModalContainer
@@ -109,7 +109,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 			/>
       <Button 
 				text={t('map/contribute/button_contribute_gold')} 
-				top={368} 
+				top={390} 
 				left={14} 
         onClick={handleInitiateUpgrade}
 				palette="green"

@@ -18,7 +18,15 @@ interface VictoryModalProps {
 }
 
 export default function VictoryModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: VictoryModalProps): ReactElement {
-	const { t } = useTranslation();
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	
+	// Размеры шрифтов с учетом языка
+	const titleFontSize = isRussian ? 22 : 24;
+	const mediumFontSize = isRussian ? 14 : 16;
+	const largeFontSize = isRussian ? 16 : 18;
+	const immunityFontSize = isRussian ? 14 : 16; // Для текстов иммунитета
+	const dfnHpFontSize = isRussian ? 12 : 16; // Для "Зщт+хп" (уменьшен на 2px от mediumFontSize на русском)
 	
 	const PROGRESS_BAR_WIDTH = 187;
 	const CIRCLE_RADIUS = 9;
@@ -154,7 +162,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Черная обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 24 }),
+							...MediumValueTextStroke({ fontSize: titleFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -165,7 +173,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Белая заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 24 }),
+							...MediumValueTextFill({ fontSize: titleFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -176,7 +184,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 24 }),
+							...MediumValueTextFill({ fontSize: titleFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -190,7 +198,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Синяя обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 16 }),
+							...MediumValueTextStroke({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -204,7 +212,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Синяя заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -218,7 +226,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -232,7 +240,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Синяя обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 16 }),
+							...MediumValueTextStroke({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							top: 0,
@@ -247,7 +255,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Синяя заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							top: 0,
@@ -262,7 +270,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -305,6 +313,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 							bottomText="Default Cell"
 							tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
 							mineData={mineData}
+							language={language}
 							infoBlocks={{ 
 								count: 2,
 								height: 80,
@@ -388,7 +397,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Черная обводка */}
 						<div
 							style={{
-								...MediumValueTextStroke({ fontSize: 16 }),
+								...MediumValueTextStroke({ fontSize: mediumFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -400,7 +409,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Белая заливка */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: mediumFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -412,7 +421,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: mediumFontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -426,7 +435,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Черная обводка */}
 						<div
 							style={{
-								...MediumValueTextStroke({ fontSize: 16 }),
+								...MediumValueTextStroke({ fontSize: dfnHpFontSize }),
 								position: 'absolute',
 								right: 0,
 								top: 0,
@@ -438,7 +447,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Белая заливка */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: dfnHpFontSize }),
 								position: 'absolute',
 								right: 0,
 								top: 0,
@@ -450,7 +459,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: dfnHpFontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -551,7 +560,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Черная обводка */}
 						<div
 							style={{
-								...MediumValueTextStroke({ fontSize: 18 }),
+								...MediumValueTextStroke({ fontSize: largeFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -563,7 +572,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Белая заливка */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 18 }),
+								...MediumValueTextFill({ fontSize: largeFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -575,7 +584,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 18 }),
+								...MediumValueTextFill({ fontSize: largeFontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}

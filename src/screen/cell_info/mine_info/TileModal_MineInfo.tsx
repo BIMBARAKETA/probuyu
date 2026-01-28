@@ -10,7 +10,9 @@ import { InfoBlock } from '../../../shared/widgets/info';
 import { ProgressBar } from '../../../shared/widgets/progress';
 import { Button, LightEffect } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke, ExtremelyLowValueTextFill, ButtonText } from '../../../core/text_styles';
-import arrow from '../../../assets/tile-info/arrow.svg';
+import defaultMine from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
+import epicMine from '../../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
+import arrow from '../../../assets/common/upgrade.png';
 import { useTranslation } from '../../../localization';
 
 type MineLevel = 'default' | 'improved' | 'epic';
