@@ -101,6 +101,8 @@ export default function MapScreen() {
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [visibleTileIds, setVisibleTileIds] = useState<Set<string>>(new Set()); // FOG OF WAR: visible tile IDs
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+	// When the auth user changes we must reload map-scoped data (Fog of War etc.) and force a redraw.
+	const [mapReloadKey, setMapReloadKey] = useState(0);
 	const [selected, setSelected] = useState<SelectedTileState>({ tile: null });
 	type ModalType =
 		| 'basic'
@@ -174,6 +176,19 @@ export default function MapScreen() {
 	useEffect(() => { minesRef.current = mines; }, [mines]);
 	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
 	useEffect(() => { currentUserIdRef.current = _currentUserId; }, [_currentUserId]);
+
+	// Extract current user id from JWT (supports telegram auth token / mock token manager)
+	const extractUserIdFromJwt = useCallback((jwt: string | null | undefined): string | null => {
+		if (!jwt) return null;
+		try {
+			const parts = jwt.split('.');
+			if (parts.length < 2) return null;
+			const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+			return payload && typeof payload.id === 'string' ? payload.id : null;
+		} catch {
+			return null;
+		}
+	}, []);
 
 	// ===== FOG OF WAR helpers =====
 	// Бек исторически возвращал видимые объекты врагов в разных полях:
@@ -258,16 +273,9 @@ export default function MapScreen() {
 		const abort = new AbortController();
 
 		// Extract current user id from JWT (localStorage or tokenManager)
-		try {
-			const jwt = localStorage.getItem('auth_token') || localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
-			const parts = jwt.split('.');
-			if (parts.length >= 2) {
-				const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-				if (payload && typeof payload.id === 'string') {
-					setCurrentUserId(payload.id);
-				}
-			}
-	} catch {}
+		const jwt = localStorage.getItem('auth_token') || localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
+		const uid = extractUserIdFromJwt(jwt);
+		if (uid) setCurrentUserId(uid);
 	
 	// Sync faction status
 	if (MOCK_MODE) {
@@ -304,7 +312,7 @@ export default function MapScreen() {
 			unsubscribe?.();
 			abort.abort();
 		};
-	}, []);
+	}, [extractUserIdFromJwt]);
 
 // Load my coalition and keep owner faction id
 	useEffect(() => {
@@ -396,7 +404,9 @@ useEffect(() => {
 	const abort = new AbortController();
 	const _startTime = performance.now();
 	// console.log('⏱️ [PERF] Map loading started');
-		
+
+		// IMPORTANT: when reloading map (e.g. user/token switched), allow onRenderComplete to flip us back to ready
+		initialRenderCompleteRef.current = false;
 		setStatus('loading');
 		setLoaded(0); // Начинаем с 0%
 		setTotal(100);
@@ -729,7 +739,7 @@ useEffect(() => {
 		}
 		abort.abort();
 	};
-	}, []);
+	}, [mapReloadKey]);
 
 	// WebSocket connection and event handlers
 	useEffect(() => {
@@ -2046,6 +2056,9 @@ useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange((newToken) => {
 			// console.log(`🔄 Token changed to: ${newToken.name}, reloading profile...`);
 			const abort = new AbortController();
+			// Update current user id when token changes (needed for correct map redraw semantics)
+			const nextUserId = extractUserIdFromJwt(newToken.token || (localStorage.getItem('auth_token') || localStorage.getItem('jwt')));
+			if (nextUserId) setCurrentUserId(nextUserId);
 			
 			// Reload user profile (используем loadUserProfile для поддержки мокового режима)
 			loadUserProfile(abort.signal);
@@ -2067,6 +2080,9 @@ useEffect(() => {
 					if (abort.signal.aborted) return;
 					console.error('❌ Failed to get fraction for new token:', err);
 				});
+
+			// Reload map-scoped data (Fog of War etc.) so the canvas re-renders for the new user
+			setMapReloadKey(k => k + 1);
 			
 			return () => abort.abort();
 		});
