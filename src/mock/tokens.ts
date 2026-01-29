@@ -31,7 +31,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'ivan',
     name: 'Иван',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImUwMmM3ZmY0LTExNmUtNGVhNi1iZGEwLTk1ODVjODQ2MDA0ZSIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQ0OjQwLjI5ODk1MiJ9.WOfvsiQURkfmmLUjs5AK7WXrnmJWZrR5Yf2HFHRWHls',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQxZDhhNTliLWI4MmItNDEyNC04NWUwLWViZTU5NmY2M2UxNCIsImNyZWF0ZWRfYXQiOiIyMDI1LTEwLTEwIDE2OjQzOjEwLjgxNjI2OSJ9.lNNSoUP0JVX5W5Ny4Hq9bZLa5G3L4qmVlQy7-XH5O9M',
     description: 'JWT токен для пользователя "Иван" (telegram_id: 1)',
     icon: '👨‍🔧',
     factionColor: 'red',
@@ -54,15 +54,6 @@ export const MOCK_TOKENS: MockToken[] = [
     icon: '🧪',
     factionColor: 'red',
     factionName: 'Первая фракция'
-  },
-  {
-    id: 'neutral',
-    name: 'Neutral User',
-    token: 'neutral_mock',
-    description: 'Пользователь без фракции (мок)',
-    icon: '⚪',
-    factionColor: 'neutral',
-    factionName: 'Без фракции'
   }
 ];
 
