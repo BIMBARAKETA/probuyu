@@ -200,6 +200,17 @@ export class WebGLRenderer implements IMapRenderer {
 		// console.log(`🔄 [WebGL] Resized to ${width}x${height} (physical: ${width * (window.devicePixelRatio || 1)}x${height * (window.devicePixelRatio || 1)})`);
 	}
 	
+    /**
+	 * ОПТИМИЗАЦИЯ: Быстрое обновление только view (без пересоздания спрайтов)
+	 */
+	updateViewOnly(viewX: number, viewY: number, viewScale: number, width: number, height: number): void {
+		if (!this.app || !this.hexGrid) return;
+		
+		this.hexGrid.updateViewOnly(viewX, viewY, viewScale, width, height);
+		this.app.renderer.render(this.app.stage);
+	}
+	
+	
 	/**
 	 * Обработчик потери контекста
 	 */

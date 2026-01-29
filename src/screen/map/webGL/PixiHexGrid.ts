@@ -93,6 +93,22 @@ export class PixiHexGrid {
 		// console.log('🏗️ [PixiHexGrid] Hex grid initialized');
 	}
 	
+    /**
+	 * ОПТИМИЗАЦИЯ: Быстрое обновление только view (без пересоздания спрайтов)
+	 * Вызывается при каждом перемещении/зуме карты
+	 */
+	updateViewOnly(viewX: number, viewY: number, viewScale: number, width: number, height: number): void {
+		this.viewX = viewX;
+		this.viewY = viewY;
+		this.viewScale = viewScale;
+		this.canvasWidth = width;
+		this.canvasHeight = height;
+		
+		// Применяем viewport трансформацию напрямую (очень быстро)
+		this.stage.position.set(-viewX, -viewY);
+		this.stage.scale.set(viewScale, viewScale);
+	}
+
 	/**
 	 * Обновить сетку с новыми данными (асинхронно)
 	 */
