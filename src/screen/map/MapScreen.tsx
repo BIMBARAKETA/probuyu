@@ -3543,6 +3543,13 @@ useEffect(() => {
 					setModalType('basic');
 				}}
 				onShowNotification={(text, palette) => setNotification({ text, palette })}
+				endsAt={upgradeEvent?.end_time}
+				onTimerEnd={() => {
+					// Таймер истек - открываем модалку инициации апгрейда с задержкой
+					setTimeout(() => {
+						setModalType('contribute');
+					}, 2000);
+				}}
 				onGoalReached={async () => {
 					// Цель достигнута - переключаемся на модалку donation
 					try {
