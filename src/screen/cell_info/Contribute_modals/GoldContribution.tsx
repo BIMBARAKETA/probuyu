@@ -34,6 +34,8 @@ interface TileModalGoldContributionProps {
 	onClose: () => void;
 	onShowNotification?: (text: string, palette: 'green' | 'red') => void;
 	onGoalReached?: () => void; // Callback когда цель достигнута
+	endsAt?: number; // Unix timestamp в секундах - время окончания апгрейда
+	onTimerEnd?: () => void; // Callback когда таймер истекает
 }
 
 // Текст цели с монеткой
@@ -429,7 +431,9 @@ export default function TileModalGoldContribution({
 	mineId,
 	onClose,
 	onShowNotification,
-	onGoalReached
+	onGoalReached,
+	endsAt,
+	onTimerEnd
 }: TileModalGoldContributionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
@@ -450,6 +454,37 @@ export default function TileModalGoldContribution({
 	const [isTextAnimating, setIsTextAnimating] = React.useState(false);
 	const [isBorderAnimating, setIsBorderAnimating] = React.useState(false);
 	const [isContributionAnimating, setIsContributionAnimating] = React.useState(false);
+	
+	// Таймер для времени окончания апгрейда
+	const [timer, setTimer] = React.useState<{ minutes: string; seconds: string }>({
+		minutes: '00',
+		seconds: '00',
+	});
+	
+	// Обновляем таймер
+	React.useEffect(() => {
+		if (!endsAt) return;
+		
+		const tick = () => {
+			const now = Math.floor(Date.now() / 1000);
+			const remaining = Math.max(0, endsAt - now);
+			const minutes = Math.floor(remaining / 60);
+			const seconds = remaining % 60;
+			setTimer({
+				minutes: String(minutes).padStart(2, '0'),
+				seconds: String(seconds).padStart(2, '0'),
+			});
+			
+			// Проверяем, истек ли таймер
+			if (remaining === 0 && onTimerEnd) {
+				onTimerEnd();
+			}
+		};
+		
+		tick();
+		const id = window.setInterval(tick, 1000);
+		return () => window.clearInterval(id);
+	}, [endsAt, onTimerEnd]);
 	
 	// НЕ синхронизируем goalValue с props - она только увеличивается при внесении
 	
