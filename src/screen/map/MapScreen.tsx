@@ -7,7 +7,7 @@ import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/def
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
 import { createFraction, getMyFaction } from '../../api/fractions';
-import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus } from '../../api/game';
+import { attackTile, attackMine, defendTile, defendMine, getTileCombatStatus, getMineCombatStatus, type TileCombatStatus, AlreadyInBattleError } from '../../api/game';
 import { fetchCoalitionByFactionId, fetchDiplomacyStatuses, type DiplomacyStatusesResponse } from '../../api/coalitions';
 import { tokenManager } from '../../mock/tokens';
 import { authUtils } from '../../utils/auth';
@@ -865,6 +865,24 @@ useEffect(() => {
 			},
 			onMineCaptured: (data, message) => {
 				console.log('🎮 [MapScreen] Handling MINE_CAPTURED', data);
+				
+				// Используем faction_id из data, так как в message он может быть null
+				const winnerFactionId = data.faction_id || message.faction_id;
+				console.log(`  - Winner faction: ${winnerFactionId} (from data: ${data.faction_id}, from message: ${message.faction_id})`);
+				
+				// Сохраняем результат боя для отображения модалки
+				const myFactionId = clientFactionIdRef.current;
+				const prevMine = minesRef.current.find(m => m.id === data.mine_id);
+				const prevOwner = prevMine?.faction_id;
+				if (myFactionId) {
+					const mineMineData = prevMine ? { zone: prevMine.zone, level: prevMine.level, texture: 0 } : undefined;
+					if (winnerFactionId === myFactionId) {
+						queueBattleResult(`mine:${data.mine_id}`, { kind: 'capture_victory', mineData: mineMineData });
+					} else if (prevOwner === myFactionId) {
+						queueBattleResult(`mine:${data.mine_id}`, { kind: 'defend_defeat', mineData: mineMineData });
+					}
+				}
+				
 				// Remove battle event for this mine
 				const pseudoTileId = `mine-${data.mine_id}`;
 				setEvents(prevEvents => prevEvents.filter(e => e.tile_id !== pseudoTileId));
@@ -875,10 +893,6 @@ useEffect(() => {
 					delete newDamage[pseudoTileId];
 					return newDamage;
 				});
-				
-				// Используем faction_id из data, так как в message он может быть null
-				const winnerFactionId = data.faction_id || message.faction_id;
-				console.log(`  - Winner faction: ${winnerFactionId} (from data: ${data.faction_id}, from message: ${message.faction_id})`);
 				
 				// Update mine's faction_id to winner faction and restore HP to max
 				setMines(prevMines => {
@@ -940,10 +954,25 @@ useEffect(() => {
 			// console.log('🎮 [MapScreen] Handling MINE_CAPTURE_FAILED', data);
 			// console.log(`  - Mine ${data.mine_id} capture failed`);
 			// console.log(`  - Total damage: ${data.total_damage}/${data.required_hp}`);
+			
+			// Сохраняем результат боя для отображения модалки
+			const myFactionId = clientFactionIdRef.current;
+			const prevMine = minesRef.current.find(m => m.id === data.mine_id);
+			const prevOwner = prevMine?.faction_id;
+			if (myFactionId) {
+				const mineMineData = prevMine ? { zone: prevMine.zone, level: prevMine.level, texture: 0 } : undefined;
+				if (message.faction_id === myFactionId) {
+					// Атакующая сторона проиграла
+					queueBattleResult(`mine:${data.mine_id}`, { kind: 'capture_defeat', mineData: mineMineData });
+				} else if (prevOwner === myFactionId) {
+					// Защищающаяся сторона выиграла
+					queueBattleResult(`mine:${data.mine_id}`, { kind: 'defend_victory', mineData: mineMineData });
+				}
+			}
+			
 			// ВАЖНО: не открываем defeat/result модалки автоматически по WS.
 			// Иммунные defeat/victory модалки должны открываться ТОЛЬКО по клику на тайл/шахту.
 			// Здесь сохраняем summary из WS, чтобы при клике цифры были корректные.
-			const myFactionId = clientFactionIdRef.current;
 			if (myFactionId && message?.faction_id === myFactionId) {
 				const mine = minesRef.current.find(m => m.id === data.mine_id);
 				if (mine) {
@@ -1024,7 +1053,7 @@ useEffect(() => {
 			
 			// Показываем зеленое уведомление только пользователям фракции
 			if (message.faction_id === clientFactionId) {
-				setNotification({ text: 'Gold for mine upgrades has been collected', palette: 'green' });
+				setNotification({ text: t('notifications/map/mine_gold_collected'), palette: 'green' });
 			}
 			
 			// Remove upgrade UI (green border, progress bar, timer)
@@ -1268,10 +1297,25 @@ useEffect(() => {
 			onTileCaptureFailed: (data, message) => {
 				// console.log('🎮 [MapScreen] Handling TILE_CAPTURE_FAILED', data);
 				// console.log(`  - Total damage: ${data.total_damage}, Required HP: ${data.required_hp}`);
+				
+				// Сохраняем результат боя для отображения модалки
+				const myFactionId = clientFactionIdRef.current;
+				const prevTile = tilesRef.current.find(t => t.id === data.tile_id);
+				const prevOwner = prevTile?.faction_id;
+				if (myFactionId) {
+					const tileTileData = prevTile ? { zone: prevTile.zone, level: prevTile.level, texture: prevTile.texture } : undefined;
+					if (message.faction_id === myFactionId) {
+						// Атакующая сторона проиграла
+						queueBattleResult(`tile:${data.tile_id}`, { kind: 'capture_defeat', tileData: tileTileData });
+					} else if (prevOwner === myFactionId) {
+						// Защищающаяся сторона выиграла
+						queueBattleResult(`tile:${data.tile_id}`, { kind: 'defend_victory', tileData: tileTileData });
+					}
+				}
+				
 				// ВАЖНО: не открываем defeat/result модалки автоматически по WS.
 				// Иммунные defeat/victory модалки должны открываться ТОЛЬКО по клику на тайл/шахту.
 				// Здесь сохраняем summary из WS, чтобы при клике цифры были корректные.
-				const myFactionId = clientFactionIdRef.current;
 				if (myFactionId && message?.faction_id === myFactionId) {
 					const tile = tilesRef.current.find(t => t.id === data.tile_id);
 					if (tile) {
@@ -2757,9 +2801,10 @@ useEffect(() => {
 			// НЕ обновляем tile.hp или mine.hp - это максимальное HP из данных карты, оно не должно меняться
 			// Текущее HP хранится в tileDamage и берется из эндпоинта боевки
 			
-			// Показываем уведомление об успешной атаке
+			// Показываем уведомление об успешной атаке (текст из локализации, урон из ответа бэка)
+			const damageDealt = response.total_damage || 0;
 			setNotification({
-				text: response.message || `${isMine ? 'Mine' : 'Tile'} attack successful`,
+				text: t('notifications/map/attack_success').replace('{damage}', String(damageDealt)),
 				palette: 'green'
 			});
 			
@@ -2770,8 +2815,13 @@ useEffect(() => {
 			
 			// Показываем уведомление об ошибке
 			// Остаёмся в том же модальном окне
+			let errorText = t('notifications/map/attack_failed');
+			if (error instanceof AlreadyInBattleError) {
+				errorText = t('notifications/map/already_in_battle');
+			}
+			
 			setNotification({
-				text: error?.message || 'Attack failed',
+				text: errorText,
 				palette: 'red'
 			});
 		}
@@ -2798,9 +2848,9 @@ useEffect(() => {
 			// Единственный источник правды для defense/current_hp — WS события.
 			const healAmount = Number(response.heal_amount ?? 0);
 			
-			// Показываем уведомление об успешной защите
+			// Показываем уведомление об успешной защите (текст из локализации, HP из ответа бэка)
 			setNotification({
-				text: response.message || `Defense successful! Healed for ${response.heal_amount} HP`,
+				text: t('notifications/map/defense_success').replace('{amount}', String(healAmount)),
 				palette: 'green'
 			});
 			
@@ -2809,8 +2859,13 @@ useEffect(() => {
 			console.error(`Failed to defend ${selected.mineId ? 'mine' : 'tile'}:`, error);
 			
 			// Показываем уведомление об ошибке
+			let errorText = t('notifications/map/defense_failed');
+			if (error instanceof AlreadyInBattleError) {
+				errorText = t('notifications/map/already_in_defense');
+			}
+			
 			setNotification({
-				text: error?.message || 'Defense failed',
+				text: errorText,
 				palette: 'red'
 			});
 		}
@@ -2970,37 +3025,38 @@ useEffect(() => {
 			
 			{selected.tile && modalType === 'contribute' && (
         <TileModal_Contribute 
-					tile={selected.tile} 
-					factions={factions}
-					onClose={() => {
-						setSelected({ tile: null, mineId: undefined });
-						setModalType('basic');
-					}} 
-					role={role}
+				tile={selected.tile} 
+				factions={factions}
+				onClose={() => {
+					setSelected({ tile: null, mineId: undefined });
+					setModalType('basic');
+				}} 
+				role={role}
           navigate={(next) => {
-						// ВАЖНО: при переходе в donation нужно сначала получить upgradeStatus,
-						// иначе модалка "исчезает" (условие рендера: modalType === 'donation' && upgradeStatus).
-						if (next === 'donation' && selected.tile) {
-							(async () => {
-								try {
-									const status = await getTileUpgradeStatus(selected.tile!.id);
-									setUpgradeStatus(status);
-									setModalType('donation');
-								} catch (err) {
-									console.error('❌ Failed to fetch upgrade status for donation modal:', err);
-									setNotification({
-										text: `Не удалось загрузить данные улучшения: ${err instanceof Error ? err.message : String(err)}`,
-										palette: 'red',
-									});
-									// Остаемся в текущей модалке, не закрываем.
-									setModalType('contribute');
-								}
-							})();
-							return;
-						}
-						setModalType(next as any);
-					}}
-				/>
+					// ВАЖНО: при переходе в donation нужно сначала получить upgradeStatus,
+					// иначе модалка "исчезает" (условие рендера: modalType === 'donation' && upgradeStatus).
+					if (next === 'donation' && selected.tile) {
+						(async () => {
+							try {
+								const status = await getTileUpgradeStatus(selected.tile!.id);
+								setUpgradeStatus(status);
+								setModalType('donation');
+						} catch (err) {
+							console.error('❌ Failed to fetch upgrade status for donation modal:', err);
+							setNotification({
+								text: t('notifications/map/load_upgrade_failed'),
+								palette: 'red',
+							});
+								// Остаемся в текущей модалке, не закрываем.
+								setModalType('contribute');
+							}
+						})();
+						return;
+					}
+					setModalType(next as any);
+				}}
+				onSetNotification={(notification) => setNotification(notification)}
+			/>
 			)}
 			
 		{selected.tile && modalType === 'defending' && (() => {
@@ -3305,6 +3361,33 @@ useEffect(() => {
 					currentHp={currentHp}
 					onCapture={handleCapture}
 					battleTimeRemaining={battleTimeRemaining}
+					onBattleEnd={() => {
+						// Таймер боя истек - проверяем результат и открываем модалку
+						let resultKey: string;
+						if (selected.mineId) {
+							resultKey = `mine:${selected.mineId}`;
+						} else if (actualTile.id.startsWith('mine-')) {
+							// Pseudo-tile ID для шахты
+							const mineId = actualTile.id.replace('mine-', '');
+							resultKey = `mine:${mineId}`;
+						} else {
+							// Обычная клетка
+							resultKey = `tile:${actualTile.id}`;
+						}
+						
+						const result = pendingBattleResultRef.current[resultKey];
+						
+						if (result) {
+							// Результат уже пришел - показываем модалку
+							const modalType = result.kind as ModalType;
+							setModalType(modalType);
+						} else {
+							// Результат еще не пришел - закрываем модалку и ждем
+							// Когда пользователь кликнет на клетку снова, модалка откроется автоматически
+							setSelected({ tile: null, mineId: undefined });
+							setModalType('basic');
+						}
+					}}
 				/>
 			);
 		})()}
@@ -3329,6 +3412,12 @@ useEffect(() => {
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
 			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			onImmunityEnd={() => {
+				// Успешная атака - открываем модалку инициации апгрейда с задержкой
+				setTimeout(() => {
+					setModalType('contribute');
+				}, 2000);
+			}}
 		/>
 	)}
 
@@ -3352,6 +3441,12 @@ useEffect(() => {
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
 			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			onImmunityEnd={() => {
+				// Провальная атака - открываем модалку инициации атаки с задержкой
+				setTimeout(() => {
+					setModalType('capture');
+				}, 2000);
+			}}
 		/>
 	)}
 
@@ -3375,6 +3470,12 @@ useEffect(() => {
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
 			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			onImmunityEnd={() => {
+				// Успешная защита - открываем модалку инициации апгрейда с задержкой
+				setTimeout(() => {
+					setModalType('contribute');
+				}, 2000);
+			}}
 		/>
 	)}
 
@@ -3398,6 +3499,12 @@ useEffect(() => {
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
 			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			onImmunityEnd={() => {
+				// Провальная защита - открываем модалку инициации атаки с задержкой
+				setTimeout(() => {
+					setModalType('capture');
+				}, 2000);
+			}}
 		/>
 	)}
 			
@@ -3434,6 +3541,29 @@ useEffect(() => {
 				onClose={() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
+				}}
+				onShowNotification={(text, palette) => setNotification({ text, palette })}
+				onGoalReached={async () => {
+					// Цель достигнута - переключаемся на модалку donation
+					try {
+						if (selected.mineId) {
+							const status = await getMineUpgradeStatus(selected.mineId);
+							setUpgradeStatus(status as any);
+						} else if (selected.tile) {
+							const status = await getTileUpgradeStatus(selected.tile.id);
+							setUpgradeStatus(status);
+						}
+						setModalType('donation');
+					} catch (err) {
+					console.error('❌ Failed to fetch upgrade status after goal reached:', err);
+					// Показываем уведомление и закрываем модалку
+					setNotification({
+						text: t('notifications/map/goal_reached_reload'),
+						palette: 'green'
+					});
+						setSelected({ tile: null, mineId: undefined });
+						setModalType('basic');
+					}
 				}}
 			/>
 		);
@@ -3503,18 +3633,18 @@ useEffect(() => {
 				upgradeTime={`${Math.floor(upgradeStatus.duration / 3600)}h`}
 				incomeBoost={selected.mineId ? null : 10}
 				earningsBoost={earningsBoost}
-				nextHp={upgradeEvent?.next_level_hp ?? null}
+				nextHp={null}
 				progress={(upgradeStatus.gold_collected / upgradeStatus.gold_cost) * 100}
 				currentGoal={upgradeStatus.gold_collected}
 				maxGoal={upgradeStatus.gold_cost}
 				timeLeft={upgradeStatus.time_left}
 				isActiveUpgrade={true}
 				onOpenGoldContribution={() => {
-					// Проверяем, достаточно ли собрано золота
-					if (upgradeStatus.gold_collected >= upgradeStatus.gold_cost) {
-						// Показываем зеленое уведомление
-						setNotification({ text: 'Enough gold has been collected', palette: 'green' });
-					} else {
+				// Проверяем, достаточно ли собрано золота
+				if (upgradeStatus.gold_collected >= upgradeStatus.gold_cost) {
+					// Показываем зеленое уведомление
+					setNotification({ text: t('notifications/map/enough_gold_collected'), palette: 'green' });
+				} else {
 						// Открываем модалку для доната
 						setModalType('gold_contribution');
 					}
@@ -3546,12 +3676,12 @@ useEffect(() => {
 								const status = await getMineUpgradeStatus(selected.mineId!);
 								setUpgradeStatus(status as any);
 								setModalType('donation');
-							} catch (err) {
-								console.error('❌ Failed to fetch mine upgrade status for donation modal:', err);
-								setNotification({
-									text: `Не удалось загрузить данные улучшения шахты: ${err instanceof Error ? err.message : String(err)}`,
-									palette: 'red',
-								});
+						} catch (err) {
+							console.error('❌ Failed to fetch mine upgrade status for donation modal:', err);
+							setNotification({
+								text: t('notifications/map/load_upgrade_failed'),
+								palette: 'red',
+							});
 								setModalType('mine_info');
 							}
 						})();

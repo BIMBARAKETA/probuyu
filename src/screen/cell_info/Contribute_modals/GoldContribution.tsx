@@ -32,6 +32,8 @@ interface TileModalGoldContributionProps {
 	tileId?: string;
 	mineId?: string;
 	onClose: () => void;
+	onShowNotification?: (text: string, palette: 'green' | 'red') => void;
+	onGoalReached?: () => void; // Callback когда цель достигнута
 }
 
 // Текст цели с монеткой
@@ -425,7 +427,9 @@ export default function TileModalGoldContribution({
 	maxGoal = 1000,
 	tileId,
 	mineId,
-	onClose
+	onClose,
+	onShowNotification,
+	onGoalReached
 }: TileModalGoldContributionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
@@ -436,7 +440,9 @@ export default function TileModalGoldContribution({
 	const failureText = t('map/gold_contribution/failure_fee');
 	const balanceLabel = t('map/gold_contribution/your_balance');
 	const [inputValue, setInputValue] = React.useState('');
+	// Замораживаем цели при открытии модалки
 	const [goalValue, setGoalValue] = React.useState(currentGoal);
+	const [frozenMaxGoal] = React.useState(maxGoal); // Замороженная максимальная цель
 	const [isGoalAnimating, setIsGoalAnimating] = React.useState(false);
 	const [isCoinSpinning, setIsCoinSpinning] = React.useState(false);
 	const [currentBalance, setCurrentBalance] = React.useState(balance);
@@ -445,14 +451,7 @@ export default function TileModalGoldContribution({
 	const [isBorderAnimating, setIsBorderAnimating] = React.useState(false);
 	const [isContributionAnimating, setIsContributionAnimating] = React.useState(false);
 	
-	// Синхронизируем goalValue с props currentGoal (актуальные данные из events)
-	// НО не обновляем во время анимации вклада
-	React.useEffect(() => {
-		if (!isContributionAnimating) {
-			// console.log(`🔄 [GoldContribution] Updating goalValue from ${goalValue} to ${currentGoal}`);
-			setGoalValue(currentGoal);
-		}
-	}, [currentGoal, isContributionAnimating]);
+	// НЕ синхронизируем goalValue с props - она только увеличивается при внесении
 	
 	// Синхронизируем currentBalance с props balance
 	// НО не обновляем во время анимации вклада
@@ -507,113 +506,132 @@ export default function TileModalGoldContribution({
 				
 				// console.log('✅ Gold contribution successful');
 					
-					// После успешного запроса запускаем анимацию
-					setIsCoinSpinning(true);
-					setIsContributionAnimating(true); // Блокируем синхронизацию с props во время анимации
+				// После успешного запроса запускаем анимацию
+				setIsCoinSpinning(true);
+				setIsContributionAnimating(true); // Блокируем синхронизацию с props во время анимации
+				
+				// Анимация уменьшения inputValue, currentBalance и увеличения goalValue
+				let currentInput = currentInputValue;
+				let currentGoal = goalValue;
+				let currentBal = currentBalance;
+				let step = 0;
 					
-					// Анимация уменьшения inputValue, currentBalance и увеличения goalValue
-					let currentInput = currentInputValue;
-					let currentGoal = goalValue;
-					let currentBal = currentBalance;
-					let step = 0;
-					
-					const animateStep = () => {
-						if (currentInput > 0) {
-							currentInput--;
-							currentGoal++;
-							currentBal--;
-							setInputValue(currentInput.toString());
-							setGoalValue(currentGoal);
-							setCurrentBalance(currentBal);
-							
-							// Проверяем, кратно ли 50
-							if (currentGoal % 50 === 0) {
-								triggerGoalAnimation();
-							}
-							
-							step++;
-							// Скорость по группам
-							let delay;
-							if (step <= 50) {
-								delay = 40;
-							} else if (step <= 100) {
-								delay = 30;
-							} else if (step <= 150) {
-								delay = 20;
-							} else {
-								delay = 20;
-							}
-							
-							setTimeout(animateStep, delay);
-						} else {
-							setIsCoinSpinning(false);
-							setIsContributionAnimating(false); // Разблокируем синхронизацию после анимации
-							// console.log('✅ [GoldContribution] Animation finished, values will sync with props on next update');
+				const animateStep = () => {
+					if (currentInput > 0) {
+						currentInput--;
+						currentGoal++;
+						currentBal--;
+						setInputValue(currentInput > 0 ? currentInput.toString() : ''); // Очищаем поле когда 0
+						setGoalValue(currentGoal);
+						setCurrentBalance(currentBal);
+						
+						// Проверяем, кратно ли 50
+						if (currentGoal % 50 === 0) {
+							triggerGoalAnimation();
 						}
-					};
+						
+						step++;
+						// Скорость по группам
+						let delay;
+						if (step <= 50) {
+							delay = 40;
+						} else if (step <= 100) {
+							delay = 30;
+						} else if (step <= 150) {
+							delay = 20;
+						} else {
+							delay = 20;
+						}
+						
+					setTimeout(animateStep, delay);
+				} else {
+					setIsCoinSpinning(false);
+					setIsContributionAnimating(false); // Разблокируем синхронизацию после анимации
+					// console.log('✅ [GoldContribution] Animation finished');
+					
+					// Проверяем, достигнута ли цель
+					if (currentGoal >= frozenMaxGoal && onGoalReached) {
+						// Небольшая задержка перед переключением для лучшего UX
+						setTimeout(() => {
+							onGoalReached();
+						}, 500);
+					}
+				}
+			};
 					
 					animateStep();
 					
-				} catch (error) {
-					console.error('❌ Failed to contribute gold:', error);
-					// В случае ошибки показываем ошибку пользователю
-					setIsNotEnoughGold(true);
-					setTimeout(() => {
-						setIsTextAnimating(true);
-						setIsBorderAnimating(true);
-					}, 300);
-					setTimeout(() => {
-						setIsTextAnimating(false);
-						setIsBorderAnimating(false);
-						setIsNotEnoughGold(false);
-					}, 300 + 300 + 1000);
+			} catch (error) {
+				console.error('❌ Failed to contribute gold:', error);
+				// В случае ошибки API (истечение времени, ошибка сервера и т.д.) показываем уведомление и закрываем модалку
+				// Анимацию "недостаточно золота" показываем только при проверке баланса выше
+				if (onShowNotification) {
+					// Проверяем, содержит ли ошибка информацию о конкретной проблеме
+					const errorMessage = error instanceof Error ? error.message : String(error);
+					if (errorMessage.includes('Upgrade not initiated') || errorMessage.includes('not initiated') || errorMessage.includes('expired') || errorMessage.includes('ended')) {
+						onShowNotification(t('notifications/map/upgrade_time_expired'), 'red');
+					} else if (errorMessage.includes('not enough') || errorMessage.includes('insufficient')) {
+						onShowNotification(t('notifications/map/not_enough_gold'), 'red');
+					} else {
+						onShowNotification(t('notifications/map/contribute_failed'), 'red');
+					}
 				}
+				onClose();
+			}
 				return;
 			}
 			
-			// Fallback: старая анимация без API запроса
-			setIsCoinSpinning(true);
-			
-			// Анимация уменьшения inputValue, currentBalance и увеличения goalValue с ускорением
-			let currentInput = currentInputValue;
-			let currentGoal = goalValue;
-			let currentBal = currentBalance;
-			let step = 0;
-			const animateStep = () => {
-				if (currentInput > 0) {
-					currentInput--;
-					currentGoal++;
-					currentBal--;
-					setInputValue(currentInput.toString());
-					setGoalValue(currentGoal);
-					setCurrentBalance(currentBal);
-					
-					// Проверяем, кратно ли 50
-					if (currentGoal % 50 === 0) {
-						triggerGoalAnimation();
-					}
-					
-					step++;
-					// Скорость по группам: первые 50 - 40ms, вторые 50 - 30ms, третьи 50 - 20ms, остальные - 20ms
-					let delay;
-					if (step <= 50) {
-						delay = 40; // Первые 50 чисел
-					} else if (step <= 100) {
-						delay = 30; // Вторые 50 чисел
-					} else if (step <= 150) {
-						delay = 20; // Третьи 50 чисел
-					} else {
-						delay = 20; // Остальные числа
-					}
-					
-					setTimeout(animateStep, delay);
-				} else {
-					// Останавливаем вращение монетки когда анимация завершена
-					setIsCoinSpinning(false);
+		// Fallback: старая анимация без API запроса
+		setIsCoinSpinning(true);
+		
+		// Анимация уменьшения inputValue, currentBalance и увеличения goalValue с ускорением
+		let currentInput = currentInputValue;
+		let currentGoal = goalValue;
+		let currentBal = currentBalance;
+		let step = 0;
+		const animateStep = () => {
+			if (currentInput > 0) {
+				currentInput--;
+				currentGoal++;
+				currentBal--;
+				setInputValue(currentInput > 0 ? currentInput.toString() : ''); // Очищаем поле когда 0
+				setGoalValue(currentGoal);
+				setCurrentBalance(currentBal);
+				
+				// Проверяем, кратно ли 50
+				if (currentGoal % 50 === 0) {
+					triggerGoalAnimation();
 				}
-			};
+				
+				step++;
+				// Скорость по группам: первые 50 - 40ms, вторые 50 - 30ms, третьи 50 - 20ms, остальные - 20ms
+				let delay;
+				if (step <= 50) {
+					delay = 40; // Первые 50 чисел
+				} else if (step <= 100) {
+					delay = 30; // Вторые 50 чисел
+				} else if (step <= 150) {
+					delay = 20; // Третьи 50 чисел
+				} else {
+					delay = 20; // Остальные числа
+				}
+				
+			setTimeout(animateStep, delay);
+		} else {
+			// Останавливаем вращение монетки когда анимация завершена
+			setIsCoinSpinning(false);
 			
-			animateStep();
+			// Проверяем, достигнута ли цель
+			if (currentGoal >= frozenMaxGoal && onGoalReached) {
+				// Небольшая задержка перед переключением для лучшего UX
+				setTimeout(() => {
+					onGoalReached();
+				}, 500);
+			}
+		}
+	};
+		
+		animateStep();
 		}
 	};
 
@@ -626,35 +644,37 @@ export default function TileModalGoldContribution({
 			onClose={onClose}
 			width={358}
 			height={isNotEnoughGold ? 418 : 394}
+			heightTransitionDuration={0.3}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/gold_contribution/title')}
 			titleFontSize={titleFontSize}
 		>
-			<InnerContainer
-				currentGoal={goalValue}
-				maxGoal={maxGoal}
-				isAnimating={isGoalAnimating}
-				isCoinSpinning={isCoinSpinning}
-				isNotEnoughGold={isNotEnoughGold}
-				goalLabel={goalLabel}
-				inputValue={inputValue}
-				onInputChange={setInputValue}
-				onNumberClick={handleNumberClick}
-				isTextAnimating={isTextAnimating}
-				isBorderAnimating={isBorderAnimating}
-				notEnoughText={notEnoughText}
-				failureText={failureText}
-			/>
+		<InnerContainer
+			currentGoal={goalValue}
+			maxGoal={frozenMaxGoal}
+			isAnimating={isGoalAnimating}
+			isCoinSpinning={isCoinSpinning}
+			isNotEnoughGold={isNotEnoughGold}
+			goalLabel={goalLabel}
+			inputValue={inputValue}
+			onInputChange={setInputValue}
+			onNumberClick={handleNumberClick}
+			isTextAnimating={isTextAnimating}
+			isBorderAnimating={isBorderAnimating}
+			notEnoughText={notEnoughText}
+			failureText={failureText}
+		/>
 			<BalanceWithCoin balance={currentBalance} isCoinSpinning={isCoinSpinning} label={balanceLabel} titleMultiline={isTitleMultiline} />
-			<Button 
-				text={t('map/contribute/button_contribute_gold')}
-				top={isNotEnoughGold ? 356 : 332} 
-				left={14} 
-				onClick={handleContributeClick}
-				palette="green"
-			/>
-			<ButtonMask isVisible={inputValue !== '' && inputValue !== '0'} isNotEnoughGold={isNotEnoughGold} />
+		<Button 
+			text={t('map/contribute/button_contribute_gold')}
+			top={isNotEnoughGold ? 356 : 332} 
+			left={14} 
+			onClick={handleContributeClick}
+			palette="green"
+			disabled={goalValue >= frozenMaxGoal}
+		/>
+		<ButtonMask isVisible={inputValue !== '' && inputValue !== '0'} isNotEnoughGold={isNotEnoughGold} />
 		</ModalContainer>
 	);
 }

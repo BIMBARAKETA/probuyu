@@ -17,7 +17,7 @@ interface BlockTexts {
 }
 
 interface InfoBlocksConfig {
-	count: 2 | 4; // Количество блоков
+	count: 2 | 3 | 4; // Количество блоков
 	height?: number; // Высота каждого блока (по умолчанию 58)
 	blocks: BlockTexts[]; // Тексты для каждого блока
 }
@@ -359,7 +359,7 @@ export default function DetailedInfoWidget({
 	
 	// Высота для infoBlocks (если есть)
 	const infoBlocksHeight = infoBlocks 
-		? (infoBlocks.count === 4 ? blockHeight + 59 : blockHeight)
+		? (infoBlocks.count === 4 || infoBlocks.count === 3 ? blockHeight + 59 : blockHeight)
 		: 0;
 	
 	// Базовая высота контейнера (прямоугольник + отступы)
@@ -654,6 +654,136 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
+						/>
+					)}
+				</>
+			)}
+			
+			{/* Info Blocks для 3 блоков */}
+			{infoBlocks && infoBlocks.count === 3 && (
+				<>
+					{/* Верхний ряд - 2 блока */}
+					{/* Первый блок (верхний левый) - фон */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							left: -1,
+							width: blockWidth,
+							height: blockHeight,
+							background: colors.blue_container,
+							zIndex: 43,
+						}}
+					/>
+					{/* Первый блок (верхний левый) - контур */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							left: -1,
+							width: blockWidth,
+							height: blockHeight,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
+							pointerEvents: 'none',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Второй блок (верхний правый) - фон */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							right: -1,
+							width: blockWidth,
+							height: blockHeight,
+							background: colors.blue_container,
+							zIndex: 43,
+						}}
+					/>
+					{/* Второй блок (верхний правый) - контур */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							right: -1,
+							width: blockWidth,
+							height: blockHeight,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
+							pointerEvents: 'none',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Вертикальная линия между верхними блоками */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59,
+							left: '50%',
+							transform: 'translateX(-50%)',
+							width: 1,
+							height: blockHeight - 2,
+							background: 'rgba(255, 255, 255, 0.2)',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Нижний ряд - 1 блок на всю ширину */}
+					{/* Третий блок (нижний на всю ширину) - фон */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: -1,
+							left: -1,
+							right: -1,
+							width: innerWidth + (padding * 2) + 2,
+							height: 58,
+							background: colors.blue_container,
+							zIndex: 43,
+						}}
+					/>
+					{/* Третий блок (нижний на всю ширину) - контур */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: -1,
+							left: -1,
+							right: -1,
+							width: innerWidth + (padding * 2) + 2,
+							height: 58,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
+							pointerEvents: 'none',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Тексты для блоков */}
+					{/* Верхний левый блок */}
+					{infoBlocks.blocks[0] && (
+						<BlockTextsComponent 
+							block={infoBlocks.blocks[0]}
+							blockTop={totalHeight - blockHeight - 59}
+							blockLeft={blockWidth / 2}
+							language={language}
+						/>
+					)}
+					{/* Верхний правый блок */}
+					{infoBlocks.blocks[1] && (
+						<BlockTextsComponent 
+							block={infoBlocks.blocks[1]}
+							blockTop={totalHeight - blockHeight - 59}
+							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
+						/>
+					)}
+					{/* Нижний блок на всю ширину */}
+					{infoBlocks.blocks[2] && (
+						<BlockTextsComponent 
+							block={infoBlocks.blocks[2]}
+							blockTop={totalHeight - 58}
+							blockLeft={(innerWidth + (padding * 2)) / 2}
 							language={language}
 						/>
 					)}

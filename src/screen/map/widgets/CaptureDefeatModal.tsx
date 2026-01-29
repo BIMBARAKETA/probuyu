@@ -15,9 +15,10 @@ interface DefeatModalProps {
 	mineData?: ApiMine;
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
+	onImmunityEnd?: () => void; // Коллбэк при истечении иммунитета
 }
 
-export default function DefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: DefeatModalProps): ReactElement {
+export default function DefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at, onImmunityEnd }: DefeatModalProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
@@ -64,11 +65,16 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 				minutes: String(minutes).padStart(2, '0'),
 				seconds: String(seconds).padStart(2, '0'),
 			});
+			
+			// Проверяем, истек ли иммунитет
+			if (remaining === 0 && onImmunityEnd) {
+				onImmunityEnd();
+			}
 		};
 		tick();
 		const id = window.setInterval(tick, 1000);
 		return () => window.clearInterval(id);
-	}, [immunity_expires_at]);
+	}, [immunity_expires_at, onImmunityEnd]);
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
 	const attackPercent = totalValue > 0 ? attackWithBonus / totalValue : 0.5;

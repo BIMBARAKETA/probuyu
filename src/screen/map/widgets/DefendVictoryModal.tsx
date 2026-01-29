@@ -15,9 +15,10 @@ interface VictoryModalProps {
 	mineData?: ApiMine;
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
+	onImmunityEnd?: () => void; // Коллбэк при истечении иммунитета
 }
 
-export default function DefendVictoryModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: VictoryModalProps): ReactElement {
+export default function DefendVictoryModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at, onImmunityEnd }: VictoryModalProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
@@ -63,11 +64,16 @@ export default function DefendVictoryModal({ onClose, tileData, mineData, battle
 				minutes: String(minutes).padStart(2, '0'),
 				seconds: String(seconds).padStart(2, '0'),
 			});
+			
+			// Проверяем, истек ли иммунитет
+			if (remaining === 0 && onImmunityEnd) {
+				onImmunityEnd();
+			}
 		};
 		tick();
 		const id = window.setInterval(tick, 1000);
 		return () => window.clearInterval(id);
-	}, [immunity_expires_at]);
+	}, [immunity_expires_at, onImmunityEnd]);
 	
 	// Для защиты: зелёная (защита+HP) должна быть СЛЕВА, красная (атака) справа
 	const defensePercent = totalValue > 0 ? defensePlusHpValue / totalValue : 0.5;

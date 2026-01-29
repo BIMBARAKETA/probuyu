@@ -192,6 +192,7 @@ map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
 map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
 map/tile_info/gold,ЗОЛОТО,GOLD
 map/tile_info/level,УРОВЕНЬ,LEVEL
+map/tile_info/team,КОМАНДА,TEAM
 map/tile_info/hp,ХП,HP
 map/tile_info/damage,УРОН,DAMAGE
 map/tile_info/your_attack,Ваш урон,Your attack
@@ -432,6 +433,7 @@ map/donation/no_donors_yet,Еще нет доноров,No donors yet
 map/donation/button_start_funding,начать сбор,START FUNDING
 map/donation/button_donate,донатить,DONATE
 map/donation/button_invest,инвестировать,INVEST
+map/donation/goal_reached,Золото собрано дождитесь времени окончания улучшения клетки,Gold collected wait for upgrade completion time
 notifications/faction/change_cooldown,"Вы сможете сменить фракцию только через 24 часа.","You will only be able to change your faction after 24 hours."
 notifications/faction/join_success,Успешно вступили во фракцию!,Successfully joined faction!
 notifications/faction/join_failed,Не удалось вступить во фракцию,Failed to join faction
@@ -443,7 +445,21 @@ notifications/map/mine_gold_collected,Золото для улучшения ш�
 notifications/map/attack_success_tile,Атака клетки успешна,Tile attack successful
 notifications/map/attack_success_mine,Атака шахты успешна,Mine attack successful
 notifications/map/attack_failed,Атака не удалась,Attack failed
+notifications/map/already_in_battle,Вы можете атаковать только раз в минуту,You can attack only once per minute
+notifications/map/already_in_defense,Вы можете защищать только раз в минуту,You can defend only once per minute
 notifications/map/defense_success,Защита успешна! Восстановлено {amount} HP,Defense successful! Healed for {amount} HP
+notifications/map/defense_failed,Защита не удалась,Defense failed
+notifications/map/attack_success,АТАКА УСПЕШНА! НАНЕСЕНО УРОНА: {damage},ATTACK SUCCESSFUL! TOTAL DAMAGE: {damage}
+notifications/map/upgrade_time_expired,Время на улучшение истекло,Upgrade time has expired
+notifications/map/not_enough_gold,Недостаточно золота,Not enough gold
+notifications/map/contribute_failed,Не удалось внести золото,Failed to contribute gold
+notifications/map/initiate_failed,Не удалось начать улучшение,Failed to initiate upgrade
+notifications/map/neighbors_upgrading,Улучшение соседних клеток уже идёт,Neighbors upgrade already in progress
+notifications/map/mine_initiate_failed,Не удалось начать улучшение шахты,Failed to initiate mine upgrade
+notifications/map/goal_reached,Золото собрано,Goal reached
+notifications/map/enough_gold_collected,Золото собрано,Enough gold has been collected
+notifications/map/load_upgrade_failed,Не удалось загрузить данные улучшения,Failed to load upgrade data
+notifications/map/goal_reached_reload,Цель достигнута! Перезагрузите страницу для продолжения,Goal reached! Reload page to continue
 capture_report/you_lose,Ты проиграл,You lose
 capture_report/attack_failed,Атака не удалась,The attack has failed
 capture_report/you_win,Ты победил,You win

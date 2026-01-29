@@ -177,28 +177,38 @@ export default function TileModal_MineInfo({ onClose, mineId, mine, onSetNotific
 			await initiateMineUpgrade(mineId);
 			// Переходим на экран доната (как в Contribute для обычного тайла).
 			navigate('donation');
-		} catch (error: any) {
-			console.error('❌ Mine upgrade failed:', error);
+	} catch (error: any) {
+		console.error('❌ Mine upgrade failed:', error);
 
-			// Извлекаем сообщение об ошибке из разных форматов ответа
-			let errorMessage = t('map/mine/upgrade_failed');
-			if (error) {
-				if (typeof error === 'string') {
-					errorMessage = error;
-				} else if (error.detail) {
-					errorMessage = error.detail;
-				} else if (error.message) {
-					errorMessage = error.message;
-				} else if (error.error) {
-					errorMessage = typeof error.error === 'string' ? error.error : error.error.message || error.error.detail || errorMessage;
-				}
+		// Извлекаем сообщение об ошибке из разных форматов ответа
+		let errorMsg = '';
+		if (error) {
+			if (typeof error === 'string') {
+				errorMsg = error;
+			} else if (error.detail) {
+				errorMsg = error.detail;
+			} else if (error.message) {
+				errorMsg = error.message;
+			} else if (error.error) {
+				errorMsg = typeof error.error === 'string' ? error.error : error.error.message || error.error.detail || '';
 			}
-			
-			onSetNotification?.({
-				text: errorMessage,
-				palette: 'red',
-			});
 		}
+		
+		// Определяем понятное сообщение в зависимости от типа ошибки
+		let userMessage = t('notifications/map/mine_initiate_failed');
+		if (errorMsg.includes('Neighbors upgrade in progress')) {
+			userMessage = t('notifications/map/neighbors_upgrading');
+		} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
+			userMessage = t('notifications/map/not_enough_gold');
+		} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
+			userMessage = t('notifications/map/upgrade_time_expired');
+		}
+		
+		onSetNotification?.({
+			text: userMessage,
+			palette: 'red',
+		});
+	}
 	};
 	
 		const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
