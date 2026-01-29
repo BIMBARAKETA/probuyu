@@ -1325,6 +1325,8 @@ export class PixiHexGrid {
 	
 	/**
 	 * Запустить таймер обновления событий
+	 * ОПТИМИЗАЦИЯ: Таймер теперь только вызывает renderCallback без пересоздания спрайтов
+	 * (time_remaining декрементируется в MapScreen)
 	 */
 	private startEventTimer(): void {
 		// Если таймер уже запущен, ничего не делаем
@@ -1332,16 +1334,17 @@ export class PixiHexGrid {
 			return;
 		}
 		
-	// Обновляем события каждую секунду
-	this.timerUpdateInterval = window.setInterval(() => {
-		if (this.currentEvents.length > 0) {
-			this.updateEventLayer(
-				this.currentEvents,
-				this.currentTiles,
-				this.currentMines,
-				this.currentClientFactionId,
-				this.currentFactions
-			);
+		// ОПТИМИЗАЦИЯ: Обновляем только слой событий (без пересоздания тайлов)
+		this.timerUpdateInterval = window.setInterval(() => {
+			if (this.currentEvents.length > 0) {
+				// Обновляем только слой событий (легковесная операция)
+				this.updateEventLayer(
+					this.currentEvents,
+					this.currentTiles,
+					this.currentMines,
+					this.currentClientFactionId,
+					this.currentFactions
+				);
 				
 				// Принудительно перерисовываем stage
 				if (this.renderCallback) {

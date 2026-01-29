@@ -5,6 +5,12 @@ import { RendererManager } from './RendererManager';
 import type { RenderData } from './IMapRenderer';
 import { MOCK_MODE } from '../../config';
 
+// ОПТИМИЗАЦИЯ: Интерфейс для хранения последних данных рендера
+interface LastRenderData extends RenderData {
+	// Маркер для проверки инициализации
+	initialized: boolean;
+}
+
 // Import BattleInteractionType from old implementation
 type BattleInteractionType = 'our_attack' | 'enemy_attack_our_tile' | 'other_battle' | null;
 
@@ -63,6 +69,9 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	useEffect(() => {
 		onRenderCompleteRef.current = onRenderComplete;
 	}, [onRenderComplete]);
+	
+	// ОПТИМИЗАЦИЯ: Ref для хранения последних данных (чтобы не пересоздавать при каждом view изменении)
+	const lastRenderDataRef = useRef<LastRenderData | null>(null);
 	
 	// Renderer manager
 	const rendererManagerRef = useRef<RendererManager | null>(null);
@@ -210,14 +219,14 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		// Получаем границы допустимой области видимости из renderer (красный прямоугольник)
 		const renderer = rendererManagerRef.current?.getRenderer();
 		if (!renderer) {
-			console.log('🔒 [DEBUG] constrainView: renderer not ready');
+			// console.log('🔒 [DEBUG] constrainView: renderer not ready');
 			// Если границы не готовы, возвращаем view без изменений
 			return { ...view, scale: constrainedScale };
 		}
 		
 		// Проверяем что метод существует (WebGLRenderer)
 		if (!('getViewportBounds' in renderer)) {
-			console.log('🔒 [DEBUG] constrainView: getViewportBounds method not found');
+			// console.log('🔒 [DEBUG] constrainView: getViewportBounds method not found');
 			return { ...view, scale: constrainedScale };
 		}
 		
@@ -574,38 +583,74 @@ useEffect(() => {
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 }, []); // Пустой массив зависимостей - настраиваем observer только один раз
 	
-	// Рендеринг карты
+	// Ref для текущих view значений (чтобы использовать актуальные при полном рендере)
+	const viewRef = useRef(view);
+	viewRef.current = view;
+	
+	// ОПТИМИЗАЦИЯ: Refs для events и tileDamage (они меняются каждую секунду из-за таймера)
+	const eventsRef = useRef(events);
+	eventsRef.current = events;
+	const tileDamageRef = useRef(tileDamage);
+	tileDamageRef.current = tileDamage;
+
+	// ОПТИМИЗАЦИЯ: Быстрое обновление view - срабатывает при каждом перемещении/зуме
 	useEffect(() => {
-		console.log('🎨 [DEBUG] Render useEffect triggered:', { 
-			rendererStatus, 
-			tilesCount: apiTiles.length, 
-			visibleTileIdsSize: visibleTileIds?.size 
-		});
+		if (rendererStatus !== 'ready') return;
+		
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) return;
+		
+		// Только обновляем view трансформацию (без пересоздания спрайтов)
+		if (lastRenderDataRef.current) {
+			lastRenderDataRef.current.viewX = view.x;
+			lastRenderDataRef.current.viewY = view.y;
+			lastRenderDataRef.current.viewScale = view.scale;
+			lastRenderDataRef.current.width = canvasSize.width;
+			lastRenderDataRef.current.height = canvasSize.height;
+			
+			// Вызываем легковесный метод обновления view
+			if ('updateViewOnly' in renderer) {
+				(renderer as any).updateViewOnly(view.x, view.y, view.scale, canvasSize.width, canvasSize.height);
+			}
+		}
+	}, [rendererStatus, view.x, view.y, view.scale, canvasSize.width, canvasSize.height]);
+
+	// Полное обновление данных - срабатывает только при изменении tiles/mines/factions
+	// ВАЖНО: events и tileDamage НЕ в зависимостях (они меняются каждую секунду!)
+	useEffect(() => {
+		// console.log('🎨 [DEBUG] Full render useEffect triggered:', { 
+		// 	rendererStatus, 
+		// 	tilesCount: apiTiles.length, 
+		// 	visibleTileIdsSize: visibleTileIds?.size 
+		// });
 		
 		if (rendererStatus !== 'ready') {
-			console.log('⏸️ [DEBUG] Renderer not ready, skipping render');
+			// console.log('⏸️ [DEBUG] Renderer not ready, skipping render');
 			return;
 		}
 		
 		const renderer = rendererManagerRef.current?.getRenderer();
 		if (!renderer) {
-			console.log('❌ [DEBUG] No renderer available');
+			// console.log('❌ [DEBUG] No renderer available');
 			return;
 		}
+		
+		// Используем актуальные значения из refs
+		const currentView = viewRef.current;
 		
 		// Подготовка данных для рендеринга
 		const renderData: RenderData = {
 			tiles: apiTiles,
 			mines: mines,
-			events: events,
+			events: eventsRef.current, // Из ref!
 			factions: factions,
 			clientFactionId: clientFactionId,
 			immunityOutcomeByKey: immunityOutcomeByKey,
-			tileDamage: tileDamage,
+			tileDamage: tileDamageRef.current, // Из ref!
 			visibleTileIds: visibleTileIds, // FOG OF WAR
-			viewX: view.x,
-			viewY: view.y,
-			viewScale: view.scale,
+			viewX: currentView.x,
+			viewY: currentView.y,
+			viewScale: currentView.scale,
 			width: canvasSize.width,
 			height: canvasSize.height,
 			tileWidth: tileWidth,
@@ -614,22 +659,25 @@ useEffect(() => {
 			rows: rows,
 		};
 		
-		console.log('✅ [DEBUG] Calling renderer.render() with data:', {
-			tiles: renderData.tiles.length,
-			mines: renderData.mines.length,
-			visibleTileIds: renderData.visibleTileIds?.size,
-		});
+		// Сохраняем для быстрого обновления view
+		lastRenderDataRef.current = { ...renderData, initialized: true };
+		
+		// console.log('✅ [DEBUG] Calling renderer.render() with data:', {
+		// 	tiles: renderData.tiles.length,
+		// 	mines: renderData.mines.length,
+		// 	visibleTileIds: renderData.visibleTileIds?.size,
+		// });
 		
 		// Рендерим (WebGL рендерер может быть асинхронным)
 	const result = renderer.render(renderData);
 	if (result instanceof Promise) {
 		result
 			.then(() => {
-				console.log('✅ [DEBUG] Render completed successfully, tiles:', apiTiles.length);
+				// console.log('✅ [DEBUG] Render completed successfully, tiles:', apiTiles.length);
 				
 				// НЕ вызываем onRenderComplete если нет данных (первый рендер)
 				if (apiTiles.length === 0) {
-					console.log('⏭️ [DEBUG] Skipping onRenderComplete - no tiles to render yet');
+					// console.log('⏭️ [DEBUG] Skipping onRenderComplete - no tiles to render yet');
 					return;
 				}
 				
@@ -637,7 +685,7 @@ useEffect(() => {
 		requestAnimationFrame(() => {
 			requestAnimationFrame(() => {
 				requestAnimationFrame(() => {
-					console.log('📞 [DEBUG] 3 RAF completed, checking bounds');
+					// console.log('📞 [DEBUG] 3 RAF completed, checking bounds');
 					
 					// Применяем bounds constraints если они ещё не применены
 					if (!boundsAppliedRef.current && initialViewSetRef.current) {
@@ -645,13 +693,13 @@ useEffect(() => {
 						if (renderer && 'getViewportBounds' in renderer) {
 							const bounds = (renderer as any).getViewportBounds();
 							if (bounds && !(bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) {
-								console.log('🔒 [DEBUG] Bounds ready, applying constraints...');
+								// console.log('🔒 [DEBUG] Bounds ready, applying constraints...');
 								setView(currentView => {
 									const constrained = constrainView(currentView);
-									console.log('🔒 [DEBUG] View corrected:', {
-										before: { x: currentView.x.toFixed(0), y: currentView.y.toFixed(0) },
-										after: { x: constrained.x.toFixed(0), y: constrained.y.toFixed(0) }
-									});
+									// console.log('🔒 [DEBUG] View corrected:', {
+									// 	before: { x: currentView.x.toFixed(0), y: currentView.y.toFixed(0) },
+									// 	after: { x: constrained.x.toFixed(0), y: constrained.y.toFixed(0) }
+									// });
 									return constrained;
 								});
 								boundsAppliedRef.current = true;
@@ -660,7 +708,7 @@ useEffect(() => {
 								requestAnimationFrame(() => {
 									requestAnimationFrame(() => {
 										requestAnimationFrame(() => {
-											console.log('📞 [DEBUG] View corrected and rendered, calling onRenderComplete');
+											// console.log('📞 [DEBUG] View corrected and rendered, calling onRenderComplete');
 											if (onRenderCompleteRef.current) {
 												onRenderCompleteRef.current();
 											}
@@ -673,7 +721,7 @@ useEffect(() => {
 					}
 					
 					// Если bounds уже применены или не нужны, вызываем сразу
-					console.log('📞 [DEBUG] Calling onRenderComplete immediately');
+					// console.log('📞 [DEBUG] Calling onRenderComplete immediately');
 					if (onRenderCompleteRef.current) {
 						onRenderCompleteRef.current();
 					}
@@ -687,20 +735,21 @@ useEffect(() => {
 	} else {
 		// Для синхронных рендереров вызываем callback сразу
 		if (onRenderCompleteRef.current && apiTiles.length > 0) {
-			console.log('📞 [DEBUG] Calling onRenderComplete callback (sync)');
+			// console.log('📞 [DEBUG] Calling onRenderComplete callback (sync)');
 			onRenderCompleteRef.current();
 		}
 	}
 	}, [
 		rendererStatus,
-		apiTiles, mines, events, factions, // ИСПРАВЛЕНО: используем массивы как в main (не длины!)
+		apiTiles, mines, factions, // Данные карты (БЕЗ events и tileDamage!)
 		clientFactionId,
 		immunityOutcomeByKey,
-		tileDamage, // Добавлен tileDamage как в main
-		view, // Используем объект view как в main
-		canvasSize, // Используем объект canvasSize как в main
-		visibleTileIds, // FOG OF WAR: добавлено для обновления карты при изменении видимости
+		visibleTileIds, // FOG OF WAR
+		canvasSize.width, canvasSize.height,
 		tileWidth, tileHeight, cols, rows,
+		// ОПТИМИЗАЦИЯ: events, tileDamage, view.x, view.y, view.scale убраны из зависимостей!
+		// events и tileDamage меняются каждую секунду - используем refs
+		// view обрабатывается в отдельном useEffect
 	]);
 	
 	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }

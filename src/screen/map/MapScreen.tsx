@@ -360,6 +360,9 @@ useEffect(() => {
 useEffect(() => {
 	const interval = setInterval(() => {
 		setEvents(prevEvents => {
+			// Быстрый путь: если нет событий, ничего не делаем
+			if (prevEvents.length === 0) return prevEvents;
+			
 			// Декрементируем time_remaining и фильтруем истекшие
 			const updatedEvents = prevEvents
 				.map(event => ({
@@ -368,7 +371,6 @@ useEffect(() => {
 				}))
 				.filter(event => {
 					if (event.time_remaining <= 0) {
-						// console.log(`🧹 [MapScreen] Auto-removing expired event for ${event.tile_id}`);
 						// Очищаем tileDamage для этого события
 						setTileDamage(prev => {
 							const newDamage = { ...prev };
