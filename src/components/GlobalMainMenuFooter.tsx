@@ -9,11 +9,29 @@ export default function GlobalMainMenuFooter(): ReactElement | null {
 		setCurrentScreen,
 		activeItem,
 		setActiveItem,
+		setFlashNotification,
 		hasNonMainModalOpen,
 		isBottomBarHidden,
 	} = useNavigation();
 
 	const handleNavigate = (item: NavItemKey) => {
+		// Если пользователь не во фракции — не даём открыть карту, а ведём на вкладку фракций + уведомление
+		if (item === 'MAP') {
+			const factionId = (() => {
+				try {
+					return localStorage.getItem('fraction_id');
+				} catch {
+					return null;
+				}
+			})();
+			if (!factionId) {
+				setFlashNotification({ text: 'сначала вступите во фракцию', palette: 'red' });
+				setActiveItem('FACTION');
+				setCurrentScreen('FACTION');
+				return;
+			}
+		}
+
 		setActiveItem(item);
 
 		// Кнопка MAP всегда возвращает на карту

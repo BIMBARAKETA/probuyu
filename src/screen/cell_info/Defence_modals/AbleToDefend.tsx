@@ -24,10 +24,11 @@ interface TileModalAbleToDefendProps {
 	mineData?: ApiMine; // Если защищаем шахту — отрисовываем именно шахту
 }
 
-export default function TileModal_AbleToDefend({ tile, factions: _factions, onClose, navigate: _navigate, battleTimeRemaining, yourDefense, totalDefense, onDefend, mineData }: TileModalAbleToDefendProps): ReactElement {
+export default function TileModal_AbleToDefend({ tile, factions, onClose, navigate: _navigate, battleTimeRemaining, yourDefense, totalDefense, onDefend, mineData }: TileModalAbleToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [defenseCooldownSeconds, setDefenseCooldownSeconds] = useState<number>(0);
+	const isCapital = !mineData && factions.some(f => f.capital_tile_id === tile.id);
 
 	useEffect(() => {
 		setDefenseCooldownSeconds(Math.max(0, Number((tile as any).defense_cooldown_seconds ?? 0)));
@@ -101,6 +102,7 @@ export default function TileModal_AbleToDefend({ tile, factions: _factions, onCl
 		/>
 		<DetailedInfoWidget
 			top={134}
+			isCapital={isCapital}
 			tileData={mineData ? undefined : { zone: tile.zone, level: tile.level, texture: tile.texture }}
 			mineData={mineData}
 			infoBlocks={{

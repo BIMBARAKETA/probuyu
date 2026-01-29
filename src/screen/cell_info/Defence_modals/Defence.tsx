@@ -19,10 +19,11 @@ interface TileModalDefenceProps {
 	onCloseNotification?: () => void;
 }
 
-export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, yourDefense, totalDefense }: TileModalDefenceProps): ReactElement {
+export default function TileModalDefence({ tile, factions, onClose, onDefend, yourDefense, totalDefense }: TileModalDefenceProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [defenseCooldownSeconds, setDefenseCooldownSeconds] = useState<number>(0);
+	const isCapital = factions.some(f => f.capital_tile_id === tile.id);
 
 	React.useEffect(() => {
 		setDefenseCooldownSeconds(Math.max(0, Number((tile as any).defense_cooldown_seconds ?? 0)));
@@ -70,6 +71,7 @@ export default function TileModalDefence({ tile, factions: _factions, onClose, o
 			<TimeWithBg top={62} left={16} hours={0} minutes={0} seconds={0} />
 			<DetailedInfoWidget
 				top={116}
+				isCapital={isCapital}
 				tileData={{ zone: tile.zone, level: tile.level, texture: tile.texture }}
 				infoBlocks={{
 					count: 2,

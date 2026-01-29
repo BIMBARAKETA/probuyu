@@ -34,6 +34,7 @@ interface TileModalContributeProps {
 export default function TileModal_Contribute({ tile, factions, onClose, navigate, onSetNotification }: TileModalContributeProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
+	const isCapital = factions.some(f => f.capital_tile_id === tile.id);
 
 	// Найти фракцию по tile.faction_id
 	const faction = factions.find(f => f.id === tile.faction_id);
@@ -87,6 +88,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 			
 			<DetailedInfoWidget
 				top={62}
+				isCapital={isCapital}
 				tileData={{
 					zone: tile.zone,
 					level: tile.level,

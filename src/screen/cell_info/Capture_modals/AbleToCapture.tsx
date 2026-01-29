@@ -36,6 +36,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
+	const isCapital = !mineData && factions.some(f => f.capital_tile_id === tile.id);
 
 	useEffect(() => {
 		setAttackCooldownSeconds(Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0)));
@@ -147,6 +148,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}
 					// topHeaders={[teamName, ownerName]}
 					// bottomText={t('map/capture/capture_tile_title')}
+					isCapital={isCapital}
 					tileData={{
 						zone: tile.zone,
 						level: tile.level,

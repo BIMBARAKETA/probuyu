@@ -3,6 +3,8 @@ import React, { createContext, useContext, useState, type ReactNode } from 'reac
 // export type NavItemKey = 'FACTION' | 'COALITIONS' | 'MAP' | 'CHEST' | 'SHOP';
 export type NavItemKey = 'FACTION' | 'REFERRAL' | 'MAP' | 'CHEST' | 'SHOP';
 
+export type FlashNotification = { text: string; palette: 'green' | 'red' };
+
 // Полный список экранов приложения (без модалок)
 export type ScreenKey =
 	| 'MAP'
@@ -29,6 +31,10 @@ interface NavigationContextType {
 	// Текущая активная кнопка в нижнем меню
 	activeItem: NavItemKey;
 	setActiveItem: (item: NavItemKey) => void;
+
+	// Одноразовое уведомление, которое переживает смену экранов (например, редирект MAP -> FACTION)
+	flashNotification: FlashNotification | null;
+	setFlashNotification: (notification: FlashNotification | null) => void;
 
 	// Старый флаг "меню открыто" – теперь производный от currentScreen !== 'MAP'
 	showMainMenu: boolean;
@@ -58,8 +64,17 @@ interface NavigationProviderProps {
 }
 
 export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children }) => {
-	const [currentScreen, setCurrentScreenState] = useState<ScreenKey>('MAP');
-	const [activeItem, setActiveItemState] = useState<NavItemKey>('MAP');
+	const initialFactionId = (() => {
+		try {
+			if (typeof window === 'undefined') return null;
+			return localStorage.getItem('fraction_id');
+		} catch {
+			return null;
+		}
+	})();
+	const [currentScreen, setCurrentScreenState] = useState<ScreenKey>(initialFactionId ? 'MAP' : 'FACTION');
+	const [activeItem, setActiveItemState] = useState<NavItemKey>(initialFactionId ? 'MAP' : 'FACTION');
+	const [flashNotification, setFlashNotification] = useState<FlashNotification | null>(null);
 	const [hasNonMainModalOpen, setHasNonMainModalOpen] = useState(false);
 	const [isBottomBarHidden, setIsBottomBarHidden] = useState(false);
 
@@ -67,6 +82,24 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 	const showMainMenu = currentScreen !== 'MAP';
 
 	const setCurrentScreen = (screen: ScreenKey) => {
+		// Глобальная защита: нельзя открыть карту, если пользователь не во фракции
+		if (screen === 'MAP') {
+			let factionId: string | null = null;
+			try {
+				if (typeof window !== 'undefined') {
+					factionId = localStorage.getItem('fraction_id');
+				}
+			} catch {
+				factionId = null;
+			}
+			if (!factionId) {
+				setFlashNotification({ text: 'сначала вступите во фракцию', palette: 'red' });
+				setActiveItemState('FACTION');
+				setCurrentScreenState('FACTION');
+				return;
+			}
+		}
+
 		setCurrentScreenState((prev) => {
 			if (prev !== screen) {
 				// console.log(`💛 закрыт экран ${prev}`);
@@ -109,6 +142,8 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 			setCurrentScreen,
 			activeItem,
 			setActiveItem,
+			flashNotification,
+			setFlashNotification,
 			showMainMenu,
 			setShowMainMenu,
 			hasNonMainModalOpen,

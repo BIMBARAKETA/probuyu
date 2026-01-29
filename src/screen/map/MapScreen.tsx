@@ -91,6 +91,7 @@ export default function MapScreen() {
 		activeItem: activeMenuItem,
 		setActiveItem: setActiveMenuItem,
 		setCurrentScreen,
+		setFlashNotification,
 		setShowMainMenu,
 		setIsBottomBarHidden,
 	} = useNavigation();
@@ -689,6 +690,16 @@ useEffect(() => {
 	const _startTime = performance.now();
 	// console.log('⏱️ [PERF] Map loading started');
 
+		// Профиль нужен на всех экранах, не только на карте
+		loadUserProfile(abort.signal);
+
+		// Грузим карту только когда реально открыт экран MAP
+		if (currentScreen !== 'MAP') {
+			return () => {
+				abort.abort();
+			};
+		}
+
 		// IMPORTANT: when reloading map (e.g. user/token switched), allow onRenderComplete to flip us back to ready
 		initialRenderCompleteRef.current = false;
 		setStatus('loading');
@@ -723,6 +734,22 @@ useEffect(() => {
 					visibleTileIds: result.visibleTileIds?.size,
 					clientFactionId: result.clientFactionId,
 				});
+				// Если пришла "пустая карта" — считаем, что доступа к карте нет: кидаем в фракции + уведомление
+				if (!MOCK_MODE && (result.tiles?.length ?? 0) === 0 && (result.mines?.length ?? 0) === 0) {
+					clearInterval(progressInterval);
+					if (processingIntervalRef.current) {
+						clearInterval(processingIntervalRef.current);
+						processingIntervalRef.current = null;
+					}
+					if (renderingIntervalRef.current) {
+						clearInterval(renderingIntervalRef.current);
+						renderingIntervalRef.current = null;
+					}
+					setFlashNotification({ text: 'сначала вступите во фракцию', palette: 'red' });
+					setActiveMenuItem('FACTION');
+					setCurrentScreen('FACTION');
+					return;
+				}
 				const mapData = { tiles: result.tiles, mines: result.mines };
 				const { eventsData, factionsData, visibleTileIds: newVisibleTileIds, clientFactionId: newClientFactionId } = result;
 				if (abort.signal.aborted) return;
@@ -1007,9 +1034,6 @@ useEffect(() => {
 				setStatus('error');
 			});
 
-		// Load user profile
-		loadUserProfile(abort.signal);
-
 	return () => {
 		console.log('🧹 [DEBUG] useEffect cleanup called - aborting requests');
 		clearInterval(progressInterval);
@@ -1023,7 +1047,7 @@ useEffect(() => {
 		}
 		abort.abort();
 	};
-	}, [mapReloadKey]);
+	}, [mapReloadKey, currentScreen]);
 
 	// WebSocket connection and event handlers
 	useEffect(() => {
@@ -3029,8 +3053,8 @@ useEffect(() => {
 				setCombatStatus(null);
 			}
 			setModalType('capture');
-		} else if (isCapital) {
-			// console.log('  -> CAPITAL tile, opening FACTION modal.');
+		} else if (isCapital && tile.faction_id === clientFactionId) {
+			// console.log('  -> OWN CAPITAL tile, opening FACTION modal.');
 			// Сохраняем ID фракции столицы для передачи в модал
 			setSelected({ tile, mineId: undefined, capitalFactionId: tile.faction_id });
 			setModalType('faction');
@@ -3349,7 +3373,7 @@ useEffect(() => {
 	return (
 		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#0E254D' }}>
 			{/* Loading поверх всего пока карта инициализируется */}
-			{(status === 'loading' || status === 'idle') && (
+			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
 				<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0E254D' }}>
 					<Loading loaded={loaded} total={total} />
 				</div>
@@ -3558,6 +3582,7 @@ useEffect(() => {
 				return (
 					<TileModal_UnableToDefend
 						tile={selected.tile!}
+						isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 						onClose={() => {
 							setSelected({ tile: null, mineId: undefined });
 							setModalType('basic');
@@ -3654,6 +3679,7 @@ useEffect(() => {
 			{selected.tile && modalType === 'defended' && (
         <TileModal_Defended 
 					tile={selected.tile} 
+					isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 					onClose={() => {
 						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
@@ -3799,6 +3825,7 @@ useEffect(() => {
 			return (
 				<TileModal_Captured 
 					tile={actualTile} 
+					isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === actualTile.id)}
 					onClose={() => {
 						setSelected({ tile: null, mineId: undefined });
 						setModalType('basic');
@@ -3823,6 +3850,7 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
+			isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 			tileData={selected.mineId ? undefined : {
 				zone: selected.tile.zone,
 				level: selected.tile.level,
@@ -3846,6 +3874,7 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
+			isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 			tileData={selected.mineId ? undefined : {
 				zone: selected.tile.zone,
 				level: selected.tile.level,
@@ -3869,6 +3898,7 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
+			isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 			tileData={selected.mineId ? undefined : {
 				zone: selected.tile.zone,
 				level: selected.tile.level,
@@ -3892,6 +3922,7 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
+			isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 			tileData={selected.mineId ? undefined : {
 				zone: selected.tile.zone,
 				level: selected.tile.level,
@@ -3915,6 +3946,7 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
+			isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 			tileData={selected.mineId ? undefined : {
 				zone: selected.tile.zone,
 				level: selected.tile.level,
@@ -3938,6 +3970,7 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 			}}
+			isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 			tileData={selected.mineId ? undefined : {
 				zone: selected.tile.zone,
 				level: selected.tile.level,

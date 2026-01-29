@@ -15,6 +15,7 @@ interface ImmuneDefendedModalProps {
 	mineData?: ApiMine;
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
+	isCapital?: boolean;
 }
 
 export default function ImmuneDefendedModal({
@@ -23,6 +24,7 @@ export default function ImmuneDefendedModal({
 	mineData,
 	battleSummary,
 	immunity_expires_at,
+	isCapital,
 }: ImmuneDefendedModalProps): ReactElement {
 	const { t } = useTranslation();
 
@@ -301,6 +303,7 @@ export default function ImmuneDefendedModal({
 							bottomText="Default Cell"
 							tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
 							mineData={mineData}
+							isCapital={isCapital}
 							infoBlocks={{
 								count: 2,
 								height: 80,

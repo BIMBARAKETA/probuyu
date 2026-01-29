@@ -27,6 +27,7 @@ import tasksIcon from '../../../assets/main_menu/tasks.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
 import CreateFaction from './submodals/CreateFaction';
+import { useNavigation } from '../../../contexts/NavigationContext';
 
 interface FactionListProps {
 	tile: ApiTile;
@@ -760,6 +761,7 @@ function FactionListMemberCard({
 export default function FactionList({ userProfile }: FactionListProps): ReactElement {
 	
 	const { t, language } = useTranslation();
+	const { flashNotification, setFlashNotification } = useNavigation();
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
@@ -1770,6 +1772,27 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				</div>
 			);
 		})()}
+
+		{/* Flash-уведомление из навигации (например, "сначала вступите во фракцию") */}
+		{flashNotification && (
+			<div style={{
+				position: 'absolute',
+				top: 200,
+				left: 0,
+				right: 0,
+				zIndex: 102,
+				pointerEvents: 'none',
+			}}>
+				<div style={{ position: 'relative', height: 200, pointerEvents: 'auto' }}>
+					<NotifyBanner
+						text={flashNotification.text}
+						palette={flashNotification.palette}
+						isVisible={true}
+						onClose={() => setFlashNotification(null)}
+					/>
+				</div>
+			</div>
+		)}
 		</>
 	);
 }

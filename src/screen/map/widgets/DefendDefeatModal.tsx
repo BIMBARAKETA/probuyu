@@ -15,9 +15,10 @@ interface DefeatModalProps {
 	mineData?: ApiMine;
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
+	isCapital?: boolean;
 }
 
-export default function DefendDefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: DefeatModalProps): ReactElement {
+export default function DefendDefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at, isCapital }: DefeatModalProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
@@ -371,6 +372,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 							bottomText="Default Cell"
 							tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
 							mineData={mineData}
+							isCapital={isCapital}
 							language={language}
 							infoBlocks={{ 
 								count: 2,

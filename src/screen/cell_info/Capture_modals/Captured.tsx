@@ -20,11 +20,12 @@ interface TileModalCapturedProps {
 	mineData?: ApiMine;
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
+	isCapital?: boolean;
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 }
 
-export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
+export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining, isCapital }: TileModalCapturedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
@@ -107,6 +108,7 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 			
 			<DetailedInfoWidget
 				top={156}
+				isCapital={isCapital}
 				tileData={{
 					zone: tile.zone,
 					level: tile.level,

@@ -50,6 +50,12 @@ const improvedTileAssets = import.meta.glob('../../../assets/map/illustrations_w
 	import: 'default',
 }) as Record<string, string>;
 
+const capitalTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/capitals/**/*.webp', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+}) as Record<string, string>;
+
 const mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', {
 	eager: true,
 	query: '?url',
@@ -64,6 +70,7 @@ interface DetailedInfoWidgetProps {
 	tileData?: TileData; // Данные тайла для отображения картинки
 	mineData?: MineData; // Данные шахты для отображения картинки
 	language?: string; // Язык для динамических размеров шрифтов
+	isCapital?: boolean; // Показать метку "столица" поверх картинки
 }
 
 // Компонент для текстов внутри инфоблока
@@ -287,7 +294,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft, language }: { block: 
 }
 
 // Функция для получения пути к изображению тайла
-function getTileImagePath(tileData: TileData): string {
+function getTileImagePath(tileData: TileData, isCapital?: boolean): string {
 	const zoneNames: Record<TileData['zone'], string> = {
 		NORTH: 'north',
 		EAST: 'east',
@@ -297,6 +304,13 @@ function getTileImagePath(tileData: TileData): string {
 	
 	const zoneName = zoneNames[tileData.zone];
 	
+	if (isCapital) {
+		// Capitals: capitals/{zone}/lvl_{level}.webp
+		const key = `../../../assets/map/illustrations_webp/capitals/${zoneName}/lvl_${tileData.level}.webp`;
+		// fallback на lvl_1 если вдруг пришёл уровень вне диапазона ассетов
+		return capitalTileAssets[key] ?? capitalTileAssets[`../../../assets/map/illustrations_webp/capitals/${zoneName}/lvl_1.webp`] ?? '';
+	}
+
 	if (tileData.level === 1) {
 		// Level 1: default_tiles/{zone}_{texture+1}.webp
 		const textureNum = tileData.texture + 1;
@@ -339,7 +353,8 @@ export default function DetailedInfoWidget({
 	infoBlocks,
 	tileData,
 	mineData,
-	language
+	language,
+	isCapital,
 }: DetailedInfoWidgetProps): ReactElement {
 	// Константы для размеров
 	const innerWidth = 314;
@@ -841,7 +856,7 @@ export default function DetailedInfoWidget({
 			{/* Картинка тайла в центре - вынесена за пределы контейнера с overflow, чтобы не обрезалась */}
 			{(mineData || tileData) && (
 				<img
-					src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
+					src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData, isCapital) : ''}
 					alt={mineData ? "mine" : "tile"}
 					style={{
 						position: 'absolute',
