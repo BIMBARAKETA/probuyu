@@ -593,6 +593,29 @@ useEffect(() => {
 	const tileDamageRef = useRef(tileDamage);
 	tileDamageRef.current = tileDamage;
 
+	// IMPORTANT: `events` в MapScreen меняются каждую секунду (time_remaining--).
+	// Чтобы иконки боя/апгрейда появлялись сразу по WS, но мы не рендерили каждую секунду,
+	// вычисляем "структурный" ключ, который игнорирует time_remaining.
+	const eventsRenderKey = React.useMemo(() => {
+		if (!events || events.length === 0) return 'events:none';
+		const parts = events.map((e) => {
+			const goal = (e as any).goal ?? '';
+			const progress = (e as any).progress ?? '';
+			const totalDamage = (e as any).total_damage ?? '';
+			const defenseContrib = (e as any).defense_contributed ?? '';
+			return `${e.type}:${e.tile_id}:${e.end_time}:${e.x}:${e.y}:${goal}:${progress}:${totalDamage}:${defenseContrib}`;
+		});
+		parts.sort();
+		return `events:${parts.join('|')}`;
+	}, [events]);
+
+	const tileDamageRenderKey = React.useMemo(() => {
+		const entries = Object.entries(tileDamage || {});
+		if (entries.length === 0) return 'tiledmg:none';
+		entries.sort((a, b) => a[0].localeCompare(b[0]));
+		return `tiledmg:${entries.map(([k, v]) => `${k}:${v}`).join('|')}`;
+	}, [tileDamage]);
+
 	// ОПТИМИЗАЦИЯ: Быстрое обновление view - срабатывает при каждом перемещении/зуме
 	useEffect(() => {
 		if (rendererStatus !== 'ready') return;
@@ -751,6 +774,38 @@ useEffect(() => {
 		// events и tileDamage меняются каждую секунду - используем refs
 		// view обрабатывается в отдельном useEffect
 	]);
+
+	// Лёгкий апдейт динамических слоёв (events / tileDamage) без полного пересоздания тайлов.
+	// Триггерим только на "структурные" изменения, а не на time_remaining tick.
+	useEffect(() => {
+		if (rendererStatus !== 'ready') return;
+
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) return;
+
+		const last = lastRenderDataRef.current;
+		if (!last || !last.initialized) return;
+
+		const currentView = viewRef.current;
+		const renderData: RenderData = {
+			...last,
+			viewX: currentView.x,
+			viewY: currentView.y,
+			viewScale: currentView.scale,
+			width: canvasSize.width,
+			height: canvasSize.height,
+			events: eventsRef.current,
+			tileDamage: tileDamageRef.current,
+		};
+
+		lastRenderDataRef.current = { ...renderData, initialized: true };
+
+		const result = renderer.render(renderData);
+		if (result instanceof Promise) {
+			result.catch((e) => console.error('❌ [HexGridCanvas] Dynamic render error:', e));
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [rendererStatus, eventsRenderKey, tileDamageRenderKey, canvasSize.width, canvasSize.height]);
 	
 	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }
 	

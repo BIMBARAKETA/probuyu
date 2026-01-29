@@ -22,10 +22,24 @@ interface TileModalDefenceProps {
 export default function TileModalDefence({ tile, factions: _factions, onClose, onDefend, yourDefense, totalDefense }: TileModalDefenceProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
+	const [defenseCooldownSeconds, setDefenseCooldownSeconds] = useState<number>(0);
+
+	React.useEffect(() => {
+		setDefenseCooldownSeconds(Math.max(0, Number((tile as any).defense_cooldown_seconds ?? 0)));
+	}, [tile.id, (tile as any).defense_cooldown_seconds]);
+
+	React.useEffect(() => {
+		if (defenseCooldownSeconds <= 0) return;
+		const id = window.setInterval(() => {
+			setDefenseCooldownSeconds(prev => Math.max(0, prev - 1));
+		}, 1000);
+		return () => window.clearInterval(id);
+	}, [defenseCooldownSeconds]);
 	
 	const [isButtonDisabled, setIsButtonDisabled] = useState(false);
 
 	const handleDefendClick = async () => {
+		if (defenseCooldownSeconds > 0) return;
 		// Блокируем кнопку, показываем маску (запускаем анимацию)
 		setIsButtonDisabled(true);
 		
@@ -68,11 +82,16 @@ export default function TileModalDefence({ tile, factions: _factions, onClose, o
 			
 		{/* Кнопка Defend */}
 		<Button 
-			text={t('map/defence/button_defend')}
+			text={
+				defenseCooldownSeconds > 0
+					? `${t('map/defence/button_defend')} (${defenseCooldownSeconds}s)`
+					: t('map/defence/button_defend')
+			}
 			top={394} 
 			left={14} 
 			onClick={handleDefendClick} 
 			palette="green"
+			disabled={isButtonDisabled || defenseCooldownSeconds > 0}
 		/>
     
     {/* Маска на кнопке: показываем только во время блокировки (анимации) */}

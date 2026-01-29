@@ -10,6 +10,12 @@ export interface ApiTile {
 	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
 	is_attackable: boolean; // Можно ли атаковать эту клетку (сервер всегда отдает true/false)
 	/**
+	 * КД игрока на действия (сервер может отдавать в details по tile_id).
+	 * Значение — сколько секунд ещё нельзя выполнить действие (на момент ответа).
+	 */
+	attack_cooldown_seconds?: number | null;
+	defense_cooldown_seconds?: number | null;
+	/**
 	 * Стоимость апгрейда до следующего уровня (золото).
 	 * Приходит, например, в данных по тайлам/шахтам своей фракции.
 	 */

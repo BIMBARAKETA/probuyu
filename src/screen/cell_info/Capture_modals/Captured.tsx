@@ -27,6 +27,19 @@ interface TileModalCapturedProps {
 export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining }: TileModalCapturedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
+	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
+
+	useEffect(() => {
+		setAttackCooldownSeconds(Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0)));
+	}, [tile.id, (tile as any).attack_cooldown_seconds]);
+
+	useEffect(() => {
+		if (attackCooldownSeconds <= 0) return;
+		const id = window.setInterval(() => {
+			setAttackCooldownSeconds(prev => Math.max(0, prev - 1));
+		}, 1000);
+		return () => window.clearInterval(id);
+	}, [attackCooldownSeconds]);
 
 	// tile.hp - это максимальное HP из данных карты (приходит сразу с картой из /api/game/map)
 	const maxHp = tile.hp; // Максимальное HP из данных карты
@@ -110,13 +123,17 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 			/>
 
 			<Button 
-				text={t('map/capture/button_capture')} 
+				text={
+					attackCooldownSeconds > 0
+						? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
+						: t('map/capture/button_capture')
+				}
 				top={406} 
 				left={14} 
 				width={326} 
 				height={48} 
 				onClick={handleCaptureClick} 
-				disabled={!tile.is_attackable}
+				disabled={!tile.is_attackable || attackCooldownSeconds > 0}
 			/>
 		<ButtonMaskOverlay top={406} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
