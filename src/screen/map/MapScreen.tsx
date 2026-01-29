@@ -371,6 +371,7 @@ useEffect(() => {
 				}))
 				.filter(event => {
 					if (event.time_remaining <= 0) {
+						// console.log(`🧹 [MapScreen] Auto-removing expired event for ${event.tile_id}`);
 						// Очищаем tileDamage для этого события
 						setTileDamage(prev => {
 							const newDamage = { ...prev };

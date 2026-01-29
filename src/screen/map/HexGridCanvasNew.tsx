@@ -209,7 +209,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
 		// В моковом режиме отключаем все ограничения
 		if (MOCK_MODE) {
-			console.log('🔒 [DEBUG] constrainView: MOCK_MODE, no constraints');
+			// console.log('🔒 [DEBUG] constrainView: MOCK_MODE, no constraints');
 			return view;
 		}
 		
@@ -234,7 +234,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		
 		// Проверяем что границы инициализированы
 		if (bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0) {
-			console.log('🔒 [DEBUG] constrainView: bounds not initialized yet, using unconstrained view');
+			// console.log('🔒 [DEBUG] constrainView: bounds not initialized yet, using unconstrained view');
 			return { ...view, scale: constrainedScale };
 		}
 		
@@ -251,18 +251,18 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		// Ограничиваем scale: не меньше minAllowedScale, не больше MAX_SCALE
 		const finalConstrainedScale = Math.max(minAllowedScale, Math.min(MAX_SCALE, view.scale));
 		
-		console.log('🔒 [DEBUG] constrainView called:', {
-			inputView: { x: view.x.toFixed(0), y: view.y.toFixed(0), scale: view.scale.toFixed(2) },
-			bounds: { minX: bounds.minX.toFixed(0), maxX: bounds.maxX.toFixed(0), minY: bounds.minY.toFixed(0), maxY: bounds.maxY.toFixed(0) },
-			canvasSize: { width: canvasSize.width, height: canvasSize.height },
-			boundsSize: { width: boundsWidth.toFixed(0), height: boundsHeight.toFixed(0) },
-			scaleConstraints: { 
-				minAllowed: minAllowedScale.toFixed(2), 
-				maxAllowed: MAX_SCALE.toFixed(2),
-				input: view.scale.toFixed(2),
-				output: finalConstrainedScale.toFixed(2)
-			}
-		});
+		// console.log('🔒 [DEBUG] constrainView called:', {
+		// 	inputView: { x: view.x.toFixed(0), y: view.y.toFixed(0), scale: view.scale.toFixed(2) },
+		// 	bounds: { minX: bounds.minX.toFixed(0), maxX: bounds.maxX.toFixed(0), minY: bounds.minY.toFixed(0), maxY: bounds.maxY.toFixed(0) },
+		// 	canvasSize: { width: canvasSize.width, height: canvasSize.height },
+		// 	boundsSize: { width: boundsWidth.toFixed(0), height: boundsHeight.toFixed(0) },
+		// 	scaleConstraints: { 
+		// 		minAllowed: minAllowedScale.toFixed(2), 
+		// 		maxAllowed: MAX_SCALE.toFixed(2),
+		// 		input: view.scale.toFixed(2),
+		// 		output: finalConstrainedScale.toFixed(2)
+		// 	}
+		// });
 		
 		// Границы определяют world-координаты допустимой области (красный прямоугольник)
 		// view.x, view.y - позиция камеры в world координатах
@@ -281,12 +281,12 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const minViewY = bounds.minY * finalConstrainedScale;
 		const maxViewY = bounds.maxY * finalConstrainedScale - canvasSize.height;
 		
-		console.log('🔒 [DEBUG] Calculated limits:', {
-			minViewX: minViewX.toFixed(0),
-			maxViewX: maxViewX.toFixed(0),
-			minViewY: minViewY.toFixed(0),
-			maxViewY: maxViewY.toFixed(0)
-		});
+		// console.log('🔒 [DEBUG] Calculated limits:', {
+		// 	minViewX: minViewX.toFixed(0),
+		// 	maxViewX: maxViewX.toFixed(0),
+		// 	minViewY: minViewY.toFixed(0),
+		// 	maxViewY: maxViewY.toFixed(0)
+		// });
 		
 		// Если canvas больше чем допустимая область, центрируем
 		let constrainedX: number;
@@ -295,7 +295,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		if (minViewX > maxViewX) {
 			// Canvas шире чем bounds, центрируем по X
 			constrainedX = (minViewX + maxViewX) / 2;
-			console.log('🔒 [DEBUG] Canvas wider than bounds, centering X at', constrainedX.toFixed(0));
+			// console.log('🔒 [DEBUG] Canvas wider than bounds, centering X at', constrainedX.toFixed(0));
 		} else {
 			constrainedX = Math.max(minViewX, Math.min(maxViewX, view.x));
 		}
@@ -303,7 +303,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		if (minViewY > maxViewY) {
 			// Canvas выше чем bounds, центрируем по Y
 			constrainedY = (minViewY + maxViewY) / 2;
-			console.log('🔒 [DEBUG] Canvas taller than bounds, centering Y at', constrainedY.toFixed(0));
+			// console.log('🔒 [DEBUG] Canvas taller than bounds, centering Y at', constrainedY.toFixed(0));
 		} else {
 			constrainedY = Math.max(minViewY, Math.min(maxViewY, view.y));
 		}
@@ -314,13 +314,13 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			scale: finalConstrainedScale
 		};
 		
-		const wasConstrained = constrainedX !== view.x || constrainedY !== view.y;
-		if (wasConstrained) {
-			console.log('🔒 [DEBUG] View WAS constrained:', {
-				before: { x: view.x.toFixed(0), y: view.y.toFixed(0) },
-				after: { x: constrainedX.toFixed(0), y: constrainedY.toFixed(0) }
-			});
-		}
+		// const wasConstrained = constrainedX !== view.x || constrainedY !== view.y;
+		// if (wasConstrained) {
+		// 	console.log('🔒 [DEBUG] View WAS constrained:', {
+		// 		before: { x: view.x.toFixed(0), y: view.y.toFixed(0) },
+		// 		after: { x: constrainedX.toFixed(0), y: constrainedY.toFixed(0) }
+		// 	});
+		// }
 		
 		return result;
 	}, [minScale, canvasSize.width, canvasSize.height]);
@@ -402,11 +402,11 @@ React.useEffect(() => {
 		
 		const bounds = (renderer as any).getViewportBounds();
 		if (!bounds || (bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) {
-			console.log('🔒 [DEBUG] Bounds still not ready (fallback)');
+			// console.log('🔒 [DEBUG] Bounds still not ready (fallback)');
 			return;
 		}
 		
-		console.log('🔒 [DEBUG] Applying bounds constraints (fallback)');
+		// console.log('🔒 [DEBUG] Applying bounds constraints (fallback)');
 		setView(currentView => constrainView(currentView));
 		boundsAppliedRef.current = true;
 	}, 500); // Fallback через 500мс
@@ -450,7 +450,7 @@ React.useEffect(() => {
 			if (renderer && 'getViewportBounds' in renderer) {
 				const bounds = (renderer as any).getViewportBounds();
 				if (bounds && !(bounds.minX === 0 && bounds.maxX === 0)) {
-					console.log('🔒 [DEBUG] Bounds available, applying constraints to initial view');
+					// console.log('🔒 [DEBUG] Bounds available, applying constraints to initial view');
 					const constrainedView = constrainView(calculatedView);
 					boundsAppliedRef.current = true;
 					return constrainedView;
