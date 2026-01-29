@@ -174,6 +174,27 @@ export default function MapScreen() {
 	useEffect(() => { minesRef.current = mines; }, [mines]);
 	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
 	useEffect(() => { currentUserIdRef.current = _currentUserId; }, [_currentUserId]);
+
+	// ===== FOG OF WAR helpers =====
+	// Бек исторически возвращал видимые объекты врагов в разных полях:
+	// - faction.tiles / faction.mines
+	// - faction.visible_tiles / faction.visible_mines
+	// Первичная загрузка (fetchAllGameDataWithFogOfWar в api/map.ts) учитывает оба варианта,
+	// но в MapScreen ниже были места, где читали только tiles/mines → враги "пропадали" после повторного /factions/my/detailed.
+	const getFogFactionTiles = (faction: any): ApiTile[] => {
+		const tiles = (faction as any)?.tiles;
+		if (Array.isArray(tiles)) return tiles as ApiTile[];
+		const visibleTiles = (faction as any)?.visible_tiles;
+		if (Array.isArray(visibleTiles)) return visibleTiles as ApiTile[];
+		return [];
+	};
+	const getFogFactionMines = (faction: any): ApiMine[] => {
+		const mines = (faction as any)?.mines;
+		if (Array.isArray(mines)) return mines as ApiMine[];
+		const visibleMines = (faction as any)?.visible_mines;
+		if (Array.isArray(visibleMines)) return visibleMines as ApiMine[];
+		return [];
+	};
 	
 	// Queue battle result and update immunity outcome for the client
 	const queueBattleResult = useCallback((key: string, payload: any) => {
@@ -1496,8 +1517,8 @@ useEffect(() => {
 				// Добавить видимые тайлы и шахты вражеских фракций
 				if (fogData.visible_enemy_factions) {
 					fogData.visible_enemy_factions.forEach(faction => {
-						faction.tiles?.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
-						faction.mines?.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+						getFogFactionTiles(faction).forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+						getFogFactionMines(faction).forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
 					});
 				}
 				
@@ -1522,9 +1543,9 @@ useEffect(() => {
 					incomingTiles.push(...fogData.my_faction.tiles.map(t => ({ ...t, faction_id: fogData.my_faction!.id })));
 				}
 				if (fogData.visible_enemy_factions) {
-					fogData.visible_enemy_factions.forEach(faction =>
-						faction.tiles?.forEach(tile => incomingTiles.push({ ...tile, faction_id: faction.id }))
-					);
+					fogData.visible_enemy_factions.forEach(faction => {
+						getFogFactionTiles(faction).forEach(tile => incomingTiles.push({ ...tile, faction_id: faction.id }));
+					});
 				}
 				if (fogData.neutral_tiles) {
 					incomingTiles.push(...fogData.neutral_tiles.map(t => ({ ...t, faction_id: null })));
@@ -1546,9 +1567,9 @@ useEffect(() => {
 					incomingMines.push(...fogData.my_faction.mines.map(m => ({ ...m, faction_id: fogData.my_faction!.id })));
 				}
 				if (fogData.visible_enemy_factions) {
-					fogData.visible_enemy_factions.forEach(faction =>
-						faction.mines?.forEach(mine => incomingMines.push({ ...mine, faction_id: faction.id }))
-					);
+					fogData.visible_enemy_factions.forEach(faction => {
+						getFogFactionMines(faction).forEach(mine => incomingMines.push({ ...mine, faction_id: faction.id }));
+					});
 				}
 				if (fogData.neutral_mines) {
 					incomingMines.push(...fogData.neutral_mines.map(m => ({ ...m, faction_id: null })));
@@ -1648,8 +1669,8 @@ useEffect(() => {
 				// Добавить видимые тайлы и шахты вражеских фракций
 				if (fogData.visible_enemy_factions) {
 					fogData.visible_enemy_factions.forEach(faction => {
-						faction.tiles?.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
-						faction.mines?.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+						getFogFactionTiles(faction).forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+						getFogFactionMines(faction).forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
 					});
 				}
 				
@@ -1674,9 +1695,9 @@ useEffect(() => {
 					incomingTiles.push(...fogData.my_faction.tiles.map(t => ({ ...t, faction_id: fogData.my_faction!.id })));
 				}
 				if (fogData.visible_enemy_factions) {
-					fogData.visible_enemy_factions.forEach(faction =>
-						faction.tiles?.forEach(tile => incomingTiles.push({ ...tile, faction_id: faction.id }))
-					);
+					fogData.visible_enemy_factions.forEach(faction => {
+						getFogFactionTiles(faction).forEach(tile => incomingTiles.push({ ...tile, faction_id: faction.id }));
+					});
 				}
 				if (fogData.neutral_tiles) incomingTiles.push(...fogData.neutral_tiles.map(t => ({ ...t, faction_id: null })));
 
@@ -1696,9 +1717,9 @@ useEffect(() => {
 					incomingMines.push(...fogData.my_faction.mines.map(m => ({ ...m, faction_id: fogData.my_faction!.id })));
 				}
 				if (fogData.visible_enemy_factions) {
-					fogData.visible_enemy_factions.forEach(faction =>
-						faction.mines?.forEach(mine => incomingMines.push({ ...mine, faction_id: faction.id }))
-					);
+					fogData.visible_enemy_factions.forEach(faction => {
+						getFogFactionMines(faction).forEach(mine => incomingMines.push({ ...mine, faction_id: faction.id }));
+					});
 				}
 				if (fogData.neutral_mines) incomingMines.push(...fogData.neutral_mines.map(m => ({ ...m, faction_id: null })));
 
@@ -1891,8 +1912,8 @@ useEffect(() => {
 			// Добавить видимые тайлы и шахты вражеских фракций
 			if (fogData.visible_enemy_factions) {
 				fogData.visible_enemy_factions.forEach(faction => {
-					faction.tiles?.forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
-					faction.mines?.forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
+					getFogFactionTiles(faction).forEach((tile: ApiTile) => newVisibleTileIds.add(tile.id));
+					getFogFactionMines(faction).forEach((mine: ApiMine) => newVisibleTileIds.add(mine.id));
 				});
 			}
 			

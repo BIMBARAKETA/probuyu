@@ -562,17 +562,10 @@ export class PixiHexGrid {
 					// Выбираем текстуру: туман войны, столица или обычный тайл
 					let texture: PIXI.Texture;
 					if (!isVisible) {
-						// ===== ТУМАН ВОЙНЫ: Серый тайл =====
-						// Создаем простую серую текстуру из однопиксельного canvas
-						const canvas = document.createElement('canvas');
-						canvas.width = 1;
-						canvas.height = 1;
-						const ctx = canvas.getContext('2d');
-						if (ctx) {
-							ctx.fillStyle = '#808080';
-							ctx.fillRect(0, 0, 1, 1);
-						}
-						texture = PIXI.Texture.from(canvas);
+						// ===== ТУМАН ВОЙНЫ: Текстура fog.webp (облака) =====
+						// Раньше здесь был серый 1x1 фолбэк (#808080), который давал "серые области".
+						// Используем общую fog-текстуру, чтобы скрытые тайлы выглядели как туман.
+						texture = await this.textureLoader.loadFogTexture();
 					} else if (isCapital) {
 						// Для столицы используем capital texture с учетом level
 						texture = await this.textureLoader.loadCapitalTexture(tile.zone, tile.level);
@@ -676,17 +669,8 @@ export class PixiHexGrid {
 					
 					let mineTexture: PIXI.Texture;
 					if (!isVisible) {
-						// ===== ТУМАН ВОЙНЫ: Серый тайл для шахты =====
-						// Создаем простую серую текстуру из однопиксельного canvas
-						const canvas = document.createElement('canvas');
-						canvas.width = 1;
-						canvas.height = 1;
-						const ctx = canvas.getContext('2d');
-						if (ctx) {
-							ctx.fillStyle = '#808080';
-							ctx.fillRect(0, 0, 1, 1);
-						}
-						mineTexture = PIXI.Texture.from(canvas);
+						// ===== ТУМАН ВОЙНЫ: Текстура fog.webp (облака) для шахты =====
+						mineTexture = await this.textureLoader.loadFogTexture();
 					} else {
 						// Загружаем текстуру шахты (с учетом зоны!)
 						mineTexture = await this.textureLoader.loadMineTexture(mine.type, mine.zone);
