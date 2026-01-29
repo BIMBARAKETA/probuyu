@@ -174,11 +174,13 @@ export default function MapScreen() {
 	const [immunityOutcomeByKey, setImmunityOutcomeByKey] = useState<Record<string, 'win' | 'lose'>>({});
 	const tilesRef = useRef<ApiTile[]>([]);
 	const minesRef = useRef<ApiMine[]>([]);
+	const eventsRef = useRef<ApiEvent[]>([]);
 	const clientFactionIdRef = useRef<string | null>(null);
 	const currentUserIdRef = useRef<string | null>(null);
 	
 	useEffect(() => { tilesRef.current = tiles; }, [tiles]);
 	useEffect(() => { minesRef.current = mines; }, [mines]);
+	useEffect(() => { eventsRef.current = events; }, [events]);
 	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
 	useEffect(() => { currentUserIdRef.current = _currentUserId; }, [_currentUserId]);
 
@@ -450,63 +452,75 @@ export default function MapScreen() {
 		if (lastAutoModalTransitionRef.current === transitionKey) return;
 		lastAutoModalTransitionRef.current = transitionKey;
 
-		const myFactionId = clientFactionIdRef.current;
-		const ownerFactionId = (actualTile.faction_id ?? null) as string | null;
-		const isOurs = !!myFactionId && ownerFactionId === myFactionId;
+		// IMPORTANT: WS can send TILE_IMMUNITY_EXPIRED and TILE_UPGRADE_RESUMED very close to each other,
+		// and upgrade-resumed may arrive slightly позже. We wait a bit to avoid flicker / wrong auto-route.
+		// (Do NOT auto-open donation solely because UPGRADE_RESUMED arrived.)
+		const timeoutMs = 500;
+		const id = window.setTimeout(() => {
+			// Re-resolve the latest tile/mine state after the short wait.
+			const latestResolved = resolveSelectedActual();
+			if (!latestResolved) return;
+			const { actualTile: latestTile, mineId: latestMineId } = latestResolved;
+			const myFactionId = clientFactionIdRef.current;
+			const ownerFactionId = (latestTile.faction_id ?? null) as string | null;
+			const isOurs = !!myFactionId && ownerFactionId === myFactionId;
 
-		// Reset upgradeStatus when leaving immunity flow unless we explicitly open donation.
-		setUpgradeStatus(null);
-		setNotification(null);
+			// Reset upgradeStatus when leaving immunity flow unless we explicitly open donation.
+			setUpgradeStatus(null);
+			setNotification(null);
 
-		// If tile/mine is ours -> open "our" modal flow; else -> open attack modal.
-		if (isOurs) {
-			if (mineId) {
-				const upgradeEvent = events.find(e => e.tile_id === mineId && e.type === 'MINE_UPGRADE');
+			// If tile/mine is ours -> open "our" modal flow; else -> open attack modal.
+			if (isOurs) {
+				if (latestMineId) {
+					const upgradeEvent = eventsRef.current.find(e => e.tile_id === latestMineId && e.type === 'MINE_UPGRADE');
+					if (upgradeEvent) {
+						(async () => {
+							try {
+								const status = await getMineUpgradeStatus(latestMineId);
+								setUpgradeStatus(status as any);
+								setSelected({ tile: latestTile, mineId: latestMineId });
+								setModalType('donation');
+							} catch (err) {
+								console.error('❌ Failed to fetch mine upgrade status for post-immunity donation modal:', err);
+								setSelected({ tile: latestTile, mineId: latestMineId });
+								setModalType('mine_info');
+							}
+						})();
+						return;
+					}
+					setSelected({ tile: latestTile, mineId: latestMineId });
+					setModalType('mine_info');
+					return;
+				}
+
+				const upgradeEvent = eventsRef.current.find(e => e.tile_id === latestTile.id && e.type === 'TILE_UPGRADE');
 				if (upgradeEvent) {
 					(async () => {
 						try {
-							const status = await getMineUpgradeStatus(mineId);
-							setUpgradeStatus(status as any);
-							setSelected({ tile: actualTile, mineId });
+							const status = await getTileUpgradeStatus(latestTile.id);
+							setUpgradeStatus(status);
+							setSelected({ tile: latestTile, mineId: undefined });
 							setModalType('donation');
 						} catch (err) {
-							console.error('❌ Failed to fetch mine upgrade status for post-immunity donation modal:', err);
-							setSelected({ tile: actualTile, mineId });
-							setModalType('mine_info');
+							console.error('❌ Failed to fetch tile upgrade status for post-immunity donation modal:', err);
+							setSelected({ tile: latestTile, mineId: undefined });
+							setModalType('contribute');
 						}
 					})();
 					return;
 				}
-				setSelected({ tile: actualTile, mineId });
-				setModalType('mine_info');
+
+				setSelected({ tile: latestTile, mineId: undefined });
+				setModalType('contribute');
 				return;
 			}
 
-			const upgradeEvent = events.find(e => e.tile_id === actualTile.id && e.type === 'TILE_UPGRADE');
-			if (upgradeEvent) {
-				(async () => {
-					try {
-						const status = await getTileUpgradeStatus(actualTile.id);
-						setUpgradeStatus(status);
-						setSelected({ tile: actualTile, mineId: undefined });
-						setModalType('donation');
-					} catch (err) {
-						console.error('❌ Failed to fetch tile upgrade status for post-immunity donation modal:', err);
-						setSelected({ tile: actualTile, mineId: undefined });
-						setModalType('contribute');
-					}
-				})();
-				return;
-			}
+			setSelected({ tile: latestTile, mineId: latestMineId });
+			setModalType('capture');
+		}, timeoutMs);
 
-			setSelected({ tile: actualTile, mineId: undefined });
-			setModalType('contribute');
-			return;
-		}
-
-		setSelected({ tile: actualTile, mineId });
-		setModalType('capture');
-	}, [modalType, resolveSelectedActual, events]);
+		return () => window.clearTimeout(id);
+	}, [modalType, resolveSelectedActual]);
 	
 	// Флаг для отслеживания первой отрисовки (чтобы вызвать onRenderComplete только один раз)
 	const initialRenderCompleteRef = useRef(false);
@@ -1351,6 +1365,7 @@ useEffect(() => {
 				time_remaining: timeRemaining,
 				next_level_hp: (data as any).next_level_hp ?? null,
 				next_earnings_per_minute: (data as any).next_earnings_per_minute ?? null,
+				build_duration: (data as any).build_duration ?? null,
 			};
 			
 		setEvents(prevEvents => [...prevEvents, newEvent]);
@@ -1373,9 +1388,44 @@ useEffect(() => {
 			if (message.faction_id === clientFactionId) {
 				setNotification({ text: t('notifications/map/mine_gold_collected'), palette: 'green' });
 			}
-			
-			// Remove upgrade UI (green border, progress bar, timer)
-			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')));
+
+			// ВАЖНО: после FUNDED апгрейд НЕ заканчивается — начинается/идёт стадия строительства.
+			// Поэтому сохраняем/обновляем event, чтобы "буст" на карте оставался,
+			// а по клику открывался Donation (логика клика завязана на наличии MINE_UPGRADE event).
+			const now = Math.floor(Date.now() / 1000);
+			const endTime = Number((data as any).end_time ?? 0);
+			const timeRemaining = endTime ? Math.max(0, endTime - now) : 0;
+
+			setEvents(prevEvents => {
+				const idx = prevEvents.findIndex(e => e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE');
+				const prev = idx >= 0 ? prevEvents[idx] : null;
+				const goal = Number(prev?.goal ?? 1);
+				const next: ApiEvent = {
+					...(prev ?? ({} as any)),
+					tile_id: data.mine_id,
+					x: (data as any).x ?? prev?.x,
+					y: (data as any).y ?? prev?.y,
+					type: 'MINE_UPGRADE',
+					initiator_faction_id: message.faction_id ?? prev?.initiator_faction_id ?? '',
+					end_time: endTime || (prev?.end_time as any),
+					time_remaining: endTime ? timeRemaining : (prev?.time_remaining ?? 0),
+					// Прогресс доната полностью собран
+					goal,
+					progress: goal,
+					// Новые поля могут прийти в FUNDED — сохраняем, но не затираем, если их нет
+					build_duration: (data as any).build_duration ?? prev?.build_duration ?? null,
+					next_level_hp: (data as any).next_level_hp ?? prev?.next_level_hp ?? null,
+					next_earnings_per_minute:
+						(data as any).next_earnings_per_minute ?? prev?.next_earnings_per_minute ?? null,
+				};
+
+				if (idx >= 0) {
+					const copy = [...prevEvents];
+					copy[idx] = next;
+					return copy;
+				}
+				return [...prevEvents, next];
+			});
 		},
 		onMineUpgradeFinish: (data) => {
 			// console.log('🎮 [MapScreen] Handling MINE_UPGRADE_FINISH', data);
@@ -1404,6 +1454,44 @@ useEffect(() => {
 			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')));
 			// console.log('  - Removed upgrade event UI');
 		},
+	onMineUpgradePaused: (data) => {
+		// Remove upgrade UI while paused (timer must not keep ticking locally)
+		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')));
+	},
+	onMineUpgradeResumed: (data, message) => {
+		// Re-create or refresh upgrade event so map icon + timer resume.
+		const endTime = (data as any).end_time;
+		if (!endTime) return;
+		const serverTime = Number((data as any).server_time ?? Math.floor(Date.now() / 1000));
+		const timeRemaining = Math.max(0, Number(endTime) - serverTime);
+		const goal = Number((data as any).goal ?? (data as any).gold_cost ?? 0);
+		const progress = Number((data as any).progress ?? (data as any).gold_collected ?? 0);
+
+		setEvents(prevEvents => {
+			const idx = prevEvents.findIndex(e => e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE');
+			const next: ApiEvent = {
+				...(idx >= 0 ? prevEvents[idx] : ({} as any)),
+				tile_id: data.mine_id,
+				x: (data as any).x ?? (idx >= 0 ? (prevEvents[idx] as any).x : undefined),
+				y: (data as any).y ?? (idx >= 0 ? (prevEvents[idx] as any).y : undefined),
+				type: 'MINE_UPGRADE',
+				initiator_faction_id: message.faction_id,
+				end_time: Number(endTime),
+				goal,
+				progress,
+				time_remaining: timeRemaining,
+				next_level_hp: (data as any).next_level_hp ?? (idx >= 0 ? (prevEvents[idx] as any).next_level_hp : null),
+				next_earnings_per_minute: (data as any).next_earnings_per_minute ?? (idx >= 0 ? (prevEvents[idx] as any).next_earnings_per_minute : null),
+				build_duration: (data as any).build_duration ?? (idx >= 0 ? (prevEvents[idx] as any).build_duration : null),
+			};
+			if (idx >= 0) {
+				const copy = [...prevEvents];
+				copy[idx] = next;
+				return copy;
+			}
+			return [...prevEvents, next];
+		});
+	},
 		// Tile handlers (for regular tiles)
 		onTileCaptureInitiated: (data) => {
 			// FOG OF WAR: Ignore events for tiles outside visible area
@@ -1721,6 +1809,7 @@ useEffect(() => {
 			progress: data.gold_collected,
 			time_remaining: timeRemaining,
 			next_level_hp: (data as any).next_level_hp ?? null,
+			build_duration: (data as any).build_duration ?? null,
 		};
 			
 			// console.log(`  - Adding upgrade event at (${newEvent.x}, ${newEvent.y})`);
@@ -1753,12 +1842,42 @@ useEffect(() => {
 				}
 			});
 		},
-			onTileUpgradeFunded: (data) => {
-				// console.log('🎮 [MapScreen] Handling TILE_UPGRADE_FUNDED', data);
-		// console.log(`  - Tile ${data.tile_id} upgrade fully funded for level ${data.target_level}`);
-		
-		// Remove upgrade UI (green border, progress bar, timer)
-		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
+			onTileUpgradeFunded: (data, message) => {
+				// ВАЖНО: после FUNDED апгрейд НЕ заканчивается — начинается/идёт стадия строительства.
+				// Поэтому сохраняем/обновляем event, чтобы "буст" на карте оставался,
+				// а по клику открывался Donation (логика клика завязана на наличии TILE_UPGRADE event).
+				const now = Math.floor(Date.now() / 1000);
+				const endTime = Number((data as any).end_time ?? 0);
+				const timeRemaining = endTime ? Math.max(0, endTime - now) : 0;
+
+				setEvents(prevEvents => {
+					const idx = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE');
+					const prev = idx >= 0 ? prevEvents[idx] : null;
+					const goal = Number(prev?.goal ?? 1);
+					const next: ApiEvent = {
+						...(prev ?? ({} as any)),
+						tile_id: data.tile_id,
+						x: (data as any).x ?? prev?.x,
+						y: (data as any).y ?? prev?.y,
+						type: 'TILE_UPGRADE',
+						initiator_faction_id: (message as any)?.faction_id ?? prev?.initiator_faction_id ?? '',
+						end_time: endTime || (prev?.end_time as any),
+						time_remaining: endTime ? timeRemaining : (prev?.time_remaining ?? 0),
+						// Прогресс доната полностью собран
+						goal,
+						progress: goal,
+						// Новые поля могут прийти в FUNDED — сохраняем, но не затираем, если их нет
+						build_duration: (data as any).build_duration ?? prev?.build_duration ?? null,
+						next_level_hp: (data as any).next_level_hp ?? prev?.next_level_hp ?? null,
+					};
+
+					if (idx >= 0) {
+						const copy = [...prevEvents];
+						copy[idx] = next;
+						return copy;
+					}
+					return [...prevEvents, next];
+				});
 			},
 		onTileUpgradeFinish: (data) => {
 			// console.log('🎮 [MapScreen] Handling TILE_UPGRADE_FINISH', data);
@@ -1787,6 +1906,43 @@ useEffect(() => {
 		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
 			// console.log('  - Removed upgrade event UI');
 		},
+	onTileUpgradePaused: (data) => {
+		// Remove upgrade UI while paused (timer must not keep ticking locally)
+		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
+	},
+	onTileUpgradeResumed: (data, message) => {
+		// Re-create or refresh upgrade event so map icon + timer resume.
+		const endTime = (data as any).end_time;
+		if (!endTime) return;
+		const serverTime = Number((data as any).server_time ?? Math.floor(Date.now() / 1000));
+		const timeRemaining = Math.max(0, Number(endTime) - serverTime);
+		const goal = Number((data as any).goal ?? (data as any).gold_cost ?? 0);
+		const progress = Number((data as any).progress ?? (data as any).gold_collected ?? 0);
+
+		setEvents(prevEvents => {
+			const idx = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE');
+			const next: ApiEvent = {
+				...(idx >= 0 ? prevEvents[idx] : ({} as any)),
+				tile_id: data.tile_id,
+				x: (data as any).x ?? (idx >= 0 ? (prevEvents[idx] as any).x : undefined),
+				y: (data as any).y ?? (idx >= 0 ? (prevEvents[idx] as any).y : undefined),
+				type: 'TILE_UPGRADE',
+				initiator_faction_id: message.faction_id,
+				end_time: Number(endTime),
+				goal,
+				progress,
+				time_remaining: timeRemaining,
+				next_level_hp: (data as any).next_level_hp ?? (idx >= 0 ? (prevEvents[idx] as any).next_level_hp : null),
+				build_duration: (data as any).build_duration ?? (idx >= 0 ? (prevEvents[idx] as any).build_duration : null),
+			};
+			if (idx >= 0) {
+				const copy = [...prevEvents];
+				copy[idx] = next;
+				return copy;
+			}
+			return [...prevEvents, next];
+		});
+	},
 	onTileImmunityActivated: (data: any) => {
 		const timestamp = Date.now();
 		console.log('🛡️✅ [MapScreen] Handling TILE_IMMUNITY_ACTIVATED', data);
@@ -2569,11 +2725,13 @@ useEffect(() => {
 		// - `mine-<mineId>` (preferred)
 		// - `<mineId>` (legacy / some API responses)
 		// To avoid missing active battles (and opening non-combat modals), we fallback for `mine-` IDs.
-		const direct = events.find(event => event.tile_id === tileId) || null;
+		// IMPORTANT: filter by type === 'BATTLE'. A tile can also have TILE_UPGRADE/MINE_UPGRADE events,
+		// and if we accidentally take their `end_time`, battle timers (defending/captured) start showing upgrade timers.
+		const direct = events.find(event => event.tile_id === tileId && event.type === 'BATTLE') || null;
 		if (direct) return direct;
 		if (tileId.startsWith('mine-')) {
 			const mineId = tileId.slice('mine-'.length);
-			return events.find(event => event.tile_id === mineId) || null;
+			return events.find(event => event.tile_id === mineId && event.type === 'BATTLE') || null;
 		}
 		return null;
 	}, [events]);
@@ -4197,6 +4355,12 @@ useEffect(() => {
 				: (e.tile_id === selected.tile!.id && e.type === 'TILE_UPGRADE')
 		);
 
+		const formatUpgradeDuration = (seconds?: number | null): string | null => {
+			if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
+			const mins = Math.max(1, Math.round(seconds / 60));
+			return `${mins}m`;
+		};
+
 		// Для шахты: показываем earnings boost (delta между текущим и next_earnings_per_minute из events/WS)
 		let earningsBoost: number | null = null;
 		if (selected.mineId && upgradeEvent?.type === 'MINE_UPGRADE') {
@@ -4217,14 +4381,19 @@ useEffect(() => {
 					setNotification(null); // Сбрасываем уведомление при закрытии
 				}}
 				currentLevel={selected.tile.level}
-				upgradeTime={`${Math.floor(upgradeStatus.duration / 3600)}h`}
-				incomeBoost={selected.mineId ? null : 10}
+				upgradeTime={
+					formatUpgradeDuration((upgradeEvent as any)?.build_duration)
+					?? `${Math.floor(upgradeStatus.duration / 3600)}h`
+				}
+				// Для тайлов income-boost больше не показываем (только для шахт показываем earnings-boost).
+				incomeBoost={null}
 				earningsBoost={earningsBoost}
-				nextHp={null}
+				nextHp={(upgradeEvent as any)?.next_level_hp ?? null}
 				progress={(upgradeStatus.gold_collected / upgradeStatus.gold_cost) * 100}
 				currentGoal={upgradeStatus.gold_collected}
 				maxGoal={upgradeStatus.gold_cost}
-				timeLeft={upgradeStatus.time_left}
+				// Prefer map event timer (ticks every second) over status snapshot
+				timeLeft={upgradeEvent?.time_remaining ?? upgradeStatus.time_left}
 				isActiveUpgrade={true}
 				onOpenGoldContribution={() => {
 				// Проверяем, достаточно ли собрано золота

@@ -112,6 +112,11 @@ export interface ApiEvent {
 	 */
 	next_level_hp?: number | null;
 	/**
+	 * Для TILE_UPGRADE/MINE_UPGRADE: длительность стадии строительства (сек).
+	 * Используем в UI как "время улучшения".
+	 */
+	build_duration?: number | null;
+	/**
 	 * Для MINE_UPGRADE: следующее значение earnings/min (с учётом бонуса фракции).
 	 */
 	next_earnings_per_minute?: number | null;

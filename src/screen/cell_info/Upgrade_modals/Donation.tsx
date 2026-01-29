@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
-import { BoldTitle, DonationThinTextFill, DonationThinTextStroke, SmallCursiveSubTitle } from '../../../core/text_styles';
+import { BoldTitle, DonationThinTextFill, DonationThinTextStroke, MediumValueTextFill, MediumValueTextStroke, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import coinIcon from '../../../assets/common/coin.png';
@@ -172,37 +172,28 @@ function FutureBonusesText(): ReactElement {
 
 // Текст "Upgrade Time"
 function UpgradeTimeText({ time }: { time: string }): ReactElement {
-	const { t } = useTranslation();
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const fontSize = isRussian ? 12 : 14;
 	const text = t('map/upgrade/upgrade_time', { time });
 	return (
 		<>
 			{/* Stroke слой */}
 			<div style={{
-				...BoldTitle(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextStroke({ fontSize }),
 				position: 'absolute',
 				top: 46,
 				left: 12,
-				color: 'transparent',
-				WebkitTextStroke: `2.5px ${colors.black}`,
-				textStroke: `2.5px ${colors.black}`,
-				letterSpacing: '0px',
 				zIndex: 79,
 			} as React.CSSProperties}>
 				{text}
 			</div>
 			{/* Fill слой */}
 			<div style={{
-				...BoldTitle(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextFill({ fontSize }),
 				position: 'absolute',
 				top: 46,
 				left: 12,
-				color: colors.white,
-				WebkitTextStroke: '0 transparent',
-				textStroke: '0 transparent',
-				textShadow: 'none',
-				letterSpacing: '0px',
 				zIndex: 80,
 			} as React.CSSProperties}>
 				{text}
@@ -213,37 +204,28 @@ function UpgradeTimeText({ time }: { time: string }): ReactElement {
 
 // Текст "Income Boost"
 function IncomeBoostText({ boost }: { boost: number }): ReactElement {
-	const { t } = useTranslation();
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const fontSize = isRussian ? 12 : 14;
 	const text = t('map/upgrade/income_boost', { boost });
 	return (
 		<>
 			{/* Stroke слой */}
 			<div style={{
-				...BoldTitle(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextStroke({ fontSize }),
 				position: 'absolute',
 				top: 72,
 				left: 12,
-				color: 'transparent',
-				WebkitTextStroke: `2.5px ${colors.black}`,
-				textStroke: `2.5px ${colors.black}`,
-				letterSpacing: '0px',
 				zIndex: 79,
 			} as React.CSSProperties}>
 				{text}
 			</div>
 			{/* Fill слой */}
 			<div style={{
-				...BoldTitle(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextFill({ fontSize }),
 				position: 'absolute',
 				top: 72,
 				left: 12,
-				color: colors.white,
-				WebkitTextStroke: '0 transparent',
-				textStroke: '0 transparent',
-				textShadow: 'none',
-				letterSpacing: '0px',
 				zIndex: 80,
 			} as React.CSSProperties}>
 				{text}
@@ -253,12 +235,14 @@ function IncomeBoostText({ boost }: { boost: number }): ReactElement {
 }
 
 function EarningsBoostText({ boostPerMinute }: { boostPerMinute: number }): ReactElement {
-	const text = `Earnings boost: +${Number(boostPerMinute.toFixed(2))}/min`;
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const fontSize = isRussian ? 12 : 14;
+	const text = t('map/upgrade/earnings_boost', { boost: Number(boostPerMinute.toFixed(2)) });
 	return (
 		<>
 			<div style={{
-				...DonationThinTextStroke(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextStroke({ fontSize }),
 				position: 'absolute',
 				top: 72,
 				left: 12,
@@ -267,8 +251,7 @@ function EarningsBoostText({ boostPerMinute }: { boostPerMinute: number }): Reac
 				{text}
 			</div>
 			<div style={{
-				...DonationThinTextFill(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextFill({ fontSize }),
 				position: 'absolute',
 				top: 72,
 				left: 12,
@@ -280,26 +263,27 @@ function EarningsBoostText({ boostPerMinute }: { boostPerMinute: number }): Reac
 	);
 }
 
-function NextHpText({ hp }: { hp: number | null | undefined }): ReactElement | null {
+function NextHpText({ hp, top = 98 }: { hp: number | null | undefined; top?: number }): ReactElement | null {
 	if (hp == null) return null;
-	const text = `Next hp: ${hp}`;
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	const fontSize = isRussian ? 12 : 14;
+	const text = t('map/upgrade/next_hp', { hp });
 	return (
 		<>
 			<div style={{
-				...DonationThinTextStroke(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextStroke({ fontSize }),
 				position: 'absolute',
-				top: 98,
+				top,
 				left: 12,
 				zIndex: 79,
 			} as React.CSSProperties}>
 				{text}
 			</div>
 			<div style={{
-				...DonationThinTextFill(),
-				fontSize: 'calc(var(--font-size-button) + 4px)',
+				...MediumValueTextFill({ fontSize }),
 				position: 'absolute',
-				top: 98,
+				top,
 				left: 12,
 				zIndex: 80,
 			} as React.CSSProperties}>
@@ -311,6 +295,7 @@ function NextHpText({ hp }: { hp: number | null | undefined }): ReactElement | n
 
 // Дополнительный прямоугольник
 function AdditionalRectangle({ upgradeTime, incomeBoost, earningsBoost, nextHp }: { upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined }): ReactElement {
+	const hasSecondLine = earningsBoost != null || incomeBoost != null;
 	return (
 		<div style={{
 			position: 'absolute',
@@ -331,7 +316,7 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, earningsBoost, nextHp }
 			) : incomeBoost != null ? (
 				<IncomeBoostText boost={incomeBoost} />
 			) : null}
-			<NextHpText hp={nextHp} />
+			<NextHpText hp={nextHp} top={hasSecondLine ? 98 : 72} />
 		</div>
 	);
 }

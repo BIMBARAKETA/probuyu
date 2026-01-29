@@ -235,6 +235,8 @@ map/upgrade/title,УЛУЧШЕНИЕ КЛЕТКИ,TILE UPDATE
 map/upgrade/future_bonuses,БУДУЩИЕ БОНУСЫ:,FUTURE BONUSES:
 map/upgrade/upgrade_time,ВРЕМЯ УЛУЧШЕНИЯ: {time},UPGRADE TIME: {time}
 map/upgrade/income_boost,ПОВЫШЕНИЕ ДОХОДА: {boost}%,INCOME BOOST: {boost}%
+map/upgrade/earnings_boost,ПОВЫШЕНИЕ ДОХОДА: +{boost}/мин,EARNINGS BOOST: +{boost}/min
+map/upgrade/next_hp,СЛЕД. HP: {hp},NEXT HP: {hp}
 map/upgrade/auto_regen,АВТО-РЕГЕН: {regen} HP/мин,AUTO-REGEN: {regen} HP/MIN
 map/upgrade/button_upgrade,Улучшить,UPGRADE
 map/mine/title,ИНФОРМАЦИЯ О ШАХТЕ,MINE INFO

@@ -120,6 +120,10 @@ export interface MineUpgradeInitiatedData {
   x: number;
   y: number;
   end_time: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
   gold_cost: number;
   gold_collected: number;
   next_level_hp?: number;
@@ -156,6 +160,11 @@ export interface MineUpgradeFundedData {
   target_type: string;
   x: number;
   y: number;
+  end_time?: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
 }
 
 export interface MineUpgradeFinishData {
@@ -179,6 +188,10 @@ export interface TileUpgradeInitiatedData {
   x: number;
   y: number;
   end_time: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
   gold_cost: number;
   gold_collected: number;
   next_level_hp?: number;
@@ -215,6 +228,11 @@ export interface TileUpgradeFundedData {
   target_level: number;
   x: number;
   y: number;
+  end_time?: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
 }
 
 export interface TileUpgradeFinishData {
