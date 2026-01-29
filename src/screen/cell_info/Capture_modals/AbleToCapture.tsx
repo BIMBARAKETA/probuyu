@@ -4,7 +4,7 @@ import type { ApiMine, ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
-import { TopStatText, Button } from '../../../shared/widgets';
+import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock, DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
@@ -100,23 +100,21 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	}, [tile.is_immune, tile.immunity_expires_at]);
 	
 	return (
-        <ModalContainer
+		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={tile.is_immune && tile.immunity_expires_at ? 529 : 471}
+			height={tile.is_immune && tile.immunity_expires_at ? 489 : 431}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
 			titleFontSize={titleFontSize}
 		>
-				
-				{/* Стрелочки перехода убраны по требованию */}
-				
-				
-				<TopStatText text={t('map/capture/attack_tiles_per_hour', { count: 1 })} top={62} left={16} />
-				{/* Таймер иммунитета - показываем только если есть иммунитет */}
-				{tile.is_immune && tile.immunity_expires_at && (
-					<div style={{ position: 'absolute', top: 102, left: 16, zIndex: 100 }}>
+			
+			{/* Стрелочки перехода убраны по требованию */}
+			
+			{/* Таймер иммунитета - показываем только если есть иммунитет */}
+			{tile.is_immune && tile.immunity_expires_at && (
+				<div style={{ position: 'absolute', top: 62, left: 16, zIndex: 100 }}>
 						<TimeWithBg 
 							hours={immunityTimeRemaining.hours} 
 							minutes={immunityTimeRemaining.minutes} 
@@ -126,8 +124,8 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						/>
 					</div>
 				)}
-				{/* Сдвигаем TeamInfo ниже, если есть таймер иммунитета */}
-				<TeamInfo teamName={teamName} ownerName={ownerName} top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}>
+			{/* Сдвигаем TeamInfo ниже, если есть таймер иммунитета */}
+			<TeamInfo teamName={teamName} ownerName={ownerName} top={tile.is_immune && tile.immunity_expires_at ? 116 : 58}>
 					<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
 						<InfoBlock
 							bottom={0}
@@ -143,9 +141,9 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					</div>
 				</TeamInfo>
 				
-				{/* Новый DetailedInfoWidget поверх TeamInfo */}
-				<DetailedInfoWidget 
-					top={tile.is_immune && tile.immunity_expires_at ? 156 : 98}
+			{/* Новый DetailedInfoWidget поверх TeamInfo */}
+			<DetailedInfoWidget 
+				top={tile.is_immune && tile.immunity_expires_at ? 116 : 58}
 					// topHeaders={[teamName, ownerName]}
 					// bottomText={t('map/capture/capture_tile_title')}
 					isCapital={isCapital}
@@ -166,12 +164,12 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					}}
 				/>
                 
-				{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
-				{tile.is_immune ? (
-					<div
-						style={{
-							position: 'absolute',
-							top: tile.is_immune && tile.immunity_expires_at ? 465 : 407,
+			{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
+			{tile.is_immune ? (
+				<div
+					style={{
+						position: 'absolute',
+						top: tile.is_immune && tile.immunity_expires_at ? 425 : 367,
 							left: 14,
 							width: 326,
 							height: 48,
@@ -192,21 +190,17 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 							return immunityText === 'map/capture/immunity' ? 'Иммунитет' : immunityText;
 						})()}
 					</div>
-				) : (
-					<Button 
-						text={
-							attackCooldownSeconds > 0
-								? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
-								: t('map/capture/button_capture')
-						}
-						top={407} 
-						left={14} 
-						width={326} 
-						height={48} 
-						onClick={() => onCapture(tile)} 
-						disabled={!tile.is_attackable || attackCooldownSeconds > 0}
-					/>
-				)}
+		) : (
+			<Button 
+				text={isRussian ? "Инициировать захват" : "Initiate capture"} 
+				top={367} 
+				left={14} 
+				width={326} 
+				height={48} 
+				onClick={() => onCapture(tile)} 
+				disabled={!tile.is_attackable}
+			/>
+		)}
 
 			</ModalContainer>
 	);

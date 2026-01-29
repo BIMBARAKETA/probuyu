@@ -4,10 +4,10 @@ import type { ApiMine, ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { ButtonMaskOverlay, TopStatText, Button } from '../../../shared/widgets';
+import { ButtonMaskOverlay, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
-import { TimeWithBg } from '../../../shared/widgets/status';
+import { TimeWithBg, TopStatText } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
 
 interface TileModalCapturedProps {
@@ -23,9 +23,10 @@ interface TileModalCapturedProps {
 	isCapital?: boolean;
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
+	onBattleEnd?: () => void; // Коллбэк при истечении таймера боя
 }
 
-export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining, isCapital }: TileModalCapturedProps): ReactElement {
+export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining, isCapital, onBattleEnd }: TileModalCapturedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
@@ -67,6 +68,12 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 			const seconds = remaining % 60;
 			
 			setTimeRemaining({ hours, minutes, seconds });
+			
+			// Проверяем, достиг ли таймер нуля
+			if (remaining === 0 && onBattleEnd) {
+				onBattleEnd();
+			}
+			
 			remaining = Math.max(0, remaining - 1);
 		};
 
@@ -77,7 +84,7 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 		const interval = setInterval(updateTimer, 1000);
 
 		return () => clearInterval(interval);
-	}, [battleTimeRemaining]);
+	}, [battleTimeRemaining, onBattleEnd]);
 
 	const handleCaptureClick = () => {
 		if (isMaskActive) return;
@@ -96,7 +103,7 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={500}
+			height={430}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -104,25 +111,27 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 		>
 
 			<TopStatText text={t('map/capture/attack_tiles_per_hour', { count: 1 })} top={62} left={16} />
-			<TimeWithBg hours={timeRemaining.hours} minutes={timeRemaining.minutes} seconds={timeRemaining.seconds} top={102} left={16} />
 			
-			<DetailedInfoWidget
-				top={156}
-				isCapital={isCapital}
-				tileData={{
-					zone: tile.zone,
-					level: tile.level,
-					texture: tile.texture,
-				}}
-				mineData={mineData}
-				infoBlocks={{
-					count: 2,
-					blocks: [
-						{ topText: t('map/tile_info/your_attack'), bottomText: String(userAttack) },
-						{ topText: t('map/tile_info/damage'), bottomText: String(totalDamage) },
-					],
-				}}
-			/>
+				
+		<TimeWithBg hours={timeRemaining.hours} minutes={timeRemaining.minutes} seconds={timeRemaining.seconds} top={62} left={16} />
+		
+		<DetailedInfoWidget
+			top={116}
+			isCapital={isCapital}
+			tileData={{
+				zone: tile.zone,
+				level: tile.level,
+				texture: tile.texture,
+			}}
+			mineData={mineData}
+			infoBlocks={{
+				count: 2,
+				blocks: [
+					{ topText: 'Урон', bottomText: String(totalDamage) },
+					{ topText: 'ХП', bottomText: String(maxHp) },
+				],
+			}} />
+
 
 			<Button 
 				text={
@@ -130,14 +139,14 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 						? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
 						: t('map/capture/button_capture')
 				}
-				top={406} 
+				top={366} 
 				left={14} 
 				width={326} 
 				height={48} 
 				onClick={handleCaptureClick} 
 				disabled={!tile.is_attackable || attackCooldownSeconds > 0}
 			/>
-		<ButtonMaskOverlay top={406} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
+		<ButtonMaskOverlay top={366} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
 	</ModalContainer>
 	);

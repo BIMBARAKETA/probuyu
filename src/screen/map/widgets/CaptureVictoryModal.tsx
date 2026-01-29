@@ -18,6 +18,10 @@ interface VictoryModalProps {
 	isCapital?: boolean;
 }
 
+// export default function VictoryModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at,  }: VictoryModalProps): ReactElement {
+// 	onImmunityEnd?: () => void; // Коллбэк при истечении иммунитета
+// }
+
 export default function VictoryModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at, isCapital }: VictoryModalProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
@@ -53,22 +57,27 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 		minutes: '00',
 		seconds: '00',
 	});
-	React.useEffect(() => {
-		if (!immunity_expires_at) return;
-		const tick = () => {
-			const now = Math.floor(Date.now() / 1000);
-			const remaining = Math.max(0, immunity_expires_at - now);
-			const minutes = Math.floor(remaining / 60);
-			const seconds = remaining % 60;
-			setImmunityTimer({
-				minutes: String(minutes).padStart(2, '0'),
-				seconds: String(seconds).padStart(2, '0'),
-			});
-		};
-		tick();
-		const id = window.setInterval(tick, 1000);
-		return () => window.clearInterval(id);
-	}, [immunity_expires_at]);
+	// React.useEffect(() => {
+	// 	if (!immunity_expires_at) return;
+	// 	const tick = () => {
+	// 		const now = Math.floor(Date.now() / 1000);
+	// 		const remaining = Math.max(0, immunity_expires_at - now);
+	// 		const minutes = Math.floor(remaining / 60);
+	// 		const seconds = remaining % 60;
+	// 		setImmunityTimer({
+	// 			minutes: String(minutes).padStart(2, '0'),
+	// 			seconds: String(seconds).padStart(2, '0'),
+	// 		});
+			
+	// 		// Проверяем, истек ли иммунитет
+	// 		if (remaining === 0 && onImmunityEnd) {
+	// 			onImmunityEnd();
+	// 		}
+	// 	};
+	// 	tick();
+	// 	const id = window.setInterval(tick, 1000);
+	// 	return () => window.clearInterval(id);
+	// }, [immunity_expires_at, onImmunityEnd]);
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
 	const attackPercent = totalValue > 0 ? attackWithBonus / totalValue : 0.5;

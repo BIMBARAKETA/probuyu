@@ -712,16 +712,36 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 		if (timeRemaining <= 0) return;
 		
 		const interval = setInterval(() => {
-			setTimeRemaining(prev => Math.max(0, prev - 1));
+			setTimeRemaining(prev => {
+				const newTime = Math.max(0, prev - 1);
+				// Когда таймер достигает 0
+				if (newTime === 0) {
+					setTimeout(() => {
+						if (currentGoal < maxGoal) {
+							// Цель не достигнута - открываем модалку взноса
+							if (onOpenGoldContribution) {
+								onOpenGoldContribution();
+							}
+						} else {
+							// Цель достигнута - закрываем модалку (улучшение завершено)
+							onClose();
+						}
+					}, 500); // Небольшая задержка для плавного перехода
+				}
+				return newTime;
+			});
 		}, 1000);
 		
 		return () => clearInterval(interval);
-	}, [timeRemaining]);
+	}, [timeRemaining, currentGoal, maxGoal, onOpenGoldContribution, onClose]);
 	
 	// Конвертируем секунды в часы/минуты/секунды
 	const hours = Math.floor(timeRemaining / 3600);
 	const minutes = Math.floor((timeRemaining % 3600) / 60);
 	const seconds = timeRemaining % 60;
+	
+	// Проверяем, достигнута ли цель
+	const isGoalReached = currentGoal >= maxGoal;
 
 	const handleButtonClick = () => {
     	setIsExpanded(true);
@@ -768,7 +788,63 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
                 contributors={contributors}
             />
 			
-			{/* Кнопка Start Funding (синяя) */}
+			{/* Если цель достигнута - показываем текст, иначе - кнопку */}
+			{isGoalReached ? (
+				<div style={{
+					position: 'absolute',
+					bottom: 16,
+					left: 16,
+					width: 326,
+					height: 48,
+					display: 'flex',
+					alignItems: 'center',
+					justifyContent: 'center',
+					padding: '0 12px',
+					zIndex: 50,
+				}}>
+			{/* Stroke слой */}
+			<div style={{
+				...BoldTitle(),
+				fontSize: 'calc(var(--font-size-button) + 2px)',
+				textAlign: 'center',
+				whiteSpace: 'normal',
+				wordWrap: 'break-word',
+				lineHeight: '1.2',
+				color: 'transparent',
+				WebkitTextStroke: `2.5px ${colors.black}`,
+				textStroke: `2.5px ${colors.black}`,
+				letterSpacing: '0px',
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				right: 0,
+				zIndex: 1,
+			} as React.CSSProperties}>
+				{language === 'ru' ? 'Золото собрано. Дождитесь завершения улучшения клетки' : 'Gold collected. Wait for upgrade completion time'}
+			</div>
+			{/* Fill слой */}
+			<div style={{
+				...BoldTitle(),
+				fontSize: 'calc(var(--font-size-button) + 2px)',
+				textAlign: 'center',
+				whiteSpace: 'normal',
+				wordWrap: 'break-word',
+				lineHeight: '1.2',
+				color: colors.white,
+				WebkitTextStroke: '0 transparent',
+				textStroke: '0 transparent',
+				textShadow: 'none',
+				letterSpacing: '0px',
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				right: 0,
+				zIndex: 2,
+			} as React.CSSProperties}>
+				{language === 'ru' ? 'Золото собрано. Дождитесь завершения улучшения клетки' : 'Gold collected. Wait for upgrade completion time'}
+			</div>
+				</div>
+			) : (
 			<button 
 				onMouseDown={() => setIsPressed(true)}
 				onMouseUp={() => setIsPressed(false)}
@@ -915,6 +991,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					</>
 				</div>
 			</button>
+			)}
 			
 		</ModalContainer>
 	);

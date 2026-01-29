@@ -61,13 +61,24 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 			// console.log('✅ Upgrade initiated successfully');
 			// Переходим дальше только при успехе (иначе модалка "пропадает" и UX ломается)
 			navigate('donation');
-		} catch (error) {
-			console.error('❌ Failed to initiate upgrade:', error);
-			const msg = error instanceof Error ? error.message : String(error);
-			onSetNotification?.({ text: `Не удалось начать улучшение. ${msg}`, palette: 'red' });
-		} finally {
-			setIsLoading(false);
+	} catch (error) {
+		console.error('❌ Failed to initiate upgrade:', error);
+		const errorMsg = error instanceof Error ? error.message : String(error);
+		
+		// Определяем понятное сообщение в зависимости от типа ошибки
+		let userMessage = t('notifications/map/initiate_failed');
+		if (errorMsg.includes('Neighbors upgrade in progress')) {
+			userMessage = t('notifications/map/neighbors_upgrading');
+		} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
+			userMessage = t('notifications/map/not_enough_gold');
+		} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
+			userMessage = t('notifications/map/upgrade_time_expired');
 		}
+		
+		onSetNotification?.({ text: userMessage, palette: 'red' });
+	} finally {
+		setIsLoading(false);
+	}
 	};
 	
 	// Увеличиваем заголовок на 4px для русского, как в модалке Захват клетки
@@ -77,7 +88,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={452}
+			height={495}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/contribute/title')}
@@ -95,23 +106,25 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 					texture: tile.texture,
 				}}
 				infoBlocks={{
-					count: 2,
+					count: 3,
 					blocks: [
-						{ topText: t('map/tile_info/territory'), bottomText: territory },
 						{ topText: t('map/tile_info/level'), bottomText: level },
+						{ topText: t('map/tile_info/hp'), bottomText: tile.hp?.toString() ?? '0' },
+						{ topText: t('map/tile_info/territory'), bottomText: territory },
 					],
 				}}
+				language={language}
 			/>
 			<GoalProgress
 				current={0}
 				max={upgradeCost}
-				top={304}
+				top={363}
 				left={14}
 				fontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
 			/>
       <Button 
 				text={t('map/contribute/button_contribute_gold')} 
-				top={390} 
+				top={433} 
 				left={14} 
         onClick={handleInitiateUpgrade}
 				palette="green"

@@ -78,6 +78,7 @@ function ButtonContainer({ top, left, right, width, height, children, onClick, o
         opacity: disabled ? 0.45 : 1,
         filter: disabled ? 'grayscale(0.6) brightness(0.95)' : undefined,
         zIndex,
+        transition: 'top 0.3s ease-in-out',
       } as React.CSSProperties}>
       {children}
     </div>
