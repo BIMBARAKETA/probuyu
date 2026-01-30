@@ -358,6 +358,11 @@ export class PixiHexGrid {
 							}
 						} else {
 							// Предзагружаем текстуру обычного тайла
+							if (Boolean((tile as any)?.is_ocean)) {
+								await this.textureLoader.loadOceanTexture();
+								preloadedCount++;
+								continue;
+							}
 							await this.textureLoader.loadTileTexture(tile.zone, tile.texture || 0, tile.level || 1);
 							preloadedCount++;
 						}
@@ -560,12 +565,15 @@ export class PixiHexGrid {
 				if (item.type === 'tile') {
 					// Обрабатываем обычный тайл
 					const tile = item.data;
+					// is_ocean может прийти с бэка не строго boolean (например 1/"true"), поэтому приводим к boolean.
+					const isOceanTile = Boolean((tile as any)?.is_ocean);
 					const isCapital = capitalTileIds.has(tile.id);
 					
 					// ===== FOG OF WAR: Проверка видимости =====
 					// Клетки своей фракции всегда видимы (исправление бага с туманом войны)
 					const isMyFactionTile = tile.faction_id && tile.faction_id === this.currentClientFactionId;
-					const isVisible = isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
+					// Океан всегда рисуем океаном, даже если тайл "невидим" (иначе будет fog.webp).
+					const isVisible = isOceanTile || isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
 					if (!isVisible && index < 5) {
 						console.log(`🌫️ [DEBUG] Tile ${tile.id} is hidden by fog of war`);
 					}
@@ -577,7 +585,9 @@ export class PixiHexGrid {
 					
 					// Выбираем текстуру: туман войны, столица или обычный тайл
 					let texture: PIXI.Texture;
-					if (!isVisible) {
+					if (isOceanTile) {
+						texture = await this.textureLoader.loadOceanTexture();
+					} else if (!isVisible) {
 						// ===== ТУМАН ВОЙНЫ: Текстура fog.webp (облака) =====
 						// Раньше здесь был серый 1x1 фолбэк (#808080), который давал "серые области".
 						// Используем общую fog-текстуру, чтобы скрытые тайлы выглядели как туман.
@@ -620,7 +630,7 @@ export class PixiHexGrid {
 					// Применить colorization для тайлов с faction_id (ТОЛЬКО для видимых тайлов!)
 					const extraObjects: PIXI.Container[] = [];
 					
-				if (isVisible && tile.faction_id) {
+				if (!isOceanTile && isVisible && tile.faction_id) {
 					const faction = factions.find(f => f.id === tile.faction_id);
 					if (faction) {
 						console.log(`🏰 [RENDER BORDER] Drawing border for tile ${tile.id}, faction: ${tile.faction_id}, color: ${faction.color}`);
@@ -744,17 +754,17 @@ export class PixiHexGrid {
 					extraObjects: mineExtraObjects.length > 0 ? mineExtraObjects : undefined
 				};
 		} else {
-			// Обрабатываем тайл тумана войны (item.type === 'ocean')
+			// item.type === 'ocean' — это НЕ океан с сервера, а наш "моковый" слой вокруг карты.
+			// Рисуем его как fog.webp.
 			const fogTexture = await this.textureLoader.loadFogTexture();
 			const fogSprite = new PIXI.Sprite(fogTexture);
 			fogSprite.anchor.set(0.5, 0.5);
 			
-			// Добавляем смещение вниз для лучшего совмещения с тайлами фракций
-			const yOffset = 6.5; // Такое же смещение как у обводок
+			// Небольшое смещение вниз для лучшего совмещения с тайлами/обводками
+			const yOffset = 6.5;
 			fogSprite.position.set(screenX, screenY + yOffset);
-				
-			// Масштабируем до размера тайла
-			// Для тумана используем больший множитель чтобы избежать зазоров
+			
+			// Масштабируем до размера тайла (чуть больше, чтобы не было зазоров)
 			const scaleMultiplier = MOCK_MODE ? 1.95 : 1.6;
 			const scale = Math.max(this.tileWidth / fogTexture.width, this.tileHeight / fogTexture.height) * scaleMultiplier;
 			fogSprite.scale.set(scale, scale);

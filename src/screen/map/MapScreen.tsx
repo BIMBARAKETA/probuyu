@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, Suspense, lazy } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchTileDetails, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type TileDetailsResponse } from '../../api/map';
+import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchMineDetails, fetchTileDetails, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type MineDetailsResponse, type TileDetailsResponse } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
@@ -22,6 +22,12 @@ import TileModal_Contribute from '../cell_info/Contribute_modals/Contribute';
 import TileModal_Defended from '../cell_info/Defence_modals/Defended';
 import TileModal_Defending from '../cell_info/Defence_modals/AbleToDefend';
 import TileModal_UnableToDefend from '../cell_info/Defence_modals/UnableToDefend';
+// Token switcher (mock users) must never be available in production.
+// Note: werf builds dev/prod via `vite build` (static build), so `import.meta.env.DEV` is not a reliable toggle there.
+// Use an explicit Vite env var instead: set `VITE_ENABLE_TOKEN_SWITCHER=true` only in dev env file.
+// const enableTokenSwitcher = String(import.meta.env.VITE_ENABLE_TOKEN_SWITCHER) === 'true';
+// Using conditional lazy import lets Vite/Rollup drop this code (and mock tokens) from builds where it's disabled.
+// const TokenSwitcher = enableTokenSwitcher ? lazy(() => import('../../components/TokenSwitcher')) : null;
 import TokenSwitcher from '../../components/TokenSwitcher';
 import TileModal_AbleToCapture from '../cell_info/Capture_modals/AbleToCapture';
 import TileModal_Captured from '../cell_info/Capture_modals/Captured';
@@ -217,6 +223,139 @@ export default function MapScreen() {
 		if (Array.isArray(visibleMines)) return visibleMines as ApiMine[];
 		return [];
 	};
+
+	// Normalize unix timestamps that can (rarely) arrive in milliseconds.
+	// We expect seconds across the app; modals timers rely on this.
+	const normalizeUnixSeconds = useCallback((value: any): number | null | undefined => {
+		if (value === null) return null;
+		if (value === undefined) return undefined;
+		const n = Number(value);
+		if (!Number.isFinite(n)) return undefined;
+		// 1e12 ~ 2001-09-09 in ms; everything above is almost certainly ms.
+		if (n > 1e12) return Math.floor(n / 1000);
+		return Math.floor(n);
+	}, []);
+
+	/**
+	 * Mine "details" prefetch for immunity flows.
+	 *
+	 * There is no `/tiles/{id}`-like endpoint for mines, but we still need:
+	 * - immunity_expires_at (timer)
+	 * - battle summary (damage_total / defense_contributed / bonus_*)
+	 *
+	 * Backend provides a dedicated endpoint for mines details:
+	 * - `/api/game/map/mines/{mine_id}`
+	 */
+	const refreshMineSnapshotForImmunity = useCallback(async (
+		mineId: string,
+		opts?: { preferNonZeroSummary?: boolean }
+	): Promise<MineDetailsResponse | ApiMine | null> => {
+		console.log('🔄 [MINE REFRESH] refreshMineSnapshotForImmunity called:', { mineId, opts, MOCK_MODE });
+		try {
+			const local = minesRef.current.find(m => m.id === mineId);
+			if (MOCK_MODE) {
+				console.log('🔄 [MINE REFRESH] MOCK_MODE enabled, returning local data:', local);
+				return local ?? null;
+			}
+
+			const sleep = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+			const delaysMs = opts?.preferNonZeroSummary ? [0, 250, 750] : [0];
+
+			let fresh: MineDetailsResponse | null = null;
+			for (let i = 0; i < delaysMs.length; i++) {
+				if (delaysMs[i] > 0) await sleep(delaysMs[i]);
+				console.log(`🔄 [MINE REFRESH] Calling fetchMineDetails for mine ${mineId}, attempt ${i + 1}`);
+				fresh = await fetchMineDetails(mineId).catch((err) => {
+					console.error('🔄 [MINE REFRESH] fetchMineDetails error:', err);
+					return null;
+				});
+				if (!fresh) continue;
+
+				if (!opts?.preferNonZeroSummary) break;
+
+				// Immediately after battle->immunity transition backend might not have persisted battle_summary yet,
+				// so mine-details can temporarily return zeros. Retry briefly to avoid opening modals with 0 damage/bonus.
+				const immune = (fresh as any).is_immune === true;
+				const dmg = Number((fresh as any).damage_total ?? (fresh as any).total_damage ?? 0);
+				const def = Number((fresh as any).defense_contributed ?? 0);
+				const bd = Number((fresh as any).bonus_damage ?? 0);
+				const bh = Number((fresh as any).bonus_heal ?? 0);
+				const summaryLooksEmpty = dmg === 0 && def === 0 && bd === 0 && bh === 0;
+				if (!(immune && summaryLooksEmpty)) break;
+			}
+
+			if (!fresh) return local ?? null;
+
+			// Sync global mines state (do not force-change is_attackable computed in fog-of-war mode).
+			setMines(prevMines =>
+				prevMines.map(m =>
+					m.id === mineId
+						? ({
+								...m,
+								...fresh,
+								damage_total:
+									(fresh as any).damage_total ??
+									(fresh as any).total_damage ??
+									(m as any).damage_total ??
+									(m as any).total_damage ??
+									null,
+								defense_contributed: (fresh as any).defense_contributed ?? (m as any).defense_contributed ?? null,
+								bonus_damage: (fresh as any).bonus_damage ?? (m as any).bonus_damage ?? null,
+								bonus_heal: (fresh as any).bonus_heal ?? (m as any).bonus_heal ?? null,
+								current_hp: (fresh as any).current_hp ?? (m as any).current_hp ?? null,
+							} as any)
+						: m
+				)
+			);
+
+			// Sync selected pseudo-tile if a modal is open for this mine.
+			setSelected(prevSelected => {
+				const pseudoTileId = `mine-${mineId}`;
+				const matches =
+					(prevSelected.mineId && prevSelected.mineId === mineId) ||
+					(prevSelected.tile && prevSelected.tile.id === pseudoTileId);
+				if (!matches || !prevSelected.tile) return prevSelected;
+				const normalizedExpires = normalizeUnixSeconds((fresh as any).immunity_expires_at);
+				return {
+					...prevSelected,
+					mineId,
+					tile: {
+						...prevSelected.tile,
+						id: pseudoTileId,
+						x: fresh.x,
+						y: fresh.y,
+						zone: fresh.zone,
+						level: (fresh as any).level ?? (prevSelected.tile as any).level ?? 1,
+						hp: fresh.hp,
+						defense: fresh.defense,
+						faction_id: fresh.faction_id,
+						is_attackable: (fresh as any).is_attackable ?? (prevSelected.tile as any).is_attackable,
+						is_immune: (fresh as any).is_immune ?? (prevSelected.tile as any).is_immune,
+						immunity_expires_at: normalizedExpires ?? (prevSelected.tile as any).immunity_expires_at,
+						defending_faction_id: (fresh as any).defending_faction_id ?? (prevSelected.tile as any).defending_faction_id ?? null,
+						winning_faction_id: (fresh as any).winning_faction_id ?? (prevSelected.tile as any).winning_faction_id ?? null,
+						defeated_faction_id: (fresh as any).defeated_faction_id ?? (prevSelected.tile as any).defeated_faction_id ?? null,
+						damage_total:
+							(fresh as any).damage_total ??
+							(fresh as any).total_damage ??
+							(prevSelected.tile as any).damage_total ??
+							(prevSelected.tile as any).total_damage ??
+							null,
+						defense_contributed: (fresh as any).defense_contributed ?? (prevSelected.tile as any).defense_contributed ?? null,
+						bonus_damage: (fresh as any).bonus_damage ?? (prevSelected.tile as any).bonus_damage ?? null,
+						bonus_heal: (fresh as any).bonus_heal ?? (prevSelected.tile as any).bonus_heal ?? null,
+						current_hp: (fresh as any).current_hp ?? (prevSelected.tile as any).current_hp ?? null,
+					} as any,
+				};
+			});
+
+			return fresh;
+		} catch (err) {
+			// IMPORTANT: if this fails, immunity modals will show 0 damage/bonus (no summary).
+			console.error('❌ Failed to fetch mine details for immunity:', { mineId, err });
+			return null;
+		}
+	}, []);
 	
 	// Queue battle result and update immunity outcome for the client
 	const queueBattleResult = useCallback((key: string, payload: any) => {
@@ -377,18 +516,45 @@ export default function MapScreen() {
 	useEffect(() => {
 		// "Battle-related" modals that should auto-transition into immunity when WS activates immunity
 		// (including third-party capture modal while a battle is running).
-		if (modalType !== 'captured' && modalType !== 'defending' && modalType !== 'capture') return;
+		console.log('⚔️ [BATTLE->IMMUNITY] Effect triggered:', { modalType });
+		
+		if (modalType !== 'captured' && modalType !== 'defending' && modalType !== 'capture') {
+			console.log('⚔️ [BATTLE->IMMUNITY] Skipping: wrong modalType');
+			return;
+		}
 
 		const resolved = resolveSelectedActual();
+		console.log('⚔️ [BATTLE->IMMUNITY] Resolved:', resolved);
 		if (!resolved) return;
 		const { actualTile, mineId } = resolved;
 
 		const isImmune = (actualTile as any).is_immune === true;
 		const expiresAt = (actualTile as any).immunity_expires_at as number | null | undefined;
-		if (!isImmune || !expiresAt) return;
+		
+		console.log('⚔️ [BATTLE->IMMUNITY] Checking immunity:', {
+			mineId,
+			isImmune,
+			expiresAt,
+			tileId: actualTile.id,
+		});
+		
+		if (!isImmune) {
+			console.log('⚔️ [BATTLE->IMMUNITY] Skipping: not immune');
+			return;
+		}
+		// Tiles require expiresAt (we have /tiles/{id} details to fetch and it should be present).
+		// Mines can temporarily have missing expiresAt right after WS; still proceed and refetch mine-details.
+		if (!mineId && !expiresAt) {
+			console.log('⚔️ [BATTLE->IMMUNITY] Skipping: tile without expiresAt');
+			return;
+		}
 
-		const transitionKey = `battle->immunity:${modalType}:${mineId ? `mine:${mineId}` : `tile:${actualTile.id}`}:${expiresAt}`;
-		if (lastAutoModalTransitionRef.current === transitionKey) return;
+		const transitionKey = `battle->immunity:${modalType}:${mineId ? `mine:${mineId}` : `tile:${actualTile.id}`}:${expiresAt ?? 'unknown'}`;
+		console.log('⚔️ [BATTLE->IMMUNITY] Transition key:', transitionKey, 'Last:', lastAutoModalTransitionRef.current);
+		if (lastAutoModalTransitionRef.current === transitionKey) {
+			console.log('⚔️ [BATTLE->IMMUNITY] Skipping: already processed');
+			return;
+		}
 
 		const mineKey = mineId ? `mine:${mineId}` : null;
 		const tileKey = `tile:${actualTile.id}`;
@@ -404,29 +570,208 @@ export default function MapScreen() {
 		lastAutoModalTransitionRef.current = transitionKey;
 
 		(async () => {
-			// For TILEs: always fetch details so result modals show correct numbers (damage/defense/bonuses).
-			// For MINES: there is no details endpoint in api/map.ts; use best-known local data.
+			// For TILEs: ALWAYS fetch details BEFORE opening immunity/result modals,
+			// so the UI never flashes zeros for damage/bonuses on auto-transition.
+			// For MINES: there is no details endpoint in api/map.ts; pull latest mine snapshot from map datasource.
 			let tileForModal: ApiTile = actualTile;
 			if (!mineId) {
 				try {
 					const details = await fetchTileDetails(actualTile.id);
 					// Merge details over current tile (details includes summary fields and immunity fields).
 					tileForModal = { ...actualTile, ...details };
+					// Also sync global tiles state so subsequent opens/clicks reuse fresh summary.
+					setTiles(prev =>
+						prev.map(t =>
+							t.id === actualTile.id
+								? {
+										...t,
+										...details,
+										// keep any extra fields server might include even if TS type doesn't list them
+										bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
+										bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
+										defeated_faction_id: (details as any).defeated_faction_id ?? (t as any).defeated_faction_id ?? null,
+									}
+								: t
+						)
+					);
 				} catch (err) {
 					console.error('❌ Failed to fetch tile details for immunity modal auto-transition:', err);
 				}
+			} else {
+				// Mine: ALWAYS refresh snapshot (this is the required network request to /game/map/mines/{id}).
+				// We do it even if expiresAt is missing right now — the details endpoint provides the real timer.
+				const freshMine = await refreshMineSnapshotForImmunity(mineId, { preferNonZeroSummary: true });
+				console.log('⛏️ [IMMUNITY PREFETCH] mine details before open:', {
+					mineId,
+					ok: !!freshMine,
+					immunity_expires_at: (freshMine as any)?.immunity_expires_at,
+					damage_total: (freshMine as any)?.damage_total,
+					bonus_damage: (freshMine as any)?.bonus_damage,
+				});
+				if (freshMine) {
+					const normalizedExpires = normalizeUnixSeconds((freshMine as any).immunity_expires_at);
+					tileForModal = {
+						id: `mine-${freshMine.id}`,
+						x: freshMine.x,
+						y: freshMine.y,
+						zone: freshMine.zone,
+						level: (freshMine as any).level ?? 1,
+						hp: freshMine.hp,
+						defense: freshMine.defense,
+						faction_id: freshMine.faction_id,
+						texture: 0,
+						is_attackable: (freshMine as any).is_attackable,
+						is_immune: (freshMine as any).is_immune,
+						immunity_expires_at: normalizedExpires,
+						current_hp: (freshMine as any).current_hp ?? undefined,
+						defending_faction_id: (freshMine as any).defending_faction_id ?? undefined,
+						winning_faction_id: (freshMine as any).winning_faction_id ?? undefined,
+						defeated_faction_id: (freshMine as any).defeated_faction_id ?? undefined,
+						damage_total:
+							(freshMine as any).damage_total ??
+							(freshMine as any).total_damage ??
+							undefined,
+						defense_contributed: (freshMine as any).defense_contributed ?? undefined,
+						bonus_damage: (freshMine as any).bonus_damage ?? undefined,
+						bonus_heal: (freshMine as any).bonus_heal ?? undefined,
+					} as any;
+				}
 			}
 
-			setSelected({ tile: tileForModal, mineId });
-			setModalType(nextModalType);
+		setSelected({ tile: tileForModal, mineId });
+		setModalType(nextModalType);
+	})();
+}, [
+	modalType,
+	tiles, // IMPORTANT: trigger effect when tiles update (e.g., from WS TILE_IMMUNITY_ACTIVATED)
+	mines, // IMPORTANT: trigger effect when mines update (e.g., from WS MINE_IMMUNITY_ACTIVATED)
+	resolveSelectedActual,
+	getMyOutcomeModalTypeFromPending,
+	getImmunityResultModalType,
+	getPublicImmunityModalType,
+	refreshMineSnapshotForImmunity,
+]);
+
+	// Safety net: if we opened an immunity/result modal for a TILE or MINE and missing/empty fields, refetch details.
+	// This covers rare race conditions during battle->immunity auto-transition when summary fields arrive a bit позже.
+	useEffect(() => {
+		const isImmunityResultModal =
+			modalType === 'capture_victory' ||
+			modalType === 'capture_defeat' ||
+			modalType === 'defend_victory' ||
+			modalType === 'defend_defeat' ||
+			modalType === 'immune_captured' ||
+			modalType === 'immune_defended';
+		
+		console.log('🛡️ [SAFETY NET] Effect triggered:', {
+			modalType,
+			isImmunityResultModal,
+			hasTile: !!selected.tile,
+			tileId: selected.tile?.id,
+			mineId: selected.mineId,
+		});
+		
+		if (!isImmunityResultModal) return;
+		if (!selected.tile) return;
+
+		const mineId =
+			selected.mineId ??
+			(selected.tile.id?.startsWith('mine-') ? selected.tile.id.replace('mine-', '') : undefined);
+
+		const isImmune = (selected.tile as any).is_immune === true;
+		
+		console.log('🛡️ [SAFETY NET] Checking conditions:', {
+			mineId,
+			isImmune,
+			immunity_expires_at: (selected.tile as any).immunity_expires_at,
+			damage_total: (selected.tile as any).damage_total,
+			defense_contributed: (selected.tile as any).defense_contributed,
+			bonus_damage: (selected.tile as any).bonus_damage,
+			bonus_heal: (selected.tile as any).bonus_heal,
+		});
+		
+		if (!isImmune) {
+			console.log('🛡️ [SAFETY NET] Skipping: not immune');
+			return;
+		}
+
+		const nowSec = Math.floor(Date.now() / 1000);
+		const expiresAtRaw = (selected.tile as any).immunity_expires_at;
+		const expiresAt = normalizeUnixSeconds(expiresAtRaw);
+		const timerMissingOrInvalid =
+			expiresAt == null || (typeof expiresAt === 'number' && expiresAt <= nowSec);
+
+		const dmg = Number((selected.tile as any).damage_total ?? (selected.tile as any).total_damage ?? 0);
+		const def = Number((selected.tile as any).defense_contributed ?? 0);
+		const bd = Number((selected.tile as any).bonus_damage ?? 0);
+		const bh = Number((selected.tile as any).bonus_heal ?? 0);
+		const summaryLooksEmpty = dmg === 0 && def === 0 && bd === 0 && bh === 0;
+		
+		console.log('🛡️ [SAFETY NET] Data validation:', {
+			expiresAt,
+			timerMissingOrInvalid,
+			dmg, def, bd, bh,
+			summaryLooksEmpty,
+			shouldFetch: summaryLooksEmpty || timerMissingOrInvalid,
+		});
+		
+		if (!(summaryLooksEmpty || timerMissingOrInvalid)) {
+			console.log('🛡️ [SAFETY NET] Skipping: data looks valid');
+			return;
+		}
+
+		(async () => {
+			if (mineId) {
+				// Mine: refresh mine snapshot
+				console.log('🛡️ [SAFETY NET] Fetching mine details for:', mineId);
+				await refreshMineSnapshotForImmunity(mineId, { preferNonZeroSummary: true });
+			} else {
+				// Tile: fetch tile details and update selected.tile
+				const tileId = selected.tile!.id;
+				console.log('🔄 [SAFETY NET] Fetching tile details for immunity modal:', tileId);
+				try {
+					const details = await fetchTileDetails(tileId);
+					console.log('✅ [SAFETY NET] Tile details fetched:', {
+						tileId,
+						damage_total: details.damage_total,
+						defense_contributed: details.defense_contributed,
+						bonus_damage: (details as any).bonus_damage,
+						bonus_heal: (details as any).bonus_heal,
+						immunity_expires_at: (details as any).immunity_expires_at,
+					});
+					// Update tiles state
+					setTiles(prev =>
+						prev.map(t =>
+							t.id === tileId
+								? {
+										...t,
+										...details,
+										bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
+										bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
+										defeated_faction_id: (details as any).defeated_faction_id ?? (t as any).defeated_faction_id ?? null,
+									}
+								: t
+						)
+					);
+					// Update selected.tile with fresh data from API
+					setSelected(prev => ({
+						...prev,
+						tile: prev.tile
+							? {
+									...prev.tile,
+									...details,
+									bonus_damage: (details as any).bonus_damage ?? (prev.tile as any).bonus_damage ?? null,
+									bonus_heal: (details as any).bonus_heal ?? (prev.tile as any).bonus_heal ?? null,
+									defeated_faction_id: (details as any).defeated_faction_id ?? (prev.tile as any).defeated_faction_id ?? null,
+								}
+							: null,
+					}));
+				} catch (err) {
+					console.error('❌ [SAFETY NET] Failed to fetch tile details:', err);
+				}
+			}
 		})();
-	}, [
-		modalType,
-		resolveSelectedActual,
-		getMyOutcomeModalTypeFromPending,
-		getImmunityResultModalType,
-		getPublicImmunityModalType,
-	]);
+	}, [modalType, normalizeUnixSeconds, refreshMineSnapshotForImmunity, selected.mineId, selected.tile]);
 
 	// Immunity -> Post-immunity modal (triggered by WS setting is_immune=false OR local time passing)
 	useEffect(() => {
@@ -462,36 +807,52 @@ export default function MapScreen() {
 			if (!latestResolved) return;
 			const { actualTile: latestTile, mineId: latestMineId } = latestResolved;
 			const myFactionId = clientFactionIdRef.current;
-			const ownerFactionId = (latestTile.faction_id ?? null) as string | null;
+			// IMPORTANT: for mines, do NOT rely on pseudo-tile.faction_id alone — it can be stale depending on update order.
+			// Always re-check the mine in minesRef to decide "ours" and to match click behaviour.
+			const isMine = !!latestMineId || (latestTile.id?.startsWith('mine-') ?? false);
+			const mineIdFromTile = latestTile.id?.startsWith('mine-') ? latestTile.id.replace('mine-', '') : null;
+			const effectiveMineId = latestMineId ?? mineIdFromTile ?? undefined;
+			const mine = effectiveMineId ? minesRef.current.find(m => m.id === effectiveMineId) : undefined;
+
+			const ownerFactionId = ((mine?.faction_id ?? latestTile.faction_id) ?? null) as string | null;
 			const isOurs = !!myFactionId && ownerFactionId === myFactionId;
 
 			// Reset upgradeStatus when leaving immunity flow unless we explicitly open donation.
 			setUpgradeStatus(null);
 			setNotification(null);
 
-			// If tile/mine is ours -> open "our" modal flow; else -> open attack modal.
-			if (isOurs) {
-				if (latestMineId) {
-					const upgradeEvent = eventsRef.current.find(e => e.tile_id === latestMineId && e.type === 'MINE_UPGRADE');
+			// MINE: if ours -> open the same modal flow as on click (mine_info / donation if upgrade event exists).
+			// If not ours -> keep existing behaviour (capture is OK).
+			if (isMine && effectiveMineId) {
+				if (isOurs) {
+					const upgradeEvent = eventsRef.current.find(e => e.tile_id === effectiveMineId && e.type === 'MINE_UPGRADE');
 					if (upgradeEvent) {
 						(async () => {
 							try {
-								const status = await getMineUpgradeStatus(latestMineId);
+								const status = await getMineUpgradeStatus(effectiveMineId);
 								setUpgradeStatus(status as any);
-								setSelected({ tile: latestTile, mineId: latestMineId });
+								setSelected({ tile: latestTile, mineId: effectiveMineId });
 								setModalType('donation');
 							} catch (err) {
 								console.error('❌ Failed to fetch mine upgrade status for post-immunity donation modal:', err);
-								setSelected({ tile: latestTile, mineId: latestMineId });
+								setSelected({ tile: latestTile, mineId: effectiveMineId });
 								setModalType('mine_info');
 							}
 						})();
 						return;
 					}
-					setSelected({ tile: latestTile, mineId: latestMineId });
+					setSelected({ tile: latestTile, mineId: effectiveMineId });
 					setModalType('mine_info');
 					return;
 				}
+
+				setSelected({ tile: latestTile, mineId: effectiveMineId });
+				setModalType('capture');
+				return;
+			}
+
+			// TILE: If ours -> open "our" modal flow; else -> open attack modal.
+			if (isOurs) {
 
 				const upgradeEvent = eventsRef.current.find(e => e.tile_id === latestTile.id && e.type === 'TILE_UPGRADE');
 				if (upgradeEvent) {
@@ -515,7 +876,7 @@ export default function MapScreen() {
 				return;
 			}
 
-			setSelected({ tile: latestTile, mineId: latestMineId });
+			setSelected({ tile: latestTile, mineId: undefined });
 			setModalType('capture');
 		}, timeoutMs);
 
@@ -1982,7 +2343,7 @@ useEffect(() => {
 					? {
 							...t,
 							is_immune: true,
-							immunity_expires_at: data.immunity_expires_at,
+					immunity_expires_at: normalizeUnixSeconds(data.immunity_expires_at),
 							// ВАЖНО: всегда обновляем/сбрасываем defending_faction_id, иначе он может "прилипнуть"
 							// от предыдущего боя/клика и UI начнет показывать defend_* для захвата нейтралки.
 							defending_faction_id: data.defending_faction_id ?? null,
@@ -2005,7 +2366,7 @@ useEffect(() => {
 					tile: {
 						...prevSelected.tile,
 						is_immune: true,
-						immunity_expires_at: data.immunity_expires_at,
+						immunity_expires_at: normalizeUnixSeconds(data.immunity_expires_at),
 						defending_faction_id: data.defending_faction_id ?? null,
 						winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
 						defeated_faction_id: data.defeated_faction_id ?? null,
@@ -2013,6 +2374,62 @@ useEffect(() => {
 				};
 			}
 			return prevSelected;
+		});
+		
+		// IMPORTANT: Immediately fetch tile details from API to get battle summary (damage_total, bonus_*, etc.)
+		// This ensures the immunity modal shows correct data, avoiding race conditions with refs.
+		console.log('🔄 [TILE API] Fetching tile details after immunity activation:', data.tile_id);
+		fetchTileDetails(data.tile_id).then(details => {
+			console.log('✅ [TILE API] Tile details fetched:', {
+				tile_id: data.tile_id,
+				damage_total: details.damage_total,
+				defense_contributed: details.defense_contributed,
+				bonus_damage: (details as any).bonus_damage,
+				bonus_heal: (details as any).bonus_heal,
+				immunity_expires_at: (details as any).immunity_expires_at,
+			});
+			
+			// Update tiles state with fresh API data
+			setTiles(prevTiles =>
+				prevTiles.map(t =>
+					t.id === data.tile_id
+						? {
+								...t,
+								...details,
+								is_immune: (details as any).is_immune ?? true,
+								immunity_expires_at: normalizeUnixSeconds((details as any).immunity_expires_at) ?? t.immunity_expires_at,
+								damage_total: details.damage_total ?? (t as any).damage_total ?? null,
+								defense_contributed: details.defense_contributed ?? (t as any).defense_contributed ?? null,
+								bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
+								bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
+								current_hp: details.current_hp ?? (t as any).current_hp ?? null,
+							}
+						: t
+				)
+			);
+			
+			// Update selected.tile if modal is open for this tile
+			setSelected(prevSelected => {
+				if (prevSelected.tile && prevSelected.tile.id === data.tile_id) {
+					return {
+						...prevSelected,
+						tile: {
+							...prevSelected.tile,
+							...details,
+							is_immune: (details as any).is_immune ?? true,
+							immunity_expires_at: normalizeUnixSeconds((details as any).immunity_expires_at) ?? (prevSelected.tile as any).immunity_expires_at,
+							damage_total: details.damage_total ?? (prevSelected.tile as any).damage_total ?? null,
+							defense_contributed: details.defense_contributed ?? (prevSelected.tile as any).defense_contributed ?? null,
+							bonus_damage: (details as any).bonus_damage ?? (prevSelected.tile as any).bonus_damage ?? null,
+							bonus_heal: (details as any).bonus_heal ?? (prevSelected.tile as any).bonus_heal ?? null,
+							current_hp: details.current_hp ?? (prevSelected.tile as any).current_hp ?? null,
+						}
+					};
+				}
+				return prevSelected;
+			});
+		}).catch(err => {
+			console.error('❌ [TILE API] Failed to fetch tile details:', err);
 		});
 		
 		// Обновляем туман войны сразу после активации иммунитета (захвата клетки)
@@ -2210,7 +2627,7 @@ useEffect(() => {
 					? {
 							...m,
 							is_immune: true,
-							immunity_expires_at: data.immunity_expires_at,
+							immunity_expires_at: normalizeUnixSeconds(data.immunity_expires_at),
 							defending_faction_id: data.defending_faction_id ?? null,
 							winning_faction_id: data.winning_faction_id ?? data.owner_faction_id ?? null,
 							defeated_faction_id: data.defeated_faction_id ?? null,
@@ -2223,8 +2640,85 @@ useEffect(() => {
 						}
 					: m
 			);
-			console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${new Date(data.immunity_expires_at * 1000).toLocaleString()}`);
+			const ts = normalizeUnixSeconds(data.immunity_expires_at);
+			console.log(`✅ [MapScreen] Updated mine ${data.mine_id} immunity: true, expires at ${ts ? new Date(ts * 1000).toLocaleString() : 'null'}`);
 			return updatedMines;
+		});
+		
+		// IMPORTANT: Immediately fetch mine details from API to get battle summary (damage_total, bonus_*, etc.)
+		// This ensures the immunity modal shows correct data, avoiding race conditions with refs.
+		console.log('🔄 [MINE API] Fetching mine details after immunity activation:', data.mine_id);
+		fetchMineDetails(data.mine_id).then(details => {
+			console.log('✅ [MINE API] Mine details fetched:', {
+				mine_id: data.mine_id,
+				damage_total: (details as any).damage_total,
+				defense_contributed: (details as any).defense_contributed,
+				bonus_damage: (details as any).bonus_damage,
+				bonus_heal: (details as any).bonus_heal,
+				immunity_expires_at: (details as any).immunity_expires_at,
+			});
+			
+			// Update mines state with fresh API data
+			setMines(prevMines =>
+				prevMines.map(m =>
+					m.id === data.mine_id
+						? {
+								...m,
+								...details,
+								is_immune: (details as any).is_immune ?? true,
+								immunity_expires_at: normalizeUnixSeconds((details as any).immunity_expires_at) ?? m.immunity_expires_at,
+								damage_total: (details as any).damage_total ?? (details as any).total_damage ?? (m as any).damage_total ?? null,
+								defense_contributed: (details as any).defense_contributed ?? (m as any).defense_contributed ?? null,
+								bonus_damage: (details as any).bonus_damage ?? (m as any).bonus_damage ?? null,
+								bonus_heal: (details as any).bonus_heal ?? (m as any).bonus_heal ?? null,
+								current_hp: (details as any).current_hp ?? (m as any).current_hp ?? null,
+							}
+						: m
+				)
+			);
+			
+			// Update selected.tile if modal is open for this mine
+			setSelected(prevSelected => {
+				const pseudoTileId = `mine-${data.mine_id}`;
+				const matches =
+					(prevSelected.mineId && prevSelected.mineId === data.mine_id) ||
+					(prevSelected.tile && prevSelected.tile.id === pseudoTileId);
+				if (!matches || !prevSelected.tile) return prevSelected;
+				
+				const normalizedExpires = normalizeUnixSeconds((details as any).immunity_expires_at);
+				return {
+					...prevSelected,
+					mineId: data.mine_id,
+					tile: {
+						...prevSelected.tile,
+						id: pseudoTileId,
+						x: details.x,
+						y: details.y,
+						zone: details.zone,
+						level: (details as any).level ?? (prevSelected.tile as any).level ?? 1,
+						hp: details.hp,
+						defense: details.defense,
+						faction_id: details.faction_id,
+						is_attackable: (details as any).is_attackable ?? (prevSelected.tile as any).is_attackable,
+						is_immune: (details as any).is_immune ?? true,
+						immunity_expires_at: normalizedExpires ?? (prevSelected.tile as any).immunity_expires_at,
+						defending_faction_id: (details as any).defending_faction_id ?? (prevSelected.tile as any).defending_faction_id ?? null,
+						winning_faction_id: (details as any).winning_faction_id ?? (prevSelected.tile as any).winning_faction_id ?? null,
+						defeated_faction_id: (details as any).defeated_faction_id ?? (prevSelected.tile as any).defeated_faction_id ?? null,
+						damage_total:
+							(details as any).damage_total ??
+							(details as any).total_damage ??
+							(prevSelected.tile as any).damage_total ??
+							null,
+						defense_contributed: (details as any).defense_contributed ?? (prevSelected.tile as any).defense_contributed ?? null,
+						bonus_damage: (details as any).bonus_damage ?? (prevSelected.tile as any).bonus_damage ?? null,
+						bonus_heal: (details as any).bonus_heal ?? (prevSelected.tile as any).bonus_heal ?? null,
+						current_hp: (details as any).current_hp ?? (prevSelected.tile as any).current_hp ?? null,
+					} as any,
+				};
+			});
+		}).catch(err => {
+			console.error('❌ [MINE API] Failed to fetch mine details:', err);
 		});
 		
 		// Обновляем туман войны сразу после активации иммунитета шахты (захвата шахты)
@@ -2778,6 +3272,11 @@ useEffect(() => {
 
 	const handleTileClick = async (x: number, y: number) => {
 		console.log(`🎯 Tile click at (${x}, ${y})`);
+
+		const clickedTile = tiles.find(t => t.x === x && t.y === y);
+		if (clickedTile?.is_ocean) {
+			return;
+		}
 		
 		// DEBUG: Показываем ближайшие тайлы и шахты для отладки
 		const nearbyTiles = tiles.filter(t => 
@@ -2834,41 +3333,26 @@ useEffect(() => {
 		if (pseudoTile.is_immune) {
 			const myFactionId = clientFactionId;
 
-			// Если summary-данных (урон/бафы) ещё нет в mines state (бывает сразу после боя),
-			// попробуем быстро подтянуть их из fog-of-war эндпоинта перед открытием result-модалки.
-			const summaryMissing =
-				(pseudoTile as any).damage_total == null &&
-				(pseudoTile as any).defense_contributed == null &&
-				(pseudoTile as any).bonus_damage == null &&
-				(pseudoTile as any).bonus_heal == null;
-			if (summaryMissing && !MOCK_MODE) {
-				try {
-					const fogData: any = await fetchFogOfWarMap();
-					const findMine = (): any => {
-						const mineInMy = fogData?.my_faction?.mines?.find((m: any) => m.id === mine.id);
-						if (mineInMy) return mineInMy;
-						const mineInNeutral = fogData?.neutral_mines?.find((m: any) => m.id === mine.id);
-						if (mineInNeutral) return mineInNeutral;
-						const mineInEnemy =
-							fogData?.visible_enemy_factions
-								?.flatMap((f: any) => f?.mines ?? [])
-								?.find((m: any) => m.id === mine.id);
-						return mineInEnemy ?? null;
-					};
-					const freshMine = findMine();
-					if (freshMine) {
-						pseudoTile = {
-							...pseudoTile,
-							damage_total: (freshMine as any).damage_total ?? (pseudoTile as any).damage_total,
-							defense_contributed: (freshMine as any).defense_contributed ?? (pseudoTile as any).defense_contributed,
-							bonus_damage: (freshMine as any).bonus_damage ?? (pseudoTile as any).bonus_damage,
-							bonus_heal: (freshMine as any).bonus_heal ?? (pseudoTile as any).bonus_heal,
-							current_hp: (freshMine as any).current_hp ?? (pseudoTile as any).current_hp,
-						} as any;
-					}
-				} catch {
-					// Не блокируем UX — просто открываем модалку с тем, что есть
-				}
+			// Always refresh mine snapshot before opening immunity modals (timer + summary).
+			// This avoids 0 damage/bonus and stale immunity_expires_at immediately after transition.
+			const freshMine = await refreshMineSnapshotForImmunity(mine.id, { preferNonZeroSummary: true });
+			if (freshMine) {
+				pseudoTile = {
+					...pseudoTile,
+					is_immune: (freshMine as any).is_immune ?? (pseudoTile as any).is_immune,
+					immunity_expires_at: (freshMine as any).immunity_expires_at ?? (pseudoTile as any).immunity_expires_at,
+					defending_faction_id: (freshMine as any).defending_faction_id ?? (pseudoTile as any).defending_faction_id,
+					winning_faction_id: (freshMine as any).winning_faction_id ?? (pseudoTile as any).winning_faction_id,
+					defeated_faction_id: (freshMine as any).defeated_faction_id ?? (pseudoTile as any).defeated_faction_id,
+					damage_total:
+						(freshMine as any).damage_total ??
+						(freshMine as any).total_damage ??
+						(pseudoTile as any).damage_total,
+					defense_contributed: (freshMine as any).defense_contributed ?? (pseudoTile as any).defense_contributed,
+					bonus_damage: (freshMine as any).bonus_damage ?? (pseudoTile as any).bonus_damage,
+					bonus_heal: (freshMine as any).bonus_heal ?? (pseudoTile as any).bonus_heal,
+					current_hp: (freshMine as any).current_hp ?? (pseudoTile as any).current_hp,
+				} as any;
 			}
 
 			const defendingFactionId = (pseudoTile as any).defending_faction_id as string | undefined;
@@ -3121,19 +3605,44 @@ useEffect(() => {
 		// ВАЖНО: теперь summary может прийти прямо из `/api/game/map`, поэтому используем его как fallback,
 		// даже если `fetchTileDetails` не удался.
 		if (effectiveTile.is_immune) {
+			// Требование: перед открытием модалки иммунитета обязательно дергаем tiles/{tile_id},
+			// чтобы не показывать 0 damage / 0 bonus из урезанных данных карты.
+			let tileForImmunityModal: ApiTile = effectiveTile;
+			if (!tileDetails) {
+				try {
+					const details = await fetchTileDetails(tile.id);
+					tileForImmunityModal = { ...effectiveTile, ...details };
+					// синхроним общий стейт (минимально), чтобы дальше было консистентно
+					setTiles(prev =>
+						prev.map(t =>
+							t.id === tile.id
+								? {
+										...t,
+										...details,
+										bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
+										bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
+										defeated_faction_id: (details as any).defeated_faction_id ?? (t as any).defeated_faction_id ?? null,
+									}
+								: t
+						)
+					);
+				} catch (e) {
+					// если упало — не блокируем UX, но модалка откроется с best-effort данными
+				}
+			}
 			const myFactionId = clientFactionId;
-			const defendingFactionId = effectiveTile.defending_faction_id;
-			const winningFactionId = effectiveTile.winning_faction_id;
-			const defeatedFactionId = (effectiveTile as any).defeated_faction_id as string | undefined;
+			const defendingFactionId = (tileForImmunityModal as any).defending_faction_id;
+			const winningFactionId = (tileForImmunityModal as any).winning_faction_id;
+			const defeatedFactionId = (tileForImmunityModal as any).defeated_faction_id as string | undefined;
 
 			const isWinner = !!myFactionId && winningFactionId === myFactionId;
 			const isLoser = !!myFactionId && defeatedFactionId === myFactionId;
 
 			// Third party (or user without faction): show public immunity modal.
 			if (!isWinner && !isLoser) {
-				const key = `tile:${effectiveTile.id}`;
-				const publicModal = getPublicImmunityModalType(key, effectiveTile);
-				setSelected({ tile: effectiveTile, mineId: undefined });
+				const key = `tile:${tileForImmunityModal.id}`;
+				const publicModal = getPublicImmunityModalType(key, tileForImmunityModal);
+				setSelected({ tile: tileForImmunityModal, mineId: undefined });
 				setModalType(publicModal);
 				return;
 			}
@@ -3143,7 +3652,7 @@ useEffect(() => {
 			const isNeutralCapture = defeatedFactionId == null;
 			const isDefender = !isNeutralCapture && !!defendingFactionId && defendingFactionId === myFactionId;
 
-			const pendingKey = `tile:${effectiveTile.id}`;
+			const pendingKey = `tile:${tileForImmunityModal.id}`;
 			const pendingModal = getMyOutcomeModalTypeFromPending(pendingKey);
 			const nextModalType: ModalType =
 				pendingModal ??
@@ -3151,7 +3660,7 @@ useEffect(() => {
 					? (isDefender ? 'defend_victory' : 'capture_victory')
 					: (isDefender ? 'defend_defeat' : 'capture_defeat'));
 
-			setSelected({ tile: effectiveTile, mineId: undefined });
+			setSelected({ tile: tileForImmunityModal, mineId: undefined });
 			setModalType(nextModalType);
 			return;
 		}
@@ -3591,11 +4100,15 @@ useEffect(() => {
 					<Loading loaded={loaded} total={total} />
 				</div>
 			)}
-			{/* Token Switcher */}
-			<TokenSwitcher onTokenChange={() => {
-				// Profile will be reloaded by the tokenManager.onTokenChange listener
-				// console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
-			}} />
+			{/* Token Switcher (DEV only) */}
+			{/* {DevTokenSwitcher && (
+				<Suspense fallback={null}> */}
+					<TokenSwitcher onTokenChange={() => {
+						// Profile will be reloaded by the tokenManager.onTokenChange listener
+						// console.log('🔄 TokenSwitcher: Token changed, profile will be reloaded');
+					}} />
+			{/* // 	</Suspense> */}
+			{/* // )} */}
 			
 			{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
 			{currentScreen === 'MAP' && !showChat && (
@@ -4099,13 +4612,13 @@ useEffect(() => {
 			}}
 			mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 			battleSummary={{
-				damage_total: selected.tile.damage_total ?? 0,
+				damage_total: (selected.tile.damage_total ?? (selected.tile as any).total_damage) ?? 0,
 				defense_contributed: selected.tile.defense_contributed ?? 0,
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
-			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
 			// 	// Успешная атака - открываем модалку инициации апгрейда с задержкой
 			// 	setTimeout(() => {
@@ -4129,13 +4642,13 @@ useEffect(() => {
 			}}
 			mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 			battleSummary={{
-				damage_total: selected.tile.damage_total ?? 0,
+				damage_total: (selected.tile.damage_total ?? (selected.tile as any).total_damage) ?? 0,
 				defense_contributed: selected.tile.defense_contributed ?? 0,
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
-			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
 			// 	// Провальная атака - открываем модалку инициации атаки с задержкой
 			// 	setTimeout(() => {
@@ -4159,13 +4672,13 @@ useEffect(() => {
 			}}
 			mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 			battleSummary={{
-				damage_total: selected.tile.damage_total ?? 0,
+				damage_total: (selected.tile.damage_total ?? (selected.tile as any).total_damage) ?? 0,
 				defense_contributed: selected.tile.defense_contributed ?? 0,
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
-			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
 			// 	// Успешная защита - открываем модалку инициации апгрейда с задержкой
 			// 	setTimeout(() => {
@@ -4189,13 +4702,13 @@ useEffect(() => {
 			}}
 			mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 			battleSummary={{
-				damage_total: selected.tile.damage_total ?? 0,
+				damage_total: (selected.tile.damage_total ?? (selected.tile as any).total_damage) ?? 0,
 				defense_contributed: selected.tile.defense_contributed ?? 0,
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
-			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 		/>
 	)}
 
@@ -4213,13 +4726,13 @@ useEffect(() => {
 			}}
 			mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 			battleSummary={{
-				damage_total: selected.tile.damage_total ?? 0,
+				damage_total: (selected.tile.damage_total ?? (selected.tile as any).total_damage) ?? 0,
 				defense_contributed: selected.tile.defense_contributed ?? 0,
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
-			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 		/>
 	)}
 
@@ -4237,13 +4750,13 @@ useEffect(() => {
 			}}
 			mineData={selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined}
 			battleSummary={{
-				damage_total: selected.tile.damage_total ?? 0,
+				damage_total: (selected.tile.damage_total ?? (selected.tile as any).total_damage) ?? 0,
 				defense_contributed: selected.tile.defense_contributed ?? 0,
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
 			}}
-			immunity_expires_at={selected.tile.immunity_expires_at ?? undefined}
+			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
 			// 	// Провальная защита - открываем модалку инициации атаки с задержкой
 			// 	setTimeout(() => {

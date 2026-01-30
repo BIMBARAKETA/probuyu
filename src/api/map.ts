@@ -8,6 +8,11 @@ export interface ApiTile {
 	defense: number;
 	faction_id: string | null;
 	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
+	/**
+	 * Если true — клетка является океаном (неигровая зона).
+	 * Такие клетки должны отрисовываться как ocean.webp и не должны быть интерактивными.
+	 */
+	is_ocean?: boolean;
 	is_attackable: boolean; // Можно ли атаковать эту клетку (сервер всегда отдает true/false)
 	/**
 	 * КД игрока на действия (сервер может отдавать в details по tile_id).
@@ -135,6 +140,19 @@ export interface TileDetailsResponse extends ApiTile {
 	defense_contributed: number;
 }
 
+export interface MineDetailsResponse extends ApiMine {
+	current_hp: number;
+	defending_faction_id?: string | null;
+	winning_faction_id?: string | null;
+	defeated_faction_id?: string | null;
+	damage_total: number;
+	defense_contributed: number;
+	bonus_damage?: number | null;
+	bonus_heal?: number | null;
+	attack_cooldown_seconds?: number | null;
+	defense_cooldown_seconds?: number | null;
+}
+
 export interface EventsResponse {
 	events: ApiEvent[];
 	server_time?: number; // Optional: текущее время сервера (Unix timestamp в секундах)
@@ -198,6 +216,7 @@ const MAP_URL = `${API_URL}/api/game/map`;
 const EVENTS_URL = `${API_URL}/api/game/map/events`;
 const FACTIONS_LIST_URL = `${API_URL}/api/factions/list/detailed`;
 const TILE_DETAILS_URL = `${API_URL}/api/game/map/tiles`;
+const MINE_DETAILS_URL = `${API_URL}/api/game/map/mines`;
 
 function authHeaders() {
 	const currentToken = getCurrentToken();
@@ -275,6 +294,18 @@ export async function fetchTileDetails(tileId: string, signal?: AbortSignal): Pr
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
 		throw new Error(`Failed to fetch tile details: ${res.status} ${res.statusText} ${text}`);
+	}
+	return await res.json();
+}
+
+export async function fetchMineDetails(mineId: string, signal?: AbortSignal): Promise<MineDetailsResponse> {
+	const url = `${MINE_DETAILS_URL}/${encodeURIComponent(mineId)}`;
+	// IMPORTANT: immunity auto-transition relies on this being a real network request.
+	// Disable caching so backend logs always show the request and UI doesn't use stale summary/timer.
+	const res = await fetch(url, { headers: authHeaders(), signal, cache: 'no-store' });
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Failed to fetch mine details: ${res.status} ${res.statusText} ${text}`);
 	}
 	return await res.json();
 }
