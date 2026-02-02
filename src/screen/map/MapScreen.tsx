@@ -4122,8 +4122,11 @@ useEffect(() => {
 			{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
 			{currentScreen === 'MAP' && !showChat && (
 				<>
+					{/* Фон над топбаром */}
+					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 54, background: colors.blue_panel, zIndex: 20 }} />
+					
 					{/* Header (Figma-like Navigation bar) */}
-					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 20 }}>
+					<div style={{ position: 'fixed', top: 54, left: 0, right: 0, zIndex: 20 }}>
 						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
 				<TopBar 
 								goldBalance={userProfile?.gold_balance || 0}
@@ -4569,6 +4572,7 @@ useEffect(() => {
 						setNotification(null);
 					}} 
 					role={role}
+					factions={factions}
 					notification={notification}
 					onCloseNotification={() => setNotification(null)}
 					userAttack={userProfile?.attack || 0}

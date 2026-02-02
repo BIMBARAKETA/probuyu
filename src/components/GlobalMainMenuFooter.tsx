@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigation, type ScreenKey } from '../contexts/NavigationContext';
 import MainMenuFooter, { type NavItemKey } from '../screen/main_menu/faction/widgets/MainMenuFooter';
+import { colors } from '../core/app_colors';
 
 export default function GlobalMainMenuFooter(): ReactElement | null {
 	const {
@@ -76,11 +77,23 @@ const footerScreens: ScreenKey[] = ['MAP', 'REFERRAL', 'FACTION', 'CHEST', 'SHOP
 
 	if (typeof document !== 'undefined') {
 		return createPortal(
-			<MainMenuFooter 
-				activeItem={effectiveActiveItem}
-				onNavigate={handleNavigate}
-				disableFixedPosition={false}
-			/>,
+			<>
+				{/* Фон под футером */}
+				<div style={{
+					position: 'fixed',
+					bottom: 0,
+					left: 0,
+					right: 0,
+					height: 34,
+					background: colors.blue_panel,
+					zIndex: 101,
+				}} />
+				<MainMenuFooter 
+					activeItem={effectiveActiveItem}
+					onNavigate={handleNavigate}
+					disableFixedPosition={false}
+				/>
+			</>,
 			document.body
 		);
 	}

@@ -6,7 +6,7 @@ import '../../../core/fonts'; // Импортируем для инициали�
 // import { colors } from '../../../core/app_colors';
 import { Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { TeamInfo, InfoBlock, DetailedInfoWidget } from '../../../shared/widgets/info';
+import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
@@ -50,12 +50,20 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 		return () => window.clearInterval(id);
 	}, [attackCooldownSeconds]);
 
-	// Найти фракцию по tile.faction_id
-	const faction = factions.find((f) => f.id === tile.faction_id);
-	// Обрезаем длинные названия фракций (максимум 12 символов)
-	const fullTeamName = faction?.name ?? t('map/tile_info/unknown');
-	const teamName = fullTeamName.length > 12 ? fullTeamName.substring(0, 12) : fullTeamName;
-	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
+	// Найти фракцию по tile.faction_id (владелец клетки)
+	// Если клетка в бою, используем defending_faction_id, иначе faction_id
+	const factionId = (tile as any).defending_faction_id || tile.faction_id;
+	const faction = factions.find((f) => f.id === factionId);
+	
+	// Определяем заголовки для инфовиджета
+	// Если фракция найдена - показываем название и владельца (два текста)
+	// Если нет - показываем "Нейтральная клетка" (один текст)
+	const topHeaders = faction 
+		? [
+			faction.name.length > 12 ? faction.name.substring(0, 12) : faction.name, 
+			faction.owner_name
+		  ]
+		: t('map/tile_info/neutral_tile');
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = (mineData?.level ?? tile.level ?? 1).toString();
 	const maxHp = tile.hp;
@@ -103,7 +111,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={tile.is_immune && tile.immunity_expires_at ? 489 : 431}
+			height={tile.is_immune && tile.immunity_expires_at ? 533 : 475}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -124,29 +132,13 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						/>
 					</div>
 				)}
-			{/* Сдвигаем TeamInfo ниже, если есть таймер иммунитета */}
-			<TeamInfo teamName={teamName} ownerName={ownerName} top={tile.is_immune && tile.immunity_expires_at ? 116 : 58}>
-					<div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-						<InfoBlock
-							bottom={0}
-							left={-1}
-							width={162.5}
-							height={58}
-							leftLabel={leftLabel}
-							leftValue={leftValue}
-							rightLabel={t('map/tile_info/level')}
-							rightValue={level}
-							valueFontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
-						/>
-					</div>
-				</TeamInfo>
-				
-			{/* Новый DetailedInfoWidget поверх TeamInfo */}
+			{/* DetailedInfoWidget заменяет TeamInfo */}
 			<DetailedInfoWidget 
 				top={tile.is_immune && tile.immunity_expires_at ? 116 : 58}
-					// topHeaders={[teamName, ownerName]}
+					topHeaders={topHeaders}
 					// bottomText={t('map/capture/capture_tile_title')}
 					isCapital={isCapital}
+					language={language}
 					tileData={{
 						zone: tile.zone,
 						level: tile.level,
@@ -169,7 +161,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				<div
 					style={{
 						position: 'absolute',
-						top: tile.is_immune && tile.immunity_expires_at ? 425 : 367,
+						top: tile.is_immune && tile.immunity_expires_at ? 469 : 411,
 							left: 14,
 							width: 326,
 							height: 48,
@@ -193,7 +185,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 		) : (
 			<Button 
 				text={isRussian ? "Инициировать захват" : "Initiate capture"} 
-				top={367} 
+				top={411} 
 				left={14} 
 				width={326} 
 				height={48} 

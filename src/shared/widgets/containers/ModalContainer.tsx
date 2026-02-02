@@ -12,8 +12,8 @@ interface ModalContainerProps {
   height?: number;
   maxHeight?: number;
   adaptiveHeight?: boolean; // Если true, высота будет адаптивной с учетом отступов
-  topOffset?: number; // Отступ сверху (по умолчанию 68px для топбара + 4px)
-  bottomOffset?: number; // Отступ снизу (по умолчанию 80px для футера + 4px)
+  topOffset?: number; // Отступ сверху (по умолчанию 122px для топбара + 4px)
+  bottomOffset?: number; // Отступ снизу (по умолчанию 114px для футера + 4px)
   heightTransitionDuration?: number;
   animateAppear?: boolean;
   appearDurationMs?: number;
@@ -39,8 +39,8 @@ export default function ModalContainer({
   height = 302,
   maxHeight,
   adaptiveHeight = false,
-  topOffset = 72, // 68px топбар + 4px отступ
-  bottomOffset = 84, // 80px футер + 4px отступ
+  topOffset = 126, // 122px топбар + 4px отступ
+  bottomOffset = 118, // 114px футер + 4px отступ
   heightTransitionDuration = 0,
   animateAppear = false,
   appearDurationMs = 350,

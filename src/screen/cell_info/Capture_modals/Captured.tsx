@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
 import React, { useState, useEffect } from 'react';
-import type { ApiMine, ApiTile } from '../../../api/map';
+import type { ApiMine, ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { ButtonMaskOverlay, Button } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
-import { TimeWithBg, TopStatText } from '../../../shared/widgets/status';
+import { TimeWithBg } from '../../../shared/widgets/status';
 import { useTranslation } from '../../../localization';
 
 interface TileModalCapturedProps {
@@ -21,15 +21,31 @@ interface TileModalCapturedProps {
 	onCapture?: (tile: ApiTile) => void;
 	battleTimeRemaining?: number; // Оставшееся время в секундах (end_time - server_time)
 	isCapital?: boolean;
+	factions: FactionListItem[]; // Список фракций для отображения названия фракции и владельца
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
 	onBattleEnd?: () => void; // Коллбэк при истечении таймера боя
 }
 
-export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining, isCapital, onBattleEnd }: TileModalCapturedProps): ReactElement {
+export default function TileModal_Captured({ onClose, tile, totalDamage = 0, currentHp, userAttack, mineData, onCapture, battleTimeRemaining, isCapital, factions, onBattleEnd }: TileModalCapturedProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
+
+	// Найти фракцию по tile.faction_id (владелец клетки)
+	// Если клетка в бою, используем defending_faction_id, иначе faction_id
+	const factionId = (tile as any).defending_faction_id || tile.faction_id;
+	const faction = factions.find((f) => f.id === factionId);
+	
+	// Определяем заголовки для инфовиджета
+	// Если фракция найдена - показываем название и владельца (два текста)
+	// Если нет - показываем "Нейтральная клетка" (один текст)
+	const topHeaders = faction 
+		? [
+			faction.name.length > 12 ? faction.name.substring(0, 12) : faction.name, 
+			faction.owner_name
+		  ]
+		: t('map/tile_info/neutral_tile');
 
 	useEffect(() => {
 		setAttackCooldownSeconds(Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0)));
@@ -103,21 +119,20 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={430}
+			height={474}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
 			titleFontSize={titleFontSize}
 		>
-
-			<TopStatText text={t('map/capture/attack_tiles_per_hour', { count: 1 })} top={62} left={16} />
-			
 				
 		<TimeWithBg hours={timeRemaining.hours} minutes={timeRemaining.minutes} seconds={timeRemaining.seconds} top={62} left={16} />
 		
 		<DetailedInfoWidget
 			top={116}
+			topHeaders={topHeaders}
 			isCapital={isCapital}
+			language={language}
 			tileData={{
 				zone: tile.zone,
 				level: tile.level,
@@ -139,14 +154,14 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 						? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
 						: t('map/capture/button_capture')
 				}
-				top={366} 
+				top={410} 
 				left={14} 
 				width={326} 
 				height={48} 
 				onClick={handleCaptureClick} 
 				disabled={!tile.is_attackable || attackCooldownSeconds > 0}
 			/>
-		<ButtonMaskOverlay top={366} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
+		<ButtonMaskOverlay top={410} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
 
 	</ModalContainer>
 	);

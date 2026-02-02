@@ -65,7 +65,7 @@ const mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine
 interface DetailedInfoWidgetProps {
 	top?: number;
 	bottomText?: string;
-	topHeaders?: string[];
+	topHeaders?: string | string[]; // Один текст (строка) или два текста (массив)
 	infoBlocks?: InfoBlocksConfig;
 	tileData?: TileData; // Данные тайла для отображения картинки
 	mineData?: MineData; // Данные шахты для отображения картинки
@@ -364,7 +364,11 @@ export default function DetailedInfoWidget({
 	const blockWidth = 164; // Ширина инфо-блока
 	
 	// Высота для topHeaders (если есть)
-	const topHeadersHeight = (topHeaders && topHeaders.length > 0) ? 64 : 0; // Высота под верхние заголовки
+	// Если передана строка или массив с одним элементом - высота меньше (только один текст)
+	// Если массив из двух элементов - полная высота
+	const topHeadersHeight = topHeaders 
+		? (typeof topHeaders === 'string' || topHeaders.length === 1 ? 40 : 64) 
+		: 0;
 	
 	// Высота для bottomText (если есть)
 	const bottomTextHeight = bottomText ? 38 : 0; // Высота под нижний текст
@@ -414,85 +418,97 @@ export default function DetailedInfoWidget({
 				}}
 			>
 				{/* Top Headers - отображается только если передан */}
-			{topHeaders && topHeaders.length > 0 && (
-				<>
-					{/* Первый заголовок - fontSize 24, top 10, left 14 */}
-					{topHeaders[0] && (
-						<div style={{ position: 'absolute', top: 10, left: 14 }}>
-							{/* Черная обводка (stroke) */}
-							<div
-								style={{
-									...MediumValueTextStroke({ fontSize: 24 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[0]}
+			{topHeaders && (() => {
+				// Нормализуем topHeaders к массиву
+				const headersArray = typeof topHeaders === 'string' ? [topHeaders] : topHeaders;
+				const isSingleHeader = headersArray.length === 1;
+				
+				// Уменьшаем шрифт на 4px для русского языка
+				const isRussian = language === 'ru';
+				const firstHeaderFontSize = isRussian ? 20 : 24;
+				const secondHeaderFontSize = isRussian ? 16 : 20;
+				
+				return (
+					<>
+						{/* Первый заголовок - fontSize 24 (22 для русского), top 10, left 14 */}
+						{headersArray[0] && (
+							<div style={{ position: 'absolute', top: isSingleHeader ? 10 : 10, left: 14 }}>
+								{/* Черная обводка (stroke) */}
+								<div
+									style={{
+										...MediumValueTextStroke({ fontSize: firstHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[0]}
+								</div>
+								{/* Белая заливка (fill) */}
+								<div
+									style={{
+										...MediumValueTextFill({ fontSize: firstHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[0]}
+								</div>
+								{/* Невидимый текст для сохранения размера */}
+								<div
+									style={{
+										...MediumValueTextFill({ fontSize: firstHeaderFontSize }),
+										visibility: 'hidden',
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[0]}
+								</div>
 							</div>
-							{/* Белая заливка (fill) */}
-							<div
-								style={{
-									...MediumValueTextFill({ fontSize: 24 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[0]}
+						)}
+						
+						{/* Второй заголовок - fontSize 20 (18 для русского), top 38, left 14, синий шрифт */}
+						{/* Отображается только если есть второй элемент в массиве */}
+						{!isSingleHeader && headersArray[1] && (
+							<div style={{ position: 'absolute', top: 38, left: 14 }}>
+								{/* Синяя обводка (stroke) */}
+								<div
+									style={{
+										...SmallTextStroke({ fontSize: secondHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[1]}
+								</div>
+								{/* Белая заливка (fill) */}
+								<div
+									style={{
+										...SmallTextFill({ fontSize: secondHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[1]}
+								</div>
+								{/* Невидимый текст для сохранения размера */}
+								<div
+									style={{
+										...SmallTextFill({ fontSize: secondHeaderFontSize }),
+										visibility: 'hidden',
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[1]}
+								</div>
 							</div>
-							{/* Невидимый текст для сохранения размера */}
-							<div
-								style={{
-									...MediumValueTextFill({ fontSize: 24 }),
-									visibility: 'hidden',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[0]}
-							</div>
-						</div>
-					)}
-					
-					{/* Второй заголовок - fontSize 20, top 38, left 14, синий шрифт */}
-					{topHeaders[1] && (
-						<div style={{ position: 'absolute', top: 38, left: 14 }}>
-							{/* Синяя обводка (stroke) */}
-							<div
-								style={{
-									...SmallTextStroke({ fontSize: 20 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[1]}
-							</div>
-							{/* Белая заливка (fill) */}
-							<div
-								style={{
-									...SmallTextFill({ fontSize: 20 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[1]}
-							</div>
-							{/* Невидимый текст для сохранения размера */}
-							<div
-								style={{
-									...SmallTextFill({ fontSize: 20 }),
-									visibility: 'hidden',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[1]}
-							</div>
-						</div>
-					)}
-				</>
-			)}
+						)}
+					</>
+				);
+			})()}
 			
 			{/* Внутренний прямоугольник 314x160 */}
 			<div
