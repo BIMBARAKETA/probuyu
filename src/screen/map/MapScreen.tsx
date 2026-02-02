@@ -3174,6 +3174,10 @@ useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange((newToken) => {
 			// console.log(`🔄 Token changed to: ${newToken.name}, reloading profile...`);
 			const abort = new AbortController();
+			// IMPORTANT: при смене токена сбрасываем текущую фракцию сразу,
+			// иначе карта может успеть отцентрироваться на СТАРОЙ столице до прихода нового factionId.
+			setClientFactionId(null);
+			localStorage.removeItem('fraction_id');
 			// Update current user id when token changes (needed for correct map redraw semantics)
 			const nextUserId = extractUserIdFromJwt(newToken.token || (localStorage.getItem('auth_token') || localStorage.getItem('jwt')));
 			if (nextUserId) setCurrentUserId(nextUserId);
@@ -3210,8 +3214,13 @@ useEffect(() => {
 	}, []);
 
 
-	const cols = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.x)) + 1 : 50), [tiles]);
-	const rows = useMemo(() => (tiles.length ? Math.max(...tiles.map(t => t.y)) + 1 : 100), [tiles]);
+	// IMPORTANT (FOG OF WAR):
+	// В режиме тумана войны бэк отдаёт НЕ всю карту, а только видимые тайлы.
+	// Если вычислять cols/rows по `tiles`, то меняется ORIGIN_X/ORIGIN_Y в hex-трансформации,
+	// из-за чего камера "улетает" в рандомные места при смене токена/фракции.
+	// Размер карты фиксированный: 50x100 (см. FOG_OF_WAR_IMPLEMENTATION.md).
+	const cols = 50;
+	const rows = 100;
 
 	// Battle event helper functions
 	const getBattleEventForTile = useCallback((tileId: string) => {
@@ -4132,6 +4141,7 @@ useEffect(() => {
 					</div>
 
 		<HexGridCanvas
+			key={mapReloadKey}
 			cols={cols}
 			rows={rows}
 			tileWidth={62}

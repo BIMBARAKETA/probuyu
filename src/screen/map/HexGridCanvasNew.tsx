@@ -325,24 +325,45 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		return result;
 	}, [minScale, canvasSize.width, canvasSize.height]);
 	
-	// Calculate initial view (centered on player's tiles)
+	// Calculate initial view (centered on player's faction tiles)
 	const initialView = React.useMemo(() => {
 		if (canvasSize.width === 0 || canvasSize.height === 0) {
 			return { x: 0, y: 0, scale: 1.0 };
 		}
 		
-		// 🎯 ЦЕНТРИРОВАНИЕ НА ТАЙЛАХ ИГРОКА
-		// Вычисляем центр видимых тайлов игрока
+		// 🎯 ЦЕНТРИРОВАНИЕ НА СТОЛИЦЕ СВОЕЙ ФРАКЦИИ (fallback: тайлы фракции -> все тайлы)
 		let centerTileX = 50; // Дефолт - центр карты
 		let centerTileY = 25;
-		
-		if (apiTiles.length > 0) {
-			// Вычисляем среднюю позицию всех тайлов
-			const avgX = apiTiles.reduce((sum, t) => sum + t.x, 0) / apiTiles.length;
-			const avgY = apiTiles.reduce((sum, t) => sum + t.y, 0) / apiTiles.length;
-			centerTileX = avgX;
-			centerTileY = avgY;
-			console.log(`🎯 [DEBUG] Centering camera on tiles: avgX=${avgX.toFixed(1)}, avgY=${avgY.toFixed(1)}`);
+
+		// 1) Пытаемся центрироваться на столице моей фракции
+		const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
+		if (myFaction?.capital?.x != null && myFaction?.capital?.y != null) {
+			centerTileX = myFaction.capital.x;
+			centerTileY = myFaction.capital.y;
+		} else if (myFaction?.capital_tile_id) {
+			const capitalTile = apiTiles.find(t => t.id === myFaction.capital_tile_id);
+			if (capitalTile) {
+				centerTileX = capitalTile.x;
+				centerTileY = capitalTile.y;
+			}
+		} else {
+			// 2) Фолбэк: тайлы своей фракции (среднее)
+			const myFactionTiles = clientFactionId
+				? apiTiles.filter(t => t.faction_id === clientFactionId)
+				: [];
+
+			if (myFactionTiles.length > 0) {
+				const avgX = myFactionTiles.reduce((sum, t) => sum + t.x, 0) / myFactionTiles.length;
+				const avgY = myFactionTiles.reduce((sum, t) => sum + t.y, 0) / myFactionTiles.length;
+				centerTileX = avgX;
+				centerTileY = avgY;
+			} else if (apiTiles.length > 0) {
+				// 3) Фолбэк: все тайлы (среднее)
+				const avgX = apiTiles.reduce((sum, t) => sum + t.x, 0) / apiTiles.length;
+				const avgY = apiTiles.reduce((sum, t) => sum + t.y, 0) / apiTiles.length;
+				centerTileX = avgX;
+				centerTileY = avgY;
+			}
 		}
 		
 		// Конвертируем тайловые координаты в world-координаты
@@ -374,13 +395,18 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		console.log(`🎯 [DEBUG] Initial view (unconstrained): x=${afterConstraint.x.toFixed(0)}, y=${afterConstraint.y.toFixed(0)}, scale=${afterConstraint.scale.toFixed(2)}`);
 		
 		return afterConstraint;
-	}, [minScale, canvasSize, constrainView, apiTiles.length, tileWidth, tileHeight, mapDimensions.rows]);
+	}, [minScale, canvasSize, constrainView, apiTiles, factions, clientFactionId, tileWidth, tileHeight, mapDimensions.rows]);
 	
 	// View state (initialize with calculated initial view)
 	const [view, setView] = useState(initialView);
 	
 	// Track if initial view has been set (to prevent resetting on data updates)
 	const initialViewSetRef = useRef(false);
+
+	// Track user interactions to avoid stealing camera after user panned/zoomed
+	const userInteractedRef = useRef(false);
+	// Track for which faction we already auto-centered on capital (so changing faction can re-center)
+	const autoCenteredCapitalForFactionIdRef = useRef<string | null>(null);
 	
 	// Track if viewport bounds have been applied
 	const boundsAppliedRef = useRef(false);
@@ -421,9 +447,44 @@ React.useEffect(() => {
 			console.log('🎯 [DEBUG] Setting initial view ONCE with tiles data');
 			// Use functional update to access latest initialView without adding it to dependencies
 			setView(() => {
-				// Recalculate initial view centered on player's tiles
-				const avgX = apiTiles.reduce((sum, t) => sum + t.x, 0) / apiTiles.length;
-				const avgY = apiTiles.reduce((sum, t) => sum + t.y, 0) / apiTiles.length;
+				// Recalculate initial view centered on capital of player's faction (fallbacks below)
+				const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
+				let centerTileX: number | null = null;
+				let centerTileY: number | null = null;
+
+				if (myFaction?.capital?.x != null && myFaction?.capital?.y != null) {
+					centerTileX = myFaction.capital.x;
+					centerTileY = myFaction.capital.y;
+					autoCenteredCapitalForFactionIdRef.current = clientFactionId;
+				} else if (myFaction?.capital_tile_id) {
+					const capitalTile = apiTiles.find(t => t.id === myFaction.capital_tile_id);
+					if (capitalTile) {
+						centerTileX = capitalTile.x;
+						centerTileY = capitalTile.y;
+						autoCenteredCapitalForFactionIdRef.current = clientFactionId;
+					}
+				}
+
+				// Fallback: center on my faction tiles average
+				if (centerTileX == null || centerTileY == null) {
+					const myFactionTiles = clientFactionId
+						? apiTiles.filter(t => t.faction_id === clientFactionId)
+						: [];
+					if (myFactionTiles.length > 0) {
+						centerTileX = myFactionTiles.reduce((sum, t) => sum + t.x, 0) / myFactionTiles.length;
+						centerTileY = myFactionTiles.reduce((sum, t) => sum + t.y, 0) / myFactionTiles.length;
+					}
+				}
+
+				// Fallback: center on all tiles average
+				if ((centerTileX == null || centerTileY == null) && apiTiles.length > 0) {
+					centerTileX = apiTiles.reduce((sum, t) => sum + t.x, 0) / apiTiles.length;
+					centerTileY = apiTiles.reduce((sum, t) => sum + t.y, 0) / apiTiles.length;
+				}
+
+				// Last fallback: default center
+				const avgX = centerTileX ?? 50;
+				const avgY = centerTileY ?? 25;
 				
 				// Используем ТУ ЖЕ формулу что и в PixiHexGrid.apiCoordsToScreen()
 				const DIAG_DX = 79.06;
@@ -462,7 +523,66 @@ React.useEffect(() => {
 			});
 			initialViewSetRef.current = true;
 		}
-	}, [canvasSize.width, canvasSize.height, apiTiles.length, tileWidth, tileHeight, mapDimensions.rows]);
+	}, [canvasSize.width, canvasSize.height, apiTiles, factions, clientFactionId, tileWidth, tileHeight, mapDimensions.rows]);
+
+	// If clientFactionId/factions arrive after initial render (or after token switch), auto-center ONCE on capital.
+	React.useEffect(() => {
+		if (userInteractedRef.current) return;
+		if (canvasSize.width === 0 || canvasSize.height === 0) return;
+		if (apiTiles.length === 0) return;
+		if (!clientFactionId) return;
+		if (autoCenteredCapitalForFactionIdRef.current === clientFactionId) return;
+
+		const myFaction = factions.find(f => f.id === clientFactionId);
+		let capX: number | null = null;
+		let capY: number | null = null;
+
+		if (myFaction?.capital?.x != null && myFaction?.capital?.y != null) {
+			capX = myFaction.capital.x;
+			capY = myFaction.capital.y;
+		} else if (myFaction?.capital_tile_id) {
+			const capitalTile = apiTiles.find(t => t.id === myFaction.capital_tile_id);
+			if (capitalTile) {
+				capX = capitalTile.x;
+				capY = capitalTile.y;
+			}
+		}
+
+		if (capX == null || capY == null) return;
+
+		setView(() => {
+			const DIAG_DX = 79.06;
+			const DIAG_DY = 12.19;
+			const LINE_DX = 22.61;
+			const LINE_DY = 67.0;
+			const ROW_SHIFT_X = -tileWidth * 1.35;
+			const ROW_SHIFT_Y = -tileHeight / 1.5;
+			const ORIGIN_X = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_X);
+			const ORIGIN_Y = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_Y);
+
+			const centerWorldX = ORIGIN_X + capX * DIAG_DX + capY * LINE_DX + capY * ROW_SHIFT_X;
+			const centerWorldY = ORIGIN_Y + capX * DIAG_DY + capY * LINE_DY + capY * ROW_SHIFT_Y;
+
+			const scale = MAX_SCALE;
+			const viewX = centerWorldX * scale - canvasSize.width / 2;
+			const viewY = centerWorldY * scale - canvasSize.height / 2;
+			const calculatedView = { x: viewX, y: viewY, scale };
+
+			// Apply constraints if bounds are ready; otherwise use raw view (will be constrained later)
+			const renderer = rendererManagerRef.current?.getRenderer();
+			if (renderer && 'getViewportBounds' in renderer) {
+				const bounds = (renderer as any).getViewportBounds();
+				if (bounds && !(bounds.minX === 0 && bounds.maxX === 0)) {
+					boundsAppliedRef.current = true;
+					return constrainView(calculatedView);
+				}
+			}
+			return calculatedView;
+		});
+
+		autoCenteredCapitalForFactionIdRef.current = clientFactionId;
+		initialViewSetRef.current = true;
+	}, [apiTiles, factions, clientFactionId, canvasSize.width, canvasSize.height, tileWidth, tileHeight, mapDimensions.rows, constrainView]);
 	
 	// Debug: Log when props change (to verify view is NOT reset)
 	React.useEffect(() => {
@@ -837,6 +957,7 @@ useEffect(() => {
 			const distance = Math.sqrt(dx * dx + dy * dy);
 			
 			if (distance > 5) {
+				userInteractedRef.current = true;
 				setIsDragging(true);
 			}
 		}
@@ -905,6 +1026,7 @@ useEffect(() => {
 		const onTouchStart = (e: TouchEvent) => {
 			if (e.touches.length === 2) {
 				e.preventDefault();
+				userInteractedRef.current = true;
 				const rect = canvas.getBoundingClientRect();
 				const distance = getTouchDistance(e.touches[0], e.touches[1]);
 				const center = getTouchCenter(e.touches[0], e.touches[1], rect);
@@ -921,6 +1043,7 @@ useEffect(() => {
 		const onTouchMove = (e: TouchEvent) => {
 			if (e.touches.length === 2 && touchStateRef.current) {
 				e.preventDefault();
+				userInteractedRef.current = true;
 				const rect = canvas.getBoundingClientRect();
 				const currentDistance = getTouchDistance(e.touches[0], e.touches[1]);
 				const currentCenter = getTouchCenter(e.touches[0], e.touches[1], rect);
@@ -958,6 +1081,7 @@ useEffect(() => {
 
 		const onWheel = (e: WheelEvent) => {
 			e.preventDefault();
+			userInteractedRef.current = true;
 
 			const rect = canvas.getBoundingClientRect();
 			const mouseX = e.clientX - rect.left;
