@@ -3174,8 +3174,34 @@ useEffect(() => {
 		const unsubscribe = tokenManager.onTokenChange((newToken) => {
 			// console.log(`🔄 Token changed to: ${newToken.name}, reloading profile...`);
 			const abort = new AbortController();
-			// IMPORTANT: при смене токена сбрасываем текущую фракцию сразу,
-			// иначе карта может успеть отцентрироваться на СТАРОЙ столице до прихода нового factionId.
+			
+			// IMPORTANT: при смене токена мы должны:
+			// 1) мгновенно скрыть старую карту (иначе будет флеш предыдущего игрока),
+			// 2) сбросить map-scoped state, чтобы HexGridCanvas не рендерил старые tiles/visibleTileIds,
+			// 3) начать новый цикл загрузки/рендера.
+			setStatus('loading');
+			setLoaded(0);
+			setTotal(100);
+			initialRenderCompleteRef.current = false;
+			// Останавливаем возможные прогресс-таймеры прошлого рендера
+			if (processingIntervalRef.current) {
+				clearInterval(processingIntervalRef.current);
+				processingIntervalRef.current = null;
+			}
+			if (renderingIntervalRef.current) {
+				clearInterval(renderingIntervalRef.current);
+				renderingIntervalRef.current = null;
+			}
+			// Сбрасываем данные карты (чтобы не показывать "старую" карту даже на 1 кадр)
+			setTiles([]);
+			setMines([]);
+			setEvents([]);
+			setFactions([]);
+			setVisibleTileIds(new Set());
+			setSelected({ tile: null });
+			setModalType('basic');
+
+			// Сбрасываем текущую фракцию сразу, иначе карта может успеть отцентрироваться на СТАРОЙ столице.
 			setClientFactionId(null);
 			localStorage.removeItem('fraction_id');
 			// Update current user id when token changes (needed for correct map redraw semantics)
