@@ -67,7 +67,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
     const content = (
         <div style={{
 			position: disableFixedPosition ? 'relative' : 'fixed',
-			bottom: disableFixedPosition ? 'auto' : 0,
+			bottom: disableFixedPosition ? 'auto' : 34,
             left: disableFixedPosition ? 'auto' : 0,
             right: disableFixedPosition ? 'auto' : 0,
             transform: 'none',
@@ -133,6 +133,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 							<button onClick={() => onNavigate(item.key)} style={{
 								background: isActive ? colors.blue_active_highlight : 'transparent',
 								border: 'none',
+								borderBottom: `1px solid ${colors.blue_divider}`,
 								cursor: 'pointer',
 								width: '100%',
 								height: '100%',
