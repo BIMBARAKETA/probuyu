@@ -47,7 +47,7 @@ export default function CommingSoonScreen({ onClose }: CommingSoonScreenProps): 
       {/* Main content container с закругленными углами */}
       <div style={{
         position: 'fixed',
-        top: 84,
+        top: 122,
         left: 0,
         right: 0,
         bottom: 0,

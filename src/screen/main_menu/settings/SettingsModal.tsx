@@ -59,16 +59,16 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 				zIndex: 59,
 			}} />
 
-			{/* Main content container */}
-			<div style={{
-				position: 'fixed',
-				top: 84,
-				left: 0,
-				right: 0,
-				bottom: 76, // место под футер
-				width: '100vw',
-				background: colors.blue_dark_container,
-				display: 'flex',
+		{/* Main content container */}
+		<div style={{
+			position: 'fixed',
+			top: 122,
+			left: 0,
+			right: 0,
+			bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // место под футер
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
 				flexDirection: 'column',
 				zIndex: 60,
 				overflow: 'hidden',

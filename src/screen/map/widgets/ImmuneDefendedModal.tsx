@@ -30,7 +30,7 @@ export default function ImmuneDefendedModal({
 
 	const PROGRESS_BAR_WIDTH = 187;
 	const CIRCLE_RADIUS = 9;
-	const TOPBAR_HEIGHT = 68;
+	const TOPBAR_HEIGHT = 122;
 	const FOOTER_HEIGHT = 60;
 	const MARGIN_TOP = 8;
 	const MARGIN_BOTTOM = 8;

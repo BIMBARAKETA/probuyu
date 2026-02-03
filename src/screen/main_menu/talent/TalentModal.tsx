@@ -700,7 +700,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
       {/* Main content container с закругленными углами */}
       <div style={{
         position: 'fixed',
-        top: 84,
+        top: 122,
         left: 0,
         right: 0,
         bottom: 0,
@@ -729,7 +729,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             top: 64,
             left: 0,
             right: 0,
-            bottom: 76, // ещё на 1px ближе к футеру
+            bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // ещё на 1px ближе к футеру
             overflowY: 'auto',
             overflowX: 'hidden',
             scrollbarWidth: 'none',

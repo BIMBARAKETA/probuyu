@@ -11,7 +11,7 @@ import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
-import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner, UserProfileHeader, currencyIcons } from '../../../shared/widgets';
+import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner } from '../../../shared/widgets';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
@@ -20,7 +20,6 @@ import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/map/illustrations_webp/default_tiles/east_1.webp';
 import coinIcon from '../../../assets/common/coin.png';
 import defaultMineIcon from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
-import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import tasksIcon from '../../../assets/main_menu/tasks.png';
@@ -98,20 +97,21 @@ function FactionCard({
 		} as React.CSSProperties}>
 			{name}
 		</div>
-		{/* Текст name - заливка */}
-		<div style={{
-			...DonationThinText(),
-			position: 'absolute',
-			top: 14 + topOffset,
-			left: 55,
-			textTransform: 'none',
-			fontSize: 16,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{name}
-		</div>
+	{/* Текст name - заливка */}
+	<div style={{
+		...DonationThinText(),
+		position: 'absolute',
+		top: 14 + topOffset,
+		left: 55,
+		textTransform: 'none',
+		fontSize: 16,
+		letterSpacing: '1px',
+		color: colors.white,
+		WebkitTextStroke: '0 transparent',
+		textShadow: 'none'
+	} as React.CSSProperties}>
+		{name}
+	</div>
 
 		{/* Текст role - контур */}
 		<div style={{
@@ -140,175 +140,137 @@ function FactionCard({
 			{role}
 		</div>
 
-		{/* Прямоугольник для статистики */}
+	{/* Прямоугольник для статистики */}
+	<div style={{
+		position: 'absolute',
+		top: 72 + topOffset,
+		left: 12,
+		width: 334,
+		height: 48,
+		background: colors.blue_dark_container,
+		borderRadius: 8
+	}}>
+		{/* Левый прямоугольник - Tiles */}
 		<div style={{
 			position: 'absolute',
-			top: 72 + topOffset,
-			left: 12,
-			width: 334,
-			height: 48,
-			background: colors.blue_dark_container,
-			borderRadius: 8
+			bottom: 0,
+			left: 0,
+			width: 110,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderTopLeftRadius: 8,
+			borderBottomLeftRadius: 8,
+			borderTopRightRadius: 0,
+			borderBottomRightRadius: 0,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
 		}}>
-			{/* Левый прямоугольник - Tiles */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 0,
-				width: 85,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderTopLeftRadius: 8,
-				borderBottomLeftRadius: 8,
-				borderTopRightRadius: 0,
-				borderBottomRightRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={tilesIcon} alt="tiles" style={{
-					width: 20,
-					height: 20
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack}
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack}
-					</div>
+			<img src={tilesIcon} alt="tiles" style={{
+				width: 20,
+				height: 20
+			}} />
+			<div style={{ position: 'relative' }}>
+				<div style={{
+					...MediumValueTextStroke(),
+					fontSize: 16
+				} as React.CSSProperties}>
+					{attack}
 				</div>
-			</div>
-			
-			{/* Второй прямоугольник - Mine */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 86,
-				width: 84,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={defaultMineIcon} alt="mine" style={{
-					width: 20,
-					height: 20
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						{defence}
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						{defence}
-					</div>
-				</div>
-			</div>
-			
-			{/* Третий прямоугольник - Coin */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 171,
-				width: 81,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={coinIcon} alt="coin" style={{
-					width: 20,
-					height: 20,
-					transform: 'scaleX(-1)'
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack + defence}
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack + defence}
-					</div>
-				</div>
-			</div>
-			
-			{/* Правый прямоугольник - People */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 253,
-				width: 81,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderTopLeftRadius: 0,
-				borderBottomLeftRadius: 0,
-				borderTopRightRadius: 8,
-				borderBottomRightRadius: 8,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={peopleIcon} alt="people" style={{
-					width: 20,
-					height: 20
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						+36
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						+36
-					</div>
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					fontSize: 16
+				} as React.CSSProperties}>
+					{attack}
 				</div>
 			</div>
 		</div>
+		
+		{/* Средний прямоугольник - Mine */}
+		<div style={{
+			position: 'absolute',
+			bottom: 0,
+			left: 111,
+			width: 112,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderRadius: 0,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
+		}}>
+			<img src={defaultMineIcon} alt="mine" style={{
+				width: 20,
+				height: 20
+			}} />
+			<div style={{ position: 'relative' }}>
+				<div style={{
+					...MediumValueTextStroke(),
+					fontSize: 16
+				} as React.CSSProperties}>
+					{defence}
+				</div>
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					fontSize: 16
+				} as React.CSSProperties}>
+					{defence}
+				</div>
+			</div>
+		</div>
+		
+		{/* Правый прямоугольник - Coin */}
+		<div style={{
+			position: 'absolute',
+			bottom: 0,
+			left: 224,
+			width: 110,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderTopLeftRadius: 0,
+			borderBottomLeftRadius: 0,
+			borderTopRightRadius: 8,
+			borderBottomRightRadius: 8,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
+		}}>
+			<img src={coinIcon} alt="coin" style={{
+				width: 20,
+				height: 20,
+				transform: 'scaleX(-1)'
+			}} />
+			<div style={{ position: 'relative' }}>
+				<div style={{
+					...MediumValueTextStroke(),
+					fontSize: 16
+				} as React.CSSProperties}>
+					{attack + defence}
+				</div>
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					fontSize: 16
+				} as React.CSSProperties}>
+					{attack + defence}
+				</div>
+			</div>
+		</div>
+	</div>
 
 		{/* Кнопка Join/Leave */}
 		<div style={{
@@ -581,13 +543,12 @@ function FactionListMemberCard({
 			background: colors.blue_dark_container,
 			borderRadius: 8
 		}}>
-			{/* Три внутренних прямоугольника */}
 			{/* Левый прямоугольник - Attack */}
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
 				left: 0,
-				width: 85,
+				width: 110,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderTopLeftRadius: 8,
@@ -631,8 +592,8 @@ function FactionListMemberCard({
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
-				left: 86,
-				width: 84,
+				left: 111,
+				width: 112,
 				height: 44,
 				background: colors.blue_grad_medium,
 				borderRadius: 0,
@@ -669,15 +630,18 @@ function FactionListMemberCard({
 				</div>
 			</div>
 			
-			{/* Третий прямоугольник - Tasks */}
+			{/* Правый прямоугольник - Tasks */}
 			<div style={{
 				position: 'absolute',
 				bottom: 0,
-				left: 171,
-				width: 81,
+				left: 224,
+				width: 110,
 				height: 44,
 				background: colors.blue_grad_medium,
-				borderRadius: 0,
+				borderTopLeftRadius: 0,
+				borderBottomLeftRadius: 0,
+				borderTopRightRadius: 8,
+				borderBottomRightRadius: 8,
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'flex-start',
@@ -706,50 +670,6 @@ function FactionListMemberCard({
 						fontSize: 16
 					} as React.CSSProperties}>
 						24
-					</div>
-				</div>
-			</div>
-			
-			{/* Правый прямоугольник - People */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 253,
-				width: 81,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderTopLeftRadius: 0,
-				borderBottomLeftRadius: 0,
-				borderTopRightRadius: 8,
-				borderBottomRightRadius: 8,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={peopleIcon} alt="people" style={{
-					width: 20,
-					height: 20
-				}} />
-				{/* Контейнер для текста с обводкой */}
-				<div style={{ position: 'relative' }}>
-					{/* Контур текста */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						+42
-					</div>
-					{/* Заливка текста */}
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						+42
 					</div>
 				</div>
 			</div>
@@ -1207,39 +1127,17 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		right: 0,
 		bottom: 0,
 		backgroundColor: colors.blue_dark_container,
-		background: `url(${background}) repeat`,
-		backgroundSize: 'contain',
-		zIndex: 59,
-	}} />
-	
-	{/* User Profile Header */}
+	background: `url(${background}) repeat`,
+	backgroundSize: 'contain',
+	zIndex: 59,
+}} />
+
 	<div style={{
 		position: 'fixed',
-		top: 0,
+		top: 122,
 		left: 0,
 		right: 0,
-		zIndex: 61,
-		overflow: 'visible',
-	}}>
-		<UserProfileHeader 
-			username={userProfile?.first_name || 'Player'}
-			level={userProfile?.level || 1}
-			avatarUrl={userProfile?.photo_url}
-			currencies={[
-				{ icon: currencyIcons.icon1, amount: userProfile?.attack || 0, type: 'other' },
-				{ icon: currencyIcons.icon2, amount: userProfile?.defense || 0, type: 'other' },
-				{ icon: currencyIcons.icon3, amount: userProfile?.gold_balance || 0, type: 'gold' },
-			]}
-			isUserInFaction={!!localStorage.getItem('fraction_id')}
-		/>
-	</div>
-	
-	<div style={{
-		position: 'fixed',
-		top: 84,
-		left: 0,
-		right: 0,
-		bottom: 76, // место под нижний футер, как в других модалках
+		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
 		width: '100vw',
 		background: colors.blue_dark_container,
 		display: 'flex',

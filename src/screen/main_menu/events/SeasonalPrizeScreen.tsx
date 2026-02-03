@@ -55,16 +55,16 @@ export default function SeasonalPrizeScreen(): ReactElement {
 				zIndex: 59,
 			}} />
 
-			{/* Основной контент Seasonal Prize */}
-			<div style={{
-				position: 'fixed',
-				top: 84,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				width: '100vw',
-				background: colors.blue_dark_container,
-				display: 'flex',
+		{/* Основной контент Seasonal Prize */}
+		<div style={{
+			position: 'fixed',
+			top: 122,
+			left: 0,
+			right: 0,
+			bottom: 0,
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
 				flexDirection: 'column',
 				zIndex: 60,
 				overflow: 'hidden',

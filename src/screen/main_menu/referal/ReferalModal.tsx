@@ -180,16 +180,16 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			zIndex: 59,
 		}} />
 
-		{/* Main content container with header */}
-		<div style={{
-			position: 'fixed',
-			top: 84,
-			left: 0,
-			right: 0,
-			bottom: 76, // Space for footer
-			width: '100vw',
-			background: colors.blue_dark_container,
-			display: 'flex',
+	{/* Main content container with header */}
+	<div style={{
+		position: 'fixed',
+		top: 122,
+		left: 0,
+		right: 0,
+		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // Space for footer
+		width: '100vw',
+		background: colors.blue_dark_container,
+		display: 'flex',
 			flexDirection: 'column',
 			zIndex: 60,
 			overflow: 'hidden',
@@ -304,7 +304,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							{/* Панель для ввода текста */}
 							<div style={{
 								position: 'absolute',
-								bottom: 76,
+								bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
 								left: '50%',
 								transform: 'translateX(-50%)',
 								width: 335,

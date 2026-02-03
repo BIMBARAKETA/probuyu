@@ -84,16 +84,16 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 				zIndex: 59,
 			}} />
 
-			{/* Main content container with header */}
-			<div style={{
-				position: 'fixed',
-				top: 84,
-				left: 0,
-				right: 0,
-			bottom: 0,
-				width: '100vw',
-				background: colors.blue_dark_container,
-				display: 'flex',
+		{/* Main content container with header */}
+		<div style={{
+			position: 'fixed',
+			top: 122,
+			left: 0,
+			right: 0,
+		bottom: 0,
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
 				flexDirection: 'column',
 				zIndex: 60,
 				overflow: 'hidden',
@@ -120,7 +120,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 					top: 64,
 					left: 0,
 					right: 0,
-					bottom: 76, // скроллпанель до верхней границы футера
+					bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // скроллпанель до верхней границы футера
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',

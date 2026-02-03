@@ -15,7 +15,7 @@ function TopBarBackground(): ReactElement {
 	return (
 		<div style={{ 
 			position: 'absolute', 
-			top: 0, 
+			bottom: 0, 
 			left: 0,
 			right: 0,
 			width: '100%', 
@@ -96,7 +96,7 @@ function PlayerAvatar({
 			style={{
 				position: 'absolute',
 				left: '16px',
-				top: '6px',
+				bottom: '14px',
 				width: '48px',
 				height: '48px',
 				cursor: onClick ? 'pointer' : 'default',
@@ -104,16 +104,16 @@ function PlayerAvatar({
 			}}
 			onClick={onClick}
 		>
-			{/* Green frame with avatar */}
-			<div style={{
-				position: 'absolute',
-				left: 0,
-				top: 0,
-				padding: '2px',
-				background: colors.green,
-				borderRadius: '10px',
-				zIndex: 2,
-			}}>
+		{/* Green frame with avatar */}
+		<div style={{
+			position: 'absolute',
+			left: 0,
+			bottom: 0,
+			padding: '2px',
+			background: colors.green,
+			borderRadius: '10px',
+			zIndex: 2,
+		}}>
 				<div style={{
 					width: '44px',
 					height: '44px',
@@ -167,7 +167,7 @@ export default function TopBar({
 
 	return (
 		<>
-			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
+			<div style={{ position: 'relative', width: '100%', height: 'calc(122px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
 				<TopBarBackground />
 				
 				{/* Player Avatar */}
@@ -178,16 +178,16 @@ export default function TopBar({
 					/>
 				)}
 				
-				{/* Полоса с показателями: атака, защита, монетки */}
-				<div style={{ 
-					position: 'absolute', 
-					right: '16px',
-					top: '16px',
-					display: 'flex', 
-					alignItems: 'center', 
-					gap: '12px',
-					zIndex: 3
-				}}>
+			{/* Полоса с показателями: атака, защита, монетки */}
+			<div style={{ 
+				position: 'absolute', 
+				right: '16px',
+				bottom: '20px',
+				display: 'flex', 
+				alignItems: 'center', 
+				gap: '12px',
+				zIndex: 3
+			}}>
 					{/* Атака */}
 					{attack !== undefined && (
 						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />

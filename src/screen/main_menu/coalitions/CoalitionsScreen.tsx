@@ -118,7 +118,7 @@ export default function CoalitionsScreen({ onClose, userProfile, activeMenuItem,
         }} />
 
         {/* Content */}
-        <div style={{ position: 'fixed', top: 84, left: 0, right: 0, bottom: 0, width: '100vw', background: colors.blue_dark_container, display: 'flex', flexDirection: 'column', zIndex: 60, overflow: 'hidden', borderRadius: '10px 10px 0 0', pointerEvents: 'auto' }}>
+        <div style={{ position: 'fixed', top: 122, left: 0, right: 0, bottom: 0, width: '100vw', background: colors.blue_dark_container, display: 'flex', flexDirection: 'column', zIndex: 60, overflow: 'hidden', borderRadius: '10px 10px 0 0', pointerEvents: 'auto' }}>
             <SubmenuHeader title={t('coalitions/title')} />
 
             {/* Tab Switcher */}

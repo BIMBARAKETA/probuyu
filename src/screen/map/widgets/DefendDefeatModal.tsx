@@ -36,7 +36,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 	
 	const PROGRESS_BAR_WIDTH = 187;
 	const CIRCLE_RADIUS = 9;
-	const TOPBAR_HEIGHT = 68; // Высота TopBar приложения
+	const TOPBAR_HEIGHT = 122; // Высота TopBar приложения
 	const FOOTER_HEIGHT = 60; // Высота Footer приложения
 	const MARGIN_TOP = 8; // Минимальный отступ от топбара
 	const MARGIN_BOTTOM = 8; // Минимальный отступ от футера

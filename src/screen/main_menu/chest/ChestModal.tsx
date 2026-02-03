@@ -193,7 +193,7 @@ export default function ChestModal({
 	
 	<div style={{
 		position: 'fixed',
-		top: 84,
+		top: 122,
 		left: 0,
 		right: 0,
 		bottom: 0,
@@ -219,7 +219,7 @@ export default function ChestModal({
 			top: 64, 
 			left: 0, 
 			right: 0, 
-			bottom: 80, 
+			bottom: 94, 
 			overflowY: 'auto', 
 			overflowX: 'hidden', 
 			display: 'flex', 

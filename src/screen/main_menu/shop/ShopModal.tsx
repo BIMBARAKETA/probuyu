@@ -193,16 +193,16 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 				</div>
 			)}
 			
-			{/* Текст валюты */}
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				position: 'absolute',
-				top: 84,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				fontSize: 14,
-				color: colors.blue_font_outline,
+		{/* Текст валюты */}
+		<div style={{
+			fontFamily: 'Bowlby One SC, cursive, sans-serif',
+			fontWeight: 400,
+			position: 'absolute',
+			top: 122,
+			left: '50%',
+			transform: 'translateX(-50%)',
+			fontSize: 14,
+			color: colors.blue_font_outline,
 				textShadow: `-1px -1px 0 ${colors.blue_font}, 1px -1px 0 ${colors.blue_font}, -1px 1px 0 ${colors.blue_font}, 1px 1px 0 ${colors.blue_font}`,
 			} as React.CSSProperties}>
 				{localizedCurrency.toUpperCase()}
@@ -361,7 +361,7 @@ export default function ShopModal(): ReactElement {
             {/* Основной контейнер на всю ширину */}
             <div style={{
                 position: 'fixed',
-                top: 84,
+                top: 122,
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -402,16 +402,16 @@ export default function ShopModal(): ReactElement {
                     style={{
                         position: 'absolute',
                         top: 152,
-                        left: 0,
-                        right: 0,
-                        bottom: 80, // место под футер
-                        overflowY: 'auto',
-                        overflowX: 'hidden',
-                        scrollbarWidth: 'none',
-                        msOverflowStyle: 'none',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
+                    left: 0,
+                    right: 0,
+                    bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
+                    overflowY: 'auto',
+                    overflowX: 'hidden',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
                         paddingTop: 24,
                         paddingBottom: 0, // убираем нижнюю заглушку
                     } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}

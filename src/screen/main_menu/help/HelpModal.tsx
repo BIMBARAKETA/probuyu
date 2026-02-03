@@ -39,7 +39,7 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
       {/* Main content container с закругленными углами */}
       <div style={{
         position: 'fixed',
-        top: 84,
+        top: 122,
         left: 0,
         right: 0,
         bottom: 0,
@@ -68,7 +68,7 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
             top: 64,
             left: 0,
             right: 0,
-            bottom: 76,
+            bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
             overflowY: 'auto',
             overflowX: 'hidden',
             scrollbarWidth: 'none',

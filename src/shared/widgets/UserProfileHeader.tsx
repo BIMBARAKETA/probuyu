@@ -132,18 +132,20 @@ export default function UserProfileHeader({
 	
 	return (
     <>
-		{/* Header */}
-		<div style={{
-			display: 'flex',
-			flexDirection: 'row',
-			justifyContent: 'space-between',
-			alignItems: 'center',
-			gap: '74px',
-			padding: '12px 16px 0px',
-			width: '100%',
-			boxSizing: 'border-box',
-			cursor: 'pointer',
-		}} onClick={() => setShowProfile(true)}>
+	{/* Header */}
+	<div style={{
+		position: 'relative',
+		display: 'flex',
+		flexDirection: 'row',
+		justifyContent: 'space-between',
+		alignItems: 'flex-end',
+		padding: '0px 16px 18px',
+		width: '100%',
+		height: 'calc(72px + var(--safe-area-top))',
+		paddingTop: 'var(--safe-area-top)',
+		boxSizing: 'border-box',
+		cursor: 'pointer',
+	}} onClick={() => setShowProfile(true)}>
 			{/* Left: Avatar + Username + Level Block */}
 			<div style={{
 				width: '153px',

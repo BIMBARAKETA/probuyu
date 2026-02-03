@@ -129,22 +129,21 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 								}} />
 							)}
 
-							{/* All items rendered the same way */}
-							<button onClick={() => onNavigate(item.key)} style={{
-								background: isActive ? colors.blue_active_highlight : 'transparent',
-								border: 'none',
-								borderBottom: `1px solid ${colors.blue_divider}`,
-								cursor: 'pointer',
-								width: '100%',
-								height: '100%',
-								display: 'flex',
-								alignItems: 'center',
-								justifyContent: 'center',
-								opacity: 1,
-								filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
-								position: 'relative',
-								transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
-							}}>
+						{/* All items rendered the same way */}
+						<button onClick={() => onNavigate(item.key)} style={{
+							background: isActive ? colors.blue_active_highlight : 'transparent',
+							border: 'none',
+							cursor: 'pointer',
+							width: '100%',
+							height: '100%',
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							opacity: 1,
+							filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
+							position: 'relative',
+							transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
+						}}>
 								<img 
 									src={item.icon} 
 									alt={item.label} 

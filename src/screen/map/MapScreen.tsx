@@ -4145,16 +4145,12 @@ useEffect(() => {
 			{/* // 	</Suspense> */}
 			{/* // )} */}
 			
-			{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
-			{currentScreen === 'MAP' && !showChat && (
-				<>
-					{/* Фон над топбаром */}
-					<div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 54, background: colors.blue_panel, zIndex: 20 }} />
-					
-					{/* Header (Figma-like Navigation bar) */}
-					<div style={{ position: 'fixed', top: 54, left: 0, right: 0, zIndex: 20 }}>
-						<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(32px)' }}>
-				<TopBar 
+		{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
+		{currentScreen === 'MAP' && !showChat && (
+			<>
+		{/* Header (Figma-like Navigation bar) */}
+		<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 26 }}>
+			<TopBar
 								goldBalance={userProfile?.gold_balance || 0}
 								username={userProfile?.first_name || 'Player'}
 								level={userProfile?.level || 1}
@@ -4163,13 +4159,12 @@ useEffect(() => {
 						defense={userProfile?.defense || 0}
 							onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
 							onOpenSeason7={() => setShowSeason7Modal(true)}
-							menuRef={menuRef}
-							onToggleMenu={() => { setCurrentScreen('FACTION'); }}
-						/>
-						</div>
-					</div>
+					menuRef={menuRef}
+					onToggleMenu={() => { setCurrentScreen('FACTION'); }}
+				/>
+			</div>
 
-		<HexGridCanvas
+	<HexGridCanvas
 			key={mapReloadKey}
 			cols={cols}
 			rows={rows}
