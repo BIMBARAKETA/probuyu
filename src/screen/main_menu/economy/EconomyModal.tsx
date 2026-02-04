@@ -85,10 +85,10 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 			}} />
 
 		{/* Main content container with header */}
-		<div style={{
-			position: 'fixed',
-			top: 122,
-			left: 0,
+	<div style={{
+		position: 'fixed',
+		top: 'calc(122px + var(--safe-area-top))',
+		left: 0,
 			right: 0,
 		bottom: 0,
 			width: '100vw',

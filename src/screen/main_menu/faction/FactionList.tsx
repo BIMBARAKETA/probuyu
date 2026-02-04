@@ -45,6 +45,7 @@ interface FactionCardProps {
 	role: string;
 	attack: number;
 	defence: number;
+	gold_balance: number;
 	topOffset?: number;
 	onJoinClick: (factionName: string) => void;
 	onLeaveClick: (factionName: string) => void;
@@ -59,6 +60,7 @@ function FactionCard({
 	role,
 	attack,
 	defence,
+	gold_balance,
 	topOffset = 0,
 	onJoinClick,
 	onLeaveClick,
@@ -247,28 +249,28 @@ function FactionCard({
 			gap: 8,
 			paddingLeft: 6
 		}}>
-			<img src={coinIcon} alt="coin" style={{
-				width: 20,
-				height: 20,
-				transform: 'scaleX(-1)'
-			}} />
-			<div style={{ position: 'relative' }}>
-				<div style={{
-					...MediumValueTextStroke(),
-					fontSize: 16
-				} as React.CSSProperties}>
-					{attack + defence}
-				</div>
-				<div style={{
-					...MediumValueTextFill(),
-					position: 'absolute',
-					top: 0,
-					left: 0,
-					fontSize: 16
-				} as React.CSSProperties}>
-					{attack + defence}
-				</div>
+		<img src={coinIcon} alt="coin" style={{
+			width: 20,
+			height: 20,
+			transform: 'scaleX(-1)'
+		}} />
+		<div style={{ position: 'relative' }}>
+			<div style={{
+				...MediumValueTextStroke(),
+				fontSize: 16
+			} as React.CSSProperties}>
+				{gold_balance}
 			</div>
+			<div style={{
+				...MediumValueTextFill(),
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				fontSize: 16
+			} as React.CSSProperties}>
+				{gold_balance}
+			</div>
+		</div>
 		</div>
 	</div>
 
@@ -491,20 +493,21 @@ function FactionListMemberCard({
 		} as React.CSSProperties}>
 			{name}
 		</div>
-		{/* Текст name - заливка */}
-		<div style={{
-			...DonationThinText(),
-			position: 'absolute',
-			top: 10 + topOffset,
-			left: 104,
-			textTransform: 'none',
-			fontSize: 16,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{name}
-		</div>
+	{/* Текст name - заливка */}
+	<div style={{
+		...DonationThinText(),
+		position: 'absolute',
+		top: 10 + topOffset,
+		left: 104,
+		textTransform: 'none',
+		fontSize: 16,
+		letterSpacing: '1px',
+		color: colors.white,
+		WebkitTextStroke: '0 transparent',
+		textShadow: 'none'
+	} as React.CSSProperties}>
+		{name}
+	</div>
 
 		{/* Текст role - контур */}
 		<div style={{
@@ -519,19 +522,19 @@ function FactionListMemberCard({
 		} as React.CSSProperties}>
 			{role}
 		</div>
-		{/* Текст role - заливка */}
-		<div style={{
-			...SmallCursiveSubTitle({}),
-			position: 'absolute',
-			top: 24 + topOffset,
-			left: 104,
-			fontSize: 14,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{role}
-		</div>
+	{/* Текст role - заливка */}
+	<div style={{
+		...SmallCursiveSubTitle({}),
+		position: 'absolute',
+		top: 24 + topOffset,
+		left: 104,
+		fontSize: 14,
+		letterSpacing: '1px',
+		WebkitTextStroke: '0 transparent',
+		textShadow: 'none'
+	} as React.CSSProperties}>
+		{role}
+	</div>
 
 		{/* Прямоугольник для статистики */}
 		<div style={{
@@ -1134,7 +1137,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 
 	<div style={{
 		position: 'fixed',
-		top: 122,
+		top: 'calc(122px + var(--safe-area-top))',
 		left: 0,
 		right: 0,
 		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
@@ -1293,21 +1296,21 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				opacity: 1;
 			}
 		`}</style>
-		{activeTab === 'factions' && (
-			<div
-				className="factions-scroll-panel"
-				style={{
-					position: 'absolute',
-					top: 192,
-					left: panelLeft,
-					width: PANEL_WIDTH,
-					bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					scrollbarWidth: 'none',
-					msOverflowStyle: 'none',
-					zIndex: 10,
-				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+	{activeTab === 'factions' && (
+		<div
+			className="factions-scroll-panel"
+			style={{
+				position: 'absolute',
+				top: 192,
+				left: panelLeft,
+				width: PANEL_WIDTH,
+				bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				zIndex: 10,
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{isLoadingFactions ? (
 					// Индикатор загрузки
@@ -1350,29 +1353,30 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						textAlign: 'center',
 						padding: '0 20px',
 					}}>
-						{t('footer_menu/faction/factions/no_factions_found')}
-					</div>
-				) : (
-					<>
-						{/* Карточки фракций из API (отфильтрованные) */}
-						{filteredFactions.map((faction, index) => (
-							<FactionCard
-								key={faction.id}
-								top={index * 192}
-								name={faction.name}
-								role={`${t('footer_menu/faction/factions/leader')} ${faction.owner_name}`}
-								attack={faction.tiles?.length || 0}
-								defence={faction.mines?.length || 0}
-								topOffset={0}
-								onJoinClick={(name) => handleJoinClick(name, faction.id)}
-								onLeaveClick={handleLeaveClick}
-								isJoined={joinedFactions.has(faction.name)}
-								factionState={factionState}
-								onBlockedClick={handleBlockedClick}
-							/>
-						))}
-					</>
-				)}
+			{t('footer_menu/faction/factions/no_factions_found')}
+				</div>
+			) : (
+				<div style={{ position: 'relative', width: '100%', height: filteredFactions.length * 192 + 12 }}>
+					{/* Карточки фракций из API (отфильтрованные) */}
+					{filteredFactions.map((faction, index) => (
+						<FactionCard
+						key={faction.id}
+						top={index * 192}
+						name={faction.name}
+						role={`${t('footer_menu/faction/factions/leader')} ${faction.owner_name}`}
+						attack={faction.tiles?.length || 0}
+						defence={faction.mines?.length || 0}
+						gold_balance={faction.gold_balance || 0}
+						topOffset={0}
+						onJoinClick={(name) => handleJoinClick(name, faction.id)}
+						onLeaveClick={handleLeaveClick}
+						isJoined={joinedFactions.has(faction.name)}
+						factionState={factionState}
+						onBlockedClick={handleBlockedClick}
+						/>
+					))}
+				</div>
+			)}
 			</div>
 			)}
 
@@ -1402,24 +1406,24 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			</div>
 		)}
 
-		{/* Вертикальная скроллпанель - только для players */}
-		{activeTab === 'players' && (
-			<div 
-				className="scroll-panel"
-				style={{
-					position: 'absolute',
-					top: 236,
-					left: panelLeft,
-					right: panelLeft,
-					bottom: 0,
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					scrollbarWidth: 'none',
-					msOverflowStyle: 'none',
-					display: 'flex',
-					flexDirection: 'column',
-					alignItems: 'center',
-				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+	{/* Вертикальная скроллпанель - только для players */}
+	{activeTab === 'players' && (
+		<div 
+			className="scroll-panel"
+			style={{
+				position: 'absolute',
+				top: 236,
+				left: panelLeft,
+				right: panelLeft,
+				bottom: 0,
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				display: 'flex',
+				flexDirection: 'column',
+				alignItems: 'center',
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				<div style={{ position: 'relative', width: '100%', minHeight: '100%' }}>
 				{isLoadingUsers ? (
@@ -1465,42 +1469,44 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 								textAlign: 'center',
 								padding: '0 20px',
 							}}>
-								{t('footer_menu/faction/players/no_players')}
-							</div>
-						) : (
-						/* Карточки пользователей из API */
-						filteredUsers.map((user, index) => {
-							// Определяем тип бейджа на основе ранга
-							const getBadgeType = (rank: number): 'gold' | 'silver' | 'bronze' | 'common' => {
-								if (rank === 1) return 'gold';
-								if (rank === 2) return 'silver';
-								if (rank === 3) return 'bronze';
-								return 'common'; // Для 4+ будет синий (common)
-							};
-							
-							// Определяем роль для отображения
-							const displayRole = user.is_streamer ? t('footer_menu/faction/players/filters/role/streamer') : user.rank;
-							
-							return (
-								<FactionListMemberCard
-									key={user.user_id}
-									top={index * 144}
-									badgeType={getBadgeType(index + 1)}
-									avatar={user.photo_url || top1Photo}
-									name={user.first_name || 'Unknown'}
-									role={displayRole}
-									level={user.level}
-									status={t('footer_menu/faction/players/online')}
-									attack={user.attack}
-									defence={user.defense}
-									contribution={user.faction_points}
-									rank={index + 1}
-									onNavigate={() => {}}
-									topOffset={0}
-								/>
-							);
-						})
-						)}
+						{t('footer_menu/faction/players/no_players')}
+						</div>
+					) : (
+					<div style={{ position: 'relative', width: '100%', height: filteredUsers.length * 144 + 12 }}>
+					{/* Карточки пользователей из API */}
+					{filteredUsers.map((user, index) => {
+						// Определяем тип бейджа на основе ранга
+						const getBadgeType = (rank: number): 'gold' | 'silver' | 'bronze' | 'common' => {
+							if (rank === 1) return 'gold';
+							if (rank === 2) return 'silver';
+							if (rank === 3) return 'bronze';
+							return 'common'; // Для 4+ будет синий (common)
+						};
+						
+						// Определяем роль для отображения
+						const displayRole = user.is_streamer ? t('footer_menu/faction/players/filters/role/streamer') : user.rank;
+						
+						return (
+							<FactionListMemberCard
+								key={user.user_id}
+								top={index * 144}
+								badgeType={getBadgeType(index + 1)}
+								avatar={user.photo_url || top1Photo}
+								name={user.first_name || 'Unknown'}
+								role={displayRole}
+								level={user.level}
+								status={t('footer_menu/faction/players/online')}
+								attack={user.attack}
+								defence={user.defense}
+								contribution={user.faction_points}
+								rank={index + 1}
+								onNavigate={() => {}}
+								topOffset={0}
+							/>
+						);
+					})}
+					</div>
+				)}
 					</>
 				)}
 				</div>

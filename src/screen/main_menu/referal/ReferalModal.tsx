@@ -183,7 +183,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 	{/* Main content container with header */}
 	<div style={{
 		position: 'fixed',
-		top: 122,
+		top: 'calc(122px + var(--safe-area-top))',
 		left: 0,
 		right: 0,
 		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // Space for footer
@@ -197,24 +197,24 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 		}}>
 			<SubmenuHeader title={t('player_header/referral/title')} />
 		
-			{/* Scrollable Content */}
-			<div 
-				className="referal-scroll-panel"
-				style={{
-					position: 'absolute',
-					top: 64,
-					left: 0,
-					right: 0,
-					bottom: 0, // скроллпанель до низа контейнера (вплотную к футеру)
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					scrollbarWidth: 'none',
-					msOverflowStyle: 'none',
-					display: 'flex',
-					flexDirection: 'column',
-					alignItems: 'center',
-					paddingBottom: 0, // убираем нижнюю заглушку
-				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+		{/* Scrollable Content */}
+		<div 
+			className="referal-scroll-panel"
+			style={{
+				position: 'absolute',
+				top: 64,
+				left: 0,
+				right: 0,
+				bottom: 0, // скроллпанель до низа контейнера (вплотную к футеру)
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				display: 'flex',
+				flexDirection: 'column',
+				alignItems: 'center',
+				paddingBottom: 24,
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				<div style={{
 					width: '100%',
@@ -261,27 +261,27 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								{t('player_header/referral/your_link')}
 							</div>
 
-							{/* Текст "Share with friends to earn rewards" */}
-							<div style={{
-								...SmallTextStroke(),
-								position: 'absolute',
-								top: 26,
-								left: 12,
-								fontSize: isRussian ? 10 : 12,
-							} as React.CSSProperties}>
-								{t('player_header/referral/share_description')}
-							</div>
-							<div style={{
-								...SmallTextFill(),
-								position: 'absolute',
-								top: 26,
-								left: 12,
-								fontSize: isRussian ? 10 : 12,
-								color: colors.blue_font_outline,
-								textShadow: `0px 1px 0px ${colors.blue_font}`
-							} as React.CSSProperties}>
-								{t('player_header/referral/share_description')}
-							</div>
+						{/* Текст "Share with friends to earn rewards" */}
+						<div style={{
+							...SmallTextStroke(),
+							position: 'absolute',
+							top: 30,
+							left: 12,
+							fontSize: isRussian ? 10 : 12,
+						} as React.CSSProperties}>
+							{t('player_header/referral/share_description')}
+						</div>
+						<div style={{
+							...SmallTextFill(),
+							position: 'absolute',
+							top: 30,
+							left: 12,
+							fontSize: isRussian ? 10 : 12,
+							color: colors.blue_font_outline,
+							textShadow: `0px 1px 0px ${colors.blue_font}`
+						} as React.CSSProperties}>
+							{t('player_header/referral/share_description')}
+						</div>
 
 						{/* Зеленая кнопка "Invite friends" */}
 						<div style={{
@@ -301,15 +301,15 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							/>
 						</div>
 
-							{/* Панель для ввода текста */}
-							<div style={{
-								position: 'absolute',
-								bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
-								left: '50%',
-								transform: 'translateX(-50%)',
-								width: 335,
-								height: 44,
-							}}>
+						{/* Панель для ввода текста */}
+					<div style={{
+						position: 'absolute',
+						top: 62,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 335,
+						height: 44,
+					}}>
 								<div style={{
 									width: '100%',
 									height: '100%',

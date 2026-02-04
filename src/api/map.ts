@@ -487,25 +487,25 @@ export async function fetchFactionsList(signal?: AbortSignal): Promise<FactionsL
 			throw new Error(`Failed to fetch factions: ${res.status} ${res.statusText} ${text}`);
 		}
 		
-		const data = await res.json();
-		// console.log('✅ Factions data received');
-		// console.log('🏰 Factions count:', data.factions?.length || 0);
-		
-		// TRANSFORM: Сервер возвращает "capital: { id, x, y, ... }", но нам нужен "capital_tile_id"
-		if (data.factions?.length > 0) {
-			data.factions = data.factions.map((faction: any) => ({
-				...faction,
-				capital_tile_id: faction.capital?.id || null
-			}));
-		}
-		
-		// DEBUG: Show first few factions WITH capital_tile_id
-		if (data.factions?.length > 0) {
-			// console.log('🔍 First 3 factions from server (after transform):');
-			data.factions.slice(0, 3).forEach((faction: any, i: number) => {
-				// console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, owner_id=${faction.owner_id}, capital_tile_id=${faction.capital_tile_id || 'null'}`);
-			});
-		}
+	const data = await res.json();
+	console.log('✅ Factions data received');
+	console.log('🏰 Factions count:', data.factions?.length || 0);
+	
+	// TRANSFORM: Сервер возвращает "capital: { id, x, y, ... }", но нам нужен "capital_tile_id"
+	if (data.factions?.length > 0) {
+		data.factions = data.factions.map((faction: any) => ({
+			...faction,
+			capital_tile_id: faction.capital?.id || null
+		}));
+	}
+	
+	// DEBUG: Show first few factions WITH capital_tile_id and gold_balance
+	if (data.factions?.length > 0) {
+		console.log('🔍 First 3 factions from server (after transform):');
+		data.factions.slice(0, 3).forEach((faction: any, i: number) => {
+			console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, gold_balance=${faction.gold_balance}, tiles=${faction.tiles?.length || 0}, mines=${faction.mines?.length || 0}`);
+		});
+	}
 		
 		return data;
 	} catch (error) {

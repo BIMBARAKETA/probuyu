@@ -196,10 +196,10 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 		{/* Текст валюты */}
 		<div style={{
 			fontFamily: 'Bowlby One SC, cursive, sans-serif',
-			fontWeight: 400,
-			position: 'absolute',
-			top: 122,
-			left: '50%',
+		fontWeight: 400,
+		position: 'absolute',
+		top: 84,
+		left: '50%',
 			transform: 'translateX(-50%)',
 			fontSize: 14,
 			color: colors.blue_font_outline,
@@ -361,7 +361,7 @@ export default function ShopModal(): ReactElement {
             {/* Основной контейнер на всю ширину */}
             <div style={{
                 position: 'fixed',
-                top: 122,
+                top: 'calc(122px + var(--safe-area-top))',
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -412,8 +412,7 @@ export default function ShopModal(): ReactElement {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                        paddingTop: 24,
-                        paddingBottom: 0, // убираем нижнюю заглушку
+                        paddingBottom: 24,
                     } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
                 >
                     {activeTab === 'shop' ? (
@@ -421,8 +420,7 @@ export default function ShopModal(): ReactElement {
                         width: 359,
                         background: 'transparent',
                         position: 'relative',
-                        minHeight: '100%',
-                        paddingBottom: 0,
+                        height: 1054,
                     }}>
 							{/* Контейнер "Premium Currency - Stars" */}
 							<ContentContainer

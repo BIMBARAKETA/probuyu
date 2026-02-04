@@ -112,7 +112,7 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
 	{/* Main content container с закругленными углами */}
 	<div style={{
 		position: 'fixed',
-		top: 122,
+		top: 'calc(122px + var(--safe-area-top))',
 		left: 0,
 		right: 0,
 		bottom: 0,

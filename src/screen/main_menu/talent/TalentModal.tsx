@@ -700,7 +700,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
       {/* Main content container с закругленными углами */}
       <div style={{
         position: 'fixed',
-        top: 122,
+        top: 'calc(122px + var(--safe-area-top))',
         left: 0,
         right: 0,
         bottom: 0,
@@ -738,7 +738,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             flexDirection: 'column',
             alignItems: 'center',
             paddingTop: 24,
-            paddingBottom: 0, // без дополнительного отступа, чтобы контент мог доходить ровно до футера
+            paddingBottom: 12,
           } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
         >
           {/* Верхняя карточка с Total points и контролами распределения */}
@@ -748,7 +748,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             height={237}
             top={0}
             position="relative"
-            marginBottom={0}
+            marginBottom={12}
             flexShrink={0}
             innerRectWidth={358}
             innerRectHeight={173}
