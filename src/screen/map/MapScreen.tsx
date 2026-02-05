@@ -387,26 +387,66 @@ export default function MapScreen() {
 			// НЕ обновляем immunityOutcomeByKey сразу - это будет сделано после закрытия виджета
 			// Добавляем ключ в pendingReportKeys, чтобы иконка не появилась раньше времени
 			setPendingReportKeys(prev => new Set(prev).add(key));
-			// Добавляем виджет победы в очередь
-			console.log(`🎬 [CaptureReport Queue] Adding WIN report to queue (${type}: ${id})`);
-			setCaptureReportQueue(prev => [...prev, {
-				type: 'win',
-				tileId: type === 'tile' ? id : undefined,
-				mineId: type === 'mine' ? id : undefined,
-				key: key,
-			}]);
+			// Добавляем виджет победы в очередь (макс 5 отчетов)
+			setCaptureReportQueue(prev => {
+				const newQueue = [...prev, {
+					type: 'win' as const,
+					tileId: type === 'tile' ? id : undefined,
+					mineId: type === 'mine' ? id : undefined,
+					key: key,
+				}];
+				
+				// Ограничиваем очередь до 5 отчетов
+				if (newQueue.length > 5) {
+					const removed = newQueue.shift()!;
+					console.log(`🎬 [CaptureReport Queue] Queue full (5), removing oldest report: ${removed.key}`);
+					// Для удаленного отчета сразу показываем иконку
+					setPendingReportKeys(prev => {
+						const next = new Set(prev);
+						next.delete(removed.key);
+						return next;
+					});
+					setImmunityOutcomeByKey(prev => ({
+						...prev,
+						[removed.key]: removed.type === 'win' ? 'win' : 'lose'
+					}));
+				}
+				
+				console.log(`🎬 [CaptureReport Queue] Adding WIN report to queue (${type}: ${id}), queue size: ${newQueue.length}`);
+				return newQueue;
+			});
 		} else if (isLose) {
 			// НЕ обновляем immunityOutcomeByKey сразу - это будет сделано после закрытия виджета
 			// Добавляем ключ в pendingReportKeys, чтобы иконка не появилась раньше времени
 			setPendingReportKeys(prev => new Set(prev).add(key));
-			// Добавляем виджет поражения в очередь
-			console.log(`🎬 [CaptureReport Queue] Adding LOSE report to queue (${type}: ${id})`);
-			setCaptureReportQueue(prev => [...prev, {
-				type: 'lose',
-				tileId: type === 'tile' ? id : undefined,
-				mineId: type === 'mine' ? id : undefined,
-				key: key,
-			}]);
+			// Добавляем виджет поражения в очередь (макс 5 отчетов)
+			setCaptureReportQueue(prev => {
+				const newQueue = [...prev, {
+					type: 'lose' as const,
+					tileId: type === 'tile' ? id : undefined,
+					mineId: type === 'mine' ? id : undefined,
+					key: key,
+				}];
+				
+				// Ограничиваем очередь до 5 отчетов
+				if (newQueue.length > 5) {
+					const removed = newQueue.shift()!;
+					console.log(`🎬 [CaptureReport Queue] Queue full (5), removing oldest report: ${removed.key}`);
+					// Для удаленного отчета сразу показываем иконку
+					setPendingReportKeys(prev => {
+						const next = new Set(prev);
+						next.delete(removed.key);
+						return next;
+					});
+					setImmunityOutcomeByKey(prev => ({
+						...prev,
+						[removed.key]: removed.type === 'win' ? 'win' : 'lose'
+					}));
+				}
+				
+				console.log(`🎬 [CaptureReport Queue] Adding LOSE report to queue (${type}: ${id}), queue size: ${newQueue.length}`);
+				return newQueue;
+			});
 		}
 	}, []);
 
@@ -414,37 +454,21 @@ export default function MapScreen() {
 	useEffect(() => {
 		// Если виджет не отображается и в очереди есть элементы
 		if (!showCaptureReport && captureReportQueue.length > 0) {
-			const nextReport = captureReportQueue[0];
-			
 			// Проверяем, можем ли показать виджет (только на MAP экране без модалок)
 			const canShowWidget = currentScreen === 'MAP' && modalType === 'basic';
 			
 			if (canShowWidget) {
+				const nextReport = captureReportQueue[0];
 				console.log(`🎬 [CaptureReport Queue] Showing next report from queue (${captureReportQueue.length} remaining)`);
 				// Показываем первый элемент из очереди
 				setShowCaptureReport(nextReport);
+				// Удаляем из очереди
+				setCaptureReportQueue(prev => prev.slice(1));
 			} else {
-				console.log(`🎬 [CaptureReport Queue] Skipping widget animation (modal/screen open), showing icon directly`);
-				// Не показываем виджет, показываем иконку сразу
-				// Удаляем ключ из pendingReportKeys
-				setPendingReportKeys(prev => {
-					const next = new Set(prev);
-					next.delete(nextReport.key);
-					return next;
-				});
-				
-				// Обновляем immunityOutcomeByKey
-				const outcomeType = nextReport.type === 'win' ? 'win' : 'lose';
-				setImmunityOutcomeByKey(prev => (
-					prev[nextReport.key] === outcomeType 
-						? prev 
-						: { ...prev, [nextReport.key]: outcomeType }
-				));
-				console.log(`🎭 [Map Icons] Showing ${outcomeType} icon on map for ${nextReport.key} (without widget)`);
+				console.log(`🎬 [CaptureReport Queue] Waiting for MapScreen to open... (${captureReportQueue.length} reports in queue)`);
+				// Не показываем виджет - отчет остается в очереди
+				// Когда игрок вернется на карту, useEffect сработает снова
 			}
-			
-			// Удаляем из очереди в любом случае
-			setCaptureReportQueue(prev => prev.slice(1));
 		}
 	}, [showCaptureReport, captureReportQueue, currentScreen, modalType]);
 
