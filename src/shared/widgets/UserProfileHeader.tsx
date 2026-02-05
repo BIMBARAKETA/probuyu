@@ -36,7 +36,6 @@ interface UserProfileHeaderProps {
 	// boosts?: BoostResponse[];
 	onOpenTalent?: () => void;
 	onOpenEconomy?: () => void;
-	onOpenReferral?: () => void;
 	onOpenSettings?: () => void;
 	onOpenHelp?: () => void;
 	onOpenClans?: () => void;
@@ -56,7 +55,6 @@ export default function UserProfileHeader({
 	// boosts,
 	onOpenTalent,
 	onOpenEconomy,
-	onOpenReferral,
 	onOpenSettings,
 	onOpenHelp,
 	onOpenClans,
@@ -67,7 +65,12 @@ export default function UserProfileHeader({
     
     // Если onOpenClans не передан, используем функцию по умолчанию для открытия экрана CHAT
     const handleOpenClans = onOpenClans || (() => {
-		setCurrentScreen('CHAT');
+		// Проверяем, что пользователь в фракции перед открытием чата
+		if (isUserInFaction) {
+			setCurrentScreen('CHAT');
+		} else {
+			console.warn('⚠️ Attempted to open chat but user is not in faction');
+		}
 	});
 	
 	// Формируем массив валют в зависимости от экрана
@@ -340,18 +343,14 @@ export default function UserProfileHeader({
 					setCurrentScreen('EVENTS');
 					setShowProfile(false);
 				}}
-				onOpenEconomy={onOpenEconomy ?? (() => { 
-					setCurrentScreen('ECONOMY');
-					setShowProfile(false);
-				})}
-				onOpenReferral={onOpenReferral ?? (() => { 
-					setCurrentScreen('REFERRAL');
-					setShowProfile(false);
-				})}
-				onOpenSettings={onOpenSettings ?? (() => { 
-					setCurrentScreen('SETTINGS');
-					setShowProfile(false);
-				})}
+			onOpenEconomy={onOpenEconomy ?? (() => { 
+				setCurrentScreen('ECONOMY');
+				setShowProfile(false);
+			})}
+			onOpenSettings={onOpenSettings ?? (() => { 
+				setCurrentScreen('SETTINGS');
+				setShowProfile(false);
+			})}
 			onOpenHelp={onOpenHelp ?? (() => {
 				setCurrentScreen('HELP');
 				setShowProfile(false);

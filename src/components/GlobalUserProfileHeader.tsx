@@ -10,8 +10,8 @@ export default function GlobalUserProfileHeader(): ReactElement | null {
 		isBottomBarHidden,
 	} = useNavigation();
 
-	// Скрываем header на экране MAP (там используется свой TopBar)
-	if (currentScreen === 'MAP' || isBottomBarHidden) {
+	// Скрываем header на экране MAP (там используется свой TopBar) и CHAT
+	if (currentScreen === 'MAP' || currentScreen === 'CHAT' || isBottomBarHidden) {
 		return null;
 	}
 
@@ -28,15 +28,14 @@ export default function GlobalUserProfileHeader(): ReactElement | null {
 				zIndex: 61,
 				overflow: 'visible',
 			}}>
-				<UserProfileHeader 
-					currentScreen={currentScreen}
-					onOpenTalent={() => setCurrentScreen('TALENT')}
-					onOpenEconomy={() => setCurrentScreen('ECONOMY')}
-					onOpenReferral={() => setCurrentScreen('REFERRAL')}
-					onOpenSettings={() => setCurrentScreen('SETTINGS')}
-					onOpenHelp={() => setCurrentScreen('HELP')}
-					onOpenClans={() => setCurrentScreen('CHAT')}
-				/>
+			<UserProfileHeader 
+				currentScreen={currentScreen}
+				onOpenTalent={() => setCurrentScreen('TALENT')}
+				onOpenEconomy={() => setCurrentScreen('ECONOMY')}
+				onOpenSettings={() => setCurrentScreen('SETTINGS')}
+				onOpenHelp={() => setCurrentScreen('HELP')}
+				onOpenClans={() => setCurrentScreen('CHAT')}
+			/>
 			</div>,
 			document.body
 		);

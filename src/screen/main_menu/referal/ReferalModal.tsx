@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
-import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, BoldTitle } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, DonationThinTextStroke, DonationThinTextFill, BoldTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import copyIcon from '../../../assets/main_menu/copyicon.svg?url';
 import starIcon from '../../../assets/common/star.png?url';
@@ -873,17 +873,30 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 													backgroundRepeat: 'no-repeat'
 												}} />
 
-												{/* Текст "user" */}
-												<div style={{
-													...DonationThinText(),
-													position: 'absolute',
-													top: 18,
-													left: 100,
-													textTransform: 'none',
-													fontSize: 16
-												} as React.CSSProperties}>
-													{card.name}
-												</div>
+											{/* Текст "user" - stroke */}
+											<div style={{
+												...DonationThinTextStroke(),
+												position: 'absolute',
+												top: 18,
+												left: 100,
+												textTransform: 'none',
+												fontSize: 16,
+												WebkitTextStroke: `2px ${colors.black}`,
+												textStroke: `2px ${colors.black}`,
+											} as React.CSSProperties}>
+												{card.name}
+											</div>
+											{/* Текст "user" - fill */}
+											<div style={{
+												...DonationThinTextFill(),
+												position: 'absolute',
+												top: 18,
+												left: 100,
+												textTransform: 'none',
+												fontSize: 16,
+											} as React.CSSProperties}>
+												{card.name}
+											</div>
 
 												{/* Внутренний прямоугольник с суммой */}
 												<div style={{
@@ -902,16 +915,31 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 													paddingLeft: 16,
 													whiteSpace: 'nowrap'
 												}}>
-													{/* Star */}
-													<img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
-													{/* Текст суммы */}
-													<div style={{
-														...DonationThinText(),
-														fontSize: 13,
-														textTransform: 'none'
-													} as React.CSSProperties}>
-														{card.amount}
-													</div>
+											{/* Star */}
+											<img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
+											
+											{/* Обертка для двухслойного текста суммы */}
+											<div style={{ position: 'relative' }}>
+												{/* Текст суммы - stroke */}
+												<div style={{
+													...DonationThinTextStroke(),
+													fontSize: 13,
+													textTransform: 'none'
+												} as React.CSSProperties}>
+													{card.amount}
+												</div>
+												{/* Текст суммы - fill (поверх stroke) */}
+												<div style={{
+													...DonationThinTextFill(),
+													position: 'absolute',
+													top: 0,
+													left: 0,
+													fontSize: 13,
+													textTransform: 'none'
+												} as React.CSSProperties}>
+													{card.amount}
+												</div>
+											</div>
 												</div>
 											</div>
 										))}

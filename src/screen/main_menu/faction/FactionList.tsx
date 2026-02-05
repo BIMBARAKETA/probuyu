@@ -22,11 +22,11 @@ import coinIcon from '../../../assets/common/coin.png';
 import defaultMineIcon from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
-import tasksIcon from '../../../assets/main_menu/tasks.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
 import CreateFaction from './submodals/CreateFaction';
 import { useNavigation } from '../../../contexts/NavigationContext';
+import { useUserProfile } from '../../../contexts/UserProfileContext';
 
 interface FactionListProps {
 	tile: ApiTile;
@@ -317,6 +317,7 @@ interface FactionListMemberCardProps {
 	status: string;
 	attack: number;
 	defence: number;
+	gold: number;
 	contribution: number;
 	rank: number;
 	onNavigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction') => void;
@@ -333,6 +334,7 @@ function FactionListMemberCard({
 	level,
 	attack,
 	defence,
+	gold,
 	rank,
 	topOffset = 0,
 	height = 134
@@ -633,49 +635,49 @@ function FactionListMemberCard({
 				</div>
 			</div>
 			
-			{/* Правый прямоугольник - Tasks */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 224,
-				width: 110,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderTopLeftRadius: 0,
-				borderBottomLeftRadius: 0,
-				borderTopRightRadius: 8,
-				borderBottomRightRadius: 8,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={tasksIcon} alt="tasks" style={{
-					width: 20,
-					height: 20
-				}} />
-				{/* Контейнер для текста с обводкой */}
-				<div style={{ position: 'relative' }}>
-					{/* Контур текста */}
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						24
-					</div>
-					{/* Заливка текста */}
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						24
-					</div>
+		{/* Правый прямоугольник - Gold */}
+		<div style={{
+			position: 'absolute',
+			bottom: 0,
+			left: 224,
+			width: 110,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderTopLeftRadius: 0,
+			borderBottomLeftRadius: 0,
+			borderTopRightRadius: 8,
+			borderBottomRightRadius: 8,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
+		}}>
+			<img src={coinIcon} alt="gold" style={{
+				width: 20,
+				height: 20
+			}} />
+			{/* Контейнер для текста с обводкой */}
+			<div style={{ position: 'relative' }}>
+				{/* Контур текста */}
+				<div style={{
+					...MediumValueTextStroke(),
+					fontSize: 16
+				} as React.CSSProperties}>
+					{gold}
+				</div>
+				{/* Заливка текста */}
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					fontSize: 16
+				} as React.CSSProperties}>
+					{gold}
 				</div>
 			</div>
+		</div>
 		</div>
 		</MemberCardContainer>
 	);
@@ -685,6 +687,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	const { t, language } = useTranslation();
 	const { flashNotification, setFlashNotification } = useNavigation();
+	const { refetchFactionStatus } = useUserProfile();
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
@@ -823,11 +826,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					return bTiles - aTiles;
 				});
 				
-				setFactions(sortedFactions);
-			} catch (error) {
-				console.error('❌ Failed to load factions:', error);
-				setFactionsError('Failed to load factions');
-			} finally {
+			setFactions(sortedFactions);
+		} catch (error) {
+			console.error('❌ Failed to load factions:', error);
+			setFactionsError(t('footer_menu/faction/factions/failed_load'));
+		} finally {
 				setIsLoadingFactions(false);
 			}
 		};
@@ -1007,21 +1010,24 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
 			
-			// Переподключаем WebSocket для получения событий новой фракции
-			// console.log('🔌 Reconnecting WebSocket after joining faction...');
-			const ws = getWebSocket();
-			ws.reconnect();
-			
-			// console.log('🎉 Setting joinNotification (success):', response.message);
-			setJoinNotification({
-				text: response.message || 'Successfully joined faction!',
-				palette: 'green'
-			});
+		// Переподключаем WebSocket для получения событий новой фракции
+		// console.log('🔌 Reconnecting WebSocket after joining faction...');
+		const ws = getWebSocket();
+		ws.reconnect();
+		
+		// Обновляем статус фракции в глобальном контексте
+		refetchFactionStatus();
+		
+		// console.log('🎉 Setting joinNotification (success):', response.message);
+		setJoinNotification({
+			text: response.message || t('footer_menu/faction/notifications/join_success'),
+			palette: 'green'
+		});
 		} else {
 			// Ошибка вступления
 			// console.log('❌ Setting joinNotification (error):', response.message);
 			setJoinNotification({
-				text: response.message || 'Failed to join faction',
+				text: response.message || t('footer_menu/faction/notifications/join_failed'),
 				palette: 'red'
 			});
 		}
@@ -1029,7 +1035,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		console.error('❌ Error joining faction:', error);
 		// console.log('❌ Setting joinNotification (exception):', error?.message);
 		setJoinNotification({
-			text: error?.message || 'Failed to join faction',
+			text: error?.message || t('footer_menu/faction/notifications/join_failed'),
 			palette: 'red'
 		});
 	}
@@ -1069,35 +1075,38 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			localStorage.removeItem('fraction_id');
 			// console.log('🗑️ Removed fraction_id from localStorage');
 			
-			// Переподключаем WebSocket после выхода из фракции
-			// console.log('🔌 Reconnecting WebSocket after leaving faction...');
-			const ws = getWebSocket();
-			ws.reconnect();
-			
-			// Показываем зеленое уведомление
-			// console.log('🎉 Setting joinNotification (leave success):', response.message);
-			setJoinNotification({
-				text: response.message || 'Successfully left faction!',
-				palette: 'green'
-			});
+		// Переподключаем WebSocket после выхода из фракции
+		// console.log('🔌 Reconnecting WebSocket after leaving faction...');
+		const ws = getWebSocket();
+		ws.reconnect();
+		
+		// Обновляем статус фракции в глобальном контексте
+		refetchFactionStatus();
+		
+		// Показываем зеленое уведомление
+		// console.log('🎉 Setting joinNotification (leave success):', response.message);
+		setJoinNotification({
+			text: response.message || t('footer_menu/faction/notifications/leave_success'),
+			palette: 'green'
+		});
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
 				// console.log('❌ Setting joinNotification (leave error):', response.message);
-				setJoinNotification({
-					text: response.message || 'Failed to leave faction',
-					palette: 'red'
-				});
-			}
-		} catch (error: any) {
-			console.error('❌ Error leaving faction:', error);
-			setShowLeaveFaction(false);
-			// console.log('❌ Setting joinNotification (leave exception):', error?.message);
 			setJoinNotification({
-				text: error?.message || 'Failed to leave faction',
+				text: response.message || t('footer_menu/faction/notifications/leave_failed'),
 				palette: 'red'
 			});
 		}
+	} catch (error: any) {
+		console.error('❌ Error leaving faction:', error);
+		setShowLeaveFaction(false);
+		// console.log('❌ Setting joinNotification (leave exception):', error?.message);
+		setJoinNotification({
+			text: error?.message || t('footer_menu/faction/notifications/leave_failed'),
+			palette: 'red'
+		});
+	}
 	};
 	
 	// Обработчик клика на заблокированную кнопку
@@ -1486,24 +1495,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						// Определяем роль для отображения
 						const displayRole = user.is_streamer ? t('footer_menu/faction/players/filters/role/streamer') : user.rank;
 						
-						return (
-							<FactionListMemberCard
-								key={user.user_id}
-								top={index * 144}
-								badgeType={getBadgeType(index + 1)}
-								avatar={user.photo_url || top1Photo}
-								name={user.first_name || 'Unknown'}
-								role={displayRole}
-								level={user.level}
-								status={t('footer_menu/faction/players/online')}
-								attack={user.attack}
-								defence={user.defense}
-								contribution={user.faction_points}
-								rank={index + 1}
-								onNavigate={() => {}}
-								topOffset={0}
-							/>
-						);
+					return (
+						<FactionListMemberCard
+							key={user.user_id}
+							top={index * 144}
+							badgeType={getBadgeType(index + 1)}
+							avatar={user.photo_url || top1Photo}
+							name={user.first_name || 'Unknown'}
+							role={displayRole}
+							level={user.level}
+							status={t('footer_menu/faction/players/online')}
+							attack={user.attack}
+							defence={user.defense}
+							gold={user.gold_balance}
+							contribution={user.faction_points}
+							rank={index + 1}
+							onNavigate={() => {}}
+							topOffset={0}
+						/>
+					);
 					})}
 					</div>
 				)}

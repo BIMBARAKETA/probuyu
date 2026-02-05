@@ -45,6 +45,7 @@ import DefendDefeatModal from './widgets/DefendDefeatModal';
 import ImmuneCapturedModal from './widgets/ImmuneCapturedModal';
 import ImmuneDefendedModal from './widgets/ImmuneDefendedModal';
 import { NotifyBanner } from '../../shared/widgets';
+import CaptureReportWidget from '../../shared/widgets/CaptureReportWidget';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
 import SignPact from '../cell_info/Diplomacy_modals/SignPact';
 import Faction from '../main_menu/faction/Faction';
@@ -178,6 +179,20 @@ export default function MapScreen() {
 	const pendingBattleResultRef = useRef<Record<string, any>>({});
 	const immunityPublicOutcomeByKeyRef = useRef<Record<string, 'captured' | 'defended'>>({});
 	const [immunityOutcomeByKey, setImmunityOutcomeByKey] = useState<Record<string, 'win' | 'lose'>>({});
+	const [pendingReportKeys, setPendingReportKeys] = useState<Set<string>>(new Set()); // Клетки, для которых виджет еще не завершился
+	const [showCaptureReport, setShowCaptureReport] = useState<{
+		type: 'win' | 'lose';
+		tileId?: string;
+		mineId?: string;
+		key: string; // key формата "tile:ID" или "mine:ID" для обновления immunityOutcomeByKey
+	} | null>(null);
+	const [captureReportQueue, setCaptureReportQueue] = useState<Array<{
+		type: 'win' | 'lose';
+		tileId?: string;
+		mineId?: string;
+		key: string;
+	}>>([]);
+	const [mapViewport, setMapViewport] = useState<{ x: number; y: number; scale: number }>({ x: 0, y: 0, scale: 1 });
 	const tilesRef = useRef<ApiTile[]>([]);
 	const minesRef = useRef<ApiMine[]>([]);
 	const eventsRef = useRef<ApiEvent[]>([]);
@@ -362,12 +377,76 @@ export default function MapScreen() {
 		pendingBattleResultRef.current[key] = payload;
 		// For UI on the map: remember if WE won or lost this battle
 		const kind = payload.kind;
-		if (kind === 'capture_victory' || kind === 'defend_victory') {
-			setImmunityOutcomeByKey(prev => (prev[key] === 'win' ? prev : { ...prev, [key]: 'win' }));
-		} else if (kind === 'capture_defeat' || kind === 'defend_defeat') {
-			setImmunityOutcomeByKey(prev => (prev[key] === 'lose' ? prev : { ...prev, [key]: 'lose' }));
+		
+		// Извлекаем ID клетки или шахты из ключа (формат: "tile:ID" или "mine:ID")
+		const [type, id] = key.split(':');
+		const isWin = kind === 'capture_victory' || kind === 'defend_victory';
+		const isLose = kind === 'capture_defeat' || kind === 'defend_defeat';
+		
+		if (isWin) {
+			// НЕ обновляем immunityOutcomeByKey сразу - это будет сделано после закрытия виджета
+			// Добавляем ключ в pendingReportKeys, чтобы иконка не появилась раньше времени
+			setPendingReportKeys(prev => new Set(prev).add(key));
+			// Добавляем виджет победы в очередь
+			console.log(`🎬 [CaptureReport Queue] Adding WIN report to queue (${type}: ${id})`);
+			setCaptureReportQueue(prev => [...prev, {
+				type: 'win',
+				tileId: type === 'tile' ? id : undefined,
+				mineId: type === 'mine' ? id : undefined,
+				key: key,
+			}]);
+		} else if (isLose) {
+			// НЕ обновляем immunityOutcomeByKey сразу - это будет сделано после закрытия виджета
+			// Добавляем ключ в pendingReportKeys, чтобы иконка не появилась раньше времени
+			setPendingReportKeys(prev => new Set(prev).add(key));
+			// Добавляем виджет поражения в очередь
+			console.log(`🎬 [CaptureReport Queue] Adding LOSE report to queue (${type}: ${id})`);
+			setCaptureReportQueue(prev => [...prev, {
+				type: 'lose',
+				tileId: type === 'tile' ? id : undefined,
+				mineId: type === 'mine' ? id : undefined,
+				key: key,
+			}]);
 		}
 	}, []);
+
+	// Автоматически показываем следующий отчет из очереди
+	useEffect(() => {
+		// Если виджет не отображается и в очереди есть элементы
+		if (!showCaptureReport && captureReportQueue.length > 0) {
+			const nextReport = captureReportQueue[0];
+			
+			// Проверяем, можем ли показать виджет (только на MAP экране без модалок)
+			const canShowWidget = currentScreen === 'MAP' && modalType === 'basic';
+			
+			if (canShowWidget) {
+				console.log(`🎬 [CaptureReport Queue] Showing next report from queue (${captureReportQueue.length} remaining)`);
+				// Показываем первый элемент из очереди
+				setShowCaptureReport(nextReport);
+			} else {
+				console.log(`🎬 [CaptureReport Queue] Skipping widget animation (modal/screen open), showing icon directly`);
+				// Не показываем виджет, показываем иконку сразу
+				// Удаляем ключ из pendingReportKeys
+				setPendingReportKeys(prev => {
+					const next = new Set(prev);
+					next.delete(nextReport.key);
+					return next;
+				});
+				
+				// Обновляем immunityOutcomeByKey
+				const outcomeType = nextReport.type === 'win' ? 'win' : 'lose';
+				setImmunityOutcomeByKey(prev => (
+					prev[nextReport.key] === outcomeType 
+						? prev 
+						: { ...prev, [nextReport.key]: outcomeType }
+				));
+				console.log(`🎭 [Map Icons] Showing ${outcomeType} icon on map for ${nextReport.key} (without widget)`);
+			}
+			
+			// Удаляем из очереди в любом случае
+			setCaptureReportQueue(prev => prev.slice(1));
+		}
+	}, [showCaptureReport, captureReportQueue, currentScreen, modalType]);
 
 	// Auto modal transitions:
 	// - Only when a modal is ALREADY open (never auto-open modals just because WS came in background).
@@ -4173,19 +4252,21 @@ useEffect(() => {
 			className="map-svg"
 			apiTiles={tiles}
 			onTileClick={handleTileClick}
-			mines={mines}
-			events={events}
-			mineIconByType={mineIconByType}
-			capitalIconByZone={capitalIconByZone}
-			clientFactionId={clientFactionId}
-			immunityOutcomeByKey={immunityOutcomeByKey}
-			factions={factions}
-			tileDamage={tileDamage}
+		mines={mines}
+		events={events}
+		mineIconByType={mineIconByType}
+		capitalIconByZone={capitalIconByZone}
+		clientFactionId={clientFactionId}
+		immunityOutcomeByKey={immunityOutcomeByKey}
+		pendingReportKeys={pendingReportKeys}
+		factions={factions}
+		tileDamage={tileDamage}
 		getBattleEventForTile={getBattleEventForTile}
 		getBattleInteractionType={getBattleInteractionType}
 		getBattleTimeRemaining={getBattleTimeRemaining}
 		visibleTileIds={visibleTileIds}
 		onRenderComplete={handleRenderComplete}
+		onViewportChange={setMapViewport}
 	/>
 					
 					{/* Глобальное уведомление поверх всего интерфейса */}
@@ -4207,6 +4288,60 @@ useEffect(() => {
 							/>
 						</div>
 					)}
+					
+					{/* CaptureReportWidget при окончании боя */}
+					{showCaptureReport && (() => {
+						// Находим клетку или шахту для получения координат
+						let apiX = 0, apiY = 0;
+						if (showCaptureReport.tileId) {
+							const tile = tiles.find(t => t.id === showCaptureReport.tileId);
+							if (tile) {
+								apiX = tile.x;
+								apiY = tile.y;
+							}
+						} else if (showCaptureReport.mineId) {
+							const mine = mines.find(m => m.id === showCaptureReport.mineId);
+							if (mine) {
+								apiX = mine.x;
+								apiY = mine.y;
+							}
+						}
+						
+						return (
+							<CaptureReportWidget
+								type={showCaptureReport.type}
+								apiX={apiX}
+								apiY={apiY}
+								tileWidth={62}
+								tileHeight={41}
+								rows={rows}
+								viewX={mapViewport.x}
+								viewY={mapViewport.y}
+								viewScale={mapViewport.scale}
+								onClose={() => {
+									console.log(`🎬 [CaptureReport Queue] Report closed, queue has ${captureReportQueue.length} items`);
+									
+									// Удаляем ключ из pendingReportKeys
+									setPendingReportKeys(prev => {
+										const next = new Set(prev);
+										next.delete(showCaptureReport.key);
+										return next;
+									});
+									
+									// Обновляем immunityOutcomeByKey ПОСЛЕ закрытия виджета
+									const outcomeType = showCaptureReport.type === 'win' ? 'win' : 'lose';
+									setImmunityOutcomeByKey(prev => (
+										prev[showCaptureReport.key] === outcomeType 
+											? prev 
+											: { ...prev, [showCaptureReport.key]: outcomeType }
+									));
+									console.log(`🎭 [Map Icons] Showing ${outcomeType} icon on map for ${showCaptureReport.key}`);
+									
+									setShowCaptureReport(null);
+								}}
+							/>
+						);
+					})()}
 				</>
 			)}
 

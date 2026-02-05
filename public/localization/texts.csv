@@ -51,6 +51,8 @@ player_header/talent/loading,Загрузка...,Loading...
 player_header/talent/distribute_points,распределить очки,distribute points
 player_header/talent/redistribute_text_1,Вы можете перераспределить очки раз в,You can redistribute points once every
 player_header/talent/redistribute_text_2,2 часа.,2 hours.
+player_header/talent/redistribute_cooldown,Перераспределить таланты можно раз в 12 часов.,You can redistribute talents once every 12 hours.
+player_header/talent/time_until_unlock,До следующего распределения,Time until next redistribution
 player_header/talent/cancel,ОТМЕНА,CANCEL
 player_header/talent/apply,ПРИМЕНИТЬ,APPLY
 player_header/economy/withdraw_stars_modal/title,Вывести звёзды,Withdraw stars

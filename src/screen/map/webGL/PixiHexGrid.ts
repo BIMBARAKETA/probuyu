@@ -233,7 +233,7 @@ export class PixiHexGrid {
 		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
 		// Обновляем слой иммунитета
-		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey);
+		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey, data.pendingReportKeys);
 		
 		// Запускаем таймер обновления событий (если еще не запущен)
 		this.startEventTimer();
@@ -1096,7 +1096,8 @@ export class PixiHexGrid {
 		tiles: ApiTile[],
 		mines: ApiMine[],
 		clientFactionId?: string | null,
-		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>
+		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>,
+		pendingReportKeys?: Set<string>
 	): void {
 		// Очищаем только слой иммунитета (НЕ eventsContainer, иначе будет мигать при активных боях/таймерах)
 		const old = this.immunityContainer.removeChildren();
@@ -1146,6 +1147,14 @@ export class PixiHexGrid {
 		console.log(`🛡️ [RENDER IMMUNITY] Rendering immunity for ${immuneTiles.length} tiles`);
 		tiles.forEach(tile => {
 			if (tile.is_immune) {
+				const key = `tile:${tile.id}`;
+				
+				// ВАЖНО: Не рендерим иконку, если виджет для этой клетки еще не завершился
+				if (pendingReportKeys?.has(key)) {
+					console.log(`🛡️ [Icon Blocker] Skipping icon render for ${key} until widget closes`);
+					return; // Пропускаем рендеринг иконки
+				}
+				
 				const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
@@ -1154,7 +1163,6 @@ export class PixiHexGrid {
 				const defendingFactionId = (tile.defending_faction_id ?? null) as string | null;
 				const winningFactionId = ((tile.winning_faction_id ?? null) ?? (tile.faction_id ?? null)) as string | null;
 			const defeatedFactionId = (tile.defeated_faction_id ?? null) as string | null;
-			const key = `tile:${tile.id}`;
 			const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
 			const badge = createImmunityBadge(badgeTexture);
 			badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
@@ -1168,6 +1176,14 @@ export class PixiHexGrid {
 		// Рендерим иммунитет для шахт
 		mines.forEach(mine => {
 			if (mine.is_immune) {
+				const key = `mine:${mine.id}`;
+				
+				// ВАЖНО: Не рендерим иконку, если виджет для этой шахты еще не завершился
+				if (pendingReportKeys?.has(key)) {
+					console.log(`🛡️ [Icon Blocker] Skipping icon render for ${key} until widget closes`);
+					return; // Пропускаем рендеринг иконки
+				}
+				
 				const { x, y } = this.apiCoordsToScreen(mine.x, mine.y);
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
@@ -1176,7 +1192,6 @@ export class PixiHexGrid {
 				const defendingFactionId = (mine.defending_faction_id ?? null) as string | null;
 				const winningFactionId = ((mine.winning_faction_id ?? null) ?? (mine.faction_id ?? null)) as string | null;
 				const defeatedFactionId = (mine.defeated_faction_id ?? null) as string | null;
-				const key = `mine:${mine.id}`;
 				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
 				const badge = createImmunityBadge(badgeTexture);
 				badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);

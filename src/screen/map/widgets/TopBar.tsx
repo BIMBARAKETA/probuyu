@@ -176,9 +176,9 @@ export default function TopBar({
 						avatarUrl={avatarUrl}
 						onClick={() => setShowProfile(true)}
 					/>
-				)}
-				
-			{/* Полоса с показателями: атака, защита, монетки */}
+			)}
+			
+		{/* Полоса с показателями: атака, защита, монетки */}
 			<div style={{ 
 				position: 'absolute', 
 				right: '16px',
@@ -224,16 +224,12 @@ export default function TopBar({
 					setCurrentScreen('EVENTS'); 
 					setShowProfile(false);
 				}}
-				onOpenEconomy={() => { 
-					setCurrentScreen('ECONOMY'); 
-					setShowProfile(false); 
-				}}
-				onOpenReferral={() => { 
-					setCurrentScreen('REFERRAL'); 
-					setShowProfile(false); 
-				}}
-				onOpenSettings={() => { 
-					setCurrentScreen('SETTINGS'); 
+			onOpenEconomy={() => { 
+				setCurrentScreen('ECONOMY'); 
+				setShowProfile(false); 
+			}}
+			onOpenSettings={() => { 
+				setCurrentScreen('SETTINGS');
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 

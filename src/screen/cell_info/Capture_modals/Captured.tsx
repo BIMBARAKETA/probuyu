@@ -86,8 +86,12 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 			setTimeRemaining({ hours, minutes, seconds });
 			
 			// Проверяем, достиг ли таймер нуля
-			if (remaining === 0 && onBattleEnd) {
-				onBattleEnd();
+			if (remaining === 0) {
+				// Результат захвата будет показан через CaptureReportWidget в MapScreen
+				// при получении WebSocket события
+				if (onBattleEnd) {
+					onBattleEnd();
+				}
 			}
 			
 			remaining = Math.max(0, remaining - 1);
@@ -100,7 +104,7 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 		const interval = setInterval(updateTimer, 1000);
 
 		return () => clearInterval(interval);
-	}, [battleTimeRemaining, onBattleEnd]);
+	}, [battleTimeRemaining, onBattleEnd, actualCurrentHp]);
 
 	const handleCaptureClick = () => {
 		if (isMaskActive) return;
@@ -148,21 +152,20 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 			}} />
 
 
-			<Button 
-				text={
-					attackCooldownSeconds > 0
-						? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
-						: t('map/capture/button_capture')
-				}
-				top={410} 
-				left={14} 
-				width={326} 
-				height={48} 
-				onClick={handleCaptureClick} 
-				disabled={!tile.is_attackable || attackCooldownSeconds > 0}
-			/>
-		<ButtonMaskOverlay top={410} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
-
-	</ModalContainer>
+		<Button 
+			text={
+				attackCooldownSeconds > 0
+					? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
+					: t('map/capture/button_capture')
+			}
+			top={410} 
+			left={14} 
+			width={326} 
+			height={48} 
+			onClick={handleCaptureClick} 
+			disabled={!tile.is_attackable || attackCooldownSeconds > 0}
+		/>
+	<ButtonMaskOverlay top={410} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
+</ModalContainer>
 	);
 }

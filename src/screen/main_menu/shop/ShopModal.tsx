@@ -592,7 +592,7 @@ export default function ShopModal(): ReactElement {
                                                 position: 'absolute', top: 8, right: 12, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap', cursor: 'pointer'
                                             }}>
                                                 <img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
-                                                <div style={{ ...DonationThinText(), fontSize: 15, textTransform: 'none' } as React.CSSProperties}>
+                                                <div style={{ ...DonationThinText(), fontSize: 15, textTransform: 'none', color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
                                                     {boost.cost}
                                                 </div>
                                             </div>

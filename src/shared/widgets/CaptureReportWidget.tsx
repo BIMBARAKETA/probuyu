@@ -1,18 +1,28 @@
 import type { ReactElement } from 'react';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import LightEffect from './LightEffect';
-import skullImage from '../../assets/common/skull.png';
-import trophyImage from '../../assets/common/trophy.png';
+import skullImage from '../../assets/common/skull.webp';
+import trophyImage from '../../assets/common/trophy.webp';
 import { useTranslation } from '../../localization';
 
 interface CaptureReportWidgetProps {
   type: 'win' | 'lose';
+  apiX: number;
+  apiY: number;
+  tileWidth: number;
+  tileHeight: number;
+  rows: number;
+  viewX: number;
+  viewY: number;
+  viewScale: number;
   onClose: () => void;
 }
 
-export default function CaptureReportWidget({ type, onClose }: CaptureReportWidgetProps): ReactElement {
+export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, onClose }: CaptureReportWidgetProps): ReactElement {
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
+  const [shrinkToTile, setShrinkToTile] = useState(false);
+  const timerRef = React.useRef<{ shrink?: number; close?: number }>({});
   
   // Определяем конфигурацию в зависимости от типа
   const config = type === 'win' 
@@ -29,14 +39,66 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
         text2: t('capture_report/attack_failed'),
       };
 
-  useEffect(() => {
-    // Небольшая задержка перед началом анимации
-    const timer = setTimeout(() => {
-      setImageScale(1);
-    }, 100);
+  // Вычисляем экранные координаты клетки (используя ту же логику что в PixiHexGrid.apiCoordsToScreen)
+  const tileScreenPosition = React.useMemo(() => {
+    const DIAG_DX = 79.06;
+    const DIAG_DY = 12.19;
+    const LINE_DX = 22.61;
+    const LINE_DY = 67.0;
+    const ROW_SHIFT_X = -tileWidth * 1.35;
+    const ROW_SHIFT_Y = -tileHeight / 1.5;
+    const ORIGIN_X = (rows - 1) * Math.abs(ROW_SHIFT_X);
+    const ORIGIN_Y = (rows - 1) * Math.abs(ROW_SHIFT_Y);
+    
+    // Мировые координаты клетки
+    const worldX = ORIGIN_X + apiX * DIAG_DX + apiY * LINE_DX + apiY * ROW_SHIFT_X;
+    const worldY = ORIGIN_Y + apiX * DIAG_DY + apiY * LINE_DY + apiY * ROW_SHIFT_Y;
+    
+    // Преобразуем в экранные координаты с учетом viewport
+    const screenX = (worldX * viewScale) - viewX;
+    const screenY = (worldY * viewScale) - viewY;
+    
+    // Компенсируем смещение иконки на клетке (UI_ICON_OFFSET_Y_FACTOR = 0.12)
+    const UI_ICON_OFFSET_Y_FACTOR = 0.12;
+    const offsetY = -(tileHeight * UI_ICON_OFFSET_Y_FACTOR) * viewScale;
+    
+    return { x: screenX, y: screenY + offsetY };
+  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale]);
 
-    return () => clearTimeout(timer);
-  }, []);
+  // Функция для скипа к финальной фазе анимации
+  const skipToShrink = React.useCallback(() => {
+    // Отменяем существующие таймеры
+    if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
+    if (timerRef.current.close) clearTimeout(timerRef.current.close);
+    
+    // Сразу переходим к фазе уменьшения
+    setShrinkToTile(true);
+    
+    // Закрываем через 0.5s (длительность анимации уменьшения)
+    timerRef.current.close = setTimeout(() => {
+      onClose();
+    }, 500);
+  }, [onClose]);
+
+  useEffect(() => {
+    // Фаза 1: Увеличение (без задержки + 0.5s анимация)
+    setImageScale(1);
+
+    // Фаза 2: Уменьшение и перемещение к клетке (начинается через 0.5s + 0.5s показа = 1s)
+    timerRef.current.shrink = setTimeout(() => {
+      setShrinkToTile(true);
+    }, 1000);
+
+    // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
+    timerRef.current.close = setTimeout(() => {
+      onClose();
+    }, 1500);
+
+    return () => {
+      if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
+      if (timerRef.current.close) clearTimeout(timerRef.current.close);
+    };
+  }, [onClose]);
 
   return (
     <>
@@ -51,28 +113,31 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
           width: '100vw',
           height: '100vh',
           zIndex: 200,
-          pointerEvents: 'none',
+          pointerEvents: shrinkToTile ? 'none' : 'auto',
         }}
+        onClick={!shrinkToTile ? skipToShrink : undefined}
       >
         {/* Контейнер для эффекта и картинки */}
         <div
           style={{
             position: 'absolute',
-            top: 'calc(50% - 28px)',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: 560,
-            height: 560,
-            pointerEvents: 'auto',
+            top: shrinkToTile ? `${tileScreenPosition.y}px` : 'calc(50% - 28px)',
+            left: shrinkToTile ? `${tileScreenPosition.x}px` : '50%',
+            transform: shrinkToTile ? 'translate(-50%, -50%)' : 'translate(-50%, -50%)',
+            width: shrinkToTile ? 48 * viewScale : 560,
+            height: shrinkToTile ? 48 * viewScale : 560,
+            pointerEvents: shrinkToTile ? 'none' : 'auto',
+            transition: 'all 0.5s ease-in-out',
           }}
-          onClick={onClose}
         >
-          <LightEffect
-            size={560}
-            top={0}
-            left={0}
-            animate={true}
-          />
+          {!shrinkToTile && (
+            <LightEffect
+              size={560}
+              top={0}
+              left={0}
+              animate={true}
+            />
+          )}
           
           {/* Картинка поверх эффекта */}
           <img
@@ -83,11 +148,12 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
               top: '50%',
               left: '50%',
               transform: `translate(-50%, -50%) scale(${imageScale})`,
-              width: 140,
-              height: 140,
+              width: shrinkToTile ? 48 * viewScale : 140,
+              height: shrinkToTile ? 48 * viewScale : 140,
               zIndex: 201,
               pointerEvents: 'none',
-              transition: 'transform 0.8s ease-out',
+              transition: 'all 0.5s ease-in-out',
+              opacity: shrinkToTile ? 1 : imageScale,
             }}
           />
           
@@ -100,7 +166,7 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
               transform: `translate(-50%, calc(-50% + 102px)) scale(${imageScale})`,
               zIndex: 201,
               pointerEvents: 'none',
-              transition: 'transform 0.8s ease-out',
+              transition: 'all 0.5s ease-out',
               fontFamily: 'Bowlby One SC, cursive, sans-serif',
               fontSize: 32,
               fontWeight: 400,
@@ -108,6 +174,7 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
               color: '#FFFFFF',
               textAlign: 'center',
               whiteSpace: 'nowrap',
+              opacity: shrinkToTile ? 0 : 1,
             }}
           >
             {config.text1}
@@ -122,7 +189,7 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
               transform: `translate(-50%, calc(-50% + 140px)) scale(${imageScale})`,
               zIndex: 201,
               pointerEvents: 'none',
-              transition: 'transform 0.8s ease-out',
+              transition: 'all 0.5s ease-out',
               fontFamily: 'Bowlby One SC, cursive, sans-serif',
               fontSize: 18,
               fontWeight: 400,
@@ -130,6 +197,7 @@ export default function CaptureReportWidget({ type, onClose }: CaptureReportWidg
               color: '#FFFFFF',
               textAlign: 'center',
               whiteSpace: 'nowrap',
+              opacity: shrinkToTile ? 0 : 1,
             }}
           >
             {config.text2}

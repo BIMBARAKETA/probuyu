@@ -29,6 +29,7 @@ interface HexGridCanvasProps {
 	className?: string;
 	clientFactionId?: string | null;
 	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
+	pendingReportKeys?: Set<string>;
 	getBattleInteractionType?: (tile: ApiTile, event: ApiEvent | null) => BattleInteractionType;
 	getBattleEventForTile?: (tileId: string) => ApiEvent | null;
 	getBattleTimeRemaining?: (event: ApiEvent) => number;
@@ -36,6 +37,7 @@ interface HexGridCanvasProps {
 	tileDamage?: Record<string, number>; // tile_id/mine_id -> current HP
 	visibleTileIds?: Set<string>; // FOG OF WAR: Set of visible tile IDs
 	onRenderComplete?: () => void; // Callback когда карта полностью отрисована
+	onViewportChange?: (viewport: { x: number; y: number; scale: number }) => void; // Callback при изменении viewport
 }
 
 /**
@@ -54,10 +56,12 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		factions = [],
 		clientFactionId = null,
 		immunityOutcomeByKey = {},
+		pendingReportKeys,
 		tileDamage = {},
 		onTileClick,
 		visibleTileIds,
 		onRenderComplete,
+		onViewportChange,
 	} = props;
 	
 	// Canvas reference
@@ -399,6 +403,13 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	
 	// View state (initialize with calculated initial view)
 	const [view, setView] = useState(initialView);
+	
+	// Notify parent about viewport changes
+	useEffect(() => {
+		if (onViewportChange) {
+			onViewportChange({ x: view.x, y: view.y, scale: view.scale });
+		}
+	}, [view.x, view.y, view.scale, onViewportChange]);
 	
 	// Track if initial view has been set (to prevent resetting on data updates)
 	const initialViewSetRef = useRef(false);
@@ -785,11 +796,12 @@ useEffect(() => {
 		const renderData: RenderData = {
 			tiles: apiTiles,
 			mines: mines,
-			events: eventsRef.current, // Из ref!
-			factions: factions,
-			clientFactionId: clientFactionId,
-			immunityOutcomeByKey: immunityOutcomeByKey,
-			tileDamage: tileDamageRef.current, // Из ref!
+		events: eventsRef.current, // Из ref!
+		factions: factions,
+		clientFactionId: clientFactionId,
+		immunityOutcomeByKey: immunityOutcomeByKey,
+		pendingReportKeys: pendingReportKeys,
+		tileDamage: tileDamageRef.current, // Из ref!
 			visibleTileIds: visibleTileIds, // FOG OF WAR
 			viewX: currentView.x,
 			viewY: currentView.y,
