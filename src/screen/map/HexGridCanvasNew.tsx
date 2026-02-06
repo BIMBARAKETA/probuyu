@@ -1062,10 +1062,9 @@ useEffect(() => {
 				
 			// Вычисляем изменение масштаба
 			const scaleChange = currentDistance / touchStateRef.current.initialDistance;
-			let newScale = touchStateRef.current.initialScale * scaleChange;
-			newScale = Math.max(minScale, Math.min(MAX_SCALE, newScale));
+			let requestedScale = touchStateRef.current.initialScale * scaleChange;
 			
-			// Вычисляем world координаты центра pinch
+			// Вычисляем world координаты центра pinch используя НАЧАЛЬНЫЕ параметры
 			const worldCenterX = (touchStateRef.current.initialCenter.x + touchStateRef.current.initialView.x) / touchStateRef.current.initialView.scale;
 			const worldCenterY = (touchStateRef.current.initialCenter.y + touchStateRef.current.initialView.y) / touchStateRef.current.initialView.scale;
 			
@@ -1073,14 +1072,23 @@ useEffect(() => {
 			const centerDeltaX = currentCenter.x - touchStateRef.current.initialCenter.x;
 			const centerDeltaY = currentCenter.y - touchStateRef.current.initialCenter.y;
 			
-			// Новая позиция view чтобы сохранить world точку под центром pinch
-			const newX = worldCenterX * newScale - (touchStateRef.current.initialCenter.x + centerDeltaX);
-			const newY = worldCenterY * newScale - (touchStateRef.current.initialCenter.y + centerDeltaY);
+			// Сначала получаем финальный scale через constrainView (чтобы учесть все ограничения)
+			const tempView = constrainView({
+				x: touchStateRef.current.initialView.x,
+				y: touchStateRef.current.initialView.y,
+				scale: requestedScale,
+			});
+			const finalScale = tempView.scale;
 			
+			// Теперь вычисляем позицию используя ФИНАЛЬНЫЙ scale
+			const newX = worldCenterX * finalScale - (touchStateRef.current.initialCenter.x + centerDeltaX);
+			const newY = worldCenterY * finalScale - (touchStateRef.current.initialCenter.y + centerDeltaY);
+			
+			// Применяем constrainView для ограничения позиции (scale уже правильный)
 			setView(constrainView({
 				x: newX,
 				y: newY,
-				scale: newScale,
+				scale: finalScale,
 			}));
 		}
 		};
