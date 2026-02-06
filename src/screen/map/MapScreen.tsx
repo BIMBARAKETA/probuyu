@@ -99,6 +99,7 @@ export default function MapScreen() {
 		setActiveItem: setActiveMenuItem,
 		setCurrentScreen,
 		setFlashNotification,
+		consumeMapOpenRequest,
 		setShowMainMenu,
 		setIsBottomBarHidden,
 	} = useNavigation();
@@ -1223,7 +1224,10 @@ useEffect(() => {
 						clearInterval(renderingIntervalRef.current);
 						renderingIntervalRef.current = null;
 					}
-					setFlashNotification({ text: 'сначала вступите во фракцию', palette: 'red' });
+					// Уведомление показываем только если пользователь явно кликал вкладку MAP
+					if (consumeMapOpenRequest()) {
+						setFlashNotification({ text: 'Сначала вступите во фракцию', palette: 'red' });
+					}
 					setActiveMenuItem('FACTION');
 					setCurrentScreen('FACTION');
 					return;

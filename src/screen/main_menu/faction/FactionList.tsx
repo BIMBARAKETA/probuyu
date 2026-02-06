@@ -687,6 +687,21 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	const { t, language } = useTranslation();
 	const { flashNotification, setFlashNotification } = useNavigation();
 	const { refetchFactionStatus } = useUserProfile();
+
+	// Flash-уведомление должно быть одноразовым:
+	// - авто-скрытие через небольшой таймаут
+	// - очистка при уходе с экрана фракций, чтобы оно не всплывало снова при возврате
+	useEffect(() => {
+		if (!flashNotification) return;
+		const id = window.setTimeout(() => setFlashNotification(null), 2500);
+		return () => window.clearTimeout(id);
+	}, [flashNotification, setFlashNotification]);
+
+	useEffect(() => {
+		return () => {
+			setFlashNotification(null);
+		};
+	}, [setFlashNotification]);
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');

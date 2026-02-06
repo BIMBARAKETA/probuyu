@@ -11,11 +11,17 @@ export default function GlobalMainMenuFooter(): ReactElement | null {
 		activeItem,
 		setActiveItem,
 		setFlashNotification,
+		requestMapOpen,
+		clearMapOpenRequest,
 		hasNonMainModalOpen,
 		isBottomBarHidden,
 	} = useNavigation();
 
 	const handleNavigate = (item: NavItemKey) => {
+		// intent: пользователь кликнул вкладку карты
+		if (item === 'MAP') {
+			requestMapOpen();
+		}
 		// Если пользователь не во фракции — не даём открыть карту, а ведём на вкладку фракций + уведомление
 		if (item === 'MAP') {
 			const factionId = (() => {
@@ -26,7 +32,8 @@ export default function GlobalMainMenuFooter(): ReactElement | null {
 				}
 			})();
 			if (!factionId) {
-				setFlashNotification({ text: 'сначала вступите во фракцию', palette: 'red' });
+				setFlashNotification({ text: 'Сначала вступите во фракцию', palette: 'red' });
+				clearMapOpenRequest();
 				setActiveItem('FACTION');
 				setCurrentScreen('FACTION');
 				return;

@@ -47,6 +47,15 @@ interface NavigationContextType {
 	// Нужно ли скрыть футер (например, во время анимации открытия сундука)
 	isBottomBarHidden: boolean;
 	setIsBottomBarHidden: (hidden: boolean) => void;
+
+	/**
+	 * Пользовательский intent "открыть карту" (клик по вкладке MAP).
+	 * Нужен, чтобы показывать уведомление "Сначала вступите во фракцию" только по клику на карту,
+	 * а не при авто-редиректах (например, при старте приложения со stale fraction_id).
+	 */
+	requestMapOpen: () => void;
+	clearMapOpenRequest: () => void;
+	consumeMapOpenRequest: () => boolean;
 }
 
 const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
@@ -77,6 +86,7 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 	const [flashNotification, setFlashNotification] = useState<FlashNotification | null>(null);
 	const [hasNonMainModalOpen, setHasNonMainModalOpen] = useState(false);
 	const [isBottomBarHidden, setIsBottomBarHidden] = useState(false);
+	const [mapOpenRequested, setMapOpenRequested] = useState(false);
 
 	// showMainMenu теперь вычисляется из currentScreen
 	const showMainMenu = currentScreen !== 'MAP';
@@ -93,7 +103,11 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 				factionId = null;
 			}
 			if (!factionId) {
-				setFlashNotification({ text: 'сначала вступите во фракцию', palette: 'red' });
+				// Уведомление показываем только если это было явное действие пользователя (клик по MAP)
+				if (mapOpenRequested) {
+					setFlashNotification({ text: 'Сначала вступите во фракцию', palette: 'red' });
+				}
+				setMapOpenRequested(false);
 				setActiveItemState('FACTION');
 				setCurrentScreenState('FACTION');
 				return;
@@ -150,6 +164,13 @@ export const NavigationProvider: React.FC<NavigationProviderProps> = ({ children
 			setHasNonMainModalOpen,
 			isBottomBarHidden,
 			setIsBottomBarHidden,
+			requestMapOpen: () => setMapOpenRequested(true),
+			clearMapOpenRequest: () => setMapOpenRequested(false),
+			consumeMapOpenRequest: () => {
+				if (!mapOpenRequested) return false;
+				setMapOpenRequested(false);
+				return true;
+			},
 		}}>
 			{children}
 		</NavigationContext.Provider>
