@@ -418,6 +418,12 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 		
 		// console.log('📊 Events response status:', res.status, res.statusText);
 		// console.log('📋 Events response headers:', Object.fromEntries(res.headers.entries()));
+
+		// Если пользователь не во фракции, некоторые бэкенды могут отвечать 404/400 на события карты.
+		// Для UI это не фатально: MapScreen по пустой карте всё равно сделает редирект на экран фракций.
+		if (res.status === 404 || res.status === 400) {
+			return { events: [], server_time: Math.floor(Date.now() / 1000) };
+		}
 		
 		if (!res.ok) {
 			const text = await res.text().catch(() => '');
@@ -661,8 +667,20 @@ export async function fetchFogOfWarMap(signal?: AbortSignal): Promise<FogOfWarRe
 	const res = await fetch(FOG_OF_WAR_URL, { headers: authHeaders(), signal });
 	console.log('🌫️ [DEBUG] Fog of war response status:', res.status);
 	
+	// Если пользователь не во фракции, бэк может отвечать 404/400 (аналогично getMyFaction()).
+	// Это НЕ фатальная ошибка для UI: MapScreen по пустым tiles/mines сам сделает редирект на экран фракций.
+	if (res.status === 404 || res.status === 400) {
+		return {
+			my_faction: null,
+			visible_enemy_factions: [],
+			neutral_tiles: [],
+			neutral_mines: [],
+		};
+	}
+
 	if (!res.ok) {
-		throw new Error(`Failed to fetch fog of war map: ${res.status}`);
+		const text = await res.text().catch(() => '');
+		throw new Error(`Failed to fetch fog of war map: ${res.status} ${res.statusText} ${text}`);
 	}
 	
 	const data: FogOfWarResponse = await res.json();

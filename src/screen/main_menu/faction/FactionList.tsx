@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import { fetchFactionsList } from '../../../api/map';
-import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse, createFraction } from '../../../api/fractions';
+import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse } from '../../../api/fractions';
 import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import { getWebSocket } from '../../../api/websocket';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -24,7 +24,6 @@ import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
-import CreateFaction from './submodals/CreateFaction';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { useUserProfile } from '../../../contexts/UserProfileContext';
 
@@ -748,9 +747,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Состояние для отображения модалки Leave Faction
 	const [showLeaveFaction, setShowLeaveFaction] = useState(false);
 	
-	// Состояние для отображения модалки Create Faction
-	const [showCreateFaction, setShowCreateFaction] = useState(false);
-	
 	// Состояние для отслеживания вступивших фракций
 	const [joinedFactions, setJoinedFactions] = useState<Set<string>>(new Set());
 	
@@ -1389,32 +1385,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			</div>
 			)}
 
-		{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
-		{activeTab === 'factions' && !myFaction && (
-			<div style={{
-				position: 'absolute',
-				left: -2,
-				right: -2,
-				bottom: 0,
-				height: 80,
-				background: colors.blue_panel,
-				border: `1px solid ${colors.blue_divider}`,
-				zIndex: 100, // выше, чем карточки с фракциями
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'center',
-			}}>
-				<Button
-					width={358}
-					height={44}
-					palette="green"
-					onClick={() => setShowCreateFaction(true)}
-				>
-					{t('footer_menu/faction/create_faction_modal/footer_button')}
-				</Button>
-			</div>
-		)}
-
 	{/* Вертикальная скроллпанель - только для players */}
 	{activeTab === 'players' && (
 		<div 
@@ -1587,55 +1557,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					navigate={() => {}}
 					factionName={selectedFactionName}
 					onLeave={handleConfirmLeave}
-				/>
-			</div>
-		)}
-		
-		{/* Модалка Create Faction */}
-		{showCreateFaction && (
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'center',
-				zIndex: 1000,
-			}}>
-				<CreateFaction
-					onClose={() => setShowCreateFaction(false)}
-					onCreate={async (factionName: string) => {
-						try {
-							// Вызываем API для создания фракции
-							const response = await createFraction(factionName);
-							// console.log('✅ Faction created:', response);
-							
-							// Создаем новую карточку фракции
-							const newFaction: FactionListItem = {
-								id: response.fraction_id,
-								name: response.name,
-								owner_id: userProfile?.id || '',
-								owner_name: userProfile?.first_name || 'Player',
-								tiles: [],
-								mines: [],
-								capital_tile_id: null,
-								created_at: new Date().toISOString(),
-								gold_balance: 0,
-							};
-							
-							// Добавляем новую фракцию в начало списка
-							setFactions(prev => [newFaction, ...prev]);
-							
-							// Закрываем модалку
-							setShowCreateFaction(false);
-						} catch (error) {
-							console.error('❌ Failed to create faction:', error);
-							// TODO: Показать ошибку пользователю
-						}
-					}}
-					username={userProfile?.first_name}
 				/>
 			</div>
 		)}
