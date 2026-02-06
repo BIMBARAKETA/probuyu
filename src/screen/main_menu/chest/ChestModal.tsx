@@ -234,10 +234,32 @@ export default function ChestModal({
 				top: '50%',
 				left: '50%',
 				transform: 'translate(-50%, -50%)',
-				color: colors.white,
-				fontSize: 16,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 			}}>
-				{t('footer_menu/chest/loading')}
+				{/* Контур (stroke) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					textStroke: `2px ${colors.black}`,
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/loading')}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: colors.white,
+					WebkitTextStroke: '0 transparent',
+					textStroke: '0 transparent',
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/loading')}
+				</div>
 			</div>
 		) : lootboxesError ? (
 			<div style={{
@@ -245,11 +267,33 @@ export default function ChestModal({
 				top: '50%',
 				left: '50%',
 				transform: 'translate(-50%, -50%)',
-				color: colors.red,
-				fontSize: 14,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 				textAlign: 'center',
 			}}>
-				Error: {lootboxesError}
+				{/* Контур (stroke) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 14,
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					textStroke: `2px ${colors.black}`,
+					position: 'absolute',
+				} as React.CSSProperties}>
+					Error: {lootboxesError}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 14,
+					color: colors.red,
+					WebkitTextStroke: '0 transparent',
+					textStroke: '0 transparent',
+					position: 'absolute',
+				} as React.CSSProperties}>
+					Error: {lootboxesError}
+				</div>
 			</div>
 		) : !lootboxes || lootboxes.length === 0 ? (
 			<div style={{
@@ -257,10 +301,32 @@ export default function ChestModal({
 				top: '50%',
 				left: '50%',
 				transform: 'translate(-50%, -50%)',
-				color: colors.white,
-				fontSize: 16,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 			}}>
-				{t('footer_menu/chest/empty')}
+				{/* Контур (stroke) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					textStroke: `2px ${colors.black}`,
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/empty')}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: colors.white,
+					WebkitTextStroke: '0 transparent',
+					textStroke: '0 transparent',
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/empty')}
+				</div>
 			</div>
 	) : (
 		<div style={{ position: 'relative', width: '100%', height: lootboxes.length * 300 + 36, display: 'flex', justifyContent: 'center' }}>

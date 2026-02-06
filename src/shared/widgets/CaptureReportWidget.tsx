@@ -15,15 +15,16 @@ interface CaptureReportWidgetProps {
   viewX: number;
   viewY: number;
   viewScale: number;
+  onIconShow?: () => void; // Вызывается перед закрытием для показа иконки на карте
   onClose: () => void;
 }
 
-export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, onClose }: CaptureReportWidgetProps): ReactElement {
+export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, onIconShow, onClose }: CaptureReportWidgetProps): ReactElement {
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
   const [shrinkToTile, setShrinkToTile] = useState(false);
   const [frozenPosition, setFrozenPosition] = useState<{ x: number; y: number } | null>(null);
-  const timerRef = React.useRef<{ shrink?: number; close?: number }>({});
+  const timerRef = React.useRef<{ shrink?: number; iconShow?: number; close?: number }>({});
   
   // Определяем конфигурацию в зависимости от типа
   const config = type === 'win' 
@@ -76,6 +77,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const skipToShrink = React.useCallback(() => {
     // Отменяем существующие таймеры
     if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
+    if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
     if (timerRef.current.close) clearTimeout(timerRef.current.close);
     
     // Замораживаем текущую позицию клетки (чтобы движение камеры не влияло)
@@ -84,6 +86,12 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
       return tileScreenPosition;
     });
     
+    // Немедленно показываем иконку на карте
+    if (onIconShow) {
+      console.log('🎬 [CaptureReportWidget] Showing icon on map immediately (skip)');
+      onIconShow();
+    }
+    
     // Сразу переходим к фазе уменьшения
     setShrinkToTile(true);
     
@@ -91,7 +99,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     timerRef.current.close = setTimeout(() => {
       onClose();
     }, 500);
-  }, [onClose, tileScreenPosition]);
+  }, [onClose, onIconShow, tileScreenPosition]);
 
   useEffect(() => {
     console.log('🎬 [CaptureReportWidget] Animation started');
@@ -109,6 +117,14 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
       setShrinkToTile(true);
     }, 1000);
 
+    // Показ иконки на карте через 1.4s (за 100ms до закрытия)
+    timerRef.current.iconShow = setTimeout(() => {
+      console.log('🎬 [CaptureReportWidget] Showing icon on map');
+      if (onIconShow) {
+        onIconShow();
+      }
+    }, 1400);
+
     // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
     timerRef.current.close = setTimeout(() => {
       console.log('🎬 [CaptureReportWidget] Animation complete, closing');
@@ -117,9 +133,10 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
 
     return () => {
       if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
+      if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
       if (timerRef.current.close) clearTimeout(timerRef.current.close);
     };
-  }, [onClose, tileScreenPosition]);
+  }, [onClose, onIconShow]);
 
   return (
     <>
@@ -133,15 +150,16 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
           bottom: 0,
           width: '100vw',
           height: '100vh',
-          zIndex: 200,
+          zIndex: 25,
           pointerEvents: shrinkToTile ? 'none' : 'auto',
+          overflow: 'visible',
         }}
         onClick={!shrinkToTile ? skipToShrink : undefined}
       >
         {/* Контейнер для эффекта и картинки */}
         <div
           style={{
-            position: 'absolute',
+            position: 'fixed',
             top: shrinkToTile ? `${tileScreenPosition.y}px` : 'calc(50% - 28px)',
             left: shrinkToTile ? `${tileScreenPosition.x}px` : '50%',
             transform: shrinkToTile ? 'translate(-50%, -50%)' : 'translate(-50%, -50%)',
@@ -149,6 +167,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
             height: shrinkToTile ? 48 * viewScale : 560,
             pointerEvents: shrinkToTile ? 'none' : 'auto',
             transition: 'all 0.5s ease-in-out',
+            overflow: 'visible',
           }}
         >
           {!shrinkToTile && (

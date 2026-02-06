@@ -4342,8 +4342,8 @@ useEffect(() => {
 								viewX={mapViewport.x}
 								viewY={mapViewport.y}
 								viewScale={mapViewport.scale}
-								onClose={() => {
-									console.log(`🎬 [CaptureReport Queue] Report closed, queue has ${captureReportQueue.length} items`);
+								onIconShow={() => {
+									console.log(`🎭 [CaptureReport] Showing icon on map (100ms before close)`);
 									
 									// Удаляем ключ из pendingReportKeys
 									setPendingReportKeys(prev => {
@@ -4352,15 +4352,17 @@ useEffect(() => {
 										return next;
 									});
 									
-									// Обновляем immunityOutcomeByKey ПОСЛЕ закрытия виджета
+									// Обновляем immunityOutcomeByKey для показа иконки на карте
 									const outcomeType = showCaptureReport.type === 'win' ? 'win' : 'lose';
 									setImmunityOutcomeByKey(prev => (
 										prev[showCaptureReport.key] === outcomeType 
 											? prev 
 											: { ...prev, [showCaptureReport.key]: outcomeType }
 									));
-									console.log(`🎭 [Map Icons] Showing ${outcomeType} icon on map for ${showCaptureReport.key}`);
-									
+									console.log(`🎭 [Map Icons] Icon shown for ${showCaptureReport.key}`);
+								}}
+								onClose={() => {
+									console.log(`🎬 [CaptureReport Queue] Report closed, queue has ${captureReportQueue.length} items`);
 									setShowCaptureReport(null);
 								}}
 							/>
