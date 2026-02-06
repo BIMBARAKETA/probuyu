@@ -22,8 +22,8 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
   const [shrinkToTile, setShrinkToTile] = useState(false);
+  const [frozenPosition, setFrozenPosition] = useState<{ x: number; y: number } | null>(null);
   const timerRef = React.useRef<{ shrink?: number; close?: number }>({});
-  const frozenPositionRef = React.useRef<{ x: number; y: number } | null>(null);
   
   // Определяем конфигурацию в зависимости от типа
   const config = type === 'win' 
@@ -44,8 +44,8 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   // Пересчитывается только до начала shrink фазы
   const tileScreenPosition = React.useMemo(() => {
     // Если позиция уже заморожена (shrink фаза началась), используем замороженную
-    if (frozenPositionRef.current) {
-      return frozenPositionRef.current;
+    if (frozenPosition) {
+      return frozenPosition;
     }
     
     const DIAG_DX = 79.06;
@@ -70,7 +70,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     const offsetY = -(tileHeight * UI_ICON_OFFSET_Y_FACTOR) * viewScale;
     
     return { x: screenX, y: screenY + offsetY };
-  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, frozenPositionRef.current]);
+  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, frozenPosition]);
 
   // Функция для скипа к финальной фазе анимации
   const skipToShrink = React.useCallback(() => {
@@ -79,9 +79,10 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     if (timerRef.current.close) clearTimeout(timerRef.current.close);
     
     // Замораживаем текущую позицию клетки (чтобы движение камеры не влияло)
-    if (!frozenPositionRef.current) {
-      frozenPositionRef.current = tileScreenPosition;
-    }
+    setFrozenPosition(prevFrozen => {
+      if (prevFrozen) return prevFrozen;
+      return tileScreenPosition;
+    });
     
     // Сразу переходим к фазе уменьшения
     setShrinkToTile(true);
@@ -93,20 +94,24 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   }, [onClose, tileScreenPosition]);
 
   useEffect(() => {
+    console.log('🎬 [CaptureReportWidget] Animation started');
     // Фаза 1: Увеличение (без задержки + 0.5s анимация)
     setImageScale(1);
 
     // Фаза 2: Уменьшение и перемещение к клетке (начинается через 0.5s + 0.5s показа = 1s)
     timerRef.current.shrink = setTimeout(() => {
+      console.log('🎬 [CaptureReportWidget] Starting shrink phase, freezing position:', tileScreenPosition);
       // Замораживаем текущую позицию клетки перед началом shrink фазы
-      if (!frozenPositionRef.current) {
-        frozenPositionRef.current = tileScreenPosition;
-      }
+      setFrozenPosition(prevFrozen => {
+        if (prevFrozen) return prevFrozen;
+        return tileScreenPosition;
+      });
       setShrinkToTile(true);
     }, 1000);
 
     // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
     timerRef.current.close = setTimeout(() => {
+      console.log('🎬 [CaptureReportWidget] Animation complete, closing');
       onClose();
     }, 1500);
 
