@@ -23,7 +23,6 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
   const [shrinkToTile, setShrinkToTile] = useState(false);
-  const [frozenPosition, setFrozenPosition] = useState<{ x: number; y: number } | null>(null);
   const timerRef = React.useRef<{ shrink?: number; iconShow?: number; close?: number }>({});
   
   // Определяем конфигурацию в зависимости от типа
@@ -42,13 +41,8 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
       };
 
   // Вычисляем экранные координаты клетки (используя ту же логику что в PixiHexGrid.apiCoordsToScreen)
-  // Пересчитывается только до начала shrink фазы
+  // Постоянно пересчитывается для отслеживания движения камеры
   const tileScreenPosition = React.useMemo(() => {
-    // Если позиция уже заморожена (shrink фаза началась), используем замороженную
-    if (frozenPosition) {
-      return frozenPosition;
-    }
-    
     const DIAG_DX = 79.06;
     const DIAG_DY = 12.19;
     const LINE_DX = 22.61;
@@ -71,7 +65,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     const offsetY = -(tileHeight * UI_ICON_OFFSET_Y_FACTOR) * viewScale;
     
     return { x: screenX, y: screenY + offsetY };
-  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, frozenPosition]);
+  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale]);
 
   // Функция для скипа к финальной фазе анимации
   const skipToShrink = React.useCallback(() => {
@@ -80,15 +74,8 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
     if (timerRef.current.close) clearTimeout(timerRef.current.close);
     
-    // Замораживаем текущую позицию клетки (чтобы движение камеры не влияло)
-    setFrozenPosition(prevFrozen => {
-      if (prevFrozen) return prevFrozen;
-      return tileScreenPosition;
-    });
-    
     // Немедленно показываем иконку на карте
     if (onIconShow) {
-      console.log('🎬 [CaptureReportWidget] Showing icon on map immediately (skip)');
       onIconShow();
     }
     
@@ -99,27 +86,19 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     timerRef.current.close = setTimeout(() => {
       onClose();
     }, 500);
-  }, [onClose, onIconShow, tileScreenPosition]);
+  }, [onClose, onIconShow]);
 
   useEffect(() => {
-    console.log('🎬 [CaptureReportWidget] Animation started');
     // Фаза 1: Увеличение (без задержки + 0.5s анимация)
     setImageScale(1);
 
     // Фаза 2: Уменьшение и перемещение к клетке (начинается через 0.5s + 0.5s показа = 1s)
     timerRef.current.shrink = setTimeout(() => {
-      console.log('🎬 [CaptureReportWidget] Starting shrink phase, freezing position:', tileScreenPosition);
-      // Замораживаем текущую позицию клетки перед началом shrink фазы
-      setFrozenPosition(prevFrozen => {
-        if (prevFrozen) return prevFrozen;
-        return tileScreenPosition;
-      });
       setShrinkToTile(true);
     }, 1000);
 
     // Показ иконки на карте через 1.4s (за 100ms до закрытия)
     timerRef.current.iconShow = setTimeout(() => {
-      console.log('🎬 [CaptureReportWidget] Showing icon on map');
       if (onIconShow) {
         onIconShow();
       }
@@ -127,7 +106,6 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
 
     // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
     timerRef.current.close = setTimeout(() => {
-      console.log('🎬 [CaptureReportWidget] Animation complete, closing');
       onClose();
     }, 1500);
 
@@ -156,17 +134,23 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
         }}
         onClick={!shrinkToTile ? skipToShrink : undefined}
       >
-        {/* Контейнер для эффекта и картинки */}
+        {/* Контейнер для эффекта и картинки - всегда привязан к клетке */}
         <div
           style={{
             position: 'fixed',
-            top: shrinkToTile ? `${tileScreenPosition.y}px` : 'calc(50% - 28px)',
-            left: shrinkToTile ? `${tileScreenPosition.x}px` : '50%',
-            transform: shrinkToTile ? 'translate(-50%, -50%)' : 'translate(-50%, -50%)',
+            top: `${tileScreenPosition.y}px`,
+            left: `${tileScreenPosition.x}px`,
             width: shrinkToTile ? 48 * viewScale : 560,
             height: shrinkToTile ? 48 * viewScale : 560,
             pointerEvents: shrinkToTile ? 'none' : 'auto',
-            transition: 'all 0.5s ease-in-out',
+            // Transform: изначально смещён в центр экрана, потом возвращается на место
+            transform: shrinkToTile 
+              ? 'translate(-50%, -50%)' 
+              : `translate(calc(50vw - ${tileScreenPosition.x}px - 50%), calc(50vh - ${tileScreenPosition.y}px - 28px - 50%))`,
+            // После достижения клетки: не анимируем top/left (чтобы мгновенно следовать за картой)
+            transition: shrinkToTile 
+              ? 'width 0.5s ease-in-out, height 0.5s ease-in-out, transform 0.5s ease-in-out' 
+              : 'all 0.5s ease-in-out',
             overflow: 'visible',
           }}
         >
