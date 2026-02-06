@@ -29,7 +29,6 @@ interface HexGridCanvasProps {
 	className?: string;
 	clientFactionId?: string | null;
 	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
-	pendingReportKeys?: Set<string>;
 	getBattleInteractionType?: (tile: ApiTile, event: ApiEvent | null) => BattleInteractionType;
 	getBattleEventForTile?: (tileId: string) => ApiEvent | null;
 	getBattleTimeRemaining?: (event: ApiEvent) => number;
@@ -57,7 +56,6 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		factions = [],
 		clientFactionId = null,
 		immunityOutcomeByKey = {},
-		pendingReportKeys,
 		tileDamage = {},
 		onTileClick,
 		visibleTileIds,
@@ -823,7 +821,6 @@ useEffect(() => {
 		factions: factions,
 		clientFactionId: clientFactionId,
 		immunityOutcomeByKey: immunityOutcomeByKey,
-		pendingReportKeys: pendingReportKeys,
 		tileDamage: tileDamageRef.current, // Из ref!
 			visibleTileIds: visibleTileIds, // FOG OF WAR
 			viewX: currentView.x,

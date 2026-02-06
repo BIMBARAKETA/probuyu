@@ -31,11 +31,11 @@ export default function ImmuneDefendedModal({
 	const PROGRESS_BAR_WIDTH = 187;
 	const CIRCLE_RADIUS = 9;
 	const TOPBAR_HEIGHT = 122;
-	const FOOTER_HEIGHT = 60;
-	const MARGIN_TOP = 8;
-	const MARGIN_BOTTOM = 8;
+	const FOOTER_HEIGHT = 72; // 12 + 44 + 16 (padding + button + padding)
+	const MIN_MARGIN = 48; // Минимальный отступ от TopBar и Footer (увеличен для надежности)
 	const HEADER_HEIGHT = 100;
-	const FOOTER_BUTTON_HEIGHT = 60;
+	const FOOTER_BUTTON_HEIGHT = 0; // Кнопка удалена
+	const DEFAULT_MODAL_HEIGHT = 622 - 60 + 16; // Убрали кнопку (-60) + добавили место для пустого блока (+16)
 
 	// Реальные значения результата боя (приходят с бэка во время иммунитета)
 	const attackValue = Number(battleSummary?.damage_total ?? 0);
@@ -93,14 +93,30 @@ export default function ImmuneDefendedModal({
 		};
 	}, []);
 
-	// Адаптивная высота модалки с учетом размера экрана
-	const [modalHeight, setModalHeight] = React.useState(622);
+	// Адаптивное масштабирование модалки с учетом размера экрана
+	const [maxModalHeight, setMaxModalHeight] = React.useState<number | undefined>(undefined);
+	const [safeAreaBottom, setSafeAreaBottom] = React.useState(0);
 
 	React.useEffect(() => {
 		const updateHeight = () => {
-			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MARGIN_TOP + MARGIN_BOTTOM + FOOTER_HEIGHT);
-			const maxHeight = 622;
-			setModalHeight(Math.min(maxHeight, availableHeight));
+			// Учитываем safe-area-bottom
+			const safeAreaBottomValue = typeof window !== 'undefined' 
+				? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom') || '0') 
+				: 0;
+			
+			setSafeAreaBottom(safeAreaBottomValue);
+			
+			// Рассчитываем максимально доступную высоту модалки
+			const MIN_MARGIN_TOP = 24;
+			const MIN_MARGIN_BOTTOM = 48;
+			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
+			
+			// Устанавливаем max-height только если нужно ограничить
+			if (availableHeight < DEFAULT_MODAL_HEIGHT) {
+				setMaxModalHeight(availableHeight);
+			} else {
+				setMaxModalHeight(undefined); // Используем дефолтную высоту
+			}
 		};
 
 		updateHeight();
@@ -121,8 +137,6 @@ export default function ImmuneDefendedModal({
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'center',
-				padding: `${TOPBAR_HEIGHT + MARGIN_TOP}px 0 ${FOOTER_HEIGHT + MARGIN_BOTTOM}px 0`,
-				boxSizing: 'border-box',
 				zIndex: 1000,
 			}}
 			onClick={onClose}
@@ -130,14 +144,18 @@ export default function ImmuneDefendedModal({
 			<div
 				style={{
 					width: 358,
-					height: modalHeight,
+					height: maxModalHeight !== undefined ? maxModalHeight : DEFAULT_MODAL_HEIGHT,
+					maxHeight: maxModalHeight,
 					background: colors.blue_dark_container,
 					borderRadius: 20,
 					border: `2px solid ${colors.black}`,
 					position: 'relative',
+					margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,
 					boxSizing: 'border-box',
 					display: 'flex',
 					flexDirection: 'column',
+					transform: `scale(${modalScale})`,
+					transformOrigin: 'center center',
 					...modalPopStyle(400),
 				}}
 				onClick={(e) => e.stopPropagation()}
@@ -724,11 +742,8 @@ export default function ImmuneDefendedModal({
 							</div>
 						</div>
 					</div>
-				</div>
-
-				{/* Фиксированная кнопка Continue */}
-				<div style={{ position: 'relative', height: FOOTER_BUTTON_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-					<Button text={t('map/victory/continue')} width={326} height={44} onClick={onClose} palette="green" />
+					{/* Пустой блок для дополнительной прокрутки */}
+					<div style={{ height: 16 }} />
 				</div>
 			</div>
 		</div>

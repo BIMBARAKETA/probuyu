@@ -14,11 +14,6 @@ export interface RenderData {
 	 * key формат: `tile:${tileId}` | `mine:${mineId}`
 	 */
 	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
-	/**
-	 * Набор ключей клеток/шахт, для которых CaptureReportWidget еще не завершился.
-	 * Иконки на карте не должны показываться для этих ключей.
-	 */
-	pendingReportKeys?: Set<string>;
 	tileDamage: Record<string, number>; // tile_id/mine_id -> current HP
 	
 	// Fog of war: Set of visible tile IDs (если не передан, показываем всё)

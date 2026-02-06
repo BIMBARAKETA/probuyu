@@ -116,17 +116,24 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 
 	// Вычисляем высоту контейнера в зависимости от количества карточек
 	const getContainerHeight = (cardCount: number): number => {
-		const baseHeight = 164;
-		if (cardCount < 3) {
-			return baseHeight;
-		} else if (cardCount === 3) {
-			return baseHeight + 68;
-		} else if (cardCount === 4) {
-			return baseHeight + 68 + 68;
-		} else {
-			// 5 и больше - максимальная высота 300px (baseHeight + 68 + 68 = 164 + 136 = 300)
-			return baseHeight + 68 + 68;
+		if (cardCount === 0) {
+			// Минимальная высота для пустого списка (с текстом "Рефералов пока нет")
+			return 164;
 		}
+		
+		// Расчет высоты:
+		// - Заголовок: 44px
+		// - Верхний padding: 8px
+		// - Карточки: cardCount * 62px
+		// - Gap между карточками: (cardCount - 1) * 8px
+		// - Нижний padding: 8px
+		// Итого: 44 + 8 + (cardCount * 62) + ((cardCount - 1) * 8) + 8
+		//      = 60 + cardCount * 70 - 8
+		//      = 52 + cardCount * 70
+		const calculatedHeight = 52 + cardCount * 70;
+		
+		// Минимальная высота 164px для красоты
+		return Math.max(164, calculatedHeight);
 	};
 
 	const containerHeight = getContainerHeight(referralCards.length);
@@ -951,9 +958,11 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 											...MediumValueTextStroke(),
 											position: 'absolute',
 											top: '50%',
-											left: '50%',
-											transform: 'translate(-50%, -50%)',
+											left: 0,
+											right: 0,
+											transform: 'translateY(-50%)',
 											fontSize: isRussian ? 16 : 18,
+											textAlign: 'center',
 										} as React.CSSProperties}>
 											{t('player_header/referral/list/empty')}
 										</div>
@@ -961,11 +970,13 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 											...MediumValueTextFill(),
 											position: 'absolute',
 											top: '50%',
-											left: '50%',
-											transform: 'translate(-50%, -50%)',
+											left: 0,
+											right: 0,
+											transform: 'translateY(-50%)',
 											fontSize: isRussian ? 16 : 18,
 											color: colors.white,
 											textShadow: 'none',
+											textAlign: 'center',
 										} as React.CSSProperties}>
 											{t('player_header/referral/list/empty')}
 										</div>

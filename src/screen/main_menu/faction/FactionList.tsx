@@ -178,7 +178,7 @@ function FactionCard({
 					...MediumValueTextStroke(),
 					fontSize: 16
 				} as React.CSSProperties}>
-					{attack}
+					{Math.floor(attack)}
 				</div>
 				<div style={{
 					...MediumValueTextFill(),
@@ -187,7 +187,7 @@ function FactionCard({
 					left: 0,
 					fontSize: 16
 				} as React.CSSProperties}>
-					{attack}
+					{Math.floor(attack)}
 				</div>
 			</div>
 		</div>
@@ -216,7 +216,7 @@ function FactionCard({
 					...MediumValueTextStroke(),
 					fontSize: 16
 				} as React.CSSProperties}>
-					{defence}
+					{Math.floor(defence)}
 				</div>
 				<div style={{
 					...MediumValueTextFill(),
@@ -225,7 +225,7 @@ function FactionCard({
 					left: 0,
 					fontSize: 16
 				} as React.CSSProperties}>
-					{defence}
+					{Math.floor(defence)}
 				</div>
 			</div>
 		</div>
@@ -258,7 +258,7 @@ function FactionCard({
 				...MediumValueTextStroke(),
 				fontSize: 16
 			} as React.CSSProperties}>
-				{gold_balance}
+				{Math.floor(gold_balance)}
 			</div>
 			<div style={{
 				...MediumValueTextFill(),
@@ -267,7 +267,7 @@ function FactionCard({
 				left: 0,
 				fontSize: 16
 			} as React.CSSProperties}>
-				{gold_balance}
+				{Math.floor(gold_balance)}
 			</div>
 		</div>
 		</div>
@@ -577,7 +577,7 @@ function FactionListMemberCard({
 						...MediumValueTextStroke(),
 						fontSize: 16
 					} as React.CSSProperties}>
-						{attack}
+						{Math.floor(attack)}
 					</div>
 					{/* Заливка текста */}
 					<div style={{
@@ -587,7 +587,7 @@ function FactionListMemberCard({
 						left: 0,
 						fontSize: 16
 					} as React.CSSProperties}>
-						{attack}
+						{Math.floor(attack)}
 					</div>
 				</div>
 			</div>
@@ -619,7 +619,7 @@ function FactionListMemberCard({
 						...MediumValueTextStroke(),
 						fontSize: 16
 					} as React.CSSProperties}>
-						{defence}
+						{Math.floor(defence)}
 					</div>
 					{/* Заливка текста */}
 					<div style={{
@@ -629,7 +629,7 @@ function FactionListMemberCard({
 						left: 0,
 						fontSize: 16
 					} as React.CSSProperties}>
-						{defence}
+						{Math.floor(defence)}
 					</div>
 				</div>
 			</div>
@@ -663,7 +663,7 @@ function FactionListMemberCard({
 					...MediumValueTextStroke(),
 					fontSize: 16
 				} as React.CSSProperties}>
-					{gold}
+					{Math.floor(gold)}
 				</div>
 				{/* Заливка текста */}
 				<div style={{
@@ -673,7 +673,7 @@ function FactionListMemberCard({
 					left: 0,
 					fontSize: 16
 				} as React.CSSProperties}>
-					{gold}
+					{Math.floor(gold)}
 				</div>
 			</div>
 		</div>

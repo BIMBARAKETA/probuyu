@@ -36,11 +36,11 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 	const PROGRESS_BAR_WIDTH = 187;
 	const CIRCLE_RADIUS = 9;
 	const TOPBAR_HEIGHT = 122; // Высота TopBar приложения
-	const FOOTER_HEIGHT = 60; // Высота Footer приложения
-	const MARGIN_TOP = 8; // Минимальный отступ от топбара
-	const MARGIN_BOTTOM = 8; // Минимальный отступ от футера
+	const FOOTER_HEIGHT = 72; // Высота Footer приложения (12 + 44 + 16)
+	const MIN_MARGIN = 48; // Минимальный отступ от TopBar и Footer (увеличен для надежности)
 	const HEADER_HEIGHT = 100; // Высота шапки модалки (череп + заголовки)
-	const FOOTER_BUTTON_HEIGHT = 60; // Высота кнопки Continue (44) + отступы
+	const FOOTER_BUTTON_HEIGHT = 0; // Кнопка удалена
+	const DEFAULT_MODAL_HEIGHT = 657 - 60 + 16; // Убрали кнопку (-60) + добавили место для пустого блока (+16)
 	
 	// Реальные значения результата боя (приходят с бэка во время иммунитета)
 	const attackValue = Number(battleSummary?.damage_total ?? 0);
@@ -98,22 +98,38 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 		};
 	}, []);
 	
-	// Адаптивная высота модалки с учетом размера экрана
-	const [modalHeight, setModalHeight] = React.useState(657);
-	
+	// Адаптивное масштабирование модалки с учетом размера экрана
+	const [maxModalHeight, setMaxModalHeight] = React.useState<number | undefined>(undefined);
+	const [safeAreaBottom, setSafeAreaBottom] = React.useState(0);
+
 	React.useEffect(() => {
 		const updateHeight = () => {
-			// Доступная высота = высота окна - (TopBar + отступ + отступ + Footer)
-			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MARGIN_TOP + MARGIN_BOTTOM + FOOTER_HEIGHT);
-			const maxHeight = 657; // Максимальная высота модалки
-			setModalHeight(Math.min(maxHeight, availableHeight));
+			// Учитываем safe-area-bottom
+			const safeAreaBottomValue = typeof window !== 'undefined' 
+				? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom') || '0') 
+				: 0;
+			
+			setSafeAreaBottom(safeAreaBottomValue);
+			
+			// Рассчитываем максимально доступную высоту модалки
+			const MIN_MARGIN_TOP = 24;
+			const MIN_MARGIN_BOTTOM = 48;
+			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
+			
+			// Устанавливаем max-height только если нужно ограничить
+			if (availableHeight < DEFAULT_MODAL_HEIGHT) {
+				setMaxModalHeight(availableHeight);
+			} else {
+				setMaxModalHeight(undefined); // Используем дефолтную высоту
+			}
 		};
-		
+
 		updateHeight();
 		window.addEventListener('resize', updateHeight);
-		
+
 		return () => window.removeEventListener('resize', updateHeight);
 	}, []);
+
 	return (
 		<div
 			style={{
@@ -126,8 +142,6 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'center',
-				padding: `${TOPBAR_HEIGHT + MARGIN_TOP}px 0 ${FOOTER_HEIGHT + MARGIN_BOTTOM}px 0`,
-				boxSizing: 'border-box',
 				zIndex: 1000,
 			}}
 			onClick={onClose}
@@ -135,7 +149,8 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 			<div
 				style={{
 					width: 358,
-					height: modalHeight,
+					height: maxModalHeight !== undefined ? maxModalHeight : DEFAULT_MODAL_HEIGHT,
+					maxHeight: maxModalHeight,
 					background: colors.blue_dark_container,
 					borderRadius: 20,
 					border: `2px solid ${colors.black}`,
@@ -143,6 +158,7 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 					boxSizing: 'border-box',
 					display: 'flex',
 					flexDirection: 'column',
+					margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,
 					...modalPopStyle(400),
 				}}
 				onClick={(e) => e.stopPropagation()}
@@ -809,17 +825,8 @@ export default function DefeatModal({ onClose, tileData, mineData, battleSummary
 					</div>
 						</div>
 					</div>
-				</div>
-
-				{/* Фиксированная кнопка Continue */}
-				<div style={{ position: 'relative', height: FOOTER_BUTTON_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-					<Button
-						text={t('map/defeat/continue')}
-						width={326}
-						height={44}
-						onClick={onClose}
-						palette="green"
-					/>
+					{/* Пустой блок для дополнительной прокрутки */}
+					<div style={{ height: 16 }} />
 				</div>
 			</div>
 		</div>

@@ -38,6 +38,33 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
 	const isCapital = !mineData && factions.some(f => f.capital_tile_id === tile.id);
 
+	// Вычисляем высоту DetailedInfoWidget
+	const calculateWidgetHeight = () => {
+		const baseHeight = 172; // innerHeight + padding * 2
+		const blockHeight = 58; // Высота одного блока
+		const infoBlocksHeight = blockHeight + 59; // Для 4 блоков
+		
+		// Найти фракцию для определения количества заголовков
+		const factionId = (tile as any).defending_faction_id || tile.faction_id;
+		const faction = factions.find((f) => f.id === factionId);
+		const topHeadersHeight = faction ? 64 : 40; // 64 для двух текстов, 40 для одного
+		
+		const bottomTextHeight = 0; // Нет bottomText
+		
+		return baseHeight + topHeadersHeight + bottomTextHeight + infoBlocksHeight;
+	};
+
+	const widgetHeight = calculateWidgetHeight();
+	
+	// Рассчитываем высоту модалки
+	const hasImmunityTimer = tile.is_immune && tile.immunity_expires_at;
+	const timerHeight = hasImmunityTimer ? 58 : 0; // Таймер + отступ
+	const widgetTop = hasImmunityTimer ? 116 : 58;
+	const buttonTop = widgetTop + widgetHeight + 12; // 12px отступ между виджетом и кнопкой
+	const buttonHeight = 48;
+	const bottomMargin = 14; // Отступ снизу
+	const modalHeight = buttonTop + buttonHeight + bottomMargin;
+
 	useEffect(() => {
 		setAttackCooldownSeconds(Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0)));
 	}, [tile.id, (tile as any).attack_cooldown_seconds]);
@@ -111,7 +138,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={tile.is_immune && tile.immunity_expires_at ? 533 : 475}
+			height={modalHeight}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/capture/capture_tile_title')}
@@ -121,7 +148,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 			{/* Стрелочки перехода убраны по требованию */}
 			
 			{/* Таймер иммунитета - показываем только если есть иммунитет */}
-			{tile.is_immune && tile.immunity_expires_at && (
+			{hasImmunityTimer && (
 				<div style={{ position: 'absolute', top: 62, left: 16, zIndex: 100 }}>
 						<TimeWithBg 
 							hours={immunityTimeRemaining.hours} 
@@ -134,7 +161,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				)}
 			{/* DetailedInfoWidget заменяет TeamInfo */}
 			<DetailedInfoWidget 
-				top={tile.is_immune && tile.immunity_expires_at ? 116 : 58}
+				top={widgetTop}
 					topHeaders={topHeaders}
 					// bottomText={t('map/capture/capture_tile_title')}
 					isCapital={isCapital}
@@ -161,7 +188,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 				<div
 					style={{
 						position: 'absolute',
-						top: tile.is_immune && tile.immunity_expires_at ? 469 : 411,
+						top: buttonTop,
 							left: 14,
 							width: 326,
 							height: 48,
@@ -189,7 +216,7 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 						? `${isRussian ? "Инициировать захват" : "Initiate capture"} (${attackCooldownSeconds}s)`
 						: (isRussian ? "Инициировать захват" : "Initiate capture")
 				}
-				top={411} 
+				top={buttonTop}
 				left={14} 
 				width={326} 
 				height={48} 

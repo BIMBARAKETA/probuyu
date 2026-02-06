@@ -20,7 +20,6 @@ export class PixiHexGrid {
 	private eventsContainer: PIXI.Container;
 	private immunityContainer: PIXI.Container; // Слой индикаторов иммунитета (отдельно от eventsContainer, чтобы не мигал)
 	private boundsContainer: PIXI.Container; // Контейнер для отладочных границ
-	private uiOverlay: PIXI.Container; // UI overlay слой (экранные координаты, поверх всего)
 	
 	// Карта texture paths для кэширования
 	private textures: Map<string, PIXI.Texture> = new Map();
@@ -236,7 +235,7 @@ export class PixiHexGrid {
 		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
 		// Обновляем слой иммунитета
-		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey, data.pendingReportKeys);
+		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey);
 		
 		// Запускаем таймер обновления событий (если еще не запущен)
 		this.startEventTimer();
@@ -1093,8 +1092,7 @@ export class PixiHexGrid {
 		tiles: ApiTile[],
 		mines: ApiMine[],
 		clientFactionId?: string | null,
-		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>,
-		pendingReportKeys?: Set<string>
+		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>
 	): void {
 		// Очищаем только слой иммунитета (НЕ eventsContainer, иначе будет мигать при активных боях/таймерах)
 		const old = this.immunityContainer.removeChildren();
@@ -1145,13 +1143,6 @@ export class PixiHexGrid {
 		tiles.forEach(tile => {
 			if (tile.is_immune) {
 				const key = `tile:${tile.id}`;
-				
-				// ВАЖНО: Не рендерим иконку, если виджет для этой клетки еще не завершился
-				if (pendingReportKeys?.has(key)) {
-					console.log(`🛡️ [Icon Blocker] Skipping icon render for ${key} until widget closes`);
-					return; // Пропускаем рендеринг иконки
-				}
-				
 				const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
@@ -1174,13 +1165,6 @@ export class PixiHexGrid {
 		mines.forEach(mine => {
 			if (mine.is_immune) {
 				const key = `mine:${mine.id}`;
-				
-				// ВАЖНО: Не рендерим иконку, если виджет для этой шахты еще не завершился
-				if (pendingReportKeys?.has(key)) {
-					console.log(`🛡️ [Icon Blocker] Skipping icon render for ${key} until widget closes`);
-					return; // Пропускаем рендеринг иконки
-				}
-				
 				const { x, y } = this.apiCoordsToScreen(mine.x, mine.y);
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
