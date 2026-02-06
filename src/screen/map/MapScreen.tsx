@@ -496,6 +496,19 @@ export default function MapScreen() {
 			const mineId = selected.mineId || currentTile.id.replace('mine-', '');
 			const mine = minesRef.current.find(m => m.id === mineId);
 			if (!mine) return null;
+			// Cooldowns live on a "real" tile in `tiles` state; mines are represented as pseudo-tiles in the UI.
+			// To keep the UX consistent (show seconds on the button), carry cooldowns over from:
+			// - mine snapshot if backend provides them
+			// - otherwise, the underlying tile at the same coordinates (if present)
+			const underlyingTile = tilesRef.current.find(t => t.x === mine.x && t.y === mine.y) as any;
+			const attackCd = Math.max(
+				0,
+				Number((mine as any).attack_cooldown_seconds ?? underlyingTile?.attack_cooldown_seconds ?? 0)
+			);
+			const defenseCd = Math.max(
+				0,
+				Number((mine as any).defense_cooldown_seconds ?? underlyingTile?.defense_cooldown_seconds ?? 0)
+			);
 			// Build a pseudo-tile from mine state, including immunity + summary fields (so result modals have data).
 			const pseudoTile: ApiTile = {
 				id: `mine-${mine.id}`,
@@ -510,6 +523,8 @@ export default function MapScreen() {
 				is_attackable: mine.is_attackable,
 				is_immune: (mine as any).is_immune,
 				immunity_expires_at: (mine as any).immunity_expires_at,
+				attack_cooldown_seconds: attackCd,
+				defense_cooldown_seconds: defenseCd,
 				current_hp: (mine as any).current_hp ?? undefined,
 				defending_faction_id: (mine as any).defending_faction_id ?? undefined,
 				winning_faction_id: (mine as any).winning_faction_id ?? undefined,
@@ -715,6 +730,15 @@ export default function MapScreen() {
 				});
 				if (freshMine) {
 					const normalizedExpires = normalizeUnixSeconds((freshMine as any).immunity_expires_at);
+					const underlyingTile = tilesRef.current.find(t => t.x === freshMine.x && t.y === freshMine.y) as any;
+					const attackCd = Math.max(
+						0,
+						Number((freshMine as any).attack_cooldown_seconds ?? underlyingTile?.attack_cooldown_seconds ?? 0)
+					);
+					const defenseCd = Math.max(
+						0,
+						Number((freshMine as any).defense_cooldown_seconds ?? underlyingTile?.defense_cooldown_seconds ?? 0)
+					);
 					tileForModal = {
 						id: `mine-${freshMine.id}`,
 						x: freshMine.x,
@@ -728,6 +752,8 @@ export default function MapScreen() {
 						is_attackable: (freshMine as any).is_attackable,
 						is_immune: (freshMine as any).is_immune,
 						immunity_expires_at: normalizedExpires,
+						attack_cooldown_seconds: attackCd,
+						defense_cooldown_seconds: defenseCd,
 						current_hp: (freshMine as any).current_hp ?? undefined,
 						defending_faction_id: (freshMine as any).defending_faction_id ?? undefined,
 						winning_faction_id: (freshMine as any).winning_faction_id ?? undefined,
@@ -3457,6 +3483,16 @@ useEffect(() => {
 		// console.log(`  Client Faction ID: ${clientFactionId}`);
 		
 		// Create a pseudo-tile for mine-only positions
+		// Carry over cooldowns from the underlying tile (same coords) so mine modals show seconds on the button.
+		const underlyingTile = tiles.find(t => t.x === mine.x && t.y === mine.y) as any;
+		const attackCd = Math.max(
+			0,
+			Number((mine as any).attack_cooldown_seconds ?? underlyingTile?.attack_cooldown_seconds ?? 0)
+		);
+		const defenseCd = Math.max(
+			0,
+			Number((mine as any).defense_cooldown_seconds ?? underlyingTile?.defense_cooldown_seconds ?? 0)
+		);
 		let pseudoTile: ApiTile = {
 			id: `mine-${mine.id}`,
 			x: mine.x,
@@ -3470,6 +3506,8 @@ useEffect(() => {
 			is_attackable: mine.is_attackable,
 			is_immune: mine.is_immune,
 			immunity_expires_at: mine.immunity_expires_at,
+			attack_cooldown_seconds: attackCd,
+			defense_cooldown_seconds: defenseCd,
 			// Доп. поля для иммунитет-результатов (приходят с бэка, в MapResponse /factions/my/detailed)
 			current_hp: (mine as any).current_hp ?? undefined,
 			defending_faction_id: (mine as any).defending_faction_id ?? undefined,
@@ -3480,6 +3518,38 @@ useEffect(() => {
 			bonus_damage: (mine as any).bonus_damage ?? undefined,
 			bonus_heal: (mine as any).bonus_heal ?? undefined,
 		};
+
+		// ВАЖНО: Всегда запрашиваем детали шахты чтобы получить актуальный cooldown с сервера
+		// Это нужно делать ДО всех проверок (immunity, battle и т.д.) чтобы cooldown был доступен везде
+		try {
+			const mineDetails = await fetchMineDetails(mine.id);
+			const freshAttackCd = Math.max(0, Number((mineDetails as any).attack_cooldown_seconds ?? 0));
+			const freshDefenseCd = Math.max(0, Number((mineDetails as any).defense_cooldown_seconds ?? 0));
+			pseudoTile = {
+				...pseudoTile,
+				attack_cooldown_seconds: freshAttackCd,
+				defense_cooldown_seconds: freshDefenseCd,
+				is_attackable: mineDetails.is_attackable ?? pseudoTile.is_attackable,
+				is_immune: mineDetails.is_immune ?? pseudoTile.is_immune,
+				immunity_expires_at: mineDetails.immunity_expires_at ?? pseudoTile.immunity_expires_at,
+			} as any;
+			// ВАЖНО: Синхронизируем mines стейт с cooldown чтобы модалки (captured и т.д.) получали актуальные данные
+			setMines(prev => prev.map(m => 
+				m.id === mine.id 
+					? { 
+						...m, 
+						attack_cooldown_seconds: freshAttackCd, 
+						defense_cooldown_seconds: freshDefenseCd,
+						is_attackable: mineDetails.is_attackable,
+						is_immune: mineDetails.is_immune,
+					} as any
+					: m
+			));
+			console.log(`✅ Mine details fetched: attack_cooldown=${freshAttackCd}s, defense_cooldown=${freshDefenseCd}s`);
+		} catch (error) {
+			console.error('❌ Failed to fetch mine details for cooldown:', error);
+			// Продолжаем с имеющимися данными
+		}
 
 		// Если шахта под иммунитетом — показываем result-модалку ПО КЛИКУ (victory/defeat).
 		if (pseudoTile.is_immune) {
@@ -3662,6 +3732,8 @@ useEffect(() => {
 		} else {
 			// console.log('  -> Enemy faction mine (or neutral), opening CAPTURE modal with real data.');
 			// Для всех показываем AbleToCapture с реальными данными
+			// (cooldown уже получен выше через fetchMineDetails)
+			
 			// Запрашиваем реальные данные боевого статуса только если есть активный бой
 			const pseudoTileId = `mine-${mine.id}`;
 			const activeBattleEvent = getBattleEventForTile(pseudoTileId);
@@ -4057,6 +4129,10 @@ useEffect(() => {
 				setTiles(prev => prev.map(t => (t.id === tileIdForCooldown ? { ...t, attack_cooldown_seconds: 60 } : t)));
 				void refreshTileDetailsAndSync(tileIdForCooldown);
 			}
+			// Для шахт также обновляем mines стейт с cooldown
+			if (isMine) {
+				setMines(prev => prev.map(m => (m.id === targetId ? { ...m, attack_cooldown_seconds: 60 } as any : m)));
+			}
 			
 			const initiatorFractionId = localStorage.getItem('fraction_id');
 			if (!initiatorFractionId) {
@@ -4131,6 +4207,12 @@ useEffect(() => {
 				palette: 'green'
 			});
 			
+			// Обновляем selected.tile с cooldown чтобы модалка captured сразу показала таймер
+			setSelected(prev => ({
+				...prev,
+				tile: prev.tile ? { ...prev.tile, attack_cooldown_seconds: 60 } as any : null
+			}));
+			
 			// Переключаем модальное окно сразу - уведомление покажется в captured modal
 			setModalType('captured');
 		} catch (error: any) {
@@ -4174,6 +4256,10 @@ useEffect(() => {
 			if (tileIdForCooldown) {
 				setTiles(prev => prev.map(t => (t.id === tileIdForCooldown ? { ...t, defense_cooldown_seconds: 60 } : t)));
 				void refreshTileDetailsAndSync(tileIdForCooldown);
+			}
+			// Для шахт также обновляем mines стейт с cooldown
+			if (isMine) {
+				setMines(prev => prev.map(m => (m.id === targetId ? { ...m, defense_cooldown_seconds: 60 } as any : m)));
 			}
 			
 			// console.log(`✅ ${isMine ? 'Mine' : 'Tile'} defend successful:`, response);
@@ -4550,6 +4636,16 @@ useEffect(() => {
 				const mineId = selected.mineId || currentTile.id.replace('mine-', '');
 				const actualMine = mines.find(m => m.id === mineId);
 				if (actualMine) {
+					const underlyingTile = tiles.find(t => t.x === actualMine.x && t.y === actualMine.y) as any;
+					// Приоритет cooldown: selected.tile (содержит данные из fetchMineDetails) > mines стейт > underlying tile
+					const attackCd = Math.max(
+						0,
+						Number((currentTile as any).attack_cooldown_seconds ?? (actualMine as any).attack_cooldown_seconds ?? underlyingTile?.attack_cooldown_seconds ?? 0)
+					);
+					const defenseCd = Math.max(
+						0,
+						Number((currentTile as any).defense_cooldown_seconds ?? (actualMine as any).defense_cooldown_seconds ?? underlyingTile?.defense_cooldown_seconds ?? 0)
+					);
 					// ВСЕГДА обновляем pseudoTile с актуальными данными шахты из карты
 					actualTile = {
 						id: `mine-${actualMine.id}`,
@@ -4564,6 +4660,8 @@ useEffect(() => {
 						is_attackable: actualMine.is_attackable,
 						is_immune: actualMine.is_immune,
 						immunity_expires_at: actualMine.immunity_expires_at,
+						attack_cooldown_seconds: attackCd,
+						defense_cooldown_seconds: defenseCd,
 					};
 				}
 			} else {
@@ -4643,6 +4741,16 @@ useEffect(() => {
 				const mineId = selected.mineId || currentTile.id.replace('mine-', '');
 				const actualMine = mines.find(m => m.id === mineId);
 				if (actualMine) {
+					const underlyingTile = tiles.find(t => t.x === actualMine.x && t.y === actualMine.y) as any;
+					// Приоритет cooldown: selected.tile (содержит данные из fetchMineDetails) > mines стейт > underlying tile
+					const attackCd = Math.max(
+						0,
+						Number((currentTile as any).attack_cooldown_seconds ?? (actualMine as any).attack_cooldown_seconds ?? underlyingTile?.attack_cooldown_seconds ?? 0)
+					);
+					const defenseCd = Math.max(
+						0,
+						Number((currentTile as any).defense_cooldown_seconds ?? (actualMine as any).defense_cooldown_seconds ?? underlyingTile?.defense_cooldown_seconds ?? 0)
+					);
 					// ВСЕГДА обновляем pseudoTile с актуальными данными шахты из карты
 					actualTile = {
 						id: `mine-${actualMine.id}`,
@@ -4655,11 +4763,23 @@ useEffect(() => {
 						faction_id: actualMine.faction_id,
 						texture: 0,
 						is_attackable: actualMine.is_attackable,
+						attack_cooldown_seconds: attackCd,
+						defense_cooldown_seconds: defenseCd,
 					};
 				} else {
 					// Если шахта не найдена по ID, пробуем найти по координатам
 					const mineByCoords = mines.find(m => m.x === currentTile.x && m.y === currentTile.y);
 					if (mineByCoords) {
+						const underlyingTile = tiles.find(t => t.x === mineByCoords.x && t.y === mineByCoords.y) as any;
+						// Приоритет cooldown: selected.tile > mines стейт > underlying tile
+						const attackCd = Math.max(
+							0,
+							Number((currentTile as any).attack_cooldown_seconds ?? (mineByCoords as any).attack_cooldown_seconds ?? underlyingTile?.attack_cooldown_seconds ?? 0)
+						);
+						const defenseCd = Math.max(
+							0,
+							Number((currentTile as any).defense_cooldown_seconds ?? (mineByCoords as any).defense_cooldown_seconds ?? underlyingTile?.defense_cooldown_seconds ?? 0)
+						);
 						actualTile = {
 							id: `mine-${mineByCoords.id}`,
 							x: mineByCoords.x,
@@ -4671,6 +4791,8 @@ useEffect(() => {
 							faction_id: mineByCoords.faction_id,
 							texture: 0,
 							is_attackable: mineByCoords.is_attackable,
+							attack_cooldown_seconds: attackCd,
+							defense_cooldown_seconds: defenseCd,
 						};
 					}
 				}

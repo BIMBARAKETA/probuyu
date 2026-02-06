@@ -184,13 +184,17 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					</div>
 		) : (
 			<Button 
-				text={isRussian ? "Инициировать захват" : "Initiate capture"} 
+				text={
+					attackCooldownSeconds > 0
+						? `${isRussian ? "Инициировать захват" : "Initiate capture"} (${attackCooldownSeconds}s)`
+						: (isRussian ? "Инициировать захват" : "Initiate capture")
+				}
 				top={411} 
 				left={14} 
 				width={326} 
 				height={48} 
 				onClick={() => onCapture(tile)} 
-				disabled={!tile.is_attackable}
+				disabled={!tile.is_attackable || attackCooldownSeconds > 0}
 			/>
 		)}
 
