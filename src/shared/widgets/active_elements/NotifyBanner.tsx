@@ -77,10 +77,8 @@ export default function NotifyBanner({
     }
   }, [text, isVisible]);
 
-  // Гарантируем зазор 42px от верха родителя до НИЗА баннера: top = -(высота баннера + 42)
-  const BANNER_HEIGHT = 58;
-  const CLEARANCE = 42;
-  const baseTopPx = -(BANNER_HEIGHT + CLEARANCE) + settleOffsetPx; // конечная позиция ниже на settleOffsetPx
+  // Упрощенная логика позиционирования: баннер позиционируется от верха родителя
+  const baseTopPx = 0 + settleOffsetPx; // конечная позиция
 
   const styleByPhase = () => {
     switch (phase) {

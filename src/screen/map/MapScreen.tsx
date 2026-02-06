@@ -59,7 +59,8 @@ import FactionList from '../main_menu/faction/FactionList';
 import CoalitionsList from '../main_menu/coalitions/CoalitionsList';
 import ChestModal from '../main_menu/chest/ChestModal';
 import ChestOpening from '../main_menu/chest/submodals/ChestOpening';
-import ShopModal from '../main_menu/shop/ShopModal';
+// import ShopModal from '../main_menu/shop/ShopModal';
+import ShopModal from '../main_menu/coming_soon/CommingSoonScreen'; // Временно заменено на Coming Soon
 import BoostsModal from '../main_menu/boosts/BoostsModal';
 import TalentModal from '../main_menu/talent/TalentModal';
 import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
@@ -4301,7 +4302,7 @@ useEffect(() => {
 					{notification && (
 						<div style={{
 							position: 'fixed',
-							top: 100,
+							top: 110,
 							left: '50%',
 							transform: 'translateX(-50%)',
 							zIndex: 1000,

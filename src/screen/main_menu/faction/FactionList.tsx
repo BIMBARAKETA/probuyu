@@ -1579,8 +1579,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		{/* Уведомления внутри FactionList */}
 		{showNotification && (
 			<div style={{
-				position: 'absolute',
-				top: 200,
+				position: 'fixed',
+				top: 110,
 				left: 0,
 				right: 0,
 				zIndex: 100,
@@ -1601,8 +1601,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			// console.log('🔔 Rendering joinNotification:', joinNotification);
 			return (
 				<div style={{
-					position: 'absolute',
-					top: 200,
+					position: 'fixed',
+					top: 110,
 					left: 0,
 					right: 0,
 					zIndex: 101,
@@ -1626,8 +1626,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		{/* Flash-уведомление из навигации (например, "сначала вступите во фракцию") */}
 		{flashNotification && (
 			<div style={{
-				position: 'absolute',
-				top: 200,
+				position: 'fixed',
+				top: 110,
 				left: 0,
 				right: 0,
 				zIndex: 102,

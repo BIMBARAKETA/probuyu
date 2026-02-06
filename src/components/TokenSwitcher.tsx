@@ -95,7 +95,7 @@ export default function TokenSwitcher({ className, onTokenChange }: TokenSwitche
       className={className}
       style={{
         position: 'fixed',
-        top: '145px',
+        top: '175px',
         left: '20px',
         zIndex: 1000,
       }}
