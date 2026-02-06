@@ -31,7 +31,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'ivan',
     name: 'Иван',
-    token: 'test',
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImUwMmM3ZmY0LTExNmUtNGVhNi1iZGEwLTk1ODVjODQ2MDA0ZSIsImNyZWF0ZWRfYXQiOiIyMDI2LTAyLTA2IDE1OjUzOjIyLjg1MjcyNCJ9.WJLDOrVJBnszyglmsQyBmoIq6B6J46sO7KiW2fgmc7U',
     description: 'JWT токен для пользователя "Иван" (telegram_id: 1)',
     icon: '👨‍🔧',
     factionColor: 'red',
