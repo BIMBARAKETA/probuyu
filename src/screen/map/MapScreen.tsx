@@ -71,6 +71,7 @@ import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
 import yellowCapitalFlag from '../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
+import fogBgImage from '../../assets/map/fogbg.png';
 import { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 import EconomyModal from '../main_menu/economy/EconomyModal';
@@ -90,6 +91,10 @@ interface SelectedTileState {
 
 let renderCount = 0;
 const prevStateRef = { current: {} as any };
+
+// Константа для размера плитки фона тумана войны (мелкость)
+// Чем меньше значение, тем мельче будет паттерн
+const FOG_BG_TILE_SIZE = 500; // пикселей
 
 export default function MapScreen() {
 	renderCount++;
@@ -4252,11 +4257,18 @@ useEffect(() => {
 
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
 
+	// Стили для мозаичного фона тумана войны
+	const fogBackgroundStyle = {
+		backgroundImage: `url(${fogBgImage})`,
+		backgroundRepeat: 'repeat',
+		backgroundSize: `${FOG_BG_TILE_SIZE}px ${FOG_BG_TILE_SIZE}px`,
+	};
+
 	return (
-		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', background: '#0E254D' }}>
+		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', ...fogBackgroundStyle }}>
 			{/* Loading поверх всего пока карта инициализируется */}
 			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
-				<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#0E254D' }}>
+				<div style={{ position: 'fixed', inset: 0, zIndex: 10000, ...fogBackgroundStyle }}>
 					<Loading loaded={loaded} total={total} />
 				</div>
 			)}

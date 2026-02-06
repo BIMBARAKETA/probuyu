@@ -36,7 +36,7 @@ export class WebGLRenderer implements IMapRenderer {
 		// autoDensity нужно, чтобы Pixi корректно выставлял физический размер canvas под resolution
 		autoDensity: true,
 		antialias: true,
-		backgroundColor: 0x0E254D,
+		backgroundAlpha: 0, // Прозрачный фон, чтобы был виден мозаичный фон из MapScreen
 		preserveDrawingBuffer: false,
 		powerPreference: 'high-performance',
 		preferWebGLVersion: 1, // Используем WebGL1 для лучшей совместимости с Safari
