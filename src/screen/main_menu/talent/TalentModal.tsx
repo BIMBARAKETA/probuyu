@@ -1260,7 +1260,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
         {showLockedNotification && timeUntilUnlock && typeof document !== 'undefined' && createPortal(
           <div style={{
             position: 'fixed',
-            top: 'calc(122px + var(--safe-area-top) + 64px + 42px)',
+            top: 110,
             left: 0,
             right: 0,
             width: '100vw',
