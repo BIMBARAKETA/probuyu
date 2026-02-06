@@ -21,6 +21,8 @@ interface SetCapitalModalProps {
 	role: Role;
 	onConfirm?: () => void;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
 export default function SetCapitalModal({ tile, onClose, onConfirm, onSetNotification }: SetCapitalModalProps): ReactElement {

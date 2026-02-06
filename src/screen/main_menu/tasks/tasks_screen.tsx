@@ -118,10 +118,10 @@ export default function TasksScreen({ onBackClick, onNavigate, activeMenuItem, u
 	
 	<div style={{
 		position: 'fixed',
-		top: 84,
+		top: 'calc(122px + var(--safe-area-top))',
 		left: 0,
 		right: 0,
-		bottom: 76, // место под футер, как в FactionList
+		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // место под футер, как в FactionList
 		width: '100vw',
 		background: colors.blue_dark_container,
 		display: 'flex',

@@ -51,6 +51,8 @@ player_header/talent/loading,Загрузка...,Loading...
 player_header/talent/distribute_points,распределить очки,distribute points
 player_header/talent/redistribute_text_1,Вы можете перераспределить очки раз в,You can redistribute points once every
 player_header/talent/redistribute_text_2,2 часа.,2 hours.
+player_header/talent/redistribute_cooldown,Перераспределить таланты можно раз в 12 часов.,You can redistribute talents once every 12 hours.
+player_header/talent/time_until_unlock,До следующего распределения,Time until next redistribution
 player_header/talent/cancel,ОТМЕНА,CANCEL
 player_header/talent/apply,ПРИМЕНИТЬ,APPLY
 player_header/economy/withdraw_stars_modal/title,Вывести звёзды,Withdraw stars
@@ -192,11 +194,13 @@ map/tile_info/title,ИНФОРМАЦИЯ О КЛЕТКЕ,TILE INFO
 map/tile_info/territory,ТЕРРИТОРИЯ,TERRITORY
 map/tile_info/gold,ЗОЛОТО,GOLD
 map/tile_info/level,УРОВЕНЬ,LEVEL
+map/tile_info/team,КОМАНДА,TEAM
 map/tile_info/hp,ХП,HP
 map/tile_info/damage,УРОН,DAMAGE
 map/tile_info/your_attack,Ваш урон,Your attack
 map/tile_info/upgrade_button,УЛУЧШИТЬ,UPGRADE
 map/tile_info/unknown,Свободная клетка,Free cell
+map/tile_info/neutral_tile,Нейтральная клетка,Neutral tile
 map/tile_info/zone/north,СЕВЕР,NORTH
 map/tile_info/zone/east,ВОСТОК,EAST
 map/tile_info/zone/south,ЮГ,SOUTH
@@ -226,7 +230,7 @@ map/common/hp,HP,HP
 map/common/damage,Урон,Damage
 map/common/gold_label,Золото,GOLD
 map/gold_contribution/title,ВЗНОС ЗОЛОТА,GOLD CONTRIBUTION
-map/gold_contribution/goal_label,Цель,Goal
+map/gold_contribution/goal_label,Цель:,Goal
 map/gold_contribution/not_enough_gold,Недостаточно золота,Not enough gold
 map/gold_contribution/failure_fee,В случае неуспеха возвращается 20%,failure fee: 20% refunded
 map/gold_contribution/your_balance,Ваш баланс,Your balance
@@ -234,6 +238,8 @@ map/upgrade/title,УЛУЧШЕНИЕ КЛЕТКИ,TILE UPDATE
 map/upgrade/future_bonuses,БУДУЩИЕ БОНУСЫ:,FUTURE BONUSES:
 map/upgrade/upgrade_time,ВРЕМЯ УЛУЧШЕНИЯ: {time},UPGRADE TIME: {time}
 map/upgrade/income_boost,ПОВЫШЕНИЕ ДОХОДА: {boost}%,INCOME BOOST: {boost}%
+map/upgrade/earnings_boost,ПОВЫШЕНИЕ ДОХОДА: +{boost}/мин,EARNINGS BOOST: +{boost}/min
+map/upgrade/next_hp,СЛЕД. HP: {hp},NEXT HP: {hp}
 map/upgrade/auto_regen,АВТО-РЕГЕН: {regen} HP/мин,AUTO-REGEN: {regen} HP/MIN
 map/upgrade/button_upgrade,Улучшить,UPGRADE
 map/mine/title,ИНФОРМАЦИЯ О ШАХТЕ,MINE INFO
@@ -279,6 +285,7 @@ map/faction/default_team_name,Название фракции,Team Name
 map/faction/default_owner_name,Владелец фракции,Owner Name
 map/faction/main_cell,главная клетка: {x} {y},main cell: {x} {y}
 map/faction/main_cell_unknown,главная клетка: ???,main cell: ???
+map/faction/upgrade_time,до улучшения главной клетки: {time},capital upgrade time: {time}
 map/faction/number_of_cells,количество клеток: {count},number of cells: {count}
 map/faction/number_of_mines,количество шахт: {count}/3,number of mines: {count}/3
 map/faction/treasury,казна: {amount},treasury: {amount}
@@ -427,9 +434,11 @@ coalitions_list/leave_coalition,ПОКИНУТЬ КОАЛИЦИЮ,LEAVE COALITIO
 coalitions_list/disband_coalition,РАСПУСТИТЬ КОАЛИЦИЮ,DISBAND COALITION
 map/donation/title,ДОНАТ В КЛЕТКУ,DONATION
 map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONORS
+map/donation/no_donors_yet,Еще нет доноров,No donors yet
 map/donation/button_start_funding,начать сбор,START FUNDING
 map/donation/button_donate,донатить,DONATE
 map/donation/button_invest,инвестировать,INVEST
+map/donation/goal_reached,Золото собрано дождитесь времени окончания улучшения клетки,Gold collected wait for upgrade completion time
 notifications/faction/change_cooldown,"Вы сможете сменить фракцию только через 24 часа.","You will only be able to change your faction after 24 hours."
 notifications/faction/join_success,Успешно вступили во фракцию!,Successfully joined faction!
 notifications/faction/join_failed,Не удалось вступить во фракцию,Failed to join faction
@@ -441,7 +450,23 @@ notifications/map/mine_gold_collected,Золото для улучшения ш�
 notifications/map/attack_success_tile,Атака клетки успешна,Tile attack successful
 notifications/map/attack_success_mine,Атака шахты успешна,Mine attack successful
 notifications/map/attack_failed,Атака не удалась,Attack failed
+notifications/map/already_in_battle,Вы можете атаковать только раз в минуту,You can attack only once per minute
+notifications/map/already_in_defense,Вы можете защищать только раз в минуту,You can defend only once per minute
 notifications/map/defense_success,Защита успешна! Восстановлено {amount} HP,Defense successful! Healed for {amount} HP
+notifications/map/defense_failed,Защита не удалась,Defense failed
+notifications/map/attack_success,АТАКА УСПЕШНА! НАНЕСЕНО УРОНА: {damage},ATTACK SUCCESSFUL! TOTAL DAMAGE: {damage}
+notifications/map/upgrade_time_expired,Время на улучшение истекло,Upgrade time has expired
+notifications/map/not_enough_gold,Недостаточно золота,Not enough gold
+notifications/map/contribute_failed,Не удалось внести золото,Failed to contribute gold
+notifications/map/initiate_failed,Не удалось начать улучшение,Failed to initiate upgrade
+notifications/map/neighbors_upgrading,Улучшение соседних клеток уже идёт,Neighbors upgrade already in progress
+notifications/map/level_higher_than_capital,Улучшите столицу, чтобы разблокировать возможность улучшить клетку до более высокого уровня,Upgrade your capital to unlock the ability to upgrade this tile to a higher level
+notifications/map/mine_level_higher_than_capital,Улучшите столицу, чтобы разблокировать возможность улучшить шахту до более высокого уровня,Upgrade your capital to unlock the ability to upgrade this mine to a higher level
+notifications/map/mine_initiate_failed,Не удалось начать улучшение шахты,Failed to initiate mine upgrade
+notifications/map/goal_reached,Золото собрано,Goal reached
+notifications/map/enough_gold_collected,Золото собрано,Enough gold has been collected
+notifications/map/load_upgrade_failed,Не удалось загрузить данные улучшения,Failed to load upgrade data
+notifications/map/goal_reached_reload,Цель достигнута! Перезагрузите страницу для продолжения,Goal reached! Reload page to continue
 capture_report/you_lose,Ты проиграл,You lose
 capture_report/attack_failed,Атака не удалась,The attack has failed
 capture_report/you_win,Ты победил,You win
@@ -449,7 +474,7 @@ capture_report/cell_captured,Клетка захвачена,The cell has been c
 map/victory/title,ПОБЕДА,VICTORY
 map/victory/cell_captured,Клетка захвачена,Cell captured
 map/victory/cell_defended,Клетка защищена,Cell defended
-map/victory/battle_results,результаты боя,battle results
+map/victory/battle_results,РЕЗУЛЬТАТЫ БОЯ,battle results
 map/victory/atk,Атк,Atk
 map/victory/dfn_hp,Зщт+хп,Dfn+hp
 map/victory/total_attack,Всего атаки:,Total attack:
@@ -461,14 +486,14 @@ map/defeat/title,ПОРАЖЕНИЕ,DEFEAT
 map/defeat/attack_failed,Атака не удалась,Attack failed
 map/defeat/defense_failed,Защита не удалась,Defense failed
 map/defeat/next_attack_in,Следующая атака через,Next attack in
-map/defeat/battle_results,результаты боя,battle results
+map/defeat/battle_results,РЕЗУЛЬТАТЫ БОЯ,battle results
 map/defeat/atk,Атк,Atk
 map/defeat/dfn_hp,Зщт+хп,Dfn+hp
 map/defeat/total_attack,Всего атаки:,Total attack:
 map/defeat/total_defense_hp,Всего защиты + HP:,Total defense + HP:
 map/defeat/continue,ПРОДОЛЖИТЬ,CONTINUE
 map/defeat/next_attack,Следующая атака доступна через,Next attack available in
-map/immunity/will_be_immune,Клетка будет под иммунитетом,The cell will be immune
+map/immunity/will_be_immune,Клетка будет иммунна,The cell will be immune
 map/immunity/for,в течение:,for:
 map/immunity/newcomer_buff,БОНУС НОВИЧКА,NEWCOMER BUFF
 map/immunity/hp_bonus,HP БОНУС,HP BONUS

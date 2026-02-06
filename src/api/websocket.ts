@@ -83,6 +83,9 @@ export interface MineDefendedData {
   current_hp: number;
   x: number;
   y: number;
+  // Server may include battle timing on defend events
+  end_time?: number;
+  server_time?: number;
 }
 
 export interface MineCapturedData {
@@ -105,6 +108,10 @@ export interface MineCaptureFailedData {
   y: number;
   total_damage: number;
   required_hp: number;
+  // Newcomer buff / battle summary (server may include these fields)
+  bonus_damage?: number;
+  defense_contributed?: number;
+  bonus_heal?: number;
 }
 
 export interface MineUpgradeInitiatedData {
@@ -113,8 +120,14 @@ export interface MineUpgradeInitiatedData {
   x: number;
   y: number;
   end_time: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
   gold_cost: number;
   gold_collected: number;
+  next_level_hp?: number;
+  next_earnings_per_minute?: number;
 }
 
 export interface MineUpgradePausedData {
@@ -147,6 +160,11 @@ export interface MineUpgradeFundedData {
   target_type: string;
   x: number;
   y: number;
+  end_time?: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
 }
 
 export interface MineUpgradeFinishData {
@@ -170,8 +188,13 @@ export interface TileUpgradeInitiatedData {
   x: number;
   y: number;
   end_time: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
   gold_cost: number;
   gold_collected: number;
+  next_level_hp?: number;
 }
 
 export interface TileUpgradePausedData {
@@ -205,6 +228,11 @@ export interface TileUpgradeFundedData {
   target_level: number;
   x: number;
   y: number;
+  end_time?: number;
+  phase_duration?: number;
+  contribution_duration?: number;
+  build_duration?: number;
+  total_duration?: number;
 }
 
 export interface TileUpgradeFinishData {
@@ -240,6 +268,9 @@ export interface TileDefendedData {
   current_hp: number;
   x: number;
   y: number;
+  // Server may include battle timing on defend events
+  end_time?: number;
+  server_time?: number;
 }
 
 export interface TileCapturedData {
@@ -255,6 +286,10 @@ export interface TileCaptureFailedData {
   y: number;
   total_damage: number;
   required_hp: number;
+  // Newcomer buff / battle summary (server may include these fields)
+  bonus_damage?: number;
+  defense_contributed?: number;
+  bonus_heal?: number;
 }
 
 export interface TileLostData {

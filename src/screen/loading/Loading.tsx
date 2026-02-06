@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { colors } from '../../core/app_colors';
 import logoIcon from '../../assets/main_menu/logo.svg';
 import backgroundImage from '../../assets/main_menu/menu_background.png';
+import ProgressBar from '../../shared/widgets/progress/ProgressBar';
 
 export default function Loading({
 	loaded,
@@ -41,56 +42,43 @@ export default function Loading({
 			backgroundColor: colors.blue_dark_container,
 			zIndex: 9999,
 		}}>
-			{/* Логотип */}
-			<img 
-				src={logoIcon} 
-				alt="Logo" 
-				style={{
-					width: 'auto',
-					height: 'auto',
-					maxWidth: '300px',
-					maxHeight: '200px',
-					marginBottom: 40,
-				}}
+		{/* Логотип */}
+		<img 
+			src={logoIcon} 
+			alt="Logo" 
+			style={{
+				width: 'auto',
+				height: 'auto',
+				maxWidth: '300px',
+				maxHeight: '200px',
+				marginBottom: 32,
+			}}
+		/>
+
+		{/* Контейнер для прогресс-бара */}
+		<div style={{ position: 'relative', width: 314, height: 20, marginBottom: 12 }}>
+			<ProgressBar 
+				progress={progress}
+				top={0}
+				left={0}
+				length={314}
+				height={20}
+				zIndex={1}
 			/>
+		</div>
 
-			{/* Прогресс-бар */}
-			<div style={{
-				width: 302,
-				height: 6,
-				background: 'rgba(0, 0, 0, 0.4)',
-				border: `0.5px solid ${colors.black}`,
-				borderRadius: '4px',
-				boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
-				position: 'relative',
-				marginBottom: 12,
-			}}>
-				<div style={{
-					position: 'absolute',
-					top: 0,
-					left: 0,
-					width: `${progress}%`,
-					height: '100%',
-					background: colors.green,
-					border: `0.5px solid ${colors.black}`,
-					borderRadius: '4px',
-					boxShadow: 'inset 0px 2px 0px 0px rgba(255, 255, 255, 0.5)',
-					transition: 'width 60ms linear',
-				}} />
-			</div>
-
-			{/* Текст процентов */}
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				fontSize: '16px',
-				lineHeight: '20px',
-				color: colors.white,
-				textShadow: `0px 0.5px 0px ${colors.black}`,
-				WebkitTextStroke: `0.5px ${colors.black}`,
-			}}>
-				{progress}%
-			</div>
+		{/* Текст процентов */}
+		<div style={{
+			fontFamily: 'Bowlby One SC, cursive, sans-serif',
+			fontWeight: 400,
+			fontSize: '18px',
+			lineHeight: '22px',
+			color: colors.white,
+			textShadow: `0px 0.5px 0px ${colors.black}`,
+			WebkitTextStroke: `0.5px ${colors.black}`,
+		}}>
+			{progress}%
+		</div>
 		</div>
 	);
 }

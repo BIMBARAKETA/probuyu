@@ -19,9 +19,10 @@ interface TileModalUnableToDefendProps {
 	yourDefense?: number;
 	totalDefense?: number;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
+	isCapital?: boolean;
 }
 
-export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, totalDefense, onSetNotification }: TileModalUnableToDefendProps): ReactElement {
+export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, totalDefense, onSetNotification, isCapital }: TileModalUnableToDefendProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 
@@ -55,6 +56,7 @@ export default function TileModal_UnableToDefend({ tile, onClose, yourDefense, t
 			<AttackTime hours={0} minutes={30} seconds={31} top={62} left={14} />
 			<DetailedInfoWidget
 				top={134}
+				isCapital={isCapital}
 				tileData={{ zone: tile.zone, level: tile.level, texture: tile.texture }}
 				infoBlocks={{
 					count: 2,

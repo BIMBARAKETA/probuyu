@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
-import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, BoldTitle } from '../../../core/text_styles';
+import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, DonationThinText, DonationThinTextStroke, DonationThinTextFill, BoldTitle } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import copyIcon from '../../../assets/main_menu/copyicon.svg?url';
 import starIcon from '../../../assets/common/star.png?url';
@@ -116,17 +116,24 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 
 	// Вычисляем высоту контейнера в зависимости от количества карточек
 	const getContainerHeight = (cardCount: number): number => {
-		const baseHeight = 164;
-		if (cardCount < 3) {
-			return baseHeight;
-		} else if (cardCount === 3) {
-			return baseHeight + 68;
-		} else if (cardCount === 4) {
-			return baseHeight + 68 + 68;
-		} else {
-			// 5 и больше - максимальная высота 300px (baseHeight + 68 + 68 = 164 + 136 = 300)
-			return baseHeight + 68 + 68;
+		if (cardCount === 0) {
+			// Минимальная высота для пустого списка (с текстом "Рефералов пока нет")
+			return 164;
 		}
+		
+		// Расчет высоты:
+		// - Заголовок: 44px
+		// - Верхний padding: 8px
+		// - Карточки: cardCount * 62px
+		// - Gap между карточками: (cardCount - 1) * 8px
+		// - Нижний padding: 8px
+		// Итого: 44 + 8 + (cardCount * 62) + ((cardCount - 1) * 8) + 8
+		//      = 60 + cardCount * 70 - 8
+		//      = 52 + cardCount * 70
+		const calculatedHeight = 52 + cardCount * 70;
+		
+		// Минимальная высота 164px для красоты
+		return Math.max(164, calculatedHeight);
 	};
 
 	const containerHeight = getContainerHeight(referralCards.length);
@@ -180,16 +187,16 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			zIndex: 59,
 		}} />
 
-		{/* Main content container with header */}
-		<div style={{
-			position: 'fixed',
-			top: 84,
-			left: 0,
-			right: 0,
-			bottom: 76, // Space for footer
-			width: '100vw',
-			background: colors.blue_dark_container,
-			display: 'flex',
+	{/* Main content container with header */}
+	<div style={{
+		position: 'fixed',
+		top: 'calc(122px + var(--safe-area-top))',
+		left: 0,
+		right: 0,
+		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // Space for footer
+		width: '100vw',
+		background: colors.blue_dark_container,
+		display: 'flex',
 			flexDirection: 'column',
 			zIndex: 60,
 			overflow: 'hidden',
@@ -197,24 +204,24 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 		}}>
 			<SubmenuHeader title={t('player_header/referral/title')} />
 		
-			{/* Scrollable Content */}
-			<div 
-				className="referal-scroll-panel"
-				style={{
-					position: 'absolute',
-					top: 64,
-					left: 0,
-					right: 0,
-					bottom: 0, // скроллпанель до низа контейнера (вплотную к футеру)
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					scrollbarWidth: 'none',
-					msOverflowStyle: 'none',
-					display: 'flex',
-					flexDirection: 'column',
-					alignItems: 'center',
-					paddingBottom: 0, // убираем нижнюю заглушку
-				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+		{/* Scrollable Content */}
+		<div 
+			className="referal-scroll-panel"
+			style={{
+				position: 'absolute',
+				top: 64,
+				left: 0,
+				right: 0,
+				bottom: 0, // скроллпанель до низа контейнера (вплотную к футеру)
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				display: 'flex',
+				flexDirection: 'column',
+				alignItems: 'center',
+				paddingBottom: 24,
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				<div style={{
 					width: '100%',
@@ -261,27 +268,27 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								{t('player_header/referral/your_link')}
 							</div>
 
-							{/* Текст "Share with friends to earn rewards" */}
-							<div style={{
-								...SmallTextStroke(),
-								position: 'absolute',
-								top: 26,
-								left: 12,
-								fontSize: isRussian ? 10 : 12,
-							} as React.CSSProperties}>
-								{t('player_header/referral/share_description')}
-							</div>
-							<div style={{
-								...SmallTextFill(),
-								position: 'absolute',
-								top: 26,
-								left: 12,
-								fontSize: isRussian ? 10 : 12,
-								color: colors.blue_font_outline,
-								textShadow: `0px 1px 0px ${colors.blue_font}`
-							} as React.CSSProperties}>
-								{t('player_header/referral/share_description')}
-							</div>
+						{/* Текст "Share with friends to earn rewards" */}
+						<div style={{
+							...SmallTextStroke(),
+							position: 'absolute',
+							top: 30,
+							left: 12,
+							fontSize: isRussian ? 10 : 12,
+						} as React.CSSProperties}>
+							{t('player_header/referral/share_description')}
+						</div>
+						<div style={{
+							...SmallTextFill(),
+							position: 'absolute',
+							top: 30,
+							left: 12,
+							fontSize: isRussian ? 10 : 12,
+							color: colors.blue_font_outline,
+							textShadow: `0px 1px 0px ${colors.blue_font}`
+						} as React.CSSProperties}>
+							{t('player_header/referral/share_description')}
+						</div>
 
 						{/* Зеленая кнопка "Invite friends" */}
 						<div style={{
@@ -301,15 +308,15 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 							/>
 						</div>
 
-							{/* Панель для ввода текста */}
-							<div style={{
-								position: 'absolute',
-								bottom: 76,
-								left: '50%',
-								transform: 'translateX(-50%)',
-								width: 335,
-								height: 44,
-							}}>
+						{/* Панель для ввода текста */}
+					<div style={{
+						position: 'absolute',
+						top: 62,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 335,
+						height: 44,
+					}}>
 								<div style={{
 									width: '100%',
 									height: '100%',
@@ -873,17 +880,30 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 													backgroundRepeat: 'no-repeat'
 												}} />
 
-												{/* Текст "user" */}
-												<div style={{
-													...DonationThinText(),
-													position: 'absolute',
-													top: 18,
-													left: 100,
-													textTransform: 'none',
-													fontSize: 16
-												} as React.CSSProperties}>
-													{card.name}
-												</div>
+											{/* Текст "user" - stroke */}
+											<div style={{
+												...DonationThinTextStroke(),
+												position: 'absolute',
+												top: 18,
+												left: 100,
+												textTransform: 'none',
+												fontSize: 16,
+												WebkitTextStroke: `2px ${colors.black}`,
+												textStroke: `2px ${colors.black}`,
+											} as React.CSSProperties}>
+												{card.name}
+											</div>
+											{/* Текст "user" - fill */}
+											<div style={{
+												...DonationThinTextFill(),
+												position: 'absolute',
+												top: 18,
+												left: 100,
+												textTransform: 'none',
+												fontSize: 16,
+											} as React.CSSProperties}>
+												{card.name}
+											</div>
 
 												{/* Внутренний прямоугольник с суммой */}
 												<div style={{
@@ -902,16 +922,31 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 													paddingLeft: 16,
 													whiteSpace: 'nowrap'
 												}}>
-													{/* Star */}
-													<img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
-													{/* Текст суммы */}
-													<div style={{
-														...DonationThinText(),
-														fontSize: 13,
-														textTransform: 'none'
-													} as React.CSSProperties}>
-														{card.amount}
-													</div>
+											{/* Star */}
+											<img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
+											
+											{/* Обертка для двухслойного текста суммы */}
+											<div style={{ position: 'relative' }}>
+												{/* Текст суммы - stroke */}
+												<div style={{
+													...DonationThinTextStroke(),
+													fontSize: 13,
+													textTransform: 'none'
+												} as React.CSSProperties}>
+													{card.amount}
+												</div>
+												{/* Текст суммы - fill (поверх stroke) */}
+												<div style={{
+													...DonationThinTextFill(),
+													position: 'absolute',
+													top: 0,
+													left: 0,
+													fontSize: 13,
+													textTransform: 'none'
+												} as React.CSSProperties}>
+													{card.amount}
+												</div>
+											</div>
 												</div>
 											</div>
 										))}
@@ -923,9 +958,11 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 											...MediumValueTextStroke(),
 											position: 'absolute',
 											top: '50%',
-											left: '50%',
-											transform: 'translate(-50%, -50%)',
+											left: 0,
+											right: 0,
+											transform: 'translateY(-50%)',
 											fontSize: isRussian ? 16 : 18,
+											textAlign: 'center',
 										} as React.CSSProperties}>
 											{t('player_header/referral/list/empty')}
 										</div>
@@ -933,11 +970,13 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 											...MediumValueTextFill(),
 											position: 'absolute',
 											top: '50%',
-											left: '50%',
-											transform: 'translate(-50%, -50%)',
+											left: 0,
+											right: 0,
+											transform: 'translateY(-50%)',
 											fontSize: isRussian ? 16 : 18,
 											color: colors.white,
 											textShadow: 'none',
+											textAlign: 'center',
 										} as React.CSSProperties}>
 											{t('player_header/referral/list/empty')}
 										</div>

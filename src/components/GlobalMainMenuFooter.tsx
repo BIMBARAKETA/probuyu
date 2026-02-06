@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigation, type ScreenKey } from '../contexts/NavigationContext';
 import MainMenuFooter, { type NavItemKey } from '../screen/main_menu/faction/widgets/MainMenuFooter';
+import { colors } from '../core/app_colors';
 
 export default function GlobalMainMenuFooter(): ReactElement | null {
 	const {
@@ -9,11 +10,36 @@ export default function GlobalMainMenuFooter(): ReactElement | null {
 		setCurrentScreen,
 		activeItem,
 		setActiveItem,
+		setFlashNotification,
+		requestMapOpen,
+		clearMapOpenRequest,
 		hasNonMainModalOpen,
 		isBottomBarHidden,
 	} = useNavigation();
 
 	const handleNavigate = (item: NavItemKey) => {
+		// intent: пользователь кликнул вкладку карты
+		if (item === 'MAP') {
+			requestMapOpen();
+		}
+		// Если пользователь не во фракции — не даём открыть карту, а ведём на вкладку фракций + уведомление
+		if (item === 'MAP') {
+			const factionId = (() => {
+				try {
+					return localStorage.getItem('fraction_id');
+				} catch {
+					return null;
+				}
+			})();
+			if (!factionId) {
+				setFlashNotification({ text: 'Сначала вступите во фракцию', palette: 'red' });
+				clearMapOpenRequest();
+				setActiveItem('FACTION');
+				setCurrentScreen('FACTION');
+				return;
+			}
+		}
+
 		setActiveItem(item);
 
 		// Кнопка MAP всегда возвращает на карту
@@ -58,11 +84,23 @@ const footerScreens: ScreenKey[] = ['MAP', 'REFERRAL', 'FACTION', 'CHEST', 'SHOP
 
 	if (typeof document !== 'undefined') {
 		return createPortal(
-			<MainMenuFooter 
-				activeItem={effectiveActiveItem}
-				onNavigate={handleNavigate}
-				disableFixedPosition={false}
-			/>,
+			<>
+				{/* Фон под футером */}
+				<div style={{
+					position: 'fixed',
+					bottom: 0,
+					left: 0,
+					right: 0,
+					height: 34,
+					background: colors.blue_panel,
+					zIndex: 101,
+				}} />
+				<MainMenuFooter 
+					activeItem={effectiveActiveItem}
+					onNavigate={handleNavigate}
+					disableFixedPosition={false}
+				/>
+			</>,
 			document.body
 		);
 	}

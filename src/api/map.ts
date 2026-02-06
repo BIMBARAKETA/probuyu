@@ -8,7 +8,23 @@ export interface ApiTile {
 	defense: number;
 	faction_id: string | null;
 	texture: number; // 0, 1, or 2 - maps to _1, _2, _3 texture variants
+	/**
+	 * Если true — клетка является океаном (неигровая зона).
+	 * Такие клетки должны отрисовываться как ocean.webp и не должны быть интерактивными.
+	 */
+	is_ocean?: boolean;
 	is_attackable: boolean; // Можно ли атаковать эту клетку (сервер всегда отдает true/false)
+	/**
+	 * КД игрока на действия (сервер может отдавать в details по tile_id).
+	 * Значение — сколько секунд ещё нельзя выполнить действие (на момент ответа).
+	 */
+	attack_cooldown_seconds?: number | null;
+	defense_cooldown_seconds?: number | null;
+	/**
+	 * Стоимость апгрейда до следующего уровня (золото).
+	 * Приходит, например, в данных по тайлам/шахтам своей фракции.
+	 */
+	gold_to_next_level?: number | null;
 	is_immune?: boolean; // Есть ли иммунитет у клетки
 	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
 	/**
@@ -38,11 +54,25 @@ export interface ApiMine {
 	y: number;
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 	type: MineType;
+	/**
+	 * Уровень шахты (приходит в /api/factions/my/detailed).
+	 * На других эндпоинтах может отсутствовать, поэтому optional.
+	 */
+	level?: number;
 	hp: number;
 	defense: number;
 	output: number;
+	/**
+	 * Доход в минуту (приходит в /api/factions/my/detailed).
+	 * На других эндпоинтах может отсутствовать, поэтому optional.
+	 */
+	earnings_per_minute?: number;
 	faction_id: string | null;
 	is_attackable: boolean; // Можно ли атаковать эту шахту (сервер всегда отдает true/false)
+	/**
+	 * Стоимость апгрейда до следующего уровня (золото).
+	 */
+	gold_to_next_level?: number | null;
 	is_immune?: boolean; // Есть ли иммунитет у шахты
 	immunity_expires_at?: number | null; // Время истечения иммунитета (unix timestamp) или null
 	/**
@@ -65,10 +95,36 @@ export interface ApiEvent {
 	y: number;
 	type: "BATTLE" | "TILE_UPGRADE" | "MINE_UPGRADE";
 	initiator_faction_id: string;
+	/**
+	 * Для BATTLE: фракция-защитник (владелец на момент старта боя).
+	 * Нужна, чтобы корректно отличать "наш бой" от "чужого" (третья сторона).
+	 */
+	defending_faction_id?: string | null;
 	end_time: number; // Unix timestamp в секундах (с сервера)
 	goal: number; // Для BATTLE: максимальное HP тайла, для TILE_UPGRADE/MINE_UPGRADE: необходимое количество золота
 	progress: number; // Для BATTLE: нанесенный урон, для TILE_UPGRADE/MINE_UPGRADE: собранное золото
 	time_remaining: number; // Оставшееся время в секундах (вычисляется как end_time - server_time)
+	/**
+	 * Доп. поля для BATTLE из `/api/game/map/events` (бэкенд отдаёт их как summary по бою):
+	 * - total_damage: суммарный нанесённый урон всеми атакующими
+	 * - defense_contributed: суммарная защита (heal/defense) всеми защитниками
+	 */
+	total_damage?: number | null;
+	defense_contributed?: number | null;
+	/**
+	 * Для TILE_UPGRADE (и приходит также по WS при инициировании апгрейда).
+	 * Показываем в донат-модалке как "Next hp".
+	 */
+	next_level_hp?: number | null;
+	/**
+	 * Для TILE_UPGRADE/MINE_UPGRADE: длительность стадии строительства (сек).
+	 * Используем в UI как "время улучшения".
+	 */
+	build_duration?: number | null;
+	/**
+	 * Для MINE_UPGRADE: следующее значение earnings/min (с учётом бонуса фракции).
+	 */
+	next_earnings_per_minute?: number | null;
 }
 
 export interface MapResponse {
@@ -82,6 +138,19 @@ export interface TileDetailsResponse extends ApiTile {
 	winning_faction_id?: string | null;
 	damage_total: number;
 	defense_contributed: number;
+}
+
+export interface MineDetailsResponse extends ApiMine {
+	current_hp: number;
+	defending_faction_id?: string | null;
+	winning_faction_id?: string | null;
+	defeated_faction_id?: string | null;
+	damage_total: number;
+	defense_contributed: number;
+	bonus_damage?: number | null;
+	bonus_heal?: number | null;
+	attack_cooldown_seconds?: number | null;
+	defense_cooldown_seconds?: number | null;
 }
 
 export interface EventsResponse {
@@ -126,9 +195,11 @@ export interface FactionMineInfo {
 	y: number;
 	zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST';
 	type: MineType;
+	level?: number;
 	hp: number;
 	defense: number;
 	output: number;
+	earnings_per_minute?: number;
 	faction_id: string;
 }
 
@@ -145,6 +216,7 @@ const MAP_URL = `${API_URL}/api/game/map`;
 const EVENTS_URL = `${API_URL}/api/game/map/events`;
 const FACTIONS_LIST_URL = `${API_URL}/api/factions/list/detailed`;
 const TILE_DETAILS_URL = `${API_URL}/api/game/map/tiles`;
+const MINE_DETAILS_URL = `${API_URL}/api/game/map/mines`;
 
 function authHeaders() {
 	const currentToken = getCurrentToken();
@@ -222,6 +294,18 @@ export async function fetchTileDetails(tileId: string, signal?: AbortSignal): Pr
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
 		throw new Error(`Failed to fetch tile details: ${res.status} ${res.statusText} ${text}`);
+	}
+	return await res.json();
+}
+
+export async function fetchMineDetails(mineId: string, signal?: AbortSignal): Promise<MineDetailsResponse> {
+	const url = `${MINE_DETAILS_URL}/${encodeURIComponent(mineId)}`;
+	// IMPORTANT: immunity auto-transition relies on this being a real network request.
+	// Disable caching so backend logs always show the request and UI doesn't use stale summary/timer.
+	const res = await fetch(url, { headers: authHeaders(), signal, cache: 'no-store' });
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Failed to fetch mine details: ${res.status} ${res.statusText} ${text}`);
 	}
 	return await res.json();
 }
@@ -334,6 +418,12 @@ export async function fetchMapEvents(signal?: AbortSignal): Promise<EventsRespon
 		
 		// console.log('📊 Events response status:', res.status, res.statusText);
 		// console.log('📋 Events response headers:', Object.fromEntries(res.headers.entries()));
+
+		// Если пользователь не во фракции, некоторые бэкенды могут отвечать 404/400 на события карты.
+		// Для UI это не фатально: MapScreen по пустой карте всё равно сделает редирект на экран фракций.
+		if (res.status === 404 || res.status === 400) {
+			return { events: [], server_time: Math.floor(Date.now() / 1000) };
+		}
 		
 		if (!res.ok) {
 			const text = await res.text().catch(() => '');
@@ -403,25 +493,25 @@ export async function fetchFactionsList(signal?: AbortSignal): Promise<FactionsL
 			throw new Error(`Failed to fetch factions: ${res.status} ${res.statusText} ${text}`);
 		}
 		
-		const data = await res.json();
-		// console.log('✅ Factions data received');
-		// console.log('🏰 Factions count:', data.factions?.length || 0);
-		
-		// TRANSFORM: Сервер возвращает "capital: { id, x, y, ... }", но нам нужен "capital_tile_id"
-		if (data.factions?.length > 0) {
-			data.factions = data.factions.map((faction: any) => ({
-				...faction,
-				capital_tile_id: faction.capital?.id || null
-			}));
-		}
-		
-		// DEBUG: Show first few factions WITH capital_tile_id
-		if (data.factions?.length > 0) {
-			// console.log('🔍 First 3 factions from server (after transform):');
-			data.factions.slice(0, 3).forEach((faction: any, i: number) => {
-				// console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, owner_id=${faction.owner_id}, capital_tile_id=${faction.capital_tile_id || 'null'}`);
-			});
-		}
+	const data = await res.json();
+	console.log('✅ Factions data received');
+	console.log('🏰 Factions count:', data.factions?.length || 0);
+	
+	// TRANSFORM: Сервер возвращает "capital: { id, x, y, ... }", но нам нужен "capital_tile_id"
+	if (data.factions?.length > 0) {
+		data.factions = data.factions.map((faction: any) => ({
+			...faction,
+			capital_tile_id: faction.capital?.id || null
+		}));
+	}
+	
+	// DEBUG: Show first few factions WITH capital_tile_id and gold_balance
+	if (data.factions?.length > 0) {
+		console.log('🔍 First 3 factions from server (after transform):');
+		data.factions.slice(0, 3).forEach((faction: any, i: number) => {
+			console.log(`  Faction ${i}: id=${faction.id}, name=${faction.name}, gold_balance=${faction.gold_balance}, tiles=${faction.tiles?.length || 0}, mines=${faction.mines?.length || 0}`);
+		});
+	}
 		
 		return data;
 	} catch (error) {
@@ -543,6 +633,301 @@ export function loadClientFactionIdFromStorage(): string | null {
 		console.error('❌ Failed to load client faction ID from localStorage:', error);
 	}
 	return null;
+}
+
+// Fog of War response interface
+export interface FogOfWarResponse {
+	my_faction: {
+		id: string;
+		tiles: ApiTile[];
+		mines: ApiMine[];
+	} | null;
+	visible_enemy_factions: Array<{
+		id: string;
+		/**
+		 * Сервер может отдавать либо полные списки `tiles/mines`,
+		 * либо только видимые для игрока `visible_tiles/visible_mines` (fog-of-war).
+		 * Поддерживаем оба формата для совместимости.
+		 */
+		tiles?: ApiTile[];
+		mines?: ApiMine[];
+		visible_tiles?: ApiTile[];
+		visible_mines?: ApiMine[];
+	}>;
+	neutral_tiles: ApiTile[];
+	neutral_mines: ApiMine[];
+}
+
+// Fog of war endpoint
+const FOG_OF_WAR_URL = `${API_URL}/api/factions/my/detailed`;
+
+// Fetch fog of war map data
+export async function fetchFogOfWarMap(signal?: AbortSignal): Promise<FogOfWarResponse> {
+	console.log('🌫️ [DEBUG] Fetching fog of war map from:', FOG_OF_WAR_URL);
+	const res = await fetch(FOG_OF_WAR_URL, { headers: authHeaders(), signal });
+	console.log('🌫️ [DEBUG] Fog of war response status:', res.status);
+	
+	// Если пользователь не во фракции, бэк может отвечать 404/400 (аналогично getMyFaction()).
+	// Это НЕ фатальная ошибка для UI: MapScreen по пустым tiles/mines сам сделает редирект на экран фракций.
+	if (res.status === 404 || res.status === 400) {
+		return {
+			my_faction: null,
+			visible_enemy_factions: [],
+			neutral_tiles: [],
+			neutral_mines: [],
+		};
+	}
+
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Failed to fetch fog of war map: ${res.status} ${res.statusText} ${text}`);
+	}
+	
+	const data: FogOfWarResponse = await res.json();
+	console.log('✅ [DEBUG] Fog of war data received:', {
+		myFaction: !!data.my_faction,
+		myFactionTiles: data.my_faction?.tiles?.length || 0,
+		myFactionMines: data.my_faction?.mines?.length || 0,
+		enemyFactions: data.visible_enemy_factions?.length || 0,
+		neutralTiles: data.neutral_tiles?.length || 0,
+		neutralMines: data.neutral_mines?.length || 0,
+	});
+	
+	// Детальный лог шахт моей фракции
+	if (data.my_faction?.mines && data.my_faction.mines.length > 0) {
+		console.log('⛏️ [MINES DEBUG] My faction mines:', data.my_faction.mines.map(m => ({
+			id: m.id,
+			type: m.type,
+			zone: m.zone,
+			faction_id: m.faction_id,
+			coords: `(${m.x}, ${m.y})`
+		})));
+	} else {
+		console.warn('⚠️ [MINES DEBUG] No mines in my_faction from API!');
+	}
+	
+	return data;
+}
+
+// Combined fetch function for fog of war mode
+
+/**
+ * Получить 6 соседей для гексагональной ячейки (odd-r offset, pointy-top)
+ * Используется та же логика что и в PixiHexGrid для корректного определения соседства
+ */
+function getHexNeighbors(x: number, y: number): Array<[number, number]> {
+	const isOddRow = y % 2 === 1;
+	
+	if (isOddRow) {
+		// Нечетная строка
+		return [
+			[x + 1, y],     // right
+			[x - 1, y],     // left
+			[x, y - 1],     // top-left
+			[x + 1, y - 1], // top-right
+			[x, y + 1],     // bottom-left
+			[x + 1, y + 1], // bottom-right
+		];
+	} else {
+		// Четная строка
+		return [
+			[x + 1, y],     // right
+			[x - 1, y],     // left
+			[x - 1, y - 1], // top-left
+			[x, y - 1],     // top-right
+			[x - 1, y + 1], // bottom-left
+			[x, y + 1],     // bottom-right
+		];
+	}
+}
+
+/**
+ * Проставляет is_attackable флаги для тайлов и шахт на основе соседства с тайлами клиентской фракции
+ * Логика: можно атаковать только те тайлы/шахты, которые находятся рядом с тайлами игрока
+ */
+function applyAttackableFlags(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null) {
+	if (!clientFactionId) {
+		// Если нет фракции игрока - все тайлы неатакуемые
+		for (const t of tiles) t.is_attackable = false;
+		for (const m of mines) m.is_attackable = false;
+		console.log('🎯 [DEBUG] No client faction - all tiles/mines marked as unattackable');
+		return;
+	}
+
+	// Собираем координаты тайлов/шахт нашей фракции
+	const ownedCoords = new Set<string>();
+	for (const t of tiles) {
+		if (t.faction_id === clientFactionId) {
+			ownedCoords.add(`${t.x},${t.y}`);
+		}
+	}
+	for (const m of mines) {
+		if (m.faction_id === clientFactionId) {
+			ownedCoords.add(`${m.x},${m.y}`);
+		}
+	}
+
+	// Собираем соседние координаты (вокруг наших тайлов/шахт)
+	const neighborCoords = new Set<string>();
+	for (const key of ownedCoords) {
+		const [xStr, yStr] = key.split(',');
+		const x = Number(xStr);
+		const y = Number(yStr);
+		for (const [nx, ny] of getHexNeighbors(x, y)) {
+			neighborCoords.add(`${nx},${ny}`);
+		}
+	}
+
+	// Собираем ID тайлов/шахт, которые можно атаковать
+	// (находятся на соседних координатах и не принадлежат нам)
+	const attackableIds = new Set<string>();
+
+	// Тайлы на соседних координатах, которые не наши
+	for (const t of tiles) {
+		if (!neighborCoords.has(`${t.x},${t.y}`)) continue;
+		if (t.faction_id !== clientFactionId) {
+			attackableIds.add(t.id);
+		}
+	}
+
+	// Шахты на соседних координатах, которые не наши
+	for (const m of mines) {
+		if (!neighborCoords.has(`${m.x},${m.y}`)) continue;
+		if (m.faction_id !== clientFactionId) {
+			attackableIds.add(m.id);
+		}
+	}
+
+	// Проставляем флаги
+	for (const t of tiles) {
+		t.is_attackable = attackableIds.has(t.id);
+	}
+	for (const m of mines) {
+		m.is_attackable = attackableIds.has(m.id);
+	}
+
+	console.log(`🎯 [DEBUG] Applied attackable flags: ${attackableIds.size} tiles/mines are attackable (adjacent to ${ownedCoords.size} owned tiles)`);
+}
+
+export async function fetchAllGameDataWithFogOfWar(signal?: AbortSignal): Promise<{
+	tiles: ApiTile[];
+	mines: ApiMine[];
+	visibleTileIds: Set<string>;
+	clientFactionId: string | null;
+	eventsData: EventsResponse;
+	factionsData: FactionsListResponse;
+}> {
+	console.log('🌫️ [DEBUG] fetchAllGameDataWithFogOfWar called');
+	console.log('🌫️ [DEBUG] Starting parallel requests...');
+	
+	// Make all requests in parallel
+	const [fogData, eventsData, factionsData] = await Promise.all([
+		fetchFogOfWarMap(signal),
+		fetchMapEvents(signal),
+		fetchFactionsList(signal),
+	]);
+	
+	console.log('🌫️ [DEBUG] Parallel requests completed');
+	
+	// Combine all tiles
+	const tiles: ApiTile[] = [];
+	const visibleTileIds = new Set<string>();
+	let clientFactionId: string | null = null;
+	
+	// Add my faction tiles (with faction_id!)
+	if (fogData.my_faction) {
+		clientFactionId = fogData.my_faction.id;
+		if (fogData.my_faction.tiles) {
+			const myTiles = fogData.my_faction.tiles.map(t => ({
+				...t,
+				faction_id: fogData.my_faction!.id,  // Проставляем faction_id
+				is_attackable: false  // Будет проставлено позже в applyAttackableFlags
+			}));
+			tiles.push(...myTiles);
+			myTiles.forEach(t => visibleTileIds.add(t.id));
+		}
+	}
+	
+	// Add enemy faction tiles (with faction_id!)
+	fogData.visible_enemy_factions.forEach(faction => {
+		const enemyTilesSrc = Array.isArray((faction as any).tiles)
+			? (faction as any).tiles
+			: (Array.isArray((faction as any).visible_tiles) ? (faction as any).visible_tiles : []);
+		const enemyTiles = enemyTilesSrc.map((t: ApiTile) => ({
+			...t,
+			faction_id: faction.id,  // Проставляем faction_id
+			is_attackable: false  // Будет проставлено позже в applyAttackableFlags
+		}));
+		tiles.push(...enemyTiles);
+		enemyTiles.forEach((t: ApiTile) => visibleTileIds.add(t.id));
+	});
+	
+	// Add neutral tiles (faction_id should be null)
+	const neutralTilesWithAttackable = (fogData.neutral_tiles ?? []).map((t: ApiTile) => ({
+		...t,
+		faction_id: null,
+		is_attackable: false  // Будет проставлено позже в applyAttackableFlags
+	}));
+	tiles.push(...neutralTilesWithAttackable);
+	(fogData.neutral_tiles ?? []).forEach((t: ApiTile) => visibleTileIds.add(t.id));
+	
+	// Combine all mines (and add their IDs to visibleTileIds!)
+	const mines: ApiMine[] = [];
+	
+	// Add my faction mines (with faction_id!)
+	if (fogData.my_faction?.mines) {
+		const myMines = fogData.my_faction.mines.map(m => ({
+			...m,
+			faction_id: fogData.my_faction!.id,  // Проставляем faction_id
+			is_attackable: false
+		}));
+		mines.push(...myMines);
+		myMines.forEach(m => visibleTileIds.add(m.id));
+		console.log('⛏️ [INIT] Added my faction mines:', myMines.length);
+	}
+	
+	// Add enemy faction mines (with faction_id!)
+	fogData.visible_enemy_factions.forEach(faction => {
+		const enemyMinesSrc = Array.isArray((faction as any).mines)
+			? (faction as any).mines
+			: (Array.isArray((faction as any).visible_mines) ? (faction as any).visible_mines : []);
+		const enemyMines = enemyMinesSrc.map((m: ApiMine) => ({
+			...m,
+			faction_id: faction.id,  // Проставляем faction_id
+			is_attackable: false
+		}));
+		mines.push(...enemyMines);
+		enemyMines.forEach((m: ApiMine) => visibleTileIds.add(m.id));
+	});
+	
+	// Add neutral mines
+	const neutralMines = (fogData.neutral_mines ?? []).map((m: ApiMine) => ({
+		...m,
+		faction_id: null,
+		is_attackable: false  // Будет проставлено позже в applyAttackableFlags
+	}));
+	mines.push(...neutralMines);
+	neutralMines.forEach(m => visibleTileIds.add(m.id));  // Добавляем ID шахт в visible
+	
+	// Проставляем is_attackable флаги на основе соседства с тайлами клиентской фракции
+	applyAttackableFlags(tiles, mines, clientFactionId);
+	
+	console.log('✅ [DEBUG] Fog of war data processed:', {
+		totalTiles: tiles.length,
+		totalMines: mines.length,
+		totalFactions: (fogData.my_faction ? 1 : 0) + fogData.visible_enemy_factions.length,
+		visibleTileIds: visibleTileIds.size,
+		clientFactionId,
+	});
+	
+	return {
+		tiles,
+		mines,
+		visibleTileIds,
+		clientFactionId,
+		eventsData,
+		factionsData,
+	};
 }
 
 // Combined fetch function that loads all data and saves to localStorage

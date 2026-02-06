@@ -13,6 +13,7 @@ interface NotifyBannerProps {
   settleOffsetPx?: number; // Насколько ниже базовой позиции будет конечная точка
   zIndex?: number;
   onClose?: () => void;
+  isRussian?: boolean; // Для условного размера шрифта таймера
 }
 
 function getPalette(palette: 'green' | 'red') {
@@ -39,6 +40,7 @@ export default function NotifyBanner({
   settleOffsetPx = 0,
   zIndex = 50,
   onClose,
+  isRussian = false,
 }: NotifyBannerProps): ReactElement {
   const [phase, setPhase] = React.useState<'hidden' | 'drop' | 'normal'>('hidden');
   const [contentHeight, setContentHeight] = React.useState(58);
@@ -75,10 +77,8 @@ export default function NotifyBanner({
     }
   }, [text, isVisible]);
 
-  // Гарантируем зазор 42px от верха родителя до НИЗА баннера: top = -(высота баннера + 42)
-  const BANNER_HEIGHT = 58;
-  const CLEARANCE = 42;
-  const baseTopPx = -(BANNER_HEIGHT + CLEARANCE) + settleOffsetPx; // конечная позиция ниже на settleOffsetPx
+  // Упрощенная логика позиционирования: баннер позиционируется от верха родителя
+  const baseTopPx = 0 + settleOffsetPx; // конечная позиция
 
   const styleByPhase = () => {
     switch (phase) {
@@ -159,6 +159,10 @@ export default function NotifyBanner({
         const fillMs = baseMs;
         const strokeMs = baseMs + 400; // контур двигается на 0.4с медленнее
 
+        // Разделяем текст на части: основной текст и таймер
+        const timerRegex = /(\d{2}:\d{2}:\d{2})/;
+        const parts = text.split(timerRegex);
+
         return (
           <>
             {/* Stroke слой */}
@@ -173,10 +177,16 @@ export default function NotifyBanner({
               zIndex: 10,
               color: 'transparent',
               wordWrap: 'break-word',
-              whiteSpace: 'normal',
+              whiteSpace: 'pre-line',
               lineHeight: '1.4',
             } as React.CSSProperties}>
-              {text}
+              {parts.map((part, idx) => {
+                // Если часть соответствует паттерну времени, не применяем uppercase и увеличиваем для русского
+                if (timerRegex.test(part)) {
+                  return <span key={idx} style={{ textTransform: 'none', fontSize: isRussian ? '15px' : undefined }}>{part}</span>;
+                }
+                return <span key={idx}>{part}</span>;
+              })}
             </div>
             {/* Fill слой */}
             <div 
@@ -195,10 +205,16 @@ export default function NotifyBanner({
                 textShadow: 'none',
                 color: paletteVals.textColor,
                 wordWrap: 'break-word',
-                whiteSpace: 'normal',
+                whiteSpace: 'pre-line',
                 lineHeight: '1.4',
               } as React.CSSProperties}>
-              {text}
+              {parts.map((part, idx) => {
+                // Если часть соответствует паттерну времени, не применяем uppercase и увеличиваем для русского
+                if (timerRegex.test(part)) {
+                  return <span key={idx} style={{ textTransform: 'none', fontSize: isRussian ? '15px' : undefined }}>{part}</span>;
+                }
+                return <span key={idx}>{part}</span>;
+              })}
             </div>
           </>
         );

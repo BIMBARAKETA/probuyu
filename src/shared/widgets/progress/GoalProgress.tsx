@@ -3,6 +3,7 @@ import React from 'react';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 import coinIcon from '../../../assets/common/coin.png';
+import { useTranslation } from '../../../localization';
 
 interface GoalProgressProps {
   current?: number;  // Текущее значение цели
@@ -19,6 +20,7 @@ export default function GoalProgress({
   left = 14,
   fontSize,
 }: GoalProgressProps): ReactElement {
+  const { t } = useTranslation();
   return (
     <div style={{
       position: 'absolute',
@@ -50,7 +52,7 @@ export default function GoalProgress({
             left: 0,
             zIndex: 1
           } as React.CSSProperties}>
-            Goal: {current}/{max}
+            {t('map/gold_contribution/goal_label')} {current}/{max}
           </div>
           {/* Заливка (fill) */}
           <div style={{
@@ -62,7 +64,7 @@ export default function GoalProgress({
             left: 0,
             zIndex: 2
           } as React.CSSProperties}>
-            Goal: {current}/{max}
+            {t('map/gold_contribution/goal_label')} {current}/{max}
           </div>
           {/* Невидимый текст для сохранения размера */}
           <div style={{
@@ -71,7 +73,7 @@ export default function GoalProgress({
             whiteSpace: 'nowrap',
             visibility: 'hidden'
           } as React.CSSProperties}>
-            Goal: {current}/{max}
+            {t('map/gold_contribution/goal_label')} {current}/{max}
           </div>
         </div>
         <div style={{

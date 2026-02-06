@@ -15,7 +15,7 @@ function TopBarBackground(): ReactElement {
 	return (
 		<div style={{ 
 			position: 'absolute', 
-			top: 0, 
+			bottom: 0, 
 			left: 0,
 			right: 0,
 			width: '100%', 
@@ -58,12 +58,14 @@ function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; i
 				}} 
 			/>
 			{/* Панель с значением */}
-			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, width: 79, height: 28, border: `0.5px solid ${colors.black}` }}>
-				<div style={{ position: 'absolute', top: 7.5, left: 1, width: 79, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
-				<div style={{ width: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8 }} />
+			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, minWidth: 79, height: 28, border: `0.5px solid ${colors.black}`, display: 'inline-block' }}>
+				<div style={{ position: 'absolute', top: 7.5, left: 1, right: 0, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
+				<div style={{ minWidth: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8, paddingLeft: 24, paddingRight: 10, boxSizing: 'border-box', display: 'inline-block' }}>
+					<span style={{ visibility: 'hidden', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, whiteSpace: 'nowrap' }}>{formattedAmount}</span>
+				</div>
 				<div style={{ 
 					...BoldTitle({ 
-						position: { top: 7, right: 12, bottom: 8, left: 28 }
+						position: { top: 7, right: 10, bottom: 8, left: 24 }
 					}),
 					fontSize: 16,
 					lineHeight: '20px',
@@ -94,7 +96,7 @@ function PlayerAvatar({
 			style={{
 				position: 'absolute',
 				left: '16px',
-				top: '6px',
+				bottom: '14px',
 				width: '48px',
 				height: '48px',
 				cursor: onClick ? 'pointer' : 'default',
@@ -102,16 +104,16 @@ function PlayerAvatar({
 			}}
 			onClick={onClick}
 		>
-			{/* Green frame with avatar */}
-			<div style={{
-				position: 'absolute',
-				left: 0,
-				top: 0,
-				padding: '2px',
-				background: colors.green,
-				borderRadius: '10px',
-				zIndex: 2,
-			}}>
+		{/* Green frame with avatar */}
+		<div style={{
+			position: 'absolute',
+			left: 0,
+			bottom: 0,
+			padding: '2px',
+			background: colors.green,
+			borderRadius: '10px',
+			zIndex: 2,
+		}}>
 				<div style={{
 					width: '44px',
 					height: '44px',
@@ -165,7 +167,7 @@ export default function TopBar({
 
 	return (
 		<>
-			<div style={{ position: 'relative', width: '100%', height: 'calc(68px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
+			<div style={{ position: 'relative', width: '100%', height: 'calc(122px + var(--safe-area-top))', paddingTop: 'var(--safe-area-top)', boxSizing: 'border-box' }}>
 				<TopBarBackground />
 				
 				{/* Player Avatar */}
@@ -174,18 +176,18 @@ export default function TopBar({
 						avatarUrl={avatarUrl}
 						onClick={() => setShowProfile(true)}
 					/>
-				)}
-				
-				{/* Полоса с показателями: атака, защита, монетки */}
-				<div style={{ 
-					position: 'absolute', 
-					right: '16px',
-					top: '16px',
-					display: 'flex', 
-					alignItems: 'center', 
-					gap: '12px',
-					zIndex: 3
-				}}>
+			)}
+			
+		{/* Полоса с показателями: атака, защита, монетки */}
+			<div style={{ 
+				position: 'absolute', 
+				right: '16px',
+				bottom: '20px',
+				display: 'flex', 
+				alignItems: 'center', 
+				gap: '12px',
+				zIndex: 3
+			}}>
 					{/* Атака */}
 					{attack !== undefined && (
 						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
@@ -222,16 +224,12 @@ export default function TopBar({
 					setCurrentScreen('EVENTS'); 
 					setShowProfile(false);
 				}}
-				onOpenEconomy={() => { 
-					setCurrentScreen('ECONOMY'); 
-					setShowProfile(false); 
-				}}
-				onOpenReferral={() => { 
-					setCurrentScreen('REFERRAL'); 
-					setShowProfile(false); 
-				}}
-				onOpenSettings={() => { 
-					setCurrentScreen('SETTINGS'); 
+			onOpenEconomy={() => { 
+				setCurrentScreen('ECONOMY'); 
+				setShowProfile(false); 
+			}}
+			onOpenSettings={() => { 
+				setCurrentScreen('SETTINGS');
 					setShowProfile(false); 
 				}}
 				onOpenHelp={() => { 
@@ -248,6 +246,7 @@ export default function TopBar({
 	)}
 
 	{/* Economy / Referral / Settings теперь открываются как полноценные экраны через currentScreen */}
+	
 	</>
 	);
 }

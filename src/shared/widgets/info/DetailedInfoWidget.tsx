@@ -17,7 +17,7 @@ interface BlockTexts {
 }
 
 interface InfoBlocksConfig {
-	count: 2 | 4; // Количество блоков
+	count: 2 | 3 | 4; // Количество блоков
 	height?: number; // Высота каждого блока (по умолчанию 58)
 	blocks: BlockTexts[]; // Тексты для каждого блока
 }
@@ -50,6 +50,12 @@ const improvedTileAssets = import.meta.glob('../../../assets/map/illustrations_w
 	import: 'default',
 }) as Record<string, string>;
 
+const capitalTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/capitals/**/*.webp', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+}) as Record<string, string>;
+
 const mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', {
 	eager: true,
 	query: '?url',
@@ -59,16 +65,22 @@ const mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine
 interface DetailedInfoWidgetProps {
 	top?: number;
 	bottomText?: string;
-	topHeaders?: string[];
+	topHeaders?: string | string[]; // Один текст (строка) или два текста (массив)
 	infoBlocks?: InfoBlocksConfig;
 	tileData?: TileData; // Данные тайла для отображения картинки
 	mineData?: MineData; // Данные шахты для отображения картинки
+	language?: string; // Язык для динамических размеров шрифтов
+	isCapital?: boolean; // Показать метку "столица" поверх картинки
 }
 
 // Компонент для текстов внутри инфоблока
-function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts; blockTop: number; blockLeft: number }): ReactElement {
+function BlockTextsComponent({ block, blockTop, blockLeft, language }: { block: BlockTexts; blockTop: number; blockLeft: number; language?: string }): ReactElement {
 	// Проверяем, какой режим используется
 	const isExtendedMode = block.text1 !== undefined || block.value1 !== undefined || block.text3 !== undefined;
+	
+	// Размер шрифта для text3 с учетом языка
+	const isRussian = language === 'ru';
+	const text3FontSize = isRussian ? 10 : 12;
 	
 	if (isExtendedMode) {
 		// Режим 2: Расширенный (3 текста)
@@ -159,7 +171,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 						{/* Черная обводка */}
 						<div
 							style={{
-								...SmallTextStroke({ fontSize: 12 }),
+								...SmallTextStroke({ fontSize: text3FontSize }),
 								position: 'absolute',
 								left: '50%',
 								transform: 'translateX(-50%)',
@@ -173,7 +185,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 						{/* Белая заливка */}
 						<div
 							style={{
-								...SmallTextFill({ fontSize: 12 }),
+								...SmallTextFill({ fontSize: text3FontSize }),
 								position: 'absolute',
 								left: '50%',
 								transform: 'translateX(-50%)',
@@ -186,7 +198,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...SmallTextFill({ fontSize: 12 }),
+								...SmallTextFill({ fontSize: text3FontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -282,7 +294,7 @@ function BlockTextsComponent({ block, blockTop, blockLeft }: { block: BlockTexts
 }
 
 // Функция для получения пути к изображению тайла
-function getTileImagePath(tileData: TileData): string {
+function getTileImagePath(tileData: TileData, isCapital?: boolean): string {
 	const zoneNames: Record<TileData['zone'], string> = {
 		NORTH: 'north',
 		EAST: 'east',
@@ -292,6 +304,13 @@ function getTileImagePath(tileData: TileData): string {
 	
 	const zoneName = zoneNames[tileData.zone];
 	
+	if (isCapital) {
+		// Capitals: capitals/{zone}/lvl_{level}.webp
+		const key = `../../../assets/map/illustrations_webp/capitals/${zoneName}/lvl_${tileData.level}.webp`;
+		// fallback на lvl_1 если вдруг пришёл уровень вне диапазона ассетов
+		return capitalTileAssets[key] ?? capitalTileAssets[`../../../assets/map/illustrations_webp/capitals/${zoneName}/lvl_1.webp`] ?? '';
+	}
+
 	if (tileData.level === 1) {
 		// Level 1: default_tiles/{zone}_{texture+1}.webp
 		const textureNum = tileData.texture + 1;
@@ -333,7 +352,9 @@ export default function DetailedInfoWidget({
 	topHeaders,
 	infoBlocks,
 	tileData,
-	mineData
+	mineData,
+	language,
+	isCapital,
 }: DetailedInfoWidgetProps): ReactElement {
 	// Константы для размеров
 	const innerWidth = 314;
@@ -343,7 +364,11 @@ export default function DetailedInfoWidget({
 	const blockWidth = 164; // Ширина инфо-блока
 	
 	// Высота для topHeaders (если есть)
-	const topHeadersHeight = (topHeaders && topHeaders.length > 0) ? 64 : 0; // Высота под верхние заголовки
+	// Если передана строка или массив с одним элементом - высота меньше (только один текст)
+	// Если массив из двух элементов - полная высота
+	const topHeadersHeight = topHeaders 
+		? (typeof topHeaders === 'string' || topHeaders.length === 1 ? 40 : 64) 
+		: 0;
 	
 	// Высота для bottomText (если есть)
 	const bottomTextHeight = bottomText ? 38 : 0; // Высота под нижний текст
@@ -353,7 +378,7 @@ export default function DetailedInfoWidget({
 	
 	// Высота для infoBlocks (если есть)
 	const infoBlocksHeight = infoBlocks 
-		? (infoBlocks.count === 4 ? blockHeight + 59 : blockHeight)
+		? (infoBlocks.count === 4 || infoBlocks.count === 3 ? blockHeight + 59 : blockHeight)
 		: 0;
 	
 	// Базовая высота контейнера (прямоугольник + отступы)
@@ -393,85 +418,97 @@ export default function DetailedInfoWidget({
 				}}
 			>
 				{/* Top Headers - отображается только если передан */}
-			{topHeaders && topHeaders.length > 0 && (
-				<>
-					{/* Первый заголовок - fontSize 24, top 10, left 14 */}
-					{topHeaders[0] && (
-						<div style={{ position: 'absolute', top: 10, left: 14 }}>
-							{/* Черная обводка (stroke) */}
-							<div
-								style={{
-									...MediumValueTextStroke({ fontSize: 24 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[0]}
+			{topHeaders && (() => {
+				// Нормализуем topHeaders к массиву
+				const headersArray = typeof topHeaders === 'string' ? [topHeaders] : topHeaders;
+				const isSingleHeader = headersArray.length === 1;
+				
+				// Уменьшаем шрифт на 4px для русского языка
+				const isRussian = language === 'ru';
+				const firstHeaderFontSize = isRussian ? 20 : 24;
+				const secondHeaderFontSize = isRussian ? 16 : 20;
+				
+				return (
+					<>
+						{/* Первый заголовок - fontSize 24 (22 для русского), top 10, left 14 */}
+						{headersArray[0] && (
+							<div style={{ position: 'absolute', top: isSingleHeader ? 10 : 10, left: 14 }}>
+								{/* Черная обводка (stroke) */}
+								<div
+									style={{
+										...MediumValueTextStroke({ fontSize: firstHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[0]}
+								</div>
+								{/* Белая заливка (fill) */}
+								<div
+									style={{
+										...MediumValueTextFill({ fontSize: firstHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[0]}
+								</div>
+								{/* Невидимый текст для сохранения размера */}
+								<div
+									style={{
+										...MediumValueTextFill({ fontSize: firstHeaderFontSize }),
+										visibility: 'hidden',
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[0]}
+								</div>
 							</div>
-							{/* Белая заливка (fill) */}
-							<div
-								style={{
-									...MediumValueTextFill({ fontSize: 24 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[0]}
+						)}
+						
+						{/* Второй заголовок - fontSize 20 (18 для русского), top 38, left 14, синий шрифт */}
+						{/* Отображается только если есть второй элемент в массиве */}
+						{!isSingleHeader && headersArray[1] && (
+							<div style={{ position: 'absolute', top: 38, left: 14 }}>
+								{/* Синяя обводка (stroke) */}
+								<div
+									style={{
+										...SmallTextStroke({ fontSize: secondHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[1]}
+								</div>
+								{/* Белая заливка (fill) */}
+								<div
+									style={{
+										...SmallTextFill({ fontSize: secondHeaderFontSize }),
+										position: 'absolute',
+										left: 0,
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[1]}
+								</div>
+								{/* Невидимый текст для сохранения размера */}
+								<div
+									style={{
+										...SmallTextFill({ fontSize: secondHeaderFontSize }),
+										visibility: 'hidden',
+										whiteSpace: 'nowrap',
+									} as React.CSSProperties}
+								>
+									{headersArray[1]}
+								</div>
 							</div>
-							{/* Невидимый текст для сохранения размера */}
-							<div
-								style={{
-									...MediumValueTextFill({ fontSize: 24 }),
-									visibility: 'hidden',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[0]}
-							</div>
-						</div>
-					)}
-					
-					{/* Второй заголовок - fontSize 20, top 38, left 14, синий шрифт */}
-					{topHeaders[1] && (
-						<div style={{ position: 'absolute', top: 38, left: 14 }}>
-							{/* Синяя обводка (stroke) */}
-							<div
-								style={{
-									...SmallTextStroke({ fontSize: 20 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[1]}
-							</div>
-							{/* Белая заливка (fill) */}
-							<div
-								style={{
-									...SmallTextFill({ fontSize: 20 }),
-									position: 'absolute',
-									left: 0,
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[1]}
-							</div>
-							{/* Невидимый текст для сохранения размера */}
-							<div
-								style={{
-									...SmallTextFill({ fontSize: 20 }),
-									visibility: 'hidden',
-									whiteSpace: 'nowrap',
-								} as React.CSSProperties}
-							>
-								{topHeaders[1]}
-							</div>
-						</div>
-					)}
-				</>
-			)}
+						)}
+					</>
+				);
+			})()}
 			
 			{/* Внутренний прямоугольник 314x160 */}
 			<div
@@ -640,6 +677,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[0]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{infoBlocks.blocks[1] && (
@@ -647,6 +685,137 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
+						/>
+					)}
+				</>
+			)}
+			
+			{/* Info Blocks для 3 блоков */}
+			{infoBlocks && infoBlocks.count === 3 && (
+				<>
+					{/* Верхний ряд - 2 блока */}
+					{/* Первый блок (верхний левый) - фон */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							left: -1,
+							width: blockWidth,
+							height: blockHeight,
+							background: colors.blue_container,
+							zIndex: 43,
+						}}
+					/>
+					{/* Первый блок (верхний левый) - контур */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							left: -1,
+							width: blockWidth,
+							height: blockHeight,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
+							pointerEvents: 'none',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Второй блок (верхний правый) - фон */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							right: -1,
+							width: blockWidth,
+							height: blockHeight,
+							background: colors.blue_container,
+							zIndex: 43,
+						}}
+					/>
+					{/* Второй блок (верхний правый) - контур */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59 - 1,
+							right: -1,
+							width: blockWidth,
+							height: blockHeight,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
+							pointerEvents: 'none',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Вертикальная линия между верхними блоками */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: 59,
+							left: '50%',
+							transform: 'translateX(-50%)',
+							width: 1,
+							height: blockHeight - 2,
+							background: 'rgba(255, 255, 255, 0.2)',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Нижний ряд - 1 блок на всю ширину */}
+					{/* Третий блок (нижний на всю ширину) - фон */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: -1,
+							left: -1,
+							right: -1,
+							width: innerWidth + (padding * 2) + 2,
+							height: 58,
+							background: colors.blue_container,
+							zIndex: 43,
+						}}
+					/>
+					{/* Третий блок (нижний на всю ширину) - контур */}
+					<div
+						style={{
+							position: 'absolute',
+							bottom: -1,
+							left: -1,
+							right: -1,
+							width: innerWidth + (padding * 2) + 2,
+							height: 58,
+							borderTop: `1px solid rgba(255, 255, 255, 0.2)`,
+							pointerEvents: 'none',
+							zIndex: 46,
+						}}
+					/>
+					
+					{/* Тексты для блоков */}
+					{/* Верхний левый блок */}
+					{infoBlocks.blocks[0] && (
+						<BlockTextsComponent 
+							block={infoBlocks.blocks[0]}
+							blockTop={totalHeight - blockHeight - 59}
+							blockLeft={blockWidth / 2}
+							language={language}
+						/>
+					)}
+					{/* Верхний правый блок */}
+					{infoBlocks.blocks[1] && (
+						<BlockTextsComponent 
+							block={infoBlocks.blocks[1]}
+							blockTop={totalHeight - blockHeight - 59}
+							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
+						/>
+					)}
+					{/* Нижний блок на всю ширину */}
+					{infoBlocks.blocks[2] && (
+						<BlockTextsComponent 
+							block={infoBlocks.blocks[2]}
+							blockTop={totalHeight - 58}
+							blockLeft={(innerWidth + (padding * 2)) / 2}
+							language={language}
 						/>
 					)}
 				</>
@@ -796,6 +965,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[0]}
 							blockTop={totalHeight - blockHeight - 59}
 							blockLeft={blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{/* Верхний правый блок */}
@@ -804,6 +974,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[1]}
 							blockTop={totalHeight - blockHeight - 59}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{/* Нижний левый блок */}
@@ -812,6 +983,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[2]}
 							blockTop={totalHeight - 58}
 							blockLeft={blockWidth / 2}
+							language={language}
 						/>
 					)}
 					{/* Нижний правый блок */}
@@ -820,6 +992,7 @@ export default function DetailedInfoWidget({
 							block={infoBlocks.blocks[3]}
 							blockTop={totalHeight - 58}
 							blockLeft={innerWidth + (padding * 2) - blockWidth / 2}
+							language={language}
 						/>
 					)}
 				</>
@@ -829,7 +1002,7 @@ export default function DetailedInfoWidget({
 			{/* Картинка тайла в центре - вынесена за пределы контейнера с overflow, чтобы не обрезалась */}
 			{(mineData || tileData) && (
 				<img
-					src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData) : ''}
+					src={mineData ? getMineImagePath(mineData) : tileData ? getTileImagePath(tileData, isCapital) : ''}
 					alt={mineData ? "mine" : "tile"}
 					style={{
 						position: 'absolute',

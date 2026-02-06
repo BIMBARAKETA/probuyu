@@ -5,6 +5,12 @@ import { RendererManager } from './RendererManager';
 import type { RenderData } from './IMapRenderer';
 import { MOCK_MODE } from '../../config';
 
+// ОПТИМИЗАЦИЯ: Интерфейс для хранения последних данных рендера
+interface LastRenderData extends RenderData {
+	// Маркер для проверки инициализации
+	initialized: boolean;
+}
+
 // Import BattleInteractionType from old implementation
 type BattleInteractionType = 'our_attack' | 'enemy_attack_our_tile' | 'other_battle' | null;
 
@@ -28,6 +34,10 @@ interface HexGridCanvasProps {
 	getBattleTimeRemaining?: (event: ApiEvent) => number;
 	factions?: FactionListItem[];
 	tileDamage?: Record<string, number>; // tile_id/mine_id -> current HP
+	visibleTileIds?: Set<string>; // FOG OF WAR: Set of visible tile IDs
+	onRenderComplete?: () => void; // Callback когда карта полностью отрисована
+	onViewportChange?: (viewport: { x: number; y: number; scale: number }) => void; // Callback при изменении viewport
+	onRendererError?: (error: string) => void; // Callback если рендерер не смог инициализироваться
 }
 
 /**
@@ -48,11 +58,30 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		immunityOutcomeByKey = {},
 		tileDamage = {},
 		onTileClick,
+		visibleTileIds,
+		onRenderComplete,
+		onViewportChange,
+		onRendererError,
 	} = props;
 	
 	// Canvas reference
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
+	
+	// Храним onRenderComplete в ref чтобы всегда использовать актуальную версию
+	const onRenderCompleteRef = useRef(onRenderComplete);
+	useEffect(() => {
+		onRenderCompleteRef.current = onRenderComplete;
+	}, [onRenderComplete]);
+
+	// Храним onRendererError в ref чтобы всегда использовать актуальную версию
+	const onRendererErrorRef = useRef(onRendererError);
+	useEffect(() => {
+		onRendererErrorRef.current = onRendererError;
+	}, [onRendererError]);
+	
+	// ОПТИМИЗАЦИЯ: Ref для хранения последних данных (чтобы не пересоздавать при каждом view изменении)
+	const lastRenderDataRef = useRef<LastRenderData | null>(null);
 	
 	// Renderer manager
 	const rendererManagerRef = useRef<RendererManager | null>(null);
@@ -81,7 +110,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const mapWidth = ORIGIN_X + cols * DIAG_DX + (rows - 1) * Math.abs(LINE_DX + ROW_SHIFT_X) + hexWidth * 2;
 		const mapHeight = ORIGIN_Y + cols * DIAG_DY + (rows - 1) * (LINE_DY + ROW_SHIFT_Y) + hexHeight * 2;
 		
-		return { mapWidth, mapHeight };
+		return { mapWidth, mapHeight, rows, cols };
 	}, [cols, rows, tileWidth, tileHeight]);
 	
 	// Maximum scale constant
@@ -190,99 +219,399 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
 		// В моковом режиме отключаем все ограничения
 		if (MOCK_MODE) {
+			// console.log('🔒 [DEBUG] constrainView: MOCK_MODE, no constraints');
 			return view;
 		}
 		
 		// Constrain scale
 		const constrainedScale = Math.max(minScale, Math.min(MAX_SCALE, view.scale));
 		
-		// Границы в world-координатах фиксированы, применяем их с текущим масштабом
-		// view.x и view.y - это screen-координаты, границы - в world-координатах
-		// Преобразуем границы из world в screen для текущего масштаба
-		const minX = mapBoundaries.minWorldX * constrainedScale;
-		const maxX = mapBoundaries.maxWorldX * constrainedScale - canvasSize.width;
-		const constrainedX = Math.max(minX, Math.min(maxX, view.x));
+		// Получаем границы допустимой области видимости из renderer (красный прямоугольник)
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) {
+			// console.log('🔒 [DEBUG] constrainView: renderer not ready');
+			// Если границы не готовы, возвращаем view без изменений
+			return { ...view, scale: constrainedScale };
+		}
 		
-		const minY = mapBoundaries.minWorldY * constrainedScale;
-		const maxY = mapBoundaries.maxWorldY * constrainedScale - canvasSize.height;
-		const constrainedY = Math.max(minY, Math.min(maxY, view.y));
+		// Проверяем что метод существует (WebGLRenderer)
+		if (!('getViewportBounds' in renderer)) {
+			// console.log('🔒 [DEBUG] constrainView: getViewportBounds method not found');
+			return { ...view, scale: constrainedScale };
+		}
 		
-		return {
+		const bounds = (renderer as any).getViewportBounds();
+		
+		// Проверяем что границы инициализированы
+		if (bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0) {
+			// console.log('🔒 [DEBUG] constrainView: bounds not initialized yet, using unconstrained view');
+			return { ...view, scale: constrainedScale };
+		}
+		
+		// Вычисляем размеры красного прямоугольника в world координатах
+		const boundsWidth = bounds.maxX - bounds.minX;
+		const boundsHeight = bounds.maxY - bounds.minY;
+		
+		// Вычисляем минимальный scale, при котором bounds полностью помещается в canvas
+		// (красный прямоугольник должен всегда заполнять экран целиком)
+		const minScaleX = canvasSize.width / boundsWidth;
+		const minScaleY = canvasSize.height / boundsHeight;
+		const minAllowedScale = Math.max(minScaleX, minScaleY);
+		
+		// Ограничиваем scale: не меньше minAllowedScale, не больше MAX_SCALE
+		const finalConstrainedScale = Math.max(minAllowedScale, Math.min(MAX_SCALE, view.scale));
+		
+		// console.log('🔒 [DEBUG] constrainView called:', {
+		// 	inputView: { x: view.x.toFixed(0), y: view.y.toFixed(0), scale: view.scale.toFixed(2) },
+		// 	bounds: { minX: bounds.minX.toFixed(0), maxX: bounds.maxX.toFixed(0), minY: bounds.minY.toFixed(0), maxY: bounds.maxY.toFixed(0) },
+		// 	canvasSize: { width: canvasSize.width, height: canvasSize.height },
+		// 	boundsSize: { width: boundsWidth.toFixed(0), height: boundsHeight.toFixed(0) },
+		// 	scaleConstraints: { 
+		// 		minAllowed: minAllowedScale.toFixed(2), 
+		// 		maxAllowed: MAX_SCALE.toFixed(2),
+		// 		input: view.scale.toFixed(2),
+		// 		output: finalConstrainedScale.toFixed(2)
+		// 	}
+		// });
+		
+		// Границы определяют world-координаты допустимой области (красный прямоугольник)
+		// view.x, view.y - позиция камеры в world координатах
+		// Спрайт на экране: screenX = worldX * scale - view.x
+		
+		// Левый край canvas показывает world координату: view.x / scale
+		// Правый край canvas показывает: (view.x + canvas.width) / scale
+		// Нам нужно: bounds.minX <= view.x/scale И (view.x + canvas.width)/scale <= bounds.maxX
+		
+		// Ограничения для view.x:
+		// view.x >= bounds.minX * scale  (левый край не левее bounds.minX)
+		// view.x <= bounds.maxX * scale - canvas.width  (правый край не правее bounds.maxX)
+		
+		const minViewX = bounds.minX * finalConstrainedScale;
+		const maxViewX = bounds.maxX * finalConstrainedScale - canvasSize.width;
+		const minViewY = bounds.minY * finalConstrainedScale;
+		const maxViewY = bounds.maxY * finalConstrainedScale - canvasSize.height;
+		
+		// console.log('🔒 [DEBUG] Calculated limits:', {
+		// 	minViewX: minViewX.toFixed(0),
+		// 	maxViewX: maxViewX.toFixed(0),
+		// 	minViewY: minViewY.toFixed(0),
+		// 	maxViewY: maxViewY.toFixed(0)
+		// });
+		
+		// Если canvas больше чем допустимая область, центрируем
+		let constrainedX: number;
+		let constrainedY: number;
+		
+		if (minViewX > maxViewX) {
+			// Canvas шире чем bounds, центрируем по X
+			constrainedX = (minViewX + maxViewX) / 2;
+			// console.log('🔒 [DEBUG] Canvas wider than bounds, centering X at', constrainedX.toFixed(0));
+		} else {
+			constrainedX = Math.max(minViewX, Math.min(maxViewX, view.x));
+		}
+		
+		if (minViewY > maxViewY) {
+			// Canvas выше чем bounds, центрируем по Y
+			constrainedY = (minViewY + maxViewY) / 2;
+			// console.log('🔒 [DEBUG] Canvas taller than bounds, centering Y at', constrainedY.toFixed(0));
+		} else {
+			constrainedY = Math.max(minViewY, Math.min(maxViewY, view.y));
+		}
+		
+		const result = {
 			x: constrainedX,
 			y: constrainedY,
-			scale: constrainedScale
+			scale: finalConstrainedScale
 		};
-	}, [minScale, mapBoundaries, canvasSize.width, canvasSize.height]);
+		
+		// const wasConstrained = constrainedX !== view.x || constrainedY !== view.y;
+		// if (wasConstrained) {
+		// 	console.log('🔒 [DEBUG] View WAS constrained:', {
+		// 		before: { x: view.x.toFixed(0), y: view.y.toFixed(0) },
+		// 		after: { x: constrainedX.toFixed(0), y: constrainedY.toFixed(0) }
+		// 	});
+		// }
+		
+		return result;
+	}, [minScale, canvasSize.width, canvasSize.height]);
 	
-	// Calculate initial view (centered map)
+	// Calculate initial view (centered on player's faction tiles)
 	const initialView = React.useMemo(() => {
 		if (canvasSize.width === 0 || canvasSize.height === 0) {
 			return { x: 0, y: 0, scale: 1.0 };
 		}
 		
-		// 🎯 НАЧАЛЬНЫЙ ЗУМ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
-		// Варианты:
-		// const scale = minScale;                    // Минимальный зум
-		// const scale = minScale * 1.5;              // В 1.5 раза больше минимального
-		// const scale = (minScale + MAX_SCALE) / 2;  // Среднее между min и max
-		// const scale = MAX_SCALE;                   // Максимальный зум
-		const scale = MAX_SCALE / 2; // 👈 Установите нужное значение здесь
+		// 🎯 ЦЕНТРИРОВАНИЕ НА СТОЛИЦЕ СВОЕЙ ФРАКЦИИ (fallback: тайлы фракции -> все тайлы)
+		let centerTileX = 50; // Дефолт - центр карты
+		let centerTileY = 25;
+
+		// 1) Пытаемся центрироваться на столице моей фракции
+		const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
+		if (myFaction?.capital?.x != null && myFaction?.capital?.y != null) {
+			centerTileX = myFaction.capital.x;
+			centerTileY = myFaction.capital.y;
+		} else if (myFaction?.capital_tile_id) {
+			const capitalTile = apiTiles.find(t => t.id === myFaction.capital_tile_id);
+			if (capitalTile) {
+				centerTileX = capitalTile.x;
+				centerTileY = capitalTile.y;
+			}
+		} else {
+			// 2) Фолбэк: тайлы своей фракции (среднее)
+			const myFactionTiles = clientFactionId
+				? apiTiles.filter(t => t.faction_id === clientFactionId)
+				: [];
+
+			if (myFactionTiles.length > 0) {
+				const avgX = myFactionTiles.reduce((sum, t) => sum + t.x, 0) / myFactionTiles.length;
+				const avgY = myFactionTiles.reduce((sum, t) => sum + t.y, 0) / myFactionTiles.length;
+				centerTileX = avgX;
+				centerTileY = avgY;
+			} else if (apiTiles.length > 0) {
+				// 3) Фолбэк: все тайлы (среднее)
+				const avgX = apiTiles.reduce((sum, t) => sum + t.x, 0) / apiTiles.length;
+				const avgY = apiTiles.reduce((sum, t) => sum + t.y, 0) / apiTiles.length;
+				centerTileX = avgX;
+				centerTileY = avgY;
+			}
+		}
 		
-		const scaledMapWidth = mapDimensions.mapWidth * scale;
-		const scaledMapHeight = mapDimensions.mapHeight * scale;
+		// Конвертируем тайловые координаты в world-координаты
+		// Используем ТУ ЖЕ формулу что и в PixiHexGrid.apiCoordsToScreen()
+		const DIAG_DX = 79.06;
+		const DIAG_DY = 12.19;
+		const LINE_DX = 22.61;
+		const LINE_DY = 67.0;
+		const ROW_SHIFT_X = -tileWidth * 1.35;
+		const ROW_SHIFT_Y = -tileHeight / 1.5;
+		const ORIGIN_X = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_X);
+		const ORIGIN_Y = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_Y);
 		
-		// Центрируем карту по середине
-		const centerX = (scaledMapWidth - canvasSize.width) / 2;
-		const centerY = (scaledMapHeight - canvasSize.height) / 2;
+		const centerWorldX = ORIGIN_X + centerTileX * DIAG_DX + centerTileY * LINE_DX + centerTileY * ROW_SHIFT_X;
+		const centerWorldY = ORIGIN_Y + centerTileX * DIAG_DY + centerTileY * LINE_DY + centerTileY * ROW_SHIFT_Y;
 		
-		// 🎯 СМЕЩЕНИЕ НАЧАЛЬНОЙ ПОЗИЦИИ КАРТЫ
-		// view.x/y - это позиция КАМЕРЫ (левый верхний угол видимой области)
-		// Для показа ЛЕВОЙ части: уменьшаем view.x (отрицательное offset)
-		// Для показа НИЖНЕЙ части: увеличиваем view.y (положительное offset)
-		const offsetX = -1650;  // Еще левее (показываем левую часть карты)
-		const offsetY = 1050;    // Вниз (показываем нижнюю часть карты)
+		console.log(`🎯 [DEBUG] Center world coords: x=${centerWorldX.toFixed(0)}, y=${centerWorldY.toFixed(0)}`);
 		
-		const beforeConstraint = { x: centerX + offsetX, y: centerY + offsetY, scale };
+		// Начальный зум - максимальный
+		const scale = MAX_SCALE;
+		
+		// Вычисляем позицию камеры чтобы центрировать на этих координатах
+		const viewX = centerWorldX * scale - canvasSize.width / 2;
+		const viewY = centerWorldY * scale - canvasSize.height / 2;
+		
+		const beforeConstraint = { x: viewX, y: viewY, scale };
 		const afterConstraint = constrainView(beforeConstraint);
 		
-		// console.log(`🎯 [HexGridCanvasNew] Initial view:`);
-		// console.log(`   Before constraint: x=${beforeConstraint.x.toFixed(0)}, y=${beforeConstraint.y.toFixed(0)}`);
-		// console.log(`   After constraint:  x=${afterConstraint.x.toFixed(0)}, y=${afterConstraint.y.toFixed(0)}`);
-		// console.log(`   Offset applied: offsetX=${offsetX}, offsetY=${offsetY}`);
+		console.log(`🎯 [DEBUG] Initial view (unconstrained): x=${afterConstraint.x.toFixed(0)}, y=${afterConstraint.y.toFixed(0)}, scale=${afterConstraint.scale.toFixed(2)}`);
 		
 		return afterConstraint;
-	}, [minScale, mapDimensions, canvasSize, constrainView]);
+	}, [minScale, canvasSize, constrainView, apiTiles, factions, clientFactionId, tileWidth, tileHeight, mapDimensions.rows]);
 	
 	// View state (initialize with calculated initial view)
 	const [view, setView] = useState(initialView);
+
+	// Ref для текущих view значений (чтобы использовать актуальные при полном рендере)
+	// Держим рядом с view, чтобы можно было синхронно обновлять ref при установке initial view.
+	const viewRef = useRef(view);
+	viewRef.current = view;
+	
+	// Notify parent about viewport changes
+	useEffect(() => {
+		if (onViewportChange) {
+			onViewportChange({ x: view.x, y: view.y, scale: view.scale });
+		}
+	}, [view.x, view.y, view.scale, onViewportChange]);
 	
 	// Track if initial view has been set (to prevent resetting on data updates)
 	const initialViewSetRef = useRef(false);
+
+	// Track user interactions to avoid stealing camera after user panned/zoomed
+	const userInteractedRef = useRef(false);
+	// Track for which faction we already auto-centered on capital (so changing faction can re-center)
+	const autoCenteredCapitalForFactionIdRef = useRef<string | null>(null);
+	
+	// Track if viewport bounds have been applied
+	const boundsAppliedRef = useRef(false);
+	
+// Bounds применяются автоматически после рендера в RAF callback выше
+// Этот useEffect нужен только как fallback если что-то пошло не так
+React.useEffect(() => {
+	if (boundsAppliedRef.current) return;
+	if (!initialViewSetRef.current) return;
+	if (apiTiles.length === 0) return;
+	if (rendererStatus !== 'ready') return;
+	
+	// Проверяем через некоторое время если bounds всё ещё не применены
+	const fallbackTimer = setTimeout(() => {
+		if (boundsAppliedRef.current) return; // Уже применены
+		
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer || !('getViewportBounds' in renderer)) return;
+		
+		const bounds = (renderer as any).getViewportBounds();
+		if (!bounds || (bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) {
+			// console.log('🔒 [DEBUG] Bounds still not ready (fallback)');
+			return;
+		}
+		
+		// console.log('🔒 [DEBUG] Applying bounds constraints (fallback)');
+		setView(currentView => constrainView(currentView));
+		boundsAppliedRef.current = true;
+	}, 500); // Fallback через 500мс
+	
+	return () => clearTimeout(fallbackTimer);
+}, [rendererStatus, constrainView, apiTiles.length]);
 	
 	// Set initial view ONLY ONCE when canvas size becomes available
 	// DO NOT reset view when apiTiles, factions, or other data changes!
 	React.useEffect(() => {
-		if (canvasSize.width > 0 && canvasSize.height > 0 && !initialViewSetRef.current) {
-			// console.log('🎯 [HexGridCanvasNew] Setting initial view (first time only)');
+		if (canvasSize.width > 0 && canvasSize.height > 0 && !initialViewSetRef.current && apiTiles.length > 0) {
+			console.log('🎯 [DEBUG] Setting initial view ONCE with tiles data');
 			// Use functional update to access latest initialView without adding it to dependencies
 			setView(() => {
-				// Recalculate initial view at the moment of first render
-				const scale = MAX_SCALE / 2;
-				const scaledMapWidth = mapDimensions.mapWidth * scale;
-				const scaledMapHeight = mapDimensions.mapHeight * scale;
-				const centerX = (scaledMapWidth - canvasSize.width) / 2;
-				const centerY = (scaledMapHeight - canvasSize.height) / 2;
-				const offsetX = -1650;
-				const offsetY = 1050;
-				const calculatedView = { x: centerX + offsetX, y: centerY + offsetY, scale };
-				const constrainedView = constrainView(calculatedView);
-				// console.log('   View set to:', constrainedView);
-				return constrainedView;
+				// Recalculate initial view centered on capital of player's faction (fallbacks below)
+				const myFaction = clientFactionId ? factions.find(f => f.id === clientFactionId) : null;
+				let centerTileX: number | null = null;
+				let centerTileY: number | null = null;
+
+				if (myFaction?.capital?.x != null && myFaction?.capital?.y != null) {
+					centerTileX = myFaction.capital.x;
+					centerTileY = myFaction.capital.y;
+					autoCenteredCapitalForFactionIdRef.current = clientFactionId;
+				} else if (myFaction?.capital_tile_id) {
+					const capitalTile = apiTiles.find(t => t.id === myFaction.capital_tile_id);
+					if (capitalTile) {
+						centerTileX = capitalTile.x;
+						centerTileY = capitalTile.y;
+						autoCenteredCapitalForFactionIdRef.current = clientFactionId;
+					}
+				}
+
+				// Fallback: center on my faction tiles average
+				if (centerTileX == null || centerTileY == null) {
+					const myFactionTiles = clientFactionId
+						? apiTiles.filter(t => t.faction_id === clientFactionId)
+						: [];
+					if (myFactionTiles.length > 0) {
+						centerTileX = myFactionTiles.reduce((sum, t) => sum + t.x, 0) / myFactionTiles.length;
+						centerTileY = myFactionTiles.reduce((sum, t) => sum + t.y, 0) / myFactionTiles.length;
+					}
+				}
+
+				// Fallback: center on all tiles average
+				if ((centerTileX == null || centerTileY == null) && apiTiles.length > 0) {
+					centerTileX = apiTiles.reduce((sum, t) => sum + t.x, 0) / apiTiles.length;
+					centerTileY = apiTiles.reduce((sum, t) => sum + t.y, 0) / apiTiles.length;
+				}
+
+				// Last fallback: default center
+				const avgX = centerTileX ?? 50;
+				const avgY = centerTileY ?? 25;
+				
+				// Используем ТУ ЖЕ формулу что и в PixiHexGrid.apiCoordsToScreen()
+				const DIAG_DX = 79.06;
+				const DIAG_DY = 12.19;
+				const LINE_DX = 22.61;
+				const LINE_DY = 67.0;
+				const ROW_SHIFT_X = -tileWidth * 1.35;
+				const ROW_SHIFT_Y = -tileHeight / 1.5;
+				const ORIGIN_X = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_X);
+				const ORIGIN_Y = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_Y);
+				
+			const centerWorldX = ORIGIN_X + avgX * DIAG_DX + avgY * LINE_DX + avgY * ROW_SHIFT_X;
+			const centerWorldY = ORIGIN_Y + avgX * DIAG_DY + avgY * LINE_DY + avgY * ROW_SHIFT_Y;
+			
+			const scale = MAX_SCALE; // Максимальный зум
+			const viewX = centerWorldX * scale - canvasSize.width / 2;
+			const viewY = centerWorldY * scale - canvasSize.height / 2;
+			
+			const calculatedView = { x: viewX, y: viewY, scale };
+			console.log('🎯 [DEBUG] Initial view calculated:', { x: calculatedView.x.toFixed(0), y: calculatedView.y.toFixed(0), scale: calculatedView.scale.toFixed(2) });
+			
+			// Пытаемся применить constraints если bounds уже готовы
+			const renderer = rendererManagerRef.current?.getRenderer();
+			if (renderer && 'getViewportBounds' in renderer) {
+				const bounds = (renderer as any).getViewportBounds();
+				if (bounds && !(bounds.minX === 0 && bounds.maxX === 0)) {
+					// console.log('🔒 [DEBUG] Bounds available, applying constraints to initial view');
+					const constrainedView = constrainView(calculatedView);
+					boundsAppliedRef.current = true;
+					// Синхронно обновляем viewRef, чтобы первый heavy render не произошёл в (0,0,1)
+					viewRef.current = constrainedView;
+					return constrainedView;
+				}
+			}
+			
+			console.log('🎯 [DEBUG] Bounds not ready, using unconstrained view (will be corrected later)');
+			// Синхронно обновляем viewRef, чтобы первый heavy render не произошёл в (0,0,1)
+			viewRef.current = calculatedView;
+			return calculatedView;
 			});
 			initialViewSetRef.current = true;
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [canvasSize.width, canvasSize.height]);
+	}, [canvasSize.width, canvasSize.height, apiTiles, factions, clientFactionId, tileWidth, tileHeight, mapDimensions.rows]);
+
+	// If clientFactionId/factions arrive after initial render (or after token switch), auto-center ONCE on capital.
+	React.useEffect(() => {
+		if (userInteractedRef.current) return;
+		if (canvasSize.width === 0 || canvasSize.height === 0) return;
+		if (apiTiles.length === 0) return;
+		if (!clientFactionId) return;
+		if (autoCenteredCapitalForFactionIdRef.current === clientFactionId) return;
+
+		const myFaction = factions.find(f => f.id === clientFactionId);
+		let capX: number | null = null;
+		let capY: number | null = null;
+
+		if (myFaction?.capital?.x != null && myFaction?.capital?.y != null) {
+			capX = myFaction.capital.x;
+			capY = myFaction.capital.y;
+		} else if (myFaction?.capital_tile_id) {
+			const capitalTile = apiTiles.find(t => t.id === myFaction.capital_tile_id);
+			if (capitalTile) {
+				capX = capitalTile.x;
+				capY = capitalTile.y;
+			}
+		}
+
+		if (capX == null || capY == null) return;
+
+		setView(() => {
+			const DIAG_DX = 79.06;
+			const DIAG_DY = 12.19;
+			const LINE_DX = 22.61;
+			const LINE_DY = 67.0;
+			const ROW_SHIFT_X = -tileWidth * 1.35;
+			const ROW_SHIFT_Y = -tileHeight / 1.5;
+			const ORIGIN_X = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_X);
+			const ORIGIN_Y = (mapDimensions.rows - 1) * Math.abs(ROW_SHIFT_Y);
+
+			const centerWorldX = ORIGIN_X + capX * DIAG_DX + capY * LINE_DX + capY * ROW_SHIFT_X;
+			const centerWorldY = ORIGIN_Y + capX * DIAG_DY + capY * LINE_DY + capY * ROW_SHIFT_Y;
+
+			const scale = MAX_SCALE;
+			const viewX = centerWorldX * scale - canvasSize.width / 2;
+			const viewY = centerWorldY * scale - canvasSize.height / 2;
+			const calculatedView = { x: viewX, y: viewY, scale };
+
+			// Apply constraints if bounds are ready; otherwise use raw view (will be constrained later)
+			const renderer = rendererManagerRef.current?.getRenderer();
+			if (renderer && 'getViewportBounds' in renderer) {
+				const bounds = (renderer as any).getViewportBounds();
+				if (bounds && !(bounds.minX === 0 && bounds.maxX === 0)) {
+					boundsAppliedRef.current = true;
+					const constrained = constrainView(calculatedView);
+					viewRef.current = constrained;
+					return constrained;
+				}
+			}
+			viewRef.current = calculatedView;
+			return calculatedView;
+		});
+
+		autoCenteredCapitalForFactionIdRef.current = clientFactionId;
+		initialViewSetRef.current = true;
+	}, [apiTiles, factions, clientFactionId, canvasSize.width, canvasSize.height, tileWidth, tileHeight, mapDimensions.rows, constrainView]);
 	
 	// Debug: Log when props change (to verify view is NOT reset)
 	React.useEffect(() => {
@@ -302,28 +631,47 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const canvas = canvasRef.current;
 		if (!canvas) return;
 		
-		const initRenderer = async () => {
-			// console.log('🎨 [HexGridCanvas] Initializing renderer...');
-			setRendererStatus('initializing');
-			
-			// Создаем renderer manager
-			const manager = new RendererManager();
-			rendererManagerRef.current = manager;
-			
-			// Инициализируем рендерер
-			const result = await manager.initializeRenderer(canvas);
-			
-			if (result.success && result.renderer) {
-				setRendererType(result.renderer.getType());
-				setRendererStatus('ready');
-				// console.log(`✅ [HexGridCanvas] Renderer initialized: ${result.renderer.getType()}`);
-			} else {
-				setRendererStatus('error');
-				console.error(`❌ [HexGridCanvas] Failed to initialize renderer: ${result.error}`);
-			}
-		};
+	const initRenderer = async () => {
+		console.log('🎨 [HexGridCanvas] Initializing renderer...');
 		
-		initRenderer();
+		// Защита от повторной инициализации
+		if (rendererManagerRef.current) {
+			console.log('⚠️ [HexGridCanvas] Renderer already exists, destroying old one first');
+			rendererManagerRef.current.destroy();
+			rendererManagerRef.current = null;
+			// Небольшая задержка для полного освобождения WebGL context
+			await new Promise(resolve => setTimeout(resolve, 100));
+		}
+		
+		setRendererStatus('initializing');
+		
+		// Создаем renderer manager
+		const manager = new RendererManager();
+		rendererManagerRef.current = manager;
+		
+		console.log('🎨 [HexGridCanvas] Calling manager.initializeRenderer()...');
+		// Инициализируем рендерер
+		const result = await manager.initializeRenderer(canvas);
+		console.log('🎨 [HexGridCanvas] initializeRenderer() completed:', result);
+		
+		if (result.success && result.renderer) {
+			setRendererType(result.renderer.getType());
+			setRendererStatus('ready');
+			console.log(`✅ [HexGridCanvas] Renderer initialized: ${result.renderer.getType()}`);
+	} else {
+		setRendererStatus('error');
+		console.error(`❌ [HexGridCanvas] Failed to initialize renderer: ${result.error}`);
+		if (onRendererErrorRef.current) {
+			onRendererErrorRef.current(result.error || 'WebGL renderer initialization failed');
+		}
+		
+		// НЕ вызываем onRenderComplete при ошибке
+		// Пользователь увидит Loading screen пока не перезагрузит страницу
+		console.log('⚠️ [HexGridCanvas] Renderer initialization failed, staying on loading screen');
+	}
+	};
+	
+	initRenderer();
 		
 		// Cleanup
 		return () => {
@@ -347,6 +695,11 @@ useEffect(() => {
 		const oldWidth = canvasSize.width;
 		const oldHeight = canvasSize.height;
 		
+		// Предотвращаем бесконечный цикл: обновляем только если размер действительно изменился
+		if (width === oldWidth && height === oldHeight) {
+			return;
+		}
+		
 		setCanvasSize({ width, height });
 		
 		// Обновляем размер рендерера
@@ -363,16 +716,13 @@ useEffect(() => {
 				const centerWorldX = (currentView.x + oldWidth / 2) / currentView.scale;
 				const centerWorldY = (currentView.y + oldHeight / 2) / currentView.scale;
 				
-				// Вычисляем новую позицию view чтобы эта же точка осталась в центре нового экрана
-				// МАСШТАБ НЕ МЕНЯЕМ - оставляем currentView.scale
-				const newX = centerWorldX * currentView.scale - width / 2;
-				const newY = centerWorldY * currentView.scale - height / 2;
-				
-				// Применяем ограничения view
-				const constrainedView = constrainView({ x: newX, y: newY, scale: currentView.scale });
-				
-				return constrainedView;
-			});
+			// Вычисляем новую позицию view чтобы эта же точка осталась в центре нового экрана
+			// МАСШТАБ НЕ МЕНЯЕМ - оставляем currentView.scale
+			const newX = centerWorldX * currentView.scale - width / 2;
+			const newY = centerWorldY * currentView.scale - height / 2;
+			
+			return constrainView({ x: newX, y: newY, scale: currentView.scale });
+		});
 		}
 	};
 	
@@ -382,27 +732,100 @@ useEffect(() => {
 	resizeObserver.observe(container);
 	
 	return () => resizeObserver.disconnect();
-}, [mapDimensions, constrainView]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+}, []); // Пустой массив зависимостей - настраиваем observer только один раз
 	
-	// Рендеринг карты
+	// // Ref для текущих view значений (чтобы использовать актуальные при полном рендере)
+	// const viewRef = useRef(view);
+	// viewRef.current = view;
+	
+	// ОПТИМИЗАЦИЯ: Refs для events и tileDamage (они меняются каждую секунду из-за таймера)
+	const eventsRef = useRef(events);
+	eventsRef.current = events;
+	const tileDamageRef = useRef(tileDamage);
+	tileDamageRef.current = tileDamage;
+
+	// IMPORTANT: `events` в MapScreen меняются каждую секунду (time_remaining--).
+	// Чтобы иконки боя/апгрейда появлялись сразу по WS, но мы не рендерили каждую секунду,
+	// вычисляем "структурный" ключ, который игнорирует time_remaining.
+	const eventsRenderKey = React.useMemo(() => {
+		if (!events || events.length === 0) return 'events:none';
+		const parts = events.map((e) => {
+			const goal = (e as any).goal ?? '';
+			const progress = (e as any).progress ?? '';
+			const totalDamage = (e as any).total_damage ?? '';
+			const defenseContrib = (e as any).defense_contributed ?? '';
+			return `${e.type}:${e.tile_id}:${e.end_time}:${e.x}:${e.y}:${goal}:${progress}:${totalDamage}:${defenseContrib}`;
+		});
+		parts.sort();
+		return `events:${parts.join('|')}`;
+	}, [events]);
+
+	const tileDamageRenderKey = React.useMemo(() => {
+		const entries = Object.entries(tileDamage || {});
+		if (entries.length === 0) return 'tiledmg:none';
+		entries.sort((a, b) => a[0].localeCompare(b[0]));
+		return `tiledmg:${entries.map(([k, v]) => `${k}:${v}`).join('|')}`;
+	}, [tileDamage]);
+
+	// ОПТИМИЗАЦИЯ: Быстрое обновление view - срабатывает при каждом перемещении/зуме
 	useEffect(() => {
 		if (rendererStatus !== 'ready') return;
 		
 		const renderer = rendererManagerRef.current?.getRenderer();
 		if (!renderer) return;
 		
+		// Только обновляем view трансформацию (без пересоздания спрайтов)
+		if (lastRenderDataRef.current) {
+			lastRenderDataRef.current.viewX = view.x;
+			lastRenderDataRef.current.viewY = view.y;
+			lastRenderDataRef.current.viewScale = view.scale;
+			lastRenderDataRef.current.width = canvasSize.width;
+			lastRenderDataRef.current.height = canvasSize.height;
+			
+			// Вызываем легковесный метод обновления view
+			if ('updateViewOnly' in renderer) {
+				(renderer as any).updateViewOnly(view.x, view.y, view.scale, canvasSize.width, canvasSize.height);
+			}
+		}
+	}, [rendererStatus, view.x, view.y, view.scale, canvasSize.width, canvasSize.height]);
+
+	// Полное обновление данных - срабатывает только при изменении tiles/mines/factions
+	// ВАЖНО: events и tileDamage НЕ в зависимостях (они меняются каждую секунду!)
+	useEffect(() => {
+		// console.log('🎨 [DEBUG] Full render useEffect triggered:', { 
+		// 	rendererStatus, 
+		// 	tilesCount: apiTiles.length, 
+		// 	visibleTileIdsSize: visibleTileIds?.size 
+		// });
+		
+		if (rendererStatus !== 'ready') {
+			// console.log('⏸️ [DEBUG] Renderer not ready, skipping render');
+			return;
+		}
+		
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) {
+			// console.log('❌ [DEBUG] No renderer available');
+			return;
+		}
+		
+		// Используем актуальные значения из refs
+		const currentView = viewRef.current;
+		
 		// Подготовка данных для рендеринга
 		const renderData: RenderData = {
 			tiles: apiTiles,
 			mines: mines,
-			events: events,
-			factions: factions,
-			clientFactionId: clientFactionId,
-			immunityOutcomeByKey,
-			tileDamage: tileDamage,
-			viewX: view.x,
-			viewY: view.y,
-			viewScale: view.scale,
+		events: eventsRef.current, // Из ref!
+		factions: factions,
+		clientFactionId: clientFactionId,
+		immunityOutcomeByKey: immunityOutcomeByKey,
+		tileDamage: tileDamageRef.current, // Из ref!
+			visibleTileIds: visibleTileIds, // FOG OF WAR
+			viewX: currentView.x,
+			viewY: currentView.y,
+			viewScale: currentView.scale,
 			width: canvasSize.width,
 			height: canvasSize.height,
 			tileWidth: tileWidth,
@@ -411,14 +834,130 @@ useEffect(() => {
 			rows: rows,
 		};
 		
+		// Сохраняем для быстрого обновления view
+		lastRenderDataRef.current = { ...renderData, initialized: true };
+		
+		// console.log('✅ [DEBUG] Calling renderer.render() with data:', {
+		// 	tiles: renderData.tiles.length,
+		// 	mines: renderData.mines.length,
+		// 	visibleTileIds: renderData.visibleTileIds?.size,
+		// });
+		
 		// Рендерим (WebGL рендерер может быть асинхронным)
-		const result = renderer.render(renderData);
-		if (result instanceof Promise) {
-			result.catch((error) => {
+	const result = renderer.render(renderData);
+	if (result instanceof Promise) {
+		result
+			.then(() => {
+				// console.log('✅ [DEBUG] Render completed successfully, tiles:', apiTiles.length);
+				
+				// НЕ вызываем onRenderComplete если нет данных (первый рендер)
+				if (apiTiles.length === 0) {
+					// console.log('⏭️ [DEBUG] Skipping onRenderComplete - no tiles to render yet');
+					return;
+				}
+				
+		// Даём браузеру время отрисовать frame перед скрытием Loading
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {
+					// console.log('📞 [DEBUG] 3 RAF completed, checking bounds');
+					
+					// Применяем bounds constraints если они ещё не применены
+					if (!boundsAppliedRef.current && initialViewSetRef.current) {
+						const renderer = rendererManagerRef.current?.getRenderer();
+						if (renderer && 'getViewportBounds' in renderer) {
+							const bounds = (renderer as any).getViewportBounds();
+							if (bounds && !(bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) {
+								// console.log('🔒 [DEBUG] Bounds ready, applying constraints...');
+								setView(currentView => {
+									const constrained = constrainView(currentView);
+									// console.log('🔒 [DEBUG] View corrected:', {
+									// 	before: { x: currentView.x.toFixed(0), y: currentView.y.toFixed(0) },
+									// 	after: { x: constrained.x.toFixed(0), y: constrained.y.toFixed(0) }
+									// });
+									return constrained;
+								});
+								boundsAppliedRef.current = true;
+								
+								// Ждём еще 3 RAF чтобы новый view отрендерился
+								requestAnimationFrame(() => {
+									requestAnimationFrame(() => {
+										requestAnimationFrame(() => {
+											// console.log('📞 [DEBUG] View corrected and rendered, calling onRenderComplete');
+											if (onRenderCompleteRef.current) {
+												onRenderCompleteRef.current();
+											}
+										});
+									});
+								});
+								return; // Не вызываем onRenderComplete сразу
+							}
+						}
+					}
+					
+					// Если bounds уже применены или не нужны, вызываем сразу
+					// console.log('📞 [DEBUG] Calling onRenderComplete immediately');
+					if (onRenderCompleteRef.current) {
+						onRenderCompleteRef.current();
+					}
+				});
+			});
+		});
+			})
+			.catch((error) => {
 				console.error('❌ [HexGridCanvas] Render error:', error);
 			});
+	} else {
+		// Для синхронных рендереров вызываем callback сразу
+		if (onRenderCompleteRef.current && apiTiles.length > 0) {
+			// console.log('📞 [DEBUG] Calling onRenderComplete callback (sync)');
+			onRenderCompleteRef.current();
 		}
-	}, [rendererStatus, apiTiles, mines, events, factions, clientFactionId, immunityOutcomeByKey, tileDamage, view, canvasSize, tileWidth, tileHeight, cols, rows]);
+	}
+	}, [
+		rendererStatus,
+		apiTiles, mines, factions, // Данные карты (БЕЗ events и tileDamage!)
+		clientFactionId,
+		immunityOutcomeByKey,
+		visibleTileIds, // FOG OF WAR
+		canvasSize.width, canvasSize.height,
+		tileWidth, tileHeight, cols, rows,
+		// ОПТИМИЗАЦИЯ: events, tileDamage, view.x, view.y, view.scale убраны из зависимостей!
+		// events и tileDamage меняются каждую секунду - используем refs
+		// view обрабатывается в отдельном useEffect
+	]);
+
+	// Лёгкий апдейт динамических слоёв (events / tileDamage) без полного пересоздания тайлов.
+	// Триггерим только на "структурные" изменения, а не на time_remaining tick.
+	useEffect(() => {
+		if (rendererStatus !== 'ready') return;
+
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) return;
+
+		const last = lastRenderDataRef.current;
+		if (!last || !last.initialized) return;
+
+		const currentView = viewRef.current;
+		const renderData: RenderData = {
+			...last,
+			viewX: currentView.x,
+			viewY: currentView.y,
+			viewScale: currentView.scale,
+			width: canvasSize.width,
+			height: canvasSize.height,
+			events: eventsRef.current,
+			tileDamage: tileDamageRef.current,
+		};
+
+		lastRenderDataRef.current = { ...renderData, initialized: true };
+
+		const result = renderer.render(renderData);
+		if (result instanceof Promise) {
+			result.catch((e) => console.error('❌ [HexGridCanvas] Dynamic render error:', e));
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [rendererStatus, eventsRenderKey, tileDamageRenderKey, canvasSize.width, canvasSize.height]);
 	
 	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }
 	
@@ -450,6 +989,7 @@ useEffect(() => {
 			const distance = Math.sqrt(dx * dx + dy * dy);
 			
 			if (distance > 5) {
+				userInteractedRef.current = true;
 				setIsDragging(true);
 			}
 		}
@@ -518,6 +1058,7 @@ useEffect(() => {
 		const onTouchStart = (e: TouchEvent) => {
 			if (e.touches.length === 2) {
 				e.preventDefault();
+				userInteractedRef.current = true;
 				const rect = canvas.getBoundingClientRect();
 				const distance = getTouchDistance(e.touches[0], e.touches[1]);
 				const center = getTouchCenter(e.touches[0], e.touches[1], rect);
@@ -534,16 +1075,16 @@ useEffect(() => {
 		const onTouchMove = (e: TouchEvent) => {
 			if (e.touches.length === 2 && touchStateRef.current) {
 				e.preventDefault();
+				userInteractedRef.current = true;
 				const rect = canvas.getBoundingClientRect();
 				const currentDistance = getTouchDistance(e.touches[0], e.touches[1]);
 				const currentCenter = getTouchCenter(e.touches[0], e.touches[1], rect);
 				
 			// Вычисляем изменение масштаба
 			const scaleChange = currentDistance / touchStateRef.current.initialDistance;
-			let newScale = touchStateRef.current.initialScale * scaleChange;
-			newScale = Math.max(minScale, Math.min(MAX_SCALE, newScale));
+			let requestedScale = touchStateRef.current.initialScale * scaleChange;
 			
-			// Вычисляем world координаты центра pinch
+			// Вычисляем world координаты центра pinch используя НАЧАЛЬНЫЕ параметры
 			const worldCenterX = (touchStateRef.current.initialCenter.x + touchStateRef.current.initialView.x) / touchStateRef.current.initialView.scale;
 			const worldCenterY = (touchStateRef.current.initialCenter.y + touchStateRef.current.initialView.y) / touchStateRef.current.initialView.scale;
 			
@@ -551,17 +1092,25 @@ useEffect(() => {
 			const centerDeltaX = currentCenter.x - touchStateRef.current.initialCenter.x;
 			const centerDeltaY = currentCenter.y - touchStateRef.current.initialCenter.y;
 			
-			// Новая позиция view чтобы сохранить world точку под центром pinch
-			const newX = worldCenterX * newScale - (touchStateRef.current.initialCenter.x + centerDeltaX);
-			const newY = worldCenterY * newScale - (touchStateRef.current.initialCenter.y + centerDeltaY);
+			// Сначала получаем финальный scale через constrainView (чтобы учесть все ограничения)
+			const tempView = constrainView({
+				x: touchStateRef.current.initialView.x,
+				y: touchStateRef.current.initialView.y,
+				scale: requestedScale,
+			});
+			const finalScale = tempView.scale;
 			
-			// Применяем ограничения границ
+			// Теперь вычисляем позицию используя ФИНАЛЬНЫЙ scale
+			const newX = worldCenterX * finalScale - (touchStateRef.current.initialCenter.x + centerDeltaX);
+			const newY = worldCenterY * finalScale - (touchStateRef.current.initialCenter.y + centerDeltaY);
+			
+			// Применяем constrainView для ограничения позиции (scale уже правильный)
 			setView(constrainView({
 				x: newX,
 				y: newY,
-				scale: newScale,
+				scale: finalScale,
 			}));
-			}
+		}
 		};
 		
 		const onTouchEnd = (e: TouchEvent) => {
@@ -572,6 +1121,7 @@ useEffect(() => {
 
 		const onWheel = (e: WheelEvent) => {
 			e.preventDefault();
+			userInteractedRef.current = true;
 
 			const rect = canvas.getBoundingClientRect();
 			const mouseX = e.clientX - rect.left;
@@ -619,8 +1169,13 @@ useEffect(() => {
 		>
 		<canvas
 			ref={canvasRef}
-			width={canvasSize.width * (window.devicePixelRatio || 1)}
-			height={canvasSize.height * (window.devicePixelRatio || 1)}
+			// IMPORTANT:
+			// НЕ умножаем width/height на devicePixelRatio здесь.
+			// PixiJS сам применяет resolution (dpr) + autoDensity, иначе получаем "двойной" dpr
+			// и огромный canvas (width*dpr*dpr) -> долгий рендер/возможный context lost.
+			width={canvasSize.width}
+			height={canvasSize.height}
+
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={handlePointerUp}

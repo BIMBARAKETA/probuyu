@@ -12,8 +12,8 @@ interface ModalContainerProps {
   height?: number;
   maxHeight?: number;
   adaptiveHeight?: boolean; // Если true, высота будет адаптивной с учетом отступов
-  topOffset?: number; // Отступ сверху (по умолчанию 68px для топбара + 4px)
-  bottomOffset?: number; // Отступ снизу (по умолчанию 80px для футера + 4px)
+  topOffset?: number; // Отступ сверху (по умолчанию 122px для топбара + 4px)
+  bottomOffset?: number; // Отступ снизу (по умолчанию 114px для футера + 4px)
   heightTransitionDuration?: number;
   animateAppear?: boolean;
   appearDurationMs?: number;
@@ -39,8 +39,8 @@ export default function ModalContainer({
   height = 302,
   maxHeight,
   adaptiveHeight = false,
-  topOffset = 72, // 68px топбар + 4px отступ
-  bottomOffset = 84, // 80px футер + 4px отступ
+  topOffset = 126, // 122px топбар + 4px отступ
+  bottomOffset = 118, // 114px футер + 4px отступ
   heightTransitionDuration = 0,
   animateAppear = false,
   appearDurationMs = 350,
@@ -117,6 +117,7 @@ export default function ModalContainer({
               position: 'absolute',
               top: 16,
               left: 16,
+              maxWidth: width - 72, // width - left(16) - right(14) - buttonWidth(36) - minGap(6)
               color: 'transparent',
               WebkitTextStroke: `2.5px ${colors.black}`,
               textStroke: `2.5px ${colors.black}`,
@@ -124,6 +125,9 @@ export default function ModalContainer({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              wordWrap: 'break-word',
+              overflowWrap: 'break-word',
+              whiteSpace: 'normal',
               ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
               ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>
@@ -135,6 +139,7 @@ export default function ModalContainer({
               position: 'absolute',
               top: 16,
               left: 16,
+              maxWidth: width - 72, // width - left(16) - right(14) - buttonWidth(36) - minGap(6)
               WebkitTextStroke: '0 transparent',
               textStroke: '0 transparent',
               textShadow: 'none',
@@ -143,6 +148,9 @@ export default function ModalContainer({
               willChange: 'transform',
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              wordWrap: 'break-word',
+              overflowWrap: 'break-word',
+              whiteSpace: 'normal',
               ...(titleFontSize !== undefined && { fontSize: titleFontSize }),
               ...(titleLineHeight !== undefined && { lineHeight: titleLineHeight })
             } as React.CSSProperties}>{title}</h3>

@@ -29,14 +29,17 @@ export class WebGLRenderer implements IMapRenderer {
 			
 	await this.app.init({
 		canvas: canvas,
+		// width/height — логические размеры. Физические будет width*resolution.
 		width: canvas.width,
 		height: canvas.height,
 		resolution: window.devicePixelRatio || 1,
-		autoDensity: false, // Управляем CSS размерами вручную
+		// autoDensity нужно, чтобы Pixi корректно выставлял физический размер canvas под resolution
+		autoDensity: true,
 		antialias: true,
 		backgroundColor: 0x0E254D,
 		preserveDrawingBuffer: false,
 		powerPreference: 'high-performance',
+		preferWebGLVersion: 1, // Используем WebGL1 для лучшей совместимости с Safari
 	});
 			
 			// Проверка успешности создания WebGL контекста
@@ -61,12 +64,19 @@ export class WebGLRenderer implements IMapRenderer {
 			// console.log('✅ [WebGL] WebGL renderer initialized successfully');
 			// console.log(`   - Resolution: ${this.app.renderer.resolution}x`);
 			
-			return true;
-		} catch (error) {
-			console.error('❌ [WebGL] Failed to initialize:', error);
-			return false;
+		return true;
+	} catch (error) {
+		console.error('❌ [WebGL] Failed to initialize:', error);
+		if (error instanceof Error) {
+			console.error('❌ [WebGL] Error details:', {
+				name: error.name,
+				message: error.message,
+				stack: error.stack,
+			});
 		}
+		return false;
 	}
+}
 	
 	/**
 	 * Отрисовать карту (асинхронно загружает текстуры)
@@ -77,12 +87,12 @@ export class WebGLRenderer implements IMapRenderer {
 			return;
 		}
 		
-		// Обновляем hex grid с новыми данными (ждем загрузки текстур)
-		await this.hexGrid.update(data);
-		
-		// PixiJS автоматически рендерит через ticker
-		// Но можем вызвать вручную для синхронности
-		this.app.renderer.render(this.app.stage);
+	// Обновляем hex grid с новыми данными (ждем загрузки текстур)
+	await this.hexGrid.update(data);
+	
+	// PixiJS автоматически рендерит через ticker
+	// Но можем вызвать вручную для синхронности
+	this.app.renderer.render(this.app.stage);
 	}
 	
 	/**
@@ -156,6 +166,16 @@ export class WebGLRenderer implements IMapRenderer {
 	}
 	
 	/**
+	 * Получить границы допустимой области видимости (для ограничения камеры)
+	 */
+	getViewportBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
+		if (!this.hexGrid) {
+			return { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+		}
+		return this.hexGrid.getViewportBounds();
+	}
+	
+	/**
 	 * Изменить размер canvas
 	 */
 	resize(width: number, height: number): void {
@@ -167,6 +187,17 @@ export class WebGLRenderer implements IMapRenderer {
 		
 		// console.log(`🔄 [WebGL] Resized to ${width}x${height} (physical: ${width * (window.devicePixelRatio || 1)}x${height * (window.devicePixelRatio || 1)})`);
 	}
+	
+    /**
+	 * ОПТИМИЗАЦИЯ: Быстрое обновление только view (без пересоздания спрайтов)
+	 */
+	updateViewOnly(viewX: number, viewY: number, viewScale: number, width: number, height: number): void {
+		if (!this.app || !this.hexGrid) return;
+		
+		this.hexGrid.updateViewOnly(viewX, viewY, viewScale, width, height);
+		this.app.renderer.render(this.app.stage);
+	}
+	
 	
 	/**
 	 * Обработчик потери контекста

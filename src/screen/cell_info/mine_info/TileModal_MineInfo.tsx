@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useState, useEffect } from 'react';
-import type { ApiTile } from '../../../api/map';
+import type { ApiMine, ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import { initiateMineUpgrade } from '../../../api/game';
 import '../../../core/fonts';
@@ -12,7 +12,7 @@ import { Button, LightEffect } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, ExtremelyLowValueTextStroke, ExtremelyLowValueTextFill, ButtonText } from '../../../core/text_styles';
 import defaultMine from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import epicMine from '../../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
-import arrow from '../../../assets/tile-info/arrow.svg';
+import arrow from '../../../assets/common/upgrade.png';
 import { useTranslation } from '../../../localization';
 
 type MineLevel = 'default' | 'improved' | 'epic';
@@ -20,40 +20,100 @@ type MineLevel = 'default' | 'improved' | 'epic';
 interface TileModalMineInfoProps {
 	tile: ApiTile;
 	mineId: string;
+	mine?: ApiMine;
 	onClose: () => void;
 	role: Role;
 	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info') => void;
 	onSetNotification?: (notification: { text: string; palette: 'green' | 'red' } | null) => void;
+	notification?: { text: string; palette: 'green' | 'red' } | null;
+	onCloseNotification?: () => void;
 }
 
-export default function TileModal_MineInfo({ onClose, mineId, onSetNotification }: TileModalMineInfoProps): ReactElement {
+function formatCompactNumber(value: number): string {
+	if (!Number.isFinite(value)) return '0';
+	const rounded2 = Math.round(value * 100) / 100;
+	return Number.isInteger(rounded2) ? String(rounded2) : rounded2.toFixed(2);
+}
+
+function mineTypeToLevel(type: ApiMine['type']): MineLevel {
+	switch (type) {
+		case 'EPIC':
+			return 'epic';
+		case 'IMPROVED':
+			return 'improved';
+		default:
+			return 'default';
+	}
+}
+
+function levelToIndex(level: MineLevel): 0 | 1 | 2 {
+	switch (level) {
+		case 'improved':
+			return 1;
+		case 'epic':
+			return 2;
+		default:
+			return 0;
+	}
+}
+
+// Vite: ассеты нужно получать через import.meta.glob(..., query:'?url')
+const mineImagesByPath = import.meta.glob('../../../assets/map/illustrations_webp/mine_tiles/**/*.webp', {
+	eager: true,
+	query: '?url',
+	import: 'default',
+}) as Record<string, string>;
+
+function getMineImage(zone: ApiMine['zone'], type: ApiMine['type']): string | undefined {
+	const zoneLower = zone.toLowerCase();
+	const file =
+		type === 'EPIC' ? 'epic_mine.webp' :
+		type === 'IMPROVED' ? 'improoved_mine.webp' :
+		'default_mine.webp';
+	const suffix = `/mine_tiles/${zoneLower}/${file}`;
+	return Object.entries(mineImagesByPath).find(([k]) => k.endsWith(suffix))?.[1];
+}
+
+export default function TileModal_MineInfo({ onClose, mineId, mine, onSetNotification, navigate }: TileModalMineInfoProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [mineLevel, setMineLevel] = useState<MineLevel>('default');
-	const [current, setCurrent] = useState(0);
 	const [textScale, setTextScale] = useState(1);
 	const [imageScale, setImageScale] = useState(1);
 	const [isAnimating, setIsAnimating] = useState(false);
 	const [showLightEffect, setShowLightEffect] = useState(false);
 	const [triggerFade, setTriggerFade] = useState(false);
-	const max = 3;
-	const progress = (current / max) * 100;
+
+	// Синхронизируем UI-уровень с фактическим типом шахты (из API)
+	useEffect(() => {
+		if (!mine) return;
+		setMineLevel(mineTypeToLevel(mine.type));
+	}, [mine?.id, mine?.type]);
+
+	const currentIndex = levelToIndex(mineLevel);
+	const maxIndex = 2;
+	const progress = maxIndex > 0 ? (currentIndex / maxIndex) * 100 : 0;
 
 	// Конфигурация для каждого уровня шахты (имена через локализацию)
 	const mineConfig = {
 		default: {
 			name: t('map/mine/level_default'),
-			image: defaultMine,
 		},
 		improved: {
 			name: t('map/mine/level_improved'),
-			image: defaultMine, // Оставляем default mine
 		},
 		epic: {
 			name: t('map/mine/level_epic'),
-			image: epicMine,
 		},
-	};
+	} as const;
+
+	const mineImage = mine ? getMineImage(mine.zone, mine.type) : undefined;
+
+	// Значения для карточки (из /factions/my/detailed)
+	const maxHp = mine?.hp ?? 0;
+	const currentHp = (mine?.current_hp ?? mine?.hp ?? 0) as number;
+	const earningsPerMinute = mine?.earnings_per_minute ?? mine?.output ?? 0;
+	const earningsPerHour = earningsPerMinute * 60;
 
 	// Анимация смены текста и картинки
 	const animateTextChange = async (nextLevel: MineLevel) => {
@@ -104,16 +164,9 @@ export default function TileModal_MineInfo({ onClose, mineId, onSetNotification 
 
 	// Проверка на переход к следующему уровню
 	useEffect(() => {
-		if (current === max && !isAnimating) {
-			if (mineLevel === 'default') {
-				animateTextChange('improved');
-				setCurrent(0);
-			} else if (mineLevel === 'improved') {
-				animateTextChange('epic');
-				setCurrent(0);
-			}
-		}
-	}, [current, max, mineLevel, isAnimating]);
+		// Прогресс и уровень теперь вычисляются от mine.type (сервер).
+		// Здесь оставляем эффект пустым, чтобы не ломать существующую анимацию текста.
+	}, [mineLevel, isAnimating]);
 
 	const handleUpgrade = async () => {
 		// Очищаем предыдущее уведомление
@@ -121,41 +174,43 @@ export default function TileModal_MineInfo({ onClose, mineId, onSetNotification 
 		
 		try {
 			// console.log(`🔧 Initiating mine upgrade for mine ID: ${mineId}`);
-			const response = await initiateMineUpgrade(mineId);
-			// console.log('✅ Mine upgrade response:', response);
+			await initiateMineUpgrade(mineId);
+			// Переходим на экран доната (как в Contribute для обычного тайла).
+			navigate('donation');
+	} catch (error: any) {
+		console.error('❌ Mine upgrade failed:', error);
 
-			// Показываем зеленое уведомление при успехе
-			onSetNotification?.({
-				text: t('map/mine/upgrade_success'),
-				palette: 'green',
-			});
-			
-			// Обновляем прогресс для визуализации (опционально)
-			if (current < max) {
-				setCurrent(current + 1);
+		// Извлекаем сообщение об ошибке из разных форматов ответа
+		let errorMsg = '';
+		if (error) {
+			if (typeof error === 'string') {
+				errorMsg = error;
+			} else if (error.detail) {
+				errorMsg = error.detail;
+			} else if (error.message) {
+				errorMsg = error.message;
+			} else if (error.error) {
+				errorMsg = typeof error.error === 'string' ? error.error : error.error.message || error.error.detail || '';
 			}
-		} catch (error: any) {
-			console.error('❌ Mine upgrade failed:', error);
-
-			// Извлекаем сообщение об ошибке из разных форматов ответа
-			let errorMessage = t('map/mine/upgrade_failed');
-			if (error) {
-				if (typeof error === 'string') {
-					errorMessage = error;
-				} else if (error.detail) {
-					errorMessage = error.detail;
-				} else if (error.message) {
-					errorMessage = error.message;
-				} else if (error.error) {
-					errorMessage = typeof error.error === 'string' ? error.error : error.error.message || error.error.detail || errorMessage;
-				}
-			}
-			
-			onSetNotification?.({
-				text: errorMessage,
-				palette: 'red',
-			});
 		}
+		
+		// Определяем понятное сообщение в зависимости от типа ошибки
+		let userMessage = t('notifications/map/mine_initiate_failed');
+		if (errorMsg.includes('Level higher than capital')) {
+			userMessage = t('notifications/map/mine_level_higher_than_capital');
+		} else if (errorMsg.includes('Neighbors upgrade in progress')) {
+			userMessage = t('notifications/map/neighbors_upgrading');
+		} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
+			userMessage = t('notifications/map/not_enough_gold');
+		} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
+			userMessage = t('notifications/map/upgrade_time_expired');
+		}
+		
+		onSetNotification?.({
+			text: userMessage,
+			palette: 'red',
+		});
+	}
 	};
 	
 		const titleFontSize = isRussian ? 'calc(var(--font-size-title) - 2px)' : undefined;
@@ -209,7 +264,7 @@ export default function TileModal_MineInfo({ onClose, mineId, onSetNotification 
 					
 					{/* Картинка шахты */}
 					<img 
-						src={mineConfig[mineLevel].image}
+						src={mineImage}
 						alt="Mine"
 						style={{
 							position: 'absolute',
@@ -296,7 +351,7 @@ export default function TileModal_MineInfo({ onClose, mineId, onSetNotification 
 						top: 0,
 						left: 0,
 					} as React.CSSProperties}>
-						{current}\{max}
+						{currentIndex}\{maxIndex}
 					</div>
 					{/* Заливка (fill) */}
 					<div style={{
@@ -305,14 +360,14 @@ export default function TileModal_MineInfo({ onClose, mineId, onSetNotification 
 						top: 0,
 						left: 0,
 					} as React.CSSProperties}>
-						{current}\{max}
+						{currentIndex}\{maxIndex}
 					</div>
 					{/* Невидимая копия для размера */}
 					<div style={{
 						...ExtremelyLowValueTextFill(),
 						visibility: 'hidden',
 					} as React.CSSProperties}>
-						{current}\{max}
+						{currentIndex}\{maxIndex}
 					</div>
 			</div>
 		</div>
@@ -323,9 +378,9 @@ export default function TileModal_MineInfo({ onClose, mineId, onSetNotification 
 		width={162.5} 
 		height={58} 
 		leftLabel={t('map/common/hp')}
-		leftValue="5000" 
+		leftValue={String(currentHp || maxHp || 0)} 
 		rightLabel={t('map/common/gold_label')}
-		rightValue="+25/hr"
+		rightValue={`+${formatCompactNumber(earningsPerHour)}/hr`}
 		labelFontSize={isRussian ? 'calc(var(--font-size-small) + 4px)' : undefined}
 	/>
 		</div>

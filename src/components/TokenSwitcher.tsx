@@ -95,16 +95,17 @@ export default function TokenSwitcher({ className, onTokenChange }: TokenSwitche
       className={className}
       style={{
         position: 'fixed',
-        top: '95px',
-        left: '20px',
+        top: 'calc(122px + var(--safe-area-top) + 32px)', // Центр SubmenuHeader (122 TopBar + 64/2 заголовка + safe-area-top)
+        left: '16px', // Как у аватара в UserProfileHeader
+        transform: 'translateY(-50%)', // Центрируем саму кнопку
         zIndex: 1000,
       }}
     >
       <div
         onClick={handleClick}
         style={{
-          width: '50px',
-          height: '50px',
+          width: '48px', // Как у аватара в UserProfileHeader (44px + 2px padding с каждой стороны)
+          height: '48px',
           borderRadius: '12px',
           background: getFactionBackground(currentToken.factionColor),
           display: 'flex',

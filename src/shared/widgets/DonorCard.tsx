@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../core/app_colors';
-import { DonationThinText, BoldTitle, SmallCursiveSubTitle } from '../../core/text_styles';
+import { DonationThinTextStroke, DonationThinTextFill, BoldTitle, SmallCursiveSubTitle } from '../../core/text_styles';
 import coinIcon from '../../assets/common/coin.png';
 
 type BadgeType = 'gold' | 'silver' | 'bronze' | 'common';
@@ -84,25 +84,70 @@ export default function DonorCard({
 				pointerEvents: 'none'
 			}} />
 
-		{/* Текст name */}
+		{/* Текст name - контур */}
 		<div style={{
-			...DonationThinText(),
+			...DonationThinTextStroke(),
 			position: 'absolute',
 			top: 12,
 			left: 100,
 			textTransform: 'none',
-			fontSize: 16
+			fontSize: 16,
+			WebkitTextStroke: `2.5px ${colors.black}`,
+			textStroke: `2.5px ${colors.black}`,
+			letterSpacing: '0px'
+		} as React.CSSProperties}>
+			{name}
+		</div>
+		{/* Текст name - заливка */}
+		<div style={{
+			...DonationThinTextFill(),
+			position: 'absolute',
+			top: 12,
+			left: 100,
+			textTransform: 'none',
+			fontSize: 16,
+			letterSpacing: '0px'
 		} as React.CSSProperties}>
 			{name}
 		</div>
 
-		{/* Текст owner */}
+		{/* Текст owner - двухслойный синий текст */}
+		{/* Контур */}
 		<div style={{
-			...SmallCursiveSubTitle({}),
+			fontFamily: 'Bowlby One SC, cursive, sans-serif',
+			fontWeight: 400,
 			position: 'absolute',
-			top: 26,
+			top: 31,
 			left: 100,
-			fontSize: 14
+			fontSize: 14,
+			lineHeight: `${14}px`,
+			color: 'transparent',
+			WebkitTextStroke: `2.5px ${colors.blue_font}`,
+			textStroke: `2.5px ${colors.blue_font}`,
+			letterSpacing: '0.5px',
+			willChange: 'transform',
+			backfaceVisibility: 'hidden',
+			WebkitBackfaceVisibility: 'hidden'
+		} as React.CSSProperties}>
+			{owner}
+		</div>
+		{/* Заливка */}
+		<div style={{
+			fontFamily: 'Bowlby One SC, cursive, sans-serif',
+			fontWeight: 400,
+			position: 'absolute',
+			top: 31,
+			left: 100,
+			fontSize: 14,
+			lineHeight: `${14}px`,
+			WebkitTextStroke: '0 transparent',
+			textStroke: '0 transparent',
+			textShadow: 'none',
+			color: colors.white,
+			letterSpacing: '0.5px',
+			willChange: 'transform',
+			backfaceVisibility: 'hidden',
+			WebkitBackfaceVisibility: 'hidden'
 		} as React.CSSProperties}>
 			{owner}
 		</div>
@@ -138,13 +183,31 @@ export default function DonorCard({
 					backgroundPosition: 'center',
 					transform: amountIconSrc ? 'translateY(-50%)' : 'translateY(-50%) scaleX(-1)'
 				}} />
-				{/* Текст суммы */}
-                <div style={{
-					...DonationThinText(),
-					fontSize: 13,
-					textTransform: 'none'
-				} as React.CSSProperties}>
-					{amount}
+				{/* Wrapper для двухслойного текста суммы */}
+				<div style={{ position: 'relative' }}>
+					{/* Текст суммы - контур */}
+					<div style={{
+						...DonationThinTextStroke(),
+						fontSize: 13,
+						textTransform: 'none',
+						WebkitTextStroke: `2.5px ${colors.black}`,
+						textStroke: `2.5px ${colors.black}`,
+						letterSpacing: '0px'
+					} as React.CSSProperties}>
+						{amount}
+					</div>
+					{/* Текст суммы - заливка */}
+					<div style={{
+						...DonationThinTextFill(),
+						fontSize: 13,
+						textTransform: 'none',
+						letterSpacing: '0px',
+						position: 'absolute',
+						top: 0,
+						left: 0
+					} as React.CSSProperties}>
+						{amount}
+					</div>
 				</div>
 			</div>
 

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import { fetchFactionsList } from '../../../api/map';
-import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse, createFraction } from '../../../api/fractions';
+import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse } from '../../../api/fractions';
 import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import { getWebSocket } from '../../../api/websocket';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -15,19 +15,17 @@ import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, 
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
-import { useUserProfile } from '../../../contexts/UserProfileContext';
 import top1Photo from '../../../assets/profile_photos/top1don.jpg';
 import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import tilesIcon from '../../../assets/map/illustrations_webp/default_tiles/east_1.webp';
 import coinIcon from '../../../assets/common/coin.png';
 import defaultMineIcon from '../../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
-import peopleIcon from '../../../assets/main_menu/faction_screen/people.png';
 import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
-import tasksIcon from '../../../assets/main_menu/tasks.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
-import CreateFaction from './submodals/CreateFaction';
+import { useNavigation } from '../../../contexts/NavigationContext';
+import { useUserProfile } from '../../../contexts/UserProfileContext';
 
 interface FactionListProps {
 	tile: ApiTile;
@@ -46,6 +44,7 @@ interface FactionCardProps {
 	role: string;
 	attack: number;
 	defence: number;
+	gold_balance: number;
 	topOffset?: number;
 	onJoinClick: (factionName: string) => void;
 	onLeaveClick: (factionName: string) => void;
@@ -60,6 +59,7 @@ function FactionCard({
 	role,
 	attack,
 	defence,
+	gold_balance,
 	topOffset = 0,
 	onJoinClick,
 	onLeaveClick,
@@ -98,20 +98,21 @@ function FactionCard({
 		} as React.CSSProperties}>
 			{name}
 		</div>
-		{/* Текст name - заливка */}
-		<div style={{
-			...DonationThinText(),
-			position: 'absolute',
-			top: 14 + topOffset,
-			left: 55,
-			textTransform: 'none',
-			fontSize: 16,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{name}
-		</div>
+	{/* Текст name - заливка */}
+	<div style={{
+		...DonationThinText(),
+		position: 'absolute',
+		top: 14 + topOffset,
+		left: 55,
+		textTransform: 'none',
+		fontSize: 16,
+		letterSpacing: '1px',
+		color: colors.white,
+		WebkitTextStroke: '0 transparent',
+		textShadow: 'none'
+	} as React.CSSProperties}>
+		{name}
+	</div>
 
 		{/* Текст role - контур */}
 		<div style={{
@@ -140,175 +141,137 @@ function FactionCard({
 			{role}
 		</div>
 
-		{/* Прямоугольник для статистики */}
+	{/* Прямоугольник для статистики */}
+	<div style={{
+		position: 'absolute',
+		top: 72 + topOffset,
+		left: 12,
+		width: 334,
+		height: 48,
+		background: colors.blue_dark_container,
+		borderRadius: 8
+	}}>
+		{/* Левый прямоугольник - Tiles */}
 		<div style={{
 			position: 'absolute',
-			top: 72 + topOffset,
-			left: 12,
-			width: 334,
-			height: 48,
-			background: colors.blue_dark_container,
-			borderRadius: 8
+			bottom: 0,
+			left: 0,
+			width: 110,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderTopLeftRadius: 8,
+			borderBottomLeftRadius: 8,
+			borderTopRightRadius: 0,
+			borderBottomRightRadius: 0,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
 		}}>
-			{/* Левый прямоугольник - Tiles */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 0,
-				width: 85,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderTopLeftRadius: 8,
-				borderBottomLeftRadius: 8,
-				borderTopRightRadius: 0,
-				borderBottomRightRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={tilesIcon} alt="tiles" style={{
-					width: 20,
-					height: 20
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack}
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack}
-					</div>
+			<img src={tilesIcon} alt="tiles" style={{
+				width: 20,
+				height: 20
+			}} />
+			<div style={{ position: 'relative' }}>
+				<div style={{
+					...MediumValueTextStroke(),
+					fontSize: 16
+				} as React.CSSProperties}>
+					{Math.floor(attack)}
 				</div>
-			</div>
-			
-			{/* Второй прямоугольник - Mine */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 86,
-				width: 84,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={defaultMineIcon} alt="mine" style={{
-					width: 20,
-					height: 20
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						{defence}
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						{defence}
-					</div>
-				</div>
-			</div>
-			
-			{/* Третий прямоугольник - Coin */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 171,
-				width: 81,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderRadius: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={coinIcon} alt="coin" style={{
-					width: 20,
-					height: 20,
-					transform: 'scaleX(-1)'
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack + defence}
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						{attack + defence}
-					</div>
-				</div>
-			</div>
-			
-			{/* Правый прямоугольник - People */}
-			<div style={{
-				position: 'absolute',
-				bottom: 0,
-				left: 253,
-				width: 81,
-				height: 44,
-				background: colors.blue_grad_medium,
-				borderTopLeftRadius: 0,
-				borderBottomLeftRadius: 0,
-				borderTopRightRadius: 8,
-				borderBottomRightRadius: 8,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				gap: 8,
-				paddingLeft: 6
-			}}>
-				<img src={peopleIcon} alt="people" style={{
-					width: 20,
-					height: 20
-				}} />
-				<div style={{ position: 'relative' }}>
-					<div style={{
-						...MediumValueTextStroke(),
-						fontSize: 16
-					} as React.CSSProperties}>
-						+36
-					</div>
-					<div style={{
-						...MediumValueTextFill(),
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						fontSize: 16
-					} as React.CSSProperties}>
-						+36
-					</div>
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					fontSize: 16
+				} as React.CSSProperties}>
+					{Math.floor(attack)}
 				</div>
 			</div>
 		</div>
+		
+		{/* Средний прямоугольник - Mine */}
+		<div style={{
+			position: 'absolute',
+			bottom: 0,
+			left: 111,
+			width: 112,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderRadius: 0,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
+		}}>
+			<img src={defaultMineIcon} alt="mine" style={{
+				width: 20,
+				height: 20
+			}} />
+			<div style={{ position: 'relative' }}>
+				<div style={{
+					...MediumValueTextStroke(),
+					fontSize: 16
+				} as React.CSSProperties}>
+					{Math.floor(defence)}
+				</div>
+				<div style={{
+					...MediumValueTextFill(),
+					position: 'absolute',
+					top: 0,
+					left: 0,
+					fontSize: 16
+				} as React.CSSProperties}>
+					{Math.floor(defence)}
+				</div>
+			</div>
+		</div>
+		
+		{/* Правый прямоугольник - Coin */}
+		<div style={{
+			position: 'absolute',
+			bottom: 0,
+			left: 224,
+			width: 110,
+			height: 44,
+			background: colors.blue_grad_medium,
+			borderTopLeftRadius: 0,
+			borderBottomLeftRadius: 0,
+			borderTopRightRadius: 8,
+			borderBottomRightRadius: 8,
+			display: 'flex',
+			alignItems: 'center',
+			justifyContent: 'flex-start',
+			gap: 8,
+			paddingLeft: 6
+		}}>
+		<img src={coinIcon} alt="coin" style={{
+			width: 20,
+			height: 20,
+			transform: 'scaleX(-1)'
+		}} />
+		<div style={{ position: 'relative' }}>
+			<div style={{
+				...MediumValueTextStroke(),
+				fontSize: 16
+			} as React.CSSProperties}>
+				{Math.floor(gold_balance)}
+			</div>
+			<div style={{
+				...MediumValueTextFill(),
+				position: 'absolute',
+				top: 0,
+				left: 0,
+				fontSize: 16
+			} as React.CSSProperties}>
+				{Math.floor(gold_balance)}
+			</div>
+		</div>
+		</div>
+	</div>
 
 		{/* Кнопка Join/Leave */}
 		<div style={{
@@ -353,9 +316,9 @@ interface FactionListMemberCardProps {
 	status: string;
 	attack: number;
 	defence: number;
+	gold: number;
 	contribution: number;
 	rank: number;
-	gold: number;
 	onNavigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction') => void;
 	topOffset?: number;
 	height?: number;
@@ -375,16 +338,6 @@ function FactionListMemberCard({
 	topOffset = 0,
 	height = 134
 }: FactionListMemberCardProps): ReactElement {
-	// Форматируем золото: максимум 4 цифры, если больше - сокращаем до "k"
-	const formatGold = (num: number): string => {
-		const floored = Math.floor(num);
-		if (floored >= 10000) {
-			const thousands = Math.floor(floored / 1000);
-			return `${thousands}k`;
-		}
-		return floored.toString();
-	};
-	
 	// Определяем цвета бейджа в зависимости от badgeType
 	const getBadgeColors = () => {
 		switch (badgeType) {
@@ -541,20 +494,21 @@ function FactionListMemberCard({
 		} as React.CSSProperties}>
 			{name}
 		</div>
-		{/* Текст name - заливка */}
-		<div style={{
-			...DonationThinText(),
-			position: 'absolute',
-			top: 10 + topOffset,
-			left: 104,
-			textTransform: 'none',
-			fontSize: 16,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{name}
-		</div>
+	{/* Текст name - заливка */}
+	<div style={{
+		...DonationThinText(),
+		position: 'absolute',
+		top: 10 + topOffset,
+		left: 104,
+		textTransform: 'none',
+		fontSize: 16,
+		letterSpacing: '1px',
+		color: colors.white,
+		WebkitTextStroke: '0 transparent',
+		textShadow: 'none'
+	} as React.CSSProperties}>
+		{name}
+	</div>
 
 		{/* Текст role - контур */}
 		<div style={{
@@ -569,19 +523,19 @@ function FactionListMemberCard({
 		} as React.CSSProperties}>
 			{role}
 		</div>
-		{/* Текст role - заливка */}
-		<div style={{
-			...SmallCursiveSubTitle({}),
-			position: 'absolute',
-			top: 24 + topOffset,
-			left: 104,
-			fontSize: 14,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{role}
-		</div>
+	{/* Текст role - заливка */}
+	<div style={{
+		...SmallCursiveSubTitle({}),
+		position: 'absolute',
+		top: 24 + topOffset,
+		left: 104,
+		fontSize: 14,
+		letterSpacing: '1px',
+		WebkitTextStroke: '0 transparent',
+		textShadow: 'none'
+	} as React.CSSProperties}>
+		{role}
+	</div>
 
 		{/* Прямоугольник для статистики */}
 		<div style={{
@@ -593,102 +547,99 @@ function FactionListMemberCard({
 			background: colors.blue_dark_container,
 			borderRadius: 8
 		}}>
-		{/* Три внутренних прямоугольника */}
-		{/* Левый прямоугольник - Attack */}
-		<div style={{
-			position: 'absolute',
-			bottom: 0,
-			left: 0,
-			width: 111,
-			height: 44,
-			background: colors.blue_grad_medium,
-			borderTopLeftRadius: 8,
-			borderBottomLeftRadius: 8,
-			borderTopRightRadius: 0,
-			borderBottomRightRadius: 0,
-			display: 'flex',
-			alignItems: 'center',
-			justifyContent: 'flex-start',
-			gap: 8,
-			paddingLeft: 8
-		}}>
-			<img src={attackIcon} alt="attack" style={{
-				width: 20,
-				height: 20,
-				transform: 'scaleX(-1)',
-			}} />
-			{/* Контейнер для текста с обводкой */}
-			<div style={{ position: 'relative' }}>
-				{/* Контур текста */}
-				<div style={{
-					...MediumValueTextStroke(),
-					fontSize: 16
-				} as React.CSSProperties}>
-					{attack}
-				</div>
-				{/* Заливка текста */}
-				<div style={{
-					...MediumValueTextFill(),
-					position: 'absolute',
-					top: 0,
-					left: 0,
-					fontSize: 16
-				} as React.CSSProperties}>
-					{attack}
-				</div>
-			</div>
-		</div>
-		
-		{/* Средний прямоугольник - Defence */}
-		<div style={{
-			position: 'absolute',
-			bottom: 0,
-			left: 111,
-			width: 112,
-			height: 44,
-			background: colors.blue_grad_medium,
-			borderRadius: 0,
-			borderLeft: `1px solid ${colors.blue_dark_container}`,
-			borderRight: `1px solid ${colors.blue_dark_container}`,
-			display: 'flex',
-			alignItems: 'center',
-			justifyContent: 'flex-start',
-			gap: 8,
-			paddingLeft: 8
-		}}>
-			<img src={defenceIcon} alt="defence" style={{
-				width: 20,
-				height: 20,
-				objectFit: 'contain',
-			}} />
-			{/* Контейнер для текста с обводкой */}
-			<div style={{ position: 'relative' }}>
-				{/* Контур текста */}
-				<div style={{
-					...MediumValueTextStroke(),
-					fontSize: 16
-				} as React.CSSProperties}>
-					{defence}
-				</div>
-				{/* Заливка текста */}
-				<div style={{
-					...MediumValueTextFill(),
-					position: 'absolute',
-					top: 0,
-					left: 0,
-					fontSize: 16
-				} as React.CSSProperties}>
-					{defence}
+			{/* Левый прямоугольник - Attack */}
+			<div style={{
+				position: 'absolute',
+				bottom: 0,
+				left: 0,
+				width: 110,
+				height: 44,
+				background: colors.blue_grad_medium,
+				borderTopLeftRadius: 8,
+				borderBottomLeftRadius: 8,
+				borderTopRightRadius: 0,
+				borderBottomRightRadius: 0,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'flex-start',
+				gap: 8,
+				paddingLeft: 6
+			}}>
+				<img src={attackIcon} alt="attack" style={{
+					width: 20,
+					height: 20,
+					transform: 'scaleX(-1)',
+				}} />
+				{/* Контейнер для текста с обводкой */}
+				<div style={{ position: 'relative' }}>
+					{/* Контур текста */}
+					<div style={{
+						...MediumValueTextStroke(),
+						fontSize: 16
+					} as React.CSSProperties}>
+						{Math.floor(attack)}
+					</div>
+					{/* Заливка текста */}
+					<div style={{
+						...MediumValueTextFill(),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						fontSize: 16
+					} as React.CSSProperties}>
+						{Math.floor(attack)}
+					</div>
 				</div>
 			</div>
-		</div>
-		
+			
+			{/* Средний прямоугольник - Defence */}
+			<div style={{
+				position: 'absolute',
+				bottom: 0,
+				left: 111,
+				width: 112,
+				height: 44,
+				background: colors.blue_grad_medium,
+				borderRadius: 0,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'flex-start',
+				gap: 8,
+				paddingLeft: 6
+			}}>
+				<img src={defenceIcon} alt="defence" style={{
+					width: 20,
+					height: 20,
+					objectFit: 'contain',
+				}} />
+				{/* Контейнер для текста с обводкой */}
+				<div style={{ position: 'relative' }}>
+					{/* Контур текста */}
+					<div style={{
+						...MediumValueTextStroke(),
+						fontSize: 16
+					} as React.CSSProperties}>
+						{Math.floor(defence)}
+					</div>
+					{/* Заливка текста */}
+					<div style={{
+						...MediumValueTextFill(),
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						fontSize: 16
+					} as React.CSSProperties}>
+						{Math.floor(defence)}
+					</div>
+				</div>
+			</div>
+			
 		{/* Правый прямоугольник - Gold */}
 		<div style={{
 			position: 'absolute',
 			bottom: 0,
-			left: 223,
-			width: 111,
+			left: 224,
+			width: 110,
 			height: 44,
 			background: colors.blue_grad_medium,
 			borderTopLeftRadius: 0,
@@ -699,12 +650,11 @@ function FactionListMemberCard({
 			alignItems: 'center',
 			justifyContent: 'flex-start',
 			gap: 8,
-			paddingLeft: 8
+			paddingLeft: 6
 		}}>
 			<img src={coinIcon} alt="gold" style={{
 				width: 20,
-				height: 20,
-				transform: 'scaleX(-1)',
+				height: 20
 			}} />
 			{/* Контейнер для текста с обводкой */}
 			<div style={{ position: 'relative' }}>
@@ -713,7 +663,7 @@ function FactionListMemberCard({
 					...MediumValueTextStroke(),
 					fontSize: 16
 				} as React.CSSProperties}>
-					{formatGold(gold)}
+					{Math.floor(gold)}
 				</div>
 				{/* Заливка текста */}
 				<div style={{
@@ -723,7 +673,7 @@ function FactionListMemberCard({
 					left: 0,
 					fontSize: 16
 				} as React.CSSProperties}>
-					{formatGold(gold)}
+					{Math.floor(gold)}
 				</div>
 			</div>
 		</div>
@@ -735,7 +685,23 @@ function FactionListMemberCard({
 export default function FactionList({ userProfile }: FactionListProps): ReactElement {
 	
 	const { t, language } = useTranslation();
+	const { flashNotification, setFlashNotification } = useNavigation();
 	const { refetchFactionStatus } = useUserProfile();
+
+	// Flash-уведомление должно быть одноразовым:
+	// - авто-скрытие через небольшой таймаут
+	// - очистка при уходе с экрана фракций, чтобы оно не всплывало снова при возврате
+	useEffect(() => {
+		if (!flashNotification) return;
+		const id = window.setTimeout(() => setFlashNotification(null), 2500);
+		return () => window.clearTimeout(id);
+	}, [flashNotification, setFlashNotification]);
+
+	useEffect(() => {
+		return () => {
+			setFlashNotification(null);
+		};
+	}, [setFlashNotification]);
 	
 	// Состояние для переключения между FACTIONS и PLAYERS
 	const [activeTab, setActiveTab] = useState<'factions' | 'players'>('factions');
@@ -796,9 +762,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Состояние для отображения модалки Leave Faction
 	const [showLeaveFaction, setShowLeaveFaction] = useState(false);
 	
-	// Состояние для отображения модалки Create Faction
-	const [showCreateFaction, setShowCreateFaction] = useState(false);
-	
 	// Состояние для отслеживания вступивших фракций
 	const [joinedFactions, setJoinedFactions] = useState<Set<string>>(new Set());
 	
@@ -822,18 +785,18 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	useEffect(() => {
 		const loadMyFaction = async () => {
 			try {
-				console.log('🔍 Loading user faction...');
+				// console.log('🔍 Loading user faction...');
 				const myFactionData = await getMyFaction();
 				
 				if (myFactionData) {
-					console.log('✅ User faction loaded:', myFactionData);
+					// console.log('✅ User faction loaded:', myFactionData);
 					setMyFaction(myFactionData);
 					setFactionState('infraction'); // Пользователь в фракции
 					
 					// Добавляем фракцию пользователя в joinedFactions
 					setJoinedFactions(new Set([myFactionData.name]));
 				} else {
-					console.log('ℹ️ User is not in any faction');
+					// console.log('ℹ️ User is not in any faction');
 					setMyFaction(null);
 					setFactionState('notinfraction');
 				}
@@ -852,7 +815,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Логируем текущую фракцию пользователя для отладки
 	useEffect(() => {
 		if (myFaction) {
-			console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
+			// console.log(`👤 User is in faction: ${myFaction.name} (${myFaction.id})`);
 		}
 	}, [myFaction]);
 	
@@ -862,10 +825,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			try {
 				setIsLoadingFactions(true);
 				setFactionsError(null);
-				console.log('📊 Loading factions list...');
+				// console.log('📊 Loading factions list...');
 				
 				const factionsData = await fetchFactionsList();
-				console.log('✅ Factions loaded:', factionsData);
+				// console.log('✅ Factions loaded:', factionsData);
 				
 				// Сортируем фракции по количеству тайлов (от большего к меньшему)
 				const sortedFactions = [...factionsData.factions].sort((a, b) => {
@@ -874,11 +837,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					return bTiles - aTiles;
 				});
 				
-				setFactions(sortedFactions);
-			} catch (error) {
-				console.error('❌ Failed to load factions:', error);
-				setFactionsError('Failed to load factions');
-			} finally {
+			setFactions(sortedFactions);
+		} catch (error) {
+			console.error('❌ Failed to load factions:', error);
+			setFactionsError(t('footer_menu/faction/factions/failed_load'));
+		} finally {
 				setIsLoadingFactions(false);
 			}
 		};
@@ -893,10 +856,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				try {
 					setIsLoadingUsers(true);
 					setUsersError(null);
-					console.log('👥 Loading users list...');
+					// console.log('👥 Loading users list...');
 					
 					const usersData = await fetchAllUsers();
-					console.log('✅ Users loaded:', usersData);
+					// console.log('✅ Users loaded:', usersData);
 					
 					// Сортируем пользователей по атаке (от большего к меньшему)
 					const sortedUsers = [...usersData.users].sort((a, b) => b.attack - a.attack);
@@ -1037,53 +1000,53 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик клика на кнопку Join
 	const handleJoinClick = async (factionName: string, factionId: string) => {
 		try {
-			console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
+			// console.log(`🤝 Attempting to join faction: ${factionName} (${factionId})`);
 			
 			// Отправляем запрос к API
 			const response = await joinFaction(factionId);
 			
-			console.log('📊 Join response:', response);
+			// console.log('📊 Join response:', response);
 			
 		if (response.success) {
 			// Успешное вступление - перезагружаем фракцию пользователя
 			const myFactionData = await getMyFaction();
 			setMyFaction(myFactionData);
 			
-			// Обновляем статус фракции в глобальном контексте
-			refetchFactionStatus();
-			
 			// Обновляем fraction_id в localStorage
 			if (myFactionData) {
 				localStorage.setItem('fraction_id', myFactionData.id);
-				console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
+				// console.log(`✅ Updated fraction_id in localStorage: ${myFactionData.id}`);
 			}
 			
 			setJoinedFactions(new Set([factionName]));
 			setFactionState('infraction');
 			
-			// Переподключаем WebSocket для получения событий новой фракции
-			console.log('🔌 Reconnecting WebSocket after joining faction...');
-			const ws = getWebSocket();
-			ws.reconnect();
-			
-			console.log('🎉 Setting joinNotification (success):', response.message);
-			setJoinNotification({
-				text: response.message || 'Successfully joined faction!',
-				palette: 'green'
-			});
+		// Переподключаем WebSocket для получения событий новой фракции
+		// console.log('🔌 Reconnecting WebSocket after joining faction...');
+		const ws = getWebSocket();
+		ws.reconnect();
+		
+		// Обновляем статус фракции в глобальном контексте
+		refetchFactionStatus();
+		
+		// console.log('🎉 Setting joinNotification (success):', response.message);
+		setJoinNotification({
+			text: response.message || t('footer_menu/faction/notifications/join_success'),
+			palette: 'green'
+		});
 		} else {
 			// Ошибка вступления
-			console.log('❌ Setting joinNotification (error):', response.message);
+			// console.log('❌ Setting joinNotification (error):', response.message);
 			setJoinNotification({
-				text: response.message || 'Failed to join faction',
+				text: response.message || t('footer_menu/faction/notifications/join_failed'),
 				palette: 'red'
 			});
 		}
 	} catch (error: any) {
 		console.error('❌ Error joining faction:', error);
-		console.log('❌ Setting joinNotification (exception):', error?.message);
+		// console.log('❌ Setting joinNotification (exception):', error?.message);
 		setJoinNotification({
-			text: error?.message || 'Failed to join faction',
+			text: error?.message || t('footer_menu/faction/notifications/join_failed'),
 			palette: 'red'
 		});
 	}
@@ -1105,12 +1068,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Обработчик подтверждения выхода
 	const handleConfirmLeave = async () => {
 		try {
-			console.log('👋 Attempting to leave faction...');
+			// console.log('👋 Attempting to leave faction...');
 			
 			// Отправляем запрос к API
 			const response = await leaveFaction();
 			
-			console.log('📊 Leave response:', response);
+			// console.log('📊 Leave response:', response);
 			
 		if (response.success) {
 			// Успешный выход из фракции
@@ -1119,42 +1082,42 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			setShowLeaveFaction(false);
 			setFactionState('notinfraction'); // Разрешаем нажатие кнопок join
 			
-			// Обновляем статус фракции в глобальном контексте
-			refetchFactionStatus();
-			
 			// Очищаем fraction_id из localStorage
 			localStorage.removeItem('fraction_id');
-			console.log('🗑️ Removed fraction_id from localStorage');
+			// console.log('🗑️ Removed fraction_id from localStorage');
 			
-			// Переподключаем WebSocket после выхода из фракции
-			console.log('🔌 Reconnecting WebSocket after leaving faction...');
-			const ws = getWebSocket();
-			ws.reconnect();
-			
-			// Показываем зеленое уведомление
-			console.log('🎉 Setting joinNotification (leave success):', response.message);
-			setJoinNotification({
-				text: response.message || 'Successfully left faction!',
-				palette: 'green'
-			});
+		// Переподключаем WebSocket после выхода из фракции
+		// console.log('🔌 Reconnecting WebSocket after leaving faction...');
+		const ws = getWebSocket();
+		ws.reconnect();
+		
+		// Обновляем статус фракции в глобальном контексте
+		refetchFactionStatus();
+		
+		// Показываем зеленое уведомление
+		// console.log('🎉 Setting joinNotification (leave success):', response.message);
+		setJoinNotification({
+			text: response.message || t('footer_menu/faction/notifications/leave_success'),
+			palette: 'green'
+		});
 			} else {
 				// Ошибка при выходе
 				setShowLeaveFaction(false);
-				console.log('❌ Setting joinNotification (leave error):', response.message);
-				setJoinNotification({
-					text: response.message || 'Failed to leave faction',
-					palette: 'red'
-				});
-			}
-		} catch (error: any) {
-			console.error('❌ Error leaving faction:', error);
-			setShowLeaveFaction(false);
-			console.log('❌ Setting joinNotification (leave exception):', error?.message);
+				// console.log('❌ Setting joinNotification (leave error):', response.message);
 			setJoinNotification({
-				text: error?.message || 'Failed to leave faction',
+				text: response.message || t('footer_menu/faction/notifications/leave_failed'),
 				palette: 'red'
 			});
 		}
+	} catch (error: any) {
+		console.error('❌ Error leaving faction:', error);
+		setShowLeaveFaction(false);
+		// console.log('❌ Setting joinNotification (leave exception):', error?.message);
+		setJoinNotification({
+			text: error?.message || t('footer_menu/faction/notifications/leave_failed'),
+			palette: 'red'
+		});
+	}
 	};
 	
 	// Обработчик клика на заблокированную кнопку
@@ -1187,17 +1150,17 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		right: 0,
 		bottom: 0,
 		backgroundColor: colors.blue_dark_container,
-		background: `url(${background}) repeat`,
-		backgroundSize: 'contain',
-		zIndex: 59,
-	}} />
-	
+	background: `url(${background}) repeat`,
+	backgroundSize: 'contain',
+	zIndex: 59,
+}} />
+
 	<div style={{
 		position: 'fixed',
-		top: 84,
+		top: 'calc(122px + var(--safe-area-top))',
 		left: 0,
 		right: 0,
-		bottom: 76, // место под нижний футер, как в других модалках
+		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
 		width: '100vw',
 		background: colors.blue_dark_container,
 		display: 'flex',
@@ -1292,7 +1255,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={attackOptions}
 							onChange={(value: string) => {
-								console.log('🎯 Attack filter changed:', value);
+								// console.log('🎯 Attack filter changed:', value);
 								setAttackFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1307,7 +1270,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={defenseOptions}
 							onChange={(value: string) => {
-								console.log('🛡️ Defense filter changed:', value);
+								// console.log('🛡️ Defense filter changed:', value);
 								setDefenseFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1322,7 +1285,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							options={roleOptions}
 							onChange={(value: string) => {
-								console.log('👤 Role filter changed:', value);
+								// console.log('👤 Role filter changed:', value);
 								setRoleFilter(value);
 							}}
 							dropdownContainer={dropdownContainerRef.current}
@@ -1353,21 +1316,21 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				opacity: 1;
 			}
 		`}</style>
-		{activeTab === 'factions' && (
-			<div
-				className="factions-scroll-panel"
-				style={{
-					position: 'absolute',
-					top: 192,
-					left: panelLeft,
-					width: PANEL_WIDTH,
-					bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					scrollbarWidth: 'none',
-					msOverflowStyle: 'none',
-					zIndex: 10,
-				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+	{activeTab === 'factions' && (
+		<div
+			className="factions-scroll-panel"
+			style={{
+				position: 'absolute',
+				top: 192,
+				left: panelLeft,
+				width: PANEL_WIDTH,
+				bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
+				zIndex: 10,
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				{isLoadingFactions ? (
 					// Индикатор загрузки
@@ -1410,76 +1373,51 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						textAlign: 'center',
 						padding: '0 20px',
 					}}>
-						{t('footer_menu/faction/factions/no_factions_found')}
-					</div>
-				) : (
-					<>
-						{/* Карточки фракций из API (отфильтрованные) */}
-						{filteredFactions.map((faction, index) => (
-							<FactionCard
-								key={faction.id}
-								top={index * 192}
-								name={faction.name}
-								role={`${t('footer_menu/faction/factions/leader')} ${faction.owner_name}`}
-								attack={faction.tiles?.length || 0}
-								defence={faction.mines?.length || 0}
-								topOffset={0}
-								onJoinClick={(name) => handleJoinClick(name, faction.id)}
-								onLeaveClick={handleLeaveClick}
-								isJoined={joinedFactions.has(faction.name)}
-								factionState={factionState}
-								onBlockedClick={handleBlockedClick}
-							/>
-						))}
-					</>
-				)}
+			{t('footer_menu/faction/factions/no_factions_found')}
+				</div>
+			) : (
+				<div style={{ position: 'relative', width: '100%', height: filteredFactions.length * 192 + 12 }}>
+					{/* Карточки фракций из API (отфильтрованные) */}
+					{filteredFactions.map((faction, index) => (
+						<FactionCard
+						key={faction.id}
+						top={index * 192}
+						name={faction.name}
+						role={`${t('footer_menu/faction/factions/leader')} ${faction.owner_name}`}
+						attack={faction.tiles?.length || 0}
+						defence={faction.mines?.length || 0}
+						gold_balance={faction.gold_balance || 0}
+						topOffset={0}
+						onJoinClick={(name) => handleJoinClick(name, faction.id)}
+						onLeaveClick={handleLeaveClick}
+						isJoined={joinedFactions.has(faction.name)}
+						factionState={factionState}
+						onBlockedClick={handleBlockedClick}
+						/>
+					))}
+				</div>
+			)}
 			</div>
 			)}
 
-		{/* Прямоугольник с кнопкой Create faction, зафиксированный над футером */}
-		{activeTab === 'factions' && !myFaction && (
-			<div style={{
+	{/* Вертикальная скроллпанель - только для players */}
+	{activeTab === 'players' && (
+		<div 
+			className="scroll-panel"
+			style={{
 				position: 'absolute',
-				left: -2,
-				right: -2,
+				top: 236,
+				left: panelLeft,
+				right: panelLeft,
 				bottom: 0,
-				height: 80,
-				background: colors.blue_panel,
-				border: `1px solid ${colors.blue_divider}`,
-				zIndex: 100, // выше, чем карточки с фракциями
+				overflowY: 'auto',
+				overflowX: 'hidden',
+				scrollbarWidth: 'none',
+				msOverflowStyle: 'none',
 				display: 'flex',
+				flexDirection: 'column',
 				alignItems: 'center',
-				justifyContent: 'center',
-			}}>
-				<Button
-					width={358}
-					height={44}
-					palette="green"
-					onClick={() => setShowCreateFaction(true)}
-				>
-					{t('footer_menu/faction/create_faction_modal/footer_button')}
-				</Button>
-			</div>
-		)}
-
-		{/* Вертикальная скроллпанель - только для players */}
-		{activeTab === 'players' && (
-			<div 
-				className="scroll-panel"
-				style={{
-					position: 'absolute',
-					top: 236,
-					left: panelLeft,
-					right: panelLeft,
-					bottom: 0,
-					overflowY: 'auto',
-					overflowX: 'hidden',
-					scrollbarWidth: 'none',
-					msOverflowStyle: 'none',
-					display: 'flex',
-					flexDirection: 'column',
-					alignItems: 'center',
-				} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+			} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 			>
 				<div style={{ position: 'relative', width: '100%', minHeight: '100%' }}>
 				{isLoadingUsers ? (
@@ -1525,43 +1463,45 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 								textAlign: 'center',
 								padding: '0 20px',
 							}}>
-								{t('footer_menu/faction/players/no_players')}
-							</div>
-						) : (
-						/* Карточки пользователей из API */
-						filteredUsers.map((user, index) => {
-							// Определяем тип бейджа на основе ранга
-							const getBadgeType = (rank: number): 'gold' | 'silver' | 'bronze' | 'common' => {
-								if (rank === 1) return 'gold';
-								if (rank === 2) return 'silver';
-								if (rank === 3) return 'bronze';
-								return 'common'; // Для 4+ будет синий (common)
-							};
-							
-							// Определяем роль для отображения
-							const displayRole = user.is_streamer ? t('footer_menu/faction/players/filters/role/streamer') : user.rank;
-							
-							return (
-								<FactionListMemberCard
-									key={user.user_id}
-									top={index * 144}
-									badgeType={getBadgeType(index + 1)}
-									avatar={user.photo_url || top1Photo}
-									name={user.first_name || 'Unknown'}
-									role={displayRole}
-									level={user.level}
-									status={t('footer_menu/faction/players/online')}
-									attack={user.attack}
-									defence={user.defense}
-									contribution={user.faction_points}
-									gold={user.gold_balance}
-									rank={index + 1}
-									onNavigate={() => {}}
-									topOffset={0}
-								/>
-							);
-						})
-						)}
+						{t('footer_menu/faction/players/no_players')}
+						</div>
+					) : (
+					<div style={{ position: 'relative', width: '100%', height: filteredUsers.length * 144 + 12 }}>
+					{/* Карточки пользователей из API */}
+					{filteredUsers.map((user, index) => {
+						// Определяем тип бейджа на основе ранга
+						const getBadgeType = (rank: number): 'gold' | 'silver' | 'bronze' | 'common' => {
+							if (rank === 1) return 'gold';
+							if (rank === 2) return 'silver';
+							if (rank === 3) return 'bronze';
+							return 'common'; // Для 4+ будет синий (common)
+						};
+						
+						// Определяем роль для отображения
+						const displayRole = user.is_streamer ? t('footer_menu/faction/players/filters/role/streamer') : user.rank;
+						
+					return (
+						<FactionListMemberCard
+							key={user.user_id}
+							top={index * 144}
+							badgeType={getBadgeType(index + 1)}
+							avatar={user.photo_url || top1Photo}
+							name={user.first_name || 'Unknown'}
+							role={displayRole}
+							level={user.level}
+							status={t('footer_menu/faction/players/online')}
+							attack={user.attack}
+							defence={user.defense}
+							gold={user.gold_balance}
+							contribution={user.faction_points}
+							rank={index + 1}
+							onNavigate={() => {}}
+							topOffset={0}
+						/>
+					);
+					})}
+					</div>
+				)}
 					</>
 				)}
 				</div>
@@ -1636,63 +1576,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			</div>
 		)}
 		
-		{/* Модалка Create Faction */}
-		{showCreateFaction && (
-			<div style={{
-				position: 'fixed',
-				top: 0,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'center',
-				zIndex: 1000,
-			}}>
-				<CreateFaction
-					onClose={() => setShowCreateFaction(false)}
-					onCreate={async (factionName: string) => {
-						try {
-							// Вызываем API для создания фракции
-							const response = await createFraction(factionName);
-							console.log('✅ Faction created:', response);
-							
-							// Создаем новую карточку фракции
-							const newFaction: FactionListItem = {
-								id: response.fraction_id,
-								name: response.name,
-								owner_id: userProfile?.id || '',
-								owner_name: userProfile?.first_name || 'Player',
-								tiles: [],
-								mines: [],
-								capital_tile_id: null,
-								created_at: new Date().toISOString(),
-								gold_balance: 0,
-							};
-							
-							// Добавляем новую фракцию в начало списка
-							setFactions(prev => [newFaction, ...prev]);
-							
-							// Обновляем статус фракции в глобальном контексте
-							refetchFactionStatus();
-							
-							// Закрываем модалку
-							setShowCreateFaction(false);
-						} catch (error) {
-							console.error('❌ Failed to create faction:', error);
-							// TODO: Показать ошибку пользователю
-						}
-					}}
-					username={userProfile?.first_name}
-				/>
-			</div>
-		)}
-		
 		{/* Уведомления внутри FactionList */}
 		{showNotification && (
 			<div style={{
-				position: 'absolute',
-				top: 200,
+				position: 'fixed',
+				top: 110,
 				left: 0,
 				right: 0,
 				zIndex: 100,
@@ -1710,11 +1598,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		)}
 		
 		{joinNotification && (() => {
-			console.log('🔔 Rendering joinNotification:', joinNotification);
+			// console.log('🔔 Rendering joinNotification:', joinNotification);
 			return (
 				<div style={{
-					position: 'absolute',
-					top: 200,
+					position: 'fixed',
+					top: 110,
 					left: 0,
 					right: 0,
 					zIndex: 101,
@@ -1726,7 +1614,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							palette={joinNotification.palette}
 							isVisible={true}
 							onClose={() => {
-								console.log('🔕 Closing joinNotification');
+								// console.log('🔕 Closing joinNotification');
 								setJoinNotification(null);
 							}}
 						/>
@@ -1734,6 +1622,27 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				</div>
 			);
 		})()}
+
+		{/* Flash-уведомление из навигации (например, "сначала вступите во фракцию") */}
+		{flashNotification && (
+			<div style={{
+				position: 'fixed',
+				top: 110,
+				left: 0,
+				right: 0,
+				zIndex: 102,
+				pointerEvents: 'none',
+			}}>
+				<div style={{ position: 'relative', height: 200, pointerEvents: 'auto' }}>
+					<NotifyBanner
+						text={flashNotification.text}
+						palette={flashNotification.palette}
+						isVisible={true}
+						onClose={() => setFlashNotification(null)}
+					/>
+				</div>
+			</div>
+		)}
 		</>
 	);
 }

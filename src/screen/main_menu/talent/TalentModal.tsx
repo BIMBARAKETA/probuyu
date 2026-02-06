@@ -1,11 +1,13 @@
 import type { ReactElement } from 'react';
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { fetchUserProfile, fetchLevelProgression, distributeTalentPoints, fetchTalentPointsStatus, type LevelProgressionItem, type UserProfile } from '../../../api/game';
 import { colors } from '../../../core/app_colors';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import { ModalContainer, ContentContainer } from '../../../shared/widgets/containers';
 import Button from '../../../shared/widgets/active_elements/Button';
 import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
+import { NotifyBanner } from '../../../shared/widgets';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
@@ -162,6 +164,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
   const [_levelCardHeight, setLevelCardHeight] = React.useState<number>(300);
   const [nextChangeTimeMs, setNextChangeTimeMs] = React.useState<number | null>(null);
   const [nowMs, setNowMs] = React.useState<number>(Date.now());
+  const [showLockedNotification, setShowLockedNotification] = React.useState(false);
   
   // Позиции кругов на прогрессбарах (в пикселях от начала прогрессбара)
   const PROGRESS_BAR_LEFT = 12;
@@ -212,6 +215,20 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
     return nowMs < nextChangeTimeMs;
   }, [nowMs, nextChangeTimeMs]);
   const isSaveButtonDisabled = isSaveDisabled || isLocked;
+  
+  // Вычисляем оставшееся время до разблокировки
+  const timeUntilUnlock = React.useMemo(() => {
+    if (!nextChangeTimeMs || !isLocked) return null;
+    const remainingMs = nextChangeTimeMs - nowMs;
+    if (remainingMs <= 0) return null;
+    
+    const totalSeconds = Math.floor(remainingMs / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }, [nowMs, nextChangeTimeMs, isLocked]);
   
   // Используем значения attack и defence напрямую для отображения
   const attackValue = attack;
@@ -439,6 +456,8 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
   const handleMouseDown = (e: React.MouseEvent, isAttack: boolean) => {
     e.preventDefault();
     if (isLocked) {
+      console.log('🔒 Talents locked! Time until unlock:', timeUntilUnlock);
+      setShowLockedNotification(true);
       return;
     }
     if (isAttack) {
@@ -499,7 +518,10 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
   };
 
   const handleBarMouseDown = (e: React.MouseEvent, isAttack: boolean) => {
-    if (isLocked) return;
+    if (isLocked) {
+      setShowLockedNotification(true);
+      return;
+    }
     e.preventDefault();
     const newPos = setFromClientX(e.clientX, isAttack);
     if (newPos !== null) {
@@ -514,7 +536,10 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
   };
 
   const handleBarTouchStart = (e: React.TouchEvent, isAttack: boolean) => {
-    if (isLocked) return;
+    if (isLocked) {
+      setShowLockedNotification(true);
+      return;
+    }
     e.preventDefault();
     const touch = e.touches && e.touches[0];
     if (!touch) return;
@@ -532,6 +557,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
 
   const handleTouchStart = (e: React.TouchEvent, isAttack: boolean) => {
     if (isLocked) {
+      setShowLockedNotification(true);
       return;
     }
     // Отключаем прокрутку во время начала жеста перетаскивания
@@ -700,7 +726,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
       {/* Main content container с закругленными углами */}
       <div style={{
         position: 'fixed',
-        top: 84,
+        top: 'calc(122px + var(--safe-area-top))',
         left: 0,
         right: 0,
         bottom: 0,
@@ -729,7 +755,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             top: 64,
             left: 0,
             right: 0,
-            bottom: 76, // ещё на 1px ближе к футеру
+            bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // ещё на 1px ближе к футеру
             overflowY: 'auto',
             overflowX: 'hidden',
             scrollbarWidth: 'none',
@@ -738,7 +764,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             flexDirection: 'column',
             alignItems: 'center',
             paddingTop: 24,
-            paddingBottom: 0, // без дополнительного отступа, чтобы контент мог доходить ровно до футера
+            paddingBottom: 12,
           } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
         >
           {/* Верхняя карточка с Total points и контролами распределения */}
@@ -748,7 +774,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
             height={237}
             top={0}
             position="relative"
-            marginBottom={0}
+            marginBottom={12}
             flexShrink={0}
             innerRectWidth={358}
             innerRectHeight={173}
@@ -1229,6 +1255,34 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
 
         </div>
       </div>
+
+        {/* NotifyBanner для уведомления о блокировке - через Portal */}
+        {showLockedNotification && timeUntilUnlock && typeof document !== 'undefined' && createPortal(
+          <div style={{
+            position: 'fixed',
+            top: 110,
+            left: 0,
+            right: 0,
+            width: '100vw',
+            height: 0,
+            zIndex: 200,
+          }}>
+            <div style={{
+              position: 'relative',
+              width: '100%',
+              height: 0,
+            }}>
+              <NotifyBanner
+                text={`${t('player_header/talent/redistribute_cooldown')}\n${t('player_header/talent/time_until_unlock')}: ${timeUntilUnlock}`}
+                palette="red"
+                isVisible={true}
+                onClose={() => setShowLockedNotification(false)}
+                isRussian={isRussian}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
 
         {showConfirm && (
           <ConfirmDistributeModal 

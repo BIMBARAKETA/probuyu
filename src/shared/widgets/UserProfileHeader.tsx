@@ -23,6 +23,11 @@ interface Currency {
 type ScreenType = 'MAP' | 'FACTION' | 'CHEST' | 'SHOP' | 'EVENT' | 'TALENT' | 'SETTINGS' | 'ECONOMY' | 'REFERRAL' | 'EVENTS' | 'HELP' | 'SEASONAL_PRIZE' | 'COALITIONS_LIST' | 'CHAT' | string;
 
 interface UserProfileHeaderProps {
+	username?: string;
+	level?: number;
+	avatarUrl?: string;
+	isUserInFaction?: boolean;
+	currencies?: Currency[];
 	// Текущий экран для определения каких валют показывать
 	currentScreen?: ScreenType;
 	// Опциональные пропсы для переопределения (для особых случаев)
@@ -31,7 +36,6 @@ interface UserProfileHeaderProps {
 	// boosts?: BoostResponse[];
 	onOpenTalent?: () => void;
 	onOpenEconomy?: () => void;
-	onOpenReferral?: () => void;
 	onOpenSettings?: () => void;
 	onOpenHelp?: () => void;
 	onOpenClans?: () => void;
@@ -51,7 +55,6 @@ export default function UserProfileHeader({
 	// boosts,
 	onOpenTalent,
 	onOpenEconomy,
-	onOpenReferral,
 	onOpenSettings,
 	onOpenHelp,
 	onOpenClans,
@@ -62,7 +65,12 @@ export default function UserProfileHeader({
     
     // Если onOpenClans не передан, используем функцию по умолчанию для открытия экрана CHAT
     const handleOpenClans = onOpenClans || (() => {
-		setCurrentScreen('CHAT');
+		// Проверяем, что пользователь в фракции перед открытием чата
+		if (isUserInFaction) {
+			setCurrentScreen('CHAT');
+		} else {
+			console.warn('⚠️ Attempted to open chat but user is not in faction');
+		}
 	});
 	
 	// Формируем массив валют в зависимости от экрана
@@ -127,18 +135,20 @@ export default function UserProfileHeader({
 	
 	return (
     <>
-		{/* Header */}
-		<div style={{
-			display: 'flex',
-			flexDirection: 'row',
-			justifyContent: 'space-between',
-			alignItems: 'center',
-			gap: '74px',
-			padding: '12px 16px 0px',
-			width: '100%',
-			boxSizing: 'border-box',
-			cursor: 'pointer',
-		}} onClick={() => setShowProfile(true)}>
+	{/* Header */}
+	<div style={{
+		position: 'relative',
+		display: 'flex',
+		flexDirection: 'row',
+		justifyContent: 'space-between',
+		alignItems: 'flex-end',
+		padding: '0px 16px 18px',
+		width: '100%',
+		height: 'calc(72px + var(--safe-area-top))',
+		paddingTop: 'var(--safe-area-top)',
+		boxSizing: 'border-box',
+		cursor: 'pointer',
+	}} onClick={() => setShowProfile(true)}>
 			{/* Left: Avatar + Username + Level Block */}
 			<div style={{
 				width: '153px',
@@ -297,6 +307,7 @@ export default function UserProfileHeader({
 				</div>
 				
 				{/* Кнопка чата (показываем только после загрузки статуса фракции) */}
+				{/* ВРЕМЕННО ОТКЛЮЧЕНО
 				{!factionLoading && isUserInFaction && (
 					<Button 
 						onClick={handleOpenClans}
@@ -310,6 +321,7 @@ export default function UserProfileHeader({
 						palette="blue"
 					/>
 				)}
+				*/}
 			</div>
 		</div>
         {showProfile && (
@@ -333,18 +345,14 @@ export default function UserProfileHeader({
 					setCurrentScreen('EVENTS');
 					setShowProfile(false);
 				}}
-				onOpenEconomy={onOpenEconomy ?? (() => { 
-					setCurrentScreen('ECONOMY');
-					setShowProfile(false);
-				})}
-				onOpenReferral={onOpenReferral ?? (() => { 
-					setCurrentScreen('REFERRAL');
-					setShowProfile(false);
-				})}
-				onOpenSettings={onOpenSettings ?? (() => { 
-					setCurrentScreen('SETTINGS');
-					setShowProfile(false);
-				})}
+			onOpenEconomy={onOpenEconomy ?? (() => { 
+				setCurrentScreen('ECONOMY');
+				setShowProfile(false);
+			})}
+			onOpenSettings={onOpenSettings ?? (() => { 
+				setCurrentScreen('SETTINGS');
+				setShowProfile(false);
+			})}
 			onOpenHelp={onOpenHelp ?? (() => {
 				setCurrentScreen('HELP');
 				setShowProfile(false);

@@ -9,6 +9,8 @@ import { type NavItemKey } from './widgets/MainMenuFooter';
 import { chatApi, type ChatMessage as ApiChatMessage } from '../../../api/chat';
 import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary, type FactionMember } from '../../../api/fractions';
 import { getWebSocket, type MessageSentData } from '../../../api/websocket';
+import { useUserProfile } from '../../../contexts/UserProfileContext';
+import { useNavigation } from '../../../contexts/NavigationContext';
 
 interface FactionChatScreenProps {
 	onNavigate?: (item: NavItemKey) => void;
@@ -26,6 +28,9 @@ interface Message {
 export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps = {}): ReactElement {
 	// console.log('🚀 FactionChatScreen mounted - VERSION 2.0');
 	
+	const { isUserInFaction, factionLoading } = useUserProfile();
+	const { setCurrentScreen } = useNavigation();
+	
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
@@ -38,6 +43,14 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 	const [membersTotal, setMembersTotal] = useState<number>(0);
 	const [, setMembers] = useState<FactionMember[]>([]);
 	const userIdToName = useRef<Record<string, string>>({});
+	
+	// Если пользователь не в фракции, возвращаемся на экран фракций
+	useEffect(() => {
+		if (!factionLoading && !isUserInFaction) {
+			console.log('⚠️ User not in faction, redirecting to FACTION screen');
+			setCurrentScreen('FACTION');
+		}
+	}, [isUserInFaction, factionLoading, setCurrentScreen]);
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -277,6 +290,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			display: 'flex',
 			flexDirection: 'column',
 			overflow: 'hidden',
+			zIndex: 100,
 		}}>
 		{/* Top Section with Navigation and Header */}
 		<div style={{
@@ -308,20 +322,20 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			)}
 		</div>
 
-		{/* Chat Messages Area */}
-		<div 
-			className="chat-messages-scroll"
-			style={{
-				flex: 1,
-				overflowY: 'auto',
-				padding: '24px 0',
-				paddingBottom: '180px', // Space for input panel + bottom bar
-				display: 'flex',
-				flexDirection: 'column',
-				gap: '12px',
-				scrollbarWidth: 'none', // Firefox
-				msOverflowStyle: 'none', // IE/Edge
-			} as React.CSSProperties}
+	{/* Chat Messages Area */}
+	<div 
+		className="chat-messages-scroll"
+		style={{
+			flex: 1,
+			overflowY: 'auto',
+			padding: '24px 0',
+			paddingBottom: '198px', // Space for input panel + bottom bar (74px panel + 94px footer + 30px extra)
+			display: 'flex',
+			flexDirection: 'column',
+			gap: '12px',
+			scrollbarWidth: 'none', // Firefox
+			msOverflowStyle: 'none', // IE/Edge
+		} as React.CSSProperties}
 		>
 			<style>
 				{`
@@ -374,18 +388,18 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 				<div ref={messagesEndRef} />
 			</div>
 
-		{/* Fixed Bottom Section with Input Panel and Navigation Bar */}
-		<div style={{
-			position: 'fixed',
-			bottom: '76px',
-			left: 0,
-			width: '100%',
-			display: 'flex',
-			flexDirection: 'column',
-			zIndex: 103,
-			gap: 0,
-			margin: 0,
-		}}>
+	{/* Fixed Bottom Section with Input Panel and Navigation Bar */}
+	<div style={{
+		position: 'fixed',
+		bottom: '94px',
+		left: 0,
+		width: '100%',
+		display: 'flex',
+		flexDirection: 'column',
+		zIndex: 103,
+		gap: 0,
+		margin: 0,
+	}}>
 			{/* Input Panel */}
 			<ChatInputPanel onSendMessage={handleSendMessage} />
 

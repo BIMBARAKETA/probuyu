@@ -109,16 +109,16 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
 			zIndex: 39,
 		}} />
 
-		{/* Main content container с закругленными углами */}
-		<div style={{
-			position: 'fixed',
-			top: 84,
-			left: 0,
-			right: 0,
-			bottom: 0,
-			width: '100vw',
-			background: colors.blue_dark_container,
-			display: 'flex',
+	{/* Main content container с закругленными углами */}
+	<div style={{
+		position: 'fixed',
+		top: 'calc(122px + var(--safe-area-top))',
+		left: 0,
+		right: 0,
+		bottom: 0,
+		width: '100vw',
+		background: colors.blue_dark_container,
+		display: 'flex',
 			flexDirection: 'column',
 			zIndex: 60,
 			overflow: 'hidden',
@@ -236,15 +236,31 @@ export default function BoostsModal({ onClose, activeMenuItem, onNavigate }: Boo
                 />
             )}
 
-            <NotifyBanner 
-                text={notify.text}
-                palette={notify.palette}
-                isVisible={notify.visible}
-                offsetPx={35}
-                settleOffsetPx={120}
-                zIndex={1000}
-                onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
-            />
+            {/* NotifyBanner с фиксированной позицией */}
+            <div style={{
+                position: 'fixed',
+                top: 110,
+                left: 0,
+                right: 0,
+                width: '100vw',
+                height: 0,
+                zIndex: 1000,
+                pointerEvents: 'none',
+            }}>
+                <div style={{
+                    position: 'relative',
+                    width: '100%',
+                    height: 0,
+                    pointerEvents: 'auto',
+                }}>
+                    <NotifyBanner 
+                        text={notify.text}
+                        palette={notify.palette}
+                        isVisible={notify.visible}
+                        onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
+                    />
+                </div>
+            </div>
 		</div>
 
 		{/* Bottom Navigation Bar теперь рендерится глобально через GlobalMainMenuFooter */}

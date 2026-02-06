@@ -5,8 +5,9 @@ import SubmenuHeader from '../widgets/SubmenuHeader';
 import { Button } from '../../../shared/widgets';
 import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import ProgressBar from '../../../shared/widgets/progress/ProgressBar';
-import WithdrawStarsModal from './WithdrawStarsModal';
-import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
+// import WithdrawStarsModal from './WithdrawStarsModal';
+// import { ButtonMaskOverlay, NotifyBanner } from '../../../shared/widgets';
+import { NotifyBanner } from '../../../shared/widgets';
 import background from '../../../assets/main_menu/menu_background.png';
 import coinIcon from '../../../assets/common/coin.png?url';
 import starIcon from '../../../assets/common/star.png?url';
@@ -29,8 +30,8 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
     void onNavigate;
     const { t, language } = useTranslation();
     const isRussian = language === 'ru';
-    const [showWithdraw, setShowWithdraw] = useState(false);
-    const [showWithdrawOverlay, setShowWithdrawOverlay] = useState(false);
+    // const [showWithdraw, setShowWithdraw] = useState(false);
+    // const [showWithdrawOverlay, setShowWithdrawOverlay] = useState(false);
     const [notifyVisible, setNotifyVisible] = useState(false);
     const [notifyPalette, setNotifyPalette] = useState<'green' | 'red'>('green');
     const [notifyText, setNotifyText] = useState('');
@@ -61,7 +62,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
         };
     }, []);
 
-    const starsBalance = profile?.stars ?? 0;
+    // const starsBalance = profile?.stars ?? 0;
 	return (
 		<>
 			<style>{`
@@ -83,16 +84,16 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 				zIndex: 59,
 			}} />
 
-			{/* Main content container with header */}
-			<div style={{
-				position: 'fixed',
-				top: 84,
-				left: 0,
-				right: 0,
-			bottom: 0,
-				width: '100vw',
-				background: colors.blue_dark_container,
-				display: 'flex',
+		{/* Main content container with header */}
+	<div style={{
+		position: 'fixed',
+		top: 'calc(122px + var(--safe-area-top))',
+		left: 0,
+			right: 0,
+		bottom: 0,
+			width: '100vw',
+			background: colors.blue_dark_container,
+			display: 'flex',
 				flexDirection: 'column',
 				zIndex: 60,
 				overflow: 'hidden',
@@ -119,7 +120,7 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 					top: 64,
 					left: 0,
 					right: 0,
-					bottom: 76, // скроллпанель до верхней границы футера
+					bottom: 94, // место под нижний футер (60px) + фоновый блок (34px) // скроллпанель до верхней границы футера
 					overflowY: 'auto',
 					overflowX: 'hidden',
 					scrollbarWidth: 'none',
@@ -422,159 +423,28 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 						</div>
 				</ContentContainer>
 
-				{/* Withdraw Stars */}
-				<div style={{
-					position: 'relative',
-					width: 358,
-					height: 280,
-					background: colors.blue_container,
-					border: `1px solid ${colors.black}`,
-					borderRadius: 8,
-					boxShadow: `inset 0 -5px 0 0 ${colors.blue_grad_medium}, inset 0 -6px 0 0 ${colors.blue_elem_shadow_bright}`,
-					overflow: 'hidden',
-					marginBottom: 24,
-					flexShrink: 0,
-				}}>
-						{/* Текст "Withdraw stars" - контур */}
-						<div style={{
-							...MediumValueTextStroke(),
-							position: 'absolute',
-							top: 16,
-							left: 12,
-							fontSize: 18,
-						} as React.CSSProperties}>
-							{t('player_header/economy/withdraw_section_title')}
-						</div>
-						{/* Текст "Withdraw stars" - заливка */}
-						<div style={{
-							...MediumValueTextFill(),
-							position: 'absolute',
-							top: 16,
-							left: 12,
-							fontSize: 18,
-						} as React.CSSProperties}>
-							{t('player_header/economy/withdraw_section_title')}
-						</div>
-						
-						{/* Кнопка "Withdraw" */}
-                        <Button
-							text={t('player_header/economy/withdraw_button')}
-							width={334}
-							height={44}
-							top={54}
-							left={12}
-							palette="green"
-                            onClick={() => setShowWithdraw(true)}
-						/>
-                        {/* Оверлей на кнопку Withdraw */}
-                        <ButtonMaskOverlay
-                            top={54}
-                            left={12}
-                            width={334}
-                            height={44}
-                            isVisible={showWithdrawOverlay}
-                            zIndex={20}
-                            onClick={() => {
-                                setNotifyPalette('red');
-                                setNotifyText(t('player_header/economy/notify_unavailable'));
-                                setNotifyVisible(true);
-                            }}
-                        />
-						
-						{/* Горизонтальная линия */}
-						<div style={{
-							position: 'absolute',
-							top: 114,
-							left: 12,
-							width: 334,
-							height: 1,
-							background: colors.blue_light_bright_container
-						}} />
-						
-						{/* Текст "Holding Period Rules" - контур */}
-						<div style={{
-							...MediumValueTextStroke(),
-							position: 'absolute',
-							top: 126,
-							left: 12,
-							fontSize: isRussian ? 16 : 18,
-						} as React.CSSProperties}>
-							{t('player_header/economy/holding_rules_title')}
-						</div>
-						{/* Текст "Holding Period Rules" - заливка */}
-						<div style={{
-							...MediumValueTextFill(),
-							position: 'absolute',
-							top: 126,
-							left: 12,
-							fontSize: isRussian ? 16 : 18,
-						} as React.CSSProperties}>
-							{t('player_header/economy/holding_rules_title')}
-						</div>
-						
-						{/* Контейнер для текста правил */}
-						<div style={{
-							position: 'absolute',
-							top: 156,
-							left: 12,
-							width: 334,
-							wordWrap: 'break-word',
-							whiteSpace: 'normal',
-							overflow: 'hidden'
-						}}>
-							{/* Текст правил - контур */}
-							<div style={{
-								...MediumValueTextStroke(),
-								fontSize: isRussian ? 11 : 12,
-								lineHeight: '1.4',
-								color: 'transparent',
-								WebkitTextStroke: `2px ${colors.black}`
-							} as React.CSSProperties}>
-								{t('player_header/economy/holding_rules_line1')}<br/>
-								{t('player_header/economy/holding_rules_line2')}<br/>
-								{t('player_header/economy/holding_rules_line3')}<br/>
-								{t('player_header/economy/holding_rules_line4')}
-							</div>
-							{/* Текст правил - заливка */}
-							<div style={{
-								...MediumValueTextFill(),
-								position: 'absolute',
-								top: 0,
-								left: 0,
-								fontSize: isRussian ? 11 : 12,
-								lineHeight: '1.4',
-								WebkitTextStroke: '0 transparent',
-								textShadow: 'none'
-							} as React.CSSProperties}>
-								{t('player_header/economy/holding_rules_line1')}<br/>
-								{t('player_header/economy/holding_rules_line2')}<br/>
-								{t('player_header/economy/holding_rules_line3')}<br/>
-								{t('player_header/economy/holding_rules_line4')}
-                            </div>
-                </div>
-                    </div>
+				{/* Withdraw Stars - REMOVED */}
                 
-                </div>
-                
-                {showWithdraw && (
-                    <WithdrawStarsModal 
-                        onClose={() => setShowWithdraw(false)} 
-                        starsBalance={starsBalance} 
-                        onConfirm={() => {
-                            setShowWithdraw(false);
-                            setShowWithdrawOverlay(true);
-                            setNotifyPalette('green');
-                            setNotifyText(t('player_header/economy/notify_success'));
-                            setNotifyVisible(true);
-                            window.setTimeout(() => {
-                                setNotifyVisible(false);
-                            }, 3000);
-                        }}
-                    />
-                )}
-                
+				{/* {showWithdraw && (
+					<WithdrawStarsModal 
+						onClose={() => setShowWithdraw(false)} 
+						starsBalance={starsBalance} 
+						onConfirm={() => {
+							setShowWithdraw(false);
+							setShowWithdrawOverlay(true);
+							setNotifyPalette('green');
+							setNotifyText(t('player_header/economy/notify_success'));
+							setNotifyVisible(true);
+							window.setTimeout(() => {
+								setNotifyVisible(false);
+							}, 3000);
+						}}
+					/>
+				)} */}
+				
 			</div>
 			{/* Bottom Navigation теперь рендерится глобально через GlobalMainMenuFooter */}
+			</div>
 		</>
 	);
 }

@@ -193,7 +193,7 @@ export default function ChestModal({
 	
 	<div style={{
 		position: 'fixed',
-		top: 84,
+		top: 'calc(122px + var(--safe-area-top))',
 		left: 0,
 		right: 0,
 		bottom: 0,
@@ -219,12 +219,12 @@ export default function ChestModal({
 			top: 64, 
 			left: 0, 
 			right: 0, 
-			bottom: 80, 
+			bottom: 94, 
 			overflowY: 'auto', 
 			overflowX: 'hidden', 
 			display: 'flex', 
 			flexDirection: 'column', 
-			alignItems: 'center',
+			alignItems: 'flex-start',
 			scrollbarWidth: 'none',
 			msOverflowStyle: 'none',
 		} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}>
@@ -234,10 +234,32 @@ export default function ChestModal({
 				top: '50%',
 				left: '50%',
 				transform: 'translate(-50%, -50%)',
-				color: colors.white,
-				fontSize: 16,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 			}}>
-				{t('footer_menu/chest/loading')}
+				{/* Контур (stroke) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					textStroke: `2px ${colors.black}`,
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/loading')}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: colors.white,
+					WebkitTextStroke: '0 transparent',
+					textStroke: '0 transparent',
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/loading')}
+				</div>
 			</div>
 		) : lootboxesError ? (
 			<div style={{
@@ -245,11 +267,33 @@ export default function ChestModal({
 				top: '50%',
 				left: '50%',
 				transform: 'translate(-50%, -50%)',
-				color: colors.red,
-				fontSize: 14,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 				textAlign: 'center',
 			}}>
-				Error: {lootboxesError}
+				{/* Контур (stroke) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 14,
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					textStroke: `2px ${colors.black}`,
+					position: 'absolute',
+				} as React.CSSProperties}>
+					Error: {lootboxesError}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 14,
+					color: colors.red,
+					WebkitTextStroke: '0 transparent',
+					textStroke: '0 transparent',
+					position: 'absolute',
+				} as React.CSSProperties}>
+					Error: {lootboxesError}
+				</div>
 			</div>
 		) : !lootboxes || lootboxes.length === 0 ? (
 			<div style={{
@@ -257,149 +301,180 @@ export default function ChestModal({
 				top: '50%',
 				left: '50%',
 				transform: 'translate(-50%, -50%)',
-				color: colors.white,
-				fontSize: 16,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 			}}>
-				{t('footer_menu/chest/empty')}
+				{/* Контур (stroke) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					textStroke: `2px ${colors.black}`,
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/empty')}
+				</div>
+				{/* Заливка (fill) */}
+				<div style={{
+					...DonationThinText(),
+					fontSize: 16,
+					color: colors.white,
+					WebkitTextStroke: '0 transparent',
+					textStroke: '0 transparent',
+					position: 'absolute',
+				} as React.CSSProperties}>
+					{t('footer_menu/chest/empty')}
+				</div>
 			</div>
-		) : (
-			<>
-				{lootboxes.map((lb, idx) => (
-					<MemberCardContainer key={lb.id} top={8 + idx * (288 + 12)} width={358} height={288}>
-						{/* Изображение сундука */}
-						<img 
-							src={getChestImage(lb.code)} 
-							alt="chest" 
-							style={{ position: 'absolute', top: 8, left: 12, width: 84, height: 84 }} 
-						/>
+	) : (
+		<div style={{ position: 'relative', width: '100%', height: lootboxes.length * 300 + 36, display: 'flex', justifyContent: 'center' }}>
+			<div style={{ position: 'relative', width: 358 }}>
+			{lootboxes.map((lb, idx) => (
+				<MemberCardContainer key={lb.id} top={24 + idx * (288 + 12)} width={358} height={288}>
+					{/* Изображение сундука */}
+					<img 
+						src={getChestImage(lb.code)} 
+						alt="chest" 
+						style={{ position: 'absolute', top: 8, left: 12, width: 84, height: 84 }} 
+					/>
 
-						{/* Описание и вероятности */}
-						<div 
-							className="chest-description-scroll-panel"
-							style={{ 
-								position: 'absolute', 
-								top: 104, 
-								left: 12, 
-								width: 334, 
-								height: 112, 
-								background: colors.blue_dark_container, 
-								borderRadius: 8, 
-								boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)', 
-								padding: '8px 12px', 
-								overflowY: 'auto',
-								scrollbarWidth: 'none',
-								msOverflowStyle: 'none',
-							} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}>
-							{(() => {
-								if (!lb || !lb.config) {
-									return (
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>{t('footer_menu/chest/config_not_available')}</div>
-									);
-								}
-								let rewardItems: Array<{ gift: any; probability: number }> = [];
-								if (Array.isArray((lb.config as any).reward_pool)) {
-									const rewardPool = (lb.config as any).reward_pool;
-									rewardItems = rewardPool
-										.filter((item: any) => item && item.reward)
-										.map((item: any) => ({ gift: item.reward, probability: item.chance || 0 }));
-								} else if (Array.isArray(lb.config.rewards)) {
-									rewardItems = lb.config.rewards
-										.filter((reward) => reward && reward.gift)
-										.map((reward) => ({ gift: reward.gift, probability: reward.probability || 0 }));
-								}
-								if (rewardItems.length === 0) {
-									return (
-										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>{t('footer_menu/chest/no_rewards_configured')}</div>
-									);
-								}
-								return rewardItems.map((rewardItem, i2) => (
-									<div key={i2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: i2 < rewardItems.length - 1 ? 4 : 0 }}>
-										<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, textTransform: 'uppercase', WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
-											{formatReward(rewardItem.gift)}
-										</div>
-										<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
-											{Math.round((rewardItem.probability || 0) * 100)} %
-										</div>
-									</div>
-								));
-							})()}
-						</div>
+					{/* Описание и вероятности */}
+					<div 
+						className="chest-description-scroll-panel"
+						style={{ 
+							position: 'absolute', 
+							top: 104, 
+							left: 12, 
+							width: 334, 
+							height: 112, 
+							background: colors.blue_dark_container, 
+							borderRadius: 8, 
+							boxShadow: 'inset 0 3px 0 rgba(0, 0, 0, 0.2)', 
+							padding: '8px 12px', 
+							overflowY: 'auto',
+							scrollbarWidth: 'none',
+							msOverflowStyle: 'none',
+						} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}>
+						{(() => {
+							if (!lb || !lb.config) {
+								return (
+									<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>{t('footer_menu/chest/config_not_available')}</div>
+								);
+							}
+							let rewardItems: Array<{ gift: any; probability: number }> = [];
+							if (Array.isArray((lb.config as any).reward_pool)) {
+								const rewardPool = (lb.config as any).reward_pool;
+								rewardItems = rewardPool
+									.filter((item: any) => item && item.reward)
+									.map((item: any) => ({ gift: item.reward, probability: item.chance || 0 }));
+							} else if (Array.isArray(lb.config.rewards)) {
+								rewardItems = lb.config.rewards
+									.filter((reward) => reward && reward.gift)
+									.map((reward) => ({ gift: reward.gift, probability: reward.probability || 0 }));
+							}
+							if (rewardItems.length === 0) {
+								return (
+									<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>{t('footer_menu/chest/no_rewards_configured')}</div>
+								);
+							}
+						return rewardItems.map((rewardItem, i2) => (
+							<div key={i2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: i2 < rewardItems.length - 1 ? 4 : 0 }}>
+								<div style={{ ...DonationThinText(), fontSize: isRussian ? 12 : 14, color: colors.white, textTransform: 'uppercase', WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
+									{formatReward(rewardItem.gift)}
+								</div>
+								<div style={{ ...DonationThinText(), fontSize: 14, color: colors.white, whiteSpace: 'nowrap', WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
+									{Math.round((rewardItem.probability || 0) * 100)} %
+								</div>
+							</div>
+						));
+						})()}
+					</div>
 
-						{/* Название сундука — центрировано по высоте иконки (84px) */}
+					{/* Название сундука — центрировано по высоте иконки (84px) */}
+					<div
+						style={{
+							position: 'absolute',
+							top: 8, // начало на высоте иконки
+							left: 112,
+							height: 84, // такая же высота, как у иконки
+							display: 'flex',
+							alignItems: 'center',
+						}}
+					>
+						{/* Контур (stroke) */}
 						<div
 							style={{
+								...BoldTitle(),
+								fontSize: 20,
+								color: 'transparent',
+								WebkitTextStroke: '2.5px #000000',
+								textStroke: '2.5px #000000',
+								textTransform: 'none',
 								position: 'absolute',
-								top: 8, // начало на высоте иконки
-								left: 112,
-								height: 84, // такая же высота, как у иконки
-								display: 'flex',
-								alignItems: 'center',
-							}}
+							} as React.CSSProperties}
 						>
-							{/* Контур (stroke) */}
-							<div
-								style={{
-									...BoldTitle(),
-									fontSize: 20,
-									color: 'transparent',
-									WebkitTextStroke: '2.5px #000000',
-									textStroke: '2.5px #000000',
-									textTransform: 'none',
-									position: 'absolute',
-								} as React.CSSProperties}
-							>
-								{getChestTitle(lb).toUpperCase()}
-							</div>
-							{/* Заливка (fill) */}
-							<div
-								style={{
-									...BoldTitle(),
-									fontSize: 20,
-									color: colors.white,
-									WebkitTextStroke: '0 transparent',
-									textStroke: '0 transparent',
-									textTransform: 'none',
-									position: 'absolute',
-								} as React.CSSProperties}
-							>
-								{getChestTitle(lb).toUpperCase()}
-							</div>
-							{/* Невидимый для размера */}
-							<div
-								style={{
-									...BoldTitle(),
-									fontSize: 20,
-									textTransform: 'none',
-									visibility: 'hidden',
-								} as React.CSSProperties}
-							>
-								{getChestTitle(lb).toUpperCase()}
-							</div>
+							{getChestTitle(lb).toUpperCase()}
 						</div>
+						{/* Заливка (fill) */}
+						<div
+							style={{
+								...BoldTitle(),
+								fontSize: 20,
+								color: colors.white,
+								WebkitTextStroke: '0 transparent',
+								textStroke: '0 transparent',
+								textTransform: 'none',
+								position: 'absolute',
+							} as React.CSSProperties}
+						>
+							{getChestTitle(lb).toUpperCase()}
+						</div>
+						{/* Невидимый для размера */}
+						<div
+							style={{
+								...BoldTitle(),
+								fontSize: 20,
+								textTransform: 'none',
+								visibility: 'hidden',
+							} as React.CSSProperties}
+						>
+							{getChestTitle(lb).toUpperCase()}
+						</div>
+					</div>
 
-						{/* Цена (звёзды вместо монеток) */}
-						<div style={{ position: 'absolute', left: 24, bottom: 16, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap' }}>
-							<div style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, backgroundImage: `url(${starIcon})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', transform: 'translateY(-50%)' }} />
-							<div style={{ ...DonationThinText(), fontSize: 20, textTransform: 'none', WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
-								{lb.config.price ?? 0}
-							</div>
-						</div>
+				{/* Цена (звёзды вместо монеток) */}
+				<div style={{ position: 'absolute', left: 24, bottom: 16, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap' }}>
+					<div style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, backgroundImage: `url(${starIcon})`, backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', transform: 'translateY(-50%)' }} />
+					<div style={{ ...DonationThinText(), fontSize: 20, textTransform: 'none', color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
+						{lb.config.price ?? 0}
+					</div>
+				</div>
 
-						{/* Кнопка Buy */}
-						<div style={{ position: 'absolute', right: 12, bottom: 16 }}>
-							<Button 
-								text={t('footer_menu/chest/button/buy')}
-								width={BUTTON_WIDTH}
-								height={44}
-								palette="green"
-								onClick={() => { setSelectedLootbox(lb); setShowBuyChestModal(true); }}
-							/>
-						</div>
-					</MemberCardContainer>
-				))}
-			</>
-		)}
-	</div>
+					{/* Кнопка Buy */}
+					<div style={{ position: 'absolute', right: 12, bottom: 16 }}>
+						<Button 
+							text={t('footer_menu/chest/button/buy')}
+							width={BUTTON_WIDTH}
+							height={44}
+							palette="green"
+							onClick={() => { setSelectedLootbox(lb); setShowBuyChestModal(true); }}
+						/>
+					</div>
+				</MemberCardContainer>
+		))}
+		{/* Пустой блок для создания пространства внизу */}
+		<div style={{ 
+			position: 'absolute', 
+			top: 24 + lootboxes.length * 300, 
+			width: '100%', 
+			height: 12 
+		}} />
+			</div>
+		</div>
+	)}
+</div>
 	
 	{/* Сабмодал BuyChest */}
 	{showBuyChestModal && (selectedLootbox || currentLootbox) && (

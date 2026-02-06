@@ -16,6 +16,9 @@ export interface RenderData {
 	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
 	tileDamage: Record<string, number>; // tile_id/mine_id -> current HP
 	
+	// Fog of war: Set of visible tile IDs (если не передан, показываем всё)
+	visibleTileIds?: Set<string>;
+	
 	// Viewport state
 	viewX: number;
 	viewY: number;

@@ -122,6 +122,7 @@ function generateMockEvents(tiles: ApiTile[], mines: ApiMine[]): ApiEvent[] {
 				y: tile.y,
 				type: 'BATTLE',
 				initiator_faction_id: generateFactionId(Math.floor(Math.random() * MOCK_MAP_CONFIG.factionsCount)),
+				defending_faction_id: tile.faction_id ?? null,
 				end_time: endTime,
 				goal: maxHp,
 				progress: damage,
@@ -295,7 +296,50 @@ export function getMockMapData() {
 	if (!cachedMockData) {
 		cachedMockData = generateMockMapData();
 	}
-	return cachedMockData;
+	
+	// Add fog of war support for mock data - show all tiles (no fog)
+	const visibleTileIds = new Set(cachedMockData.mapData.tiles.map(t => t.id));
+	cachedMockData.mapData.mines.forEach(m => visibleTileIds.add(m.id));
+	
+	// Create faction tiles map
+	const allFactionTiles = new Map<string, any[]>();
+	if (!cachedMockData) {
+		throw new Error('Mock data not initialized');
+	}
+	cachedMockData.factionsData.factions.forEach(faction => {
+		const factionTiles = cachedMockData!.mapData.tiles
+			.filter(t => t.faction_id === faction.id)
+			.map(t => ({
+				id: t.id,
+				x: t.x,
+				y: t.y,
+				zone: t.zone,
+				level: t.level,
+				hp: t.hp,
+				defense: t.defense,
+				faction_id: t.faction_id!,
+				texture: t.texture,
+			}));
+		allFactionTiles.set(faction.id, factionTiles);
+	});
+	
+	const result = {
+		tiles: cachedMockData.mapData.tiles,
+		mines: cachedMockData.mapData.mines,
+		visibleTileIds,
+		clientFactionId: 'faction-0', // Mock faction ID
+		eventsData: cachedMockData.eventsData,
+		factionsData: cachedMockData.factionsData,
+	};
+	
+	console.log('🎮 getMockMapData returning:', {
+		tiles: result.tiles.length,
+		mines: result.mines.length,
+		visibleTileIds: result.visibleTileIds.size,
+		clientFactionId: result.clientFactionId,
+	});
+	
+	return result;
 }
 
 // Сброс кеша (полезно для тестирования)

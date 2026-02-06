@@ -7,26 +7,41 @@ import skullIcon from '../../../assets/common/skull.png';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
+import type { ApiMine } from '../../../api/map';
 
 interface DefeatModalProps {
 	onClose: () => void;
 	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
-	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
+	mineData?: ApiMine;
 	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
+	isCapital?: boolean;
 }
 
-export default function DefendDefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at }: DefeatModalProps): ReactElement {
-	const { t } = useTranslation();
+// export default function DefendDefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at,  }: DefeatModalProps): ReactElement {
+// 	onImmunityEnd?: () => void; // Коллбэк при истечении иммунитета
+// }
+
+export default function DefendDefeatModal({ onClose, tileData, mineData, battleSummary, immunity_expires_at, isCapital }: DefeatModalProps): ReactElement {
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
+	
+	// Размеры шрифтов с учетом языка
+	const titleFontSize = isRussian ? 22 : 24;
+	const mediumFontSize = isRussian ? 14 : 16;
+	const largeFontSize = isRussian ? 16 : 18;
+	const immunityFontSize = isRussian ? 14 : 16; // Для текстов иммунитета
+	const atkFontSize = isRussian ? 12 : 16; // Для "Атк" (уменьшен на 2px от mediumFontSize на русском)
+	const dfnHpFontSize = isRussian ? 12 : 16; // Для "Зщт+хп" (уменьшен на 2px от mediumFontSize на русском)
 	
 	const PROGRESS_BAR_WIDTH = 187;
 	const CIRCLE_RADIUS = 9;
-	const TOPBAR_HEIGHT = 68; // Высота TopBar приложения
-	const FOOTER_HEIGHT = 60; // Высота Footer приложения
-	const MARGIN_TOP = 8; // Минимальный отступ от топбара
-	const MARGIN_BOTTOM = 8; // Минимальный отступ от футера
+	const TOPBAR_HEIGHT = 122; // Высота TopBar приложения
+	const FOOTER_HEIGHT = 72; // Высота Footer приложения (12 + 44 + 16)
+	const MIN_MARGIN = 48; // Минимальный отступ от TopBar и Footer (увеличен для надежности)
 	const HEADER_HEIGHT = 100; // Высота шапки модалки (череп + заголовки)
-	const FOOTER_BUTTON_HEIGHT = 60; // Высота кнопки Continue (44) + отступы
+	const FOOTER_BUTTON_HEIGHT = 0; // Кнопка удалена
+	const DEFAULT_MODAL_HEIGHT = 657 - 60 + 16; // Убрали кнопку (-60) + добавили место для пустого блока (+16)
 	
 	// Реальные значения результата боя (приходят с бэка во время иммунитета)
 	const attackValue = Number(battleSummary?.damage_total ?? 0);
@@ -35,7 +50,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 	const bonusDamage = Number(battleSummary?.bonus_damage ?? 0);
 	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
 	const attackWithBonus = attackValue + bonusDamage;
-	const defensePlusHpValue = defenseValue + maxHp;
+	const defensePlusHpValue = defenseValue + maxHp + bonusHeal;
 	const totalValue = attackWithBonus + defensePlusHpValue;
 
 	// Таймер иммунитета (реальный, берём из immunity_expires_at)
@@ -84,22 +99,38 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 		};
 	}, []);
 	
-	// Адаптивная высота модалки с учетом размера экрана
-	const [modalHeight, setModalHeight] = React.useState(657);
-	
+	// Адаптивное масштабирование модалки с учетом размера экрана
+	const [maxModalHeight, setMaxModalHeight] = React.useState<number | undefined>(undefined);
+	const [safeAreaBottom, setSafeAreaBottom] = React.useState(0);
+
 	React.useEffect(() => {
 		const updateHeight = () => {
-			// Доступная высота = высота окна - (TopBar + отступ + отступ + Footer)
-			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MARGIN_TOP + MARGIN_BOTTOM + FOOTER_HEIGHT);
-			const maxHeight = 657; // Максимальная высота модалки
-			setModalHeight(Math.min(maxHeight, availableHeight));
+			// Учитываем safe-area-bottom
+			const safeAreaBottomValue = typeof window !== 'undefined' 
+				? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom') || '0') 
+				: 0;
+			
+			setSafeAreaBottom(safeAreaBottomValue);
+			
+			// Рассчитываем максимально доступную высоту модалки
+			const MIN_MARGIN_TOP = 24;
+			const MIN_MARGIN_BOTTOM = 48;
+			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
+			
+			// Устанавливаем max-height только если нужно ограничить
+			if (availableHeight < DEFAULT_MODAL_HEIGHT) {
+				setMaxModalHeight(availableHeight);
+			} else {
+				setMaxModalHeight(undefined); // Используем дефолтную высоту
+			}
 		};
-		
+
 		updateHeight();
 		window.addEventListener('resize', updateHeight);
-		
+
 		return () => window.removeEventListener('resize', updateHeight);
 	}, []);
+
 	return (
 		<div
 			style={{
@@ -112,8 +143,6 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'center',
-				padding: `${TOPBAR_HEIGHT + MARGIN_TOP}px 0 ${FOOTER_HEIGHT + MARGIN_BOTTOM}px 0`,
-				boxSizing: 'border-box',
 				zIndex: 1000,
 			}}
 			onClick={onClose}
@@ -121,13 +150,15 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 			<div
 				style={{
 					width: 358,
-					height: modalHeight,
+					height: maxModalHeight !== undefined ? maxModalHeight : DEFAULT_MODAL_HEIGHT,
+					maxHeight: maxModalHeight,
 					background: colors.blue_dark_container,
 					borderRadius: 20,
 					border: `2px solid ${colors.black}`,
 					position: 'relative',
 					boxSizing: 'border-box',
 					display: 'flex',
+					margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,
 					flexDirection: 'column',
 					...modalPopStyle(400),
 				}}
@@ -153,7 +184,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Черная обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 24 }),
+							...MediumValueTextStroke({ fontSize: titleFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -164,7 +195,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Белая заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 24 }),
+							...MediumValueTextFill({ fontSize: titleFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -175,7 +206,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 24 }),
+							...MediumValueTextFill({ fontSize: titleFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -189,7 +220,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Синяя обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 16 }),
+							...MediumValueTextStroke({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -203,7 +234,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Синяя заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							whiteSpace: 'nowrap',
@@ -217,7 +248,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -231,7 +262,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Синяя обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 16 }),
+							...MediumValueTextStroke({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							top: 0,
@@ -246,7 +277,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Синяя заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							position: 'absolute',
 							left: 0,
 							top: 0,
@@ -261,7 +292,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 16 }),
+							...MediumValueTextFill({ fontSize: immunityFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -320,7 +351,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Черная обводка */}
 					<div
 						style={{
-							...MediumValueTextStroke({ fontSize: 18 }),
+							...MediumValueTextStroke({ fontSize: largeFontSize }),
 							position: 'absolute',
 							left: '50%',
 							transform: 'translateX(-50%)',
@@ -333,7 +364,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Белая заливка */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 18 }),
+							...MediumValueTextFill({ fontSize: largeFontSize }),
 							position: 'absolute',
 							left: '50%',
 							transform: 'translateX(-50%)',
@@ -346,7 +377,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					{/* Невидимый для размера */}
 					<div
 						style={{
-							...MediumValueTextFill({ fontSize: 18 }),
+							...MediumValueTextFill({ fontSize: largeFontSize }),
 							visibility: 'hidden',
 							whiteSpace: 'nowrap',
 						} as React.CSSProperties}
@@ -361,6 +392,8 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 							bottomText="Default Cell"
 							tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
 							mineData={mineData}
+							isCapital={isCapital}
+							language={language}
 							infoBlocks={{ 
 								count: 2,
 								height: 80,
@@ -444,7 +477,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Черная обводка */}
 						<div
 							style={{
-								...MediumValueTextStroke({ fontSize: 16 }),
+								...MediumValueTextStroke({ fontSize: dfnHpFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -456,7 +489,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Белая заливка */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: dfnHpFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -468,7 +501,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: dfnHpFontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -482,7 +515,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Черная обводка */}
 						<div
 							style={{
-								...MediumValueTextStroke({ fontSize: 16 }),
+								...MediumValueTextStroke({ fontSize: atkFontSize }),
 								position: 'absolute',
 								right: 0,
 								top: 0,
@@ -494,7 +527,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Белая заливка */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: atkFontSize }),
 								position: 'absolute',
 								right: 0,
 								top: 0,
@@ -506,7 +539,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 16 }),
+								...MediumValueTextFill({ fontSize: atkFontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -610,7 +643,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Черная обводка */}
 						<div
 							style={{
-								...MediumValueTextStroke({ fontSize: 18 }),
+								...MediumValueTextStroke({ fontSize: largeFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -622,7 +655,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Белая заливка */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 18 }),
+								...MediumValueTextFill({ fontSize: largeFontSize }),
 								position: 'absolute',
 								left: 0,
 								top: 0,
@@ -634,7 +667,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 						{/* Невидимый для размера */}
 						<div
 							style={{
-								...MediumValueTextFill({ fontSize: 18 }),
+								...MediumValueTextFill({ fontSize: largeFontSize }),
 								visibility: 'hidden',
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
@@ -731,7 +764,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{defenseValue} + {maxHp}
+							{defensePlusHpValue}
 						</div>
 						{/* Белая заливка */}
 						<div
@@ -743,7 +776,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{defenseValue} + {maxHp}
+							{defensePlusHpValue}
 						</div>
 						{/* Невидимый для размера */}
 						<div
@@ -753,7 +786,7 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 								whiteSpace: 'nowrap',
 							} as React.CSSProperties}
 						>
-							{defenseValue} + {maxHp}
+							{defensePlusHpValue}
 						</div>
 					</div>
 					
@@ -796,17 +829,8 @@ export default function DefendDefeatModal({ onClose, tileData, mineData, battleS
 					</div>
 						</div>
 					</div>
-				</div>
-
-				{/* Фиксированная кнопка Continue */}
-				<div style={{ position: 'relative', height: FOOTER_BUTTON_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-					<Button
-						text={t('map/defeat/continue')}
-						width={326}
-						height={44}
-						onClick={onClose}
-						palette="green"
-					/>
+					{/* Пустой блок для дополнительной прокрутки */}
+					<div style={{ height: 16 }} />
 				</div>
 			</div>
 		</div>

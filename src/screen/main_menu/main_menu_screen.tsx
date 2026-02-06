@@ -4,7 +4,8 @@ import { useNavigation } from '../../contexts/NavigationContext';
 import FactionScreen from './faction/faction_screen';
 import ChestModal from './chest/ChestModal';
 import ChestOpening from './chest/submodals/ChestOpening';
-import ShopModal from './shop/ShopModal';
+// import ShopModal from './shop/ShopModal';
+import ShopModal from './coming_soon/CommingSoonScreen'; // Временно заменено на Coming Soon
 import HelpModal from './help/HelpModal';
 import EventsModal from './events/EventsModal';
 import SettingsModal from './settings/SettingsModal';

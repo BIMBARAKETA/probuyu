@@ -193,16 +193,16 @@ function ShopCard({ top, left, right, text, currencyText = 'stars', onBuyClick, 
 				</div>
 			)}
 			
-			{/* Текст валюты */}
-			<div style={{
-				fontFamily: 'Bowlby One SC, cursive, sans-serif',
-				fontWeight: 400,
-				position: 'absolute',
-				top: 84,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				fontSize: 14,
-				color: colors.blue_font_outline,
+		{/* Текст валюты */}
+		<div style={{
+			fontFamily: 'Bowlby One SC, cursive, sans-serif',
+		fontWeight: 400,
+		position: 'absolute',
+		top: 84,
+		left: '50%',
+			transform: 'translateX(-50%)',
+			fontSize: 14,
+			color: colors.blue_font_outline,
 				textShadow: `-1px -1px 0 ${colors.blue_font}, 1px -1px 0 ${colors.blue_font}, -1px 1px 0 ${colors.blue_font}, 1px 1px 0 ${colors.blue_font}`,
 			} as React.CSSProperties}>
 				{localizedCurrency.toUpperCase()}
@@ -361,7 +361,7 @@ export default function ShopModal(): ReactElement {
             {/* Основной контейнер на всю ширину */}
             <div style={{
                 position: 'fixed',
-                top: 84,
+                top: 'calc(122px + var(--safe-area-top))',
                 left: 0,
                 right: 0,
                 bottom: 0,
@@ -402,18 +402,17 @@ export default function ShopModal(): ReactElement {
                     style={{
                         position: 'absolute',
                         top: 152,
-                        left: 0,
-                        right: 0,
-                        bottom: 80, // место под футер
-                        overflowY: 'auto',
-                        overflowX: 'hidden',
-                        scrollbarWidth: 'none',
-                        msOverflowStyle: 'none',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        paddingTop: 24,
-                        paddingBottom: 0, // убираем нижнюю заглушку
+                    left: 0,
+                    right: 0,
+                    bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
+                    overflowY: 'auto',
+                    overflowX: 'hidden',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                        paddingBottom: 24,
                     } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
                 >
                     {activeTab === 'shop' ? (
@@ -421,8 +420,7 @@ export default function ShopModal(): ReactElement {
                         width: 359,
                         background: 'transparent',
                         position: 'relative',
-                        minHeight: '100%',
-                        paddingBottom: 0,
+                        height: 1054,
                     }}>
 							{/* Контейнер "Premium Currency - Stars" */}
 							<ContentContainer
@@ -594,7 +592,7 @@ export default function ShopModal(): ReactElement {
                                                 position: 'absolute', top: 8, right: 12, width: 'auto', height: 44, background: colors.blue_shadow, boxShadow: `inset 0 4px 0 ${colors.blue_panel_shadow}`, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 8, paddingLeft: 16, whiteSpace: 'nowrap', cursor: 'pointer'
                                             }}>
                                                 <img src={starIcon} alt="star" style={{ position: 'absolute', top: '50%', left: -13, width: 26, height: 26, transform: 'translateY(-50%)' }} />
-                                                <div style={{ ...DonationThinText(), fontSize: 15, textTransform: 'none' } as React.CSSProperties}>
+                                                <div style={{ ...DonationThinText(), fontSize: 15, textTransform: 'none', color: colors.white, WebkitTextStroke: '0 transparent', textStroke: '0 transparent' } as React.CSSProperties}>
                                                     {boost.cost}
                                                 </div>
                                             </div>
@@ -692,15 +690,31 @@ export default function ShopModal(): ReactElement {
                 />
             )}
 
-            <NotifyBanner 
-                text={notify.text}
-                palette={notify.palette}
-                isVisible={notify.visible}
-                offsetPx={35}
-                settleOffsetPx={120}
-                zIndex={1000}
-                onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
-            />
+            {/* NotifyBanner с фиксированной позицией */}
+            <div style={{
+                position: 'fixed',
+                top: 110,
+                left: 0,
+                right: 0,
+                width: '100vw',
+                height: 0,
+                zIndex: 1000,
+                pointerEvents: 'none',
+            }}>
+                <div style={{
+                    position: 'relative',
+                    width: '100%',
+                    height: 0,
+                    pointerEvents: 'auto',
+                }}>
+                    <NotifyBanner 
+                        text={notify.text}
+                        palette={notify.palette}
+                        isVisible={notify.visible}
+                        onClose={() => setNotify(prev => ({ ...prev, visible: false }))}
+                    />
+                </div>
+            </div>
         </>
     );
 }
