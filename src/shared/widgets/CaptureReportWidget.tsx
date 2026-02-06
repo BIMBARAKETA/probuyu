@@ -23,7 +23,8 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
   const [shrinkToTile, setShrinkToTile] = useState(false);
-  const timerRef = React.useRef<{ shrink?: number; iconShow?: number; close?: number }>({});
+  const [anchoredToTile, setAnchoredToTile] = useState(false); // Переключение в систему координат клетки
+  const timerRef = React.useRef<{ shrink?: number; anchor?: number; iconShow?: number; close?: number }>({});
   
   // Определяем конфигурацию в зависимости от типа
   const config = type === 'win' 
@@ -71,6 +72,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const skipToShrink = React.useCallback(() => {
     // Отменяем существующие таймеры
     if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
+    if (timerRef.current.anchor) clearTimeout(timerRef.current.anchor);
     if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
     if (timerRef.current.close) clearTimeout(timerRef.current.close);
     
@@ -79,8 +81,9 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
       onIconShow();
     }
     
-    // Сразу переходим к фазе уменьшения
+    // Сразу переходим к фазе уменьшения и якоря
     setShrinkToTile(true);
+    setAnchoredToTile(true);
     
     // Закрываем через 0.5s (длительность анимации уменьшения)
     timerRef.current.close = setTimeout(() => {
@@ -97,6 +100,11 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
       setShrinkToTile(true);
     }, 1000);
 
+    // Фаза 3: "Переселение" к клетке (через 1.5s = конец анимации движения)
+    timerRef.current.anchor = setTimeout(() => {
+      setAnchoredToTile(true);
+    }, 1500);
+
     // Показ иконки на карте через 1.4s (за 100ms до закрытия)
     timerRef.current.iconShow = setTimeout(() => {
       if (onIconShow) {
@@ -111,6 +119,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
 
     return () => {
       if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
+      if (timerRef.current.anchor) clearTimeout(timerRef.current.anchor);
       if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
       if (timerRef.current.close) clearTimeout(timerRef.current.close);
     };
@@ -134,21 +143,24 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
         }}
         onClick={!shrinkToTile ? skipToShrink : undefined}
       >
-        {/* Контейнер для эффекта и картинки - всегда привязан к клетке */}
+        {/* Контейнер для эффекта и картинки */}
         <div
           style={{
             position: 'fixed',
-            top: `${tileScreenPosition.y}px`,
-            left: `${tileScreenPosition.x}px`,
+            // До якоря: центр экрана. После якоря: привязан к клетке
+            top: anchoredToTile ? `${tileScreenPosition.y}px` : '50%',
+            left: anchoredToTile ? `${tileScreenPosition.x}px` : '50%',
             width: shrinkToTile ? 48 * viewScale : 560,
             height: shrinkToTile ? 48 * viewScale : 560,
             pointerEvents: shrinkToTile ? 'none' : 'auto',
-            // Transform: изначально смещён в центр экрана, потом возвращается на место
-            transform: shrinkToTile 
+            // Transform: до якоря - сдвиг вверх, после якоря - центрирование
+            transform: anchoredToTile 
               ? 'translate(-50%, -50%)' 
-              : `translate(calc(50vw - ${tileScreenPosition.x}px - 50%), calc(50vh - ${tileScreenPosition.y}px - 28px - 50%))`,
-            // После достижения клетки: не анимируем top/left (чтобы мгновенно следовать за картой)
-            transition: shrinkToTile 
+              : shrinkToTile
+                ? `translate(-50%, -50%) translate(${tileScreenPosition.x - window.innerWidth / 2}px, ${tileScreenPosition.y - window.innerHeight / 2 + 28}px)`
+                : 'translate(-50%, calc(-50% - 28px))',
+            // До якоря: анимируем всё. После якоря: не анимируем позицию (мгновенно следуем за картой)
+            transition: anchoredToTile 
               ? 'width 0.5s ease-in-out, height 0.5s ease-in-out, transform 0.5s ease-in-out' 
               : 'all 0.5s ease-in-out',
             overflow: 'visible',
