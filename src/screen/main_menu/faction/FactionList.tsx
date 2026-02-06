@@ -1324,7 +1324,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				top: 192,
 				left: panelLeft,
 				width: PANEL_WIDTH,
-				bottom: myFaction ? 0 : 80, // если в фракции - до низа, если нет - над кнопкой создания
+				bottom: 0,
 				overflowY: 'auto',
 				overflowX: 'hidden',
 				scrollbarWidth: 'none',
