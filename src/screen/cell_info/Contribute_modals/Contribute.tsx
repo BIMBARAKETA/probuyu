@@ -67,7 +67,9 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 		
 		// Определяем понятное сообщение в зависимости от типа ошибки
 		let userMessage = t('notifications/map/initiate_failed');
-		if (errorMsg.includes('Neighbors upgrade in progress')) {
+		if (errorMsg.includes('Level higher than capital')) {
+			userMessage = t('notifications/map/level_higher_than_capital');
+		} else if (errorMsg.includes('Neighbors upgrade in progress')) {
 			userMessage = t('notifications/map/neighbors_upgrading');
 		} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
 			userMessage = t('notifications/map/not_enough_gold');

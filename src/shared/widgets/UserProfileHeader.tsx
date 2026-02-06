@@ -307,6 +307,7 @@ export default function UserProfileHeader({
 				</div>
 				
 				{/* Кнопка чата (показываем только после загрузки статуса фракции) */}
+				{/* ВРЕМЕННО ОТКЛЮЧЕНО
 				{!factionLoading && isUserInFaction && (
 					<Button 
 						onClick={handleOpenClans}
@@ -320,6 +321,7 @@ export default function UserProfileHeader({
 						palette="blue"
 					/>
 				)}
+				*/}
 			</div>
 		</div>
         {showProfile && (

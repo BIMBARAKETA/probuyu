@@ -20,6 +20,7 @@ export class PixiHexGrid {
 	private eventsContainer: PIXI.Container;
 	private immunityContainer: PIXI.Container; // Слой индикаторов иммунитета (отдельно от eventsContainer, чтобы не мигал)
 	private boundsContainer: PIXI.Container; // Контейнер для отладочных границ
+	private uiOverlay: PIXI.Container; // UI overlay (в будущем можно фиксировать в screen-space)
 	
 	// Карта texture paths для кэширования
 	private textures: Map<string, PIXI.Texture> = new Map();

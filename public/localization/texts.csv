@@ -460,6 +460,8 @@ notifications/map/not_enough_gold,Недостаточно золота,Not enou
 notifications/map/contribute_failed,Не удалось внести золото,Failed to contribute gold
 notifications/map/initiate_failed,Не удалось начать улучшение,Failed to initiate upgrade
 notifications/map/neighbors_upgrading,Улучшение соседних клеток уже идёт,Neighbors upgrade already in progress
+notifications/map/level_higher_than_capital,Улучшите столицу, чтобы разблокировать возможность улучшить клетку до более высокого уровня,Upgrade your capital to unlock the ability to upgrade this tile to a higher level
+notifications/map/mine_level_higher_than_capital,Улучшите столицу, чтобы разблокировать возможность улучшить шахту до более высокого уровня,Upgrade your capital to unlock the ability to upgrade this mine to a higher level
 notifications/map/mine_initiate_failed,Не удалось начать улучшение шахты,Failed to initiate mine upgrade
 notifications/map/goal_reached,Золото собрано,Goal reached
 notifications/map/enough_gold_collected,Золото собрано,Enough gold has been collected

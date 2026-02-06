@@ -4,6 +4,8 @@ import { colors } from '../../../core/app_colors';
 import { BoldTitle, DonationThinTextFill, DonationThinTextStroke, MediumValueTextFill, MediumValueTextStroke, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
+import { NotifyBanner } from '../../../shared/widgets';
+import { createPortal } from 'react-dom';
 import coinIcon from '../../../assets/common/coin.png';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
 import top2don from '../../../assets/profile_photos/top2don.jpg';
@@ -669,7 +671,7 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, earningsBoost = null, nextHp = null, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [] }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, earningsBoost = null, nextHp = null, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [], notification, onCloseNotification }: TileModalDonationProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
@@ -978,6 +980,25 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 			</button>
 			)}
 			
+			{/* Уведомление */}
+			{notification && typeof document !== 'undefined' && createPortal(
+				<div style={{
+					position: 'fixed',
+					top: 110,
+					left: 0,
+					right: 0,
+					zIndex: 1001,
+					pointerEvents: 'none',
+				}}>
+					<NotifyBanner
+						text={notification.text}
+						palette={notification.palette}
+						isVisible={true}
+						onClose={onCloseNotification}
+					/>
+				</div>,
+				document.body
+			)}
 		</ModalContainer>
 	);
 }
