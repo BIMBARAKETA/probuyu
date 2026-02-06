@@ -3414,9 +3414,15 @@ useEffect(() => {
 
 
 	const handleTileClick = async (x: number, y: number) => {
-		console.log(`🎯 Tile click at (${x}, ${y})`);
+		// Debug: всегда логируем координаты клика
+		console.log(`[MAP CLICK] coords=(${x},${y})`);
 
 		const clickedTile = tiles.find(t => t.x === x && t.y === y);
+		if (clickedTile) {
+			console.log(
+				`[MAP CLICK] tile id=${clickedTile.id} zone=${clickedTile.zone} faction_id=${clickedTile.faction_id ?? 'null'} ocean=${clickedTile.is_ocean ? 'yes' : 'no'}`
+			);
+		}
 		if (clickedTile?.is_ocean) {
 			return;
 		}
@@ -3438,6 +3444,9 @@ useEffect(() => {
 	// First, check if there's a mine at this position (mines have priority over tiles)
 	const mine = mines.find(m => m.x === x && m.y === y);
 	if (mine) {
+		console.log(
+			`[MAP CLICK] mine id=${mine.id} type=${mine.type} zone=${mine.zone} faction_id=${mine.faction_id ?? 'null'}`
+		);
 		// console.log(`🎯 Mine-only position clicked:`);
 		// console.log(`  Mine ID: ${mine.id}`);
 		// console.log(`  Coordinates: (${mine.x}, ${mine.y})`);
@@ -4296,6 +4305,11 @@ useEffect(() => {
 		visibleTileIds={visibleTileIds}
 		onRenderComplete={handleRenderComplete}
 		onViewportChange={setMapViewport}
+		onRendererError={(err) => {
+			console.error('❌ [MapScreen] Renderer error:', err);
+			setError(err);
+			setStatus('error');
+		}}
 	/>
 					
 					{/* Глобальное уведомление поверх всего интерфейса */}

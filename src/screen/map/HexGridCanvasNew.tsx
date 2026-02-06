@@ -38,6 +38,7 @@ interface HexGridCanvasProps {
 	visibleTileIds?: Set<string>; // FOG OF WAR: Set of visible tile IDs
 	onRenderComplete?: () => void; // Callback когда карта полностью отрисована
 	onViewportChange?: (viewport: { x: number; y: number; scale: number }) => void; // Callback при изменении viewport
+	onRendererError?: (error: string) => void; // Callback если рендерер не смог инициализироваться
 }
 
 /**
@@ -62,6 +63,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		visibleTileIds,
 		onRenderComplete,
 		onViewportChange,
+		onRendererError,
 	} = props;
 	
 	// Canvas reference
@@ -73,6 +75,12 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	useEffect(() => {
 		onRenderCompleteRef.current = onRenderComplete;
 	}, [onRenderComplete]);
+
+	// Храним onRendererError в ref чтобы всегда использовать актуальную версию
+	const onRendererErrorRef = useRef(onRendererError);
+	useEffect(() => {
+		onRendererErrorRef.current = onRendererError;
+	}, [onRendererError]);
 	
 	// ОПТИМИЗАЦИЯ: Ref для хранения последних данных (чтобы не пересоздавать при каждом view изменении)
 	const lastRenderDataRef = useRef<LastRenderData | null>(null);
@@ -403,6 +411,11 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	
 	// View state (initialize with calculated initial view)
 	const [view, setView] = useState(initialView);
+
+	// Ref для текущих view значений (чтобы использовать актуальные при полном рендере)
+	// Держим рядом с view, чтобы можно было синхронно обновлять ref при установке initial view.
+	const viewRef = useRef(view);
+	viewRef.current = view;
 	
 	// Notify parent about viewport changes
 	useEffect(() => {
@@ -525,11 +538,15 @@ React.useEffect(() => {
 					// console.log('🔒 [DEBUG] Bounds available, applying constraints to initial view');
 					const constrainedView = constrainView(calculatedView);
 					boundsAppliedRef.current = true;
+					// Синхронно обновляем viewRef, чтобы первый heavy render не произошёл в (0,0,1)
+					viewRef.current = constrainedView;
 					return constrainedView;
 				}
 			}
 			
 			console.log('🎯 [DEBUG] Bounds not ready, using unconstrained view (will be corrected later)');
+			// Синхронно обновляем viewRef, чтобы первый heavy render не произошёл в (0,0,1)
+			viewRef.current = calculatedView;
 			return calculatedView;
 			});
 			initialViewSetRef.current = true;
@@ -585,9 +602,12 @@ React.useEffect(() => {
 				const bounds = (renderer as any).getViewportBounds();
 				if (bounds && !(bounds.minX === 0 && bounds.maxX === 0)) {
 					boundsAppliedRef.current = true;
-					return constrainView(calculatedView);
+					const constrained = constrainView(calculatedView);
+					viewRef.current = constrained;
+					return constrained;
 				}
 			}
+			viewRef.current = calculatedView;
 			return calculatedView;
 		});
 
@@ -643,6 +663,9 @@ React.useEffect(() => {
 	} else {
 		setRendererStatus('error');
 		console.error(`❌ [HexGridCanvas] Failed to initialize renderer: ${result.error}`);
+		if (onRendererErrorRef.current) {
+			onRendererErrorRef.current(result.error || 'WebGL renderer initialization failed');
+		}
 		
 		// НЕ вызываем onRenderComplete при ошибке
 		// Пользователь увидит Loading screen пока не перезагрузит страницу
@@ -714,9 +737,9 @@ useEffect(() => {
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 }, []); // Пустой массив зависимостей - настраиваем observer только один раз
 	
-	// Ref для текущих view значений (чтобы использовать актуальные при полном рендере)
-	const viewRef = useRef(view);
-	viewRef.current = view;
+	// // Ref для текущих view значений (чтобы использовать актуальные при полном рендере)
+	// const viewRef = useRef(view);
+	// viewRef.current = view;
 	
 	// ОПТИМИЗАЦИЯ: Refs для events и tileDamage (они меняются каждую секунду из-за таймера)
 	const eventsRef = useRef(events);
@@ -1149,8 +1172,15 @@ useEffect(() => {
 		>
 		<canvas
 			ref={canvasRef}
+			// IMPORTANT:
+			// НЕ умножаем width/height на devicePixelRatio здесь.
+			// PixiJS сам применяет resolution (dpr) + autoDensity, иначе получаем "двойной" dpr
+			// и огромный canvas (width*dpr*dpr) -> долгий рендер/возможный context lost.
+			// width={canvasSize.width}
+			// height={canvasSize.height}
 			width={canvasSize.width * (window.devicePixelRatio || 1)}
 			height={canvasSize.height * (window.devicePixelRatio || 1)}
+
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={handlePointerUp}

@@ -84,12 +84,14 @@ export class PixiHexGrid {
 	this.eventsContainer = new PIXI.Container();
 	this.immunityContainer = new PIXI.Container();
 	this.boundsContainer = new PIXI.Container(); // Контейнер для отладочных границ
+	this.uiOverlay = new PIXI.Container(); // UI overlay (в будущем можно фиксировать в screen-space)
 	
 	// Добавляем в stage в правильном порядке (z-index)
 	this.stage.addChild(this.tilesContainer);
 	this.stage.addChild(this.eventsContainer);
 	this.stage.addChild(this.immunityContainer);
 	this.stage.addChild(this.boundsContainer); // Границы поверх всего
+	this.stage.addChild(this.uiOverlay);
 		
 		// console.log('🏗️ [PixiHexGrid] Hex grid initialized');
 	}
@@ -394,20 +396,14 @@ export class PixiHexGrid {
 			const tilesWithFactions = tiles.filter(t => t.faction_id);
 			console.log(`🏰 [DEBUG] Tiles with factions: ${tilesWithFactions.length}`);
 			
-	// Агрессивная очистка старых спрайтов
-	console.log(`🧹 [DEBUG] Clearing ${this.tilesContainer.children.length} existing sprites`);
-	
-	// Уничтожаем все существующие спрайты и их текстуры
-	this.tilesContainer.children.forEach((child: any) => {
-		if (child.destroy) {
-			// Уничтожаем спрайт И его текстуру (чтобы очистить кеш серых текстур тумана войны)
-			child.destroy({ children: true, texture: true, baseTexture: true });
-		}
-	});
-	
-	this.tilesContainer.removeChildren();
-	this.tileSprites.clear();
-	console.log(`🧹 [DEBUG] Cleared old sprites, container now has ${this.tilesContainer.children.length} children`)
+			// Очищаем старые спрайты.
+			// ВАЖНО: не уничтожаем texture/baseTexture — ими управляет PIXI.Assets/TextureLoader,
+			// иначе получаем повторную загрузку сотен текстур и долгий "синий экран" при первом входе/смене токена.
+			console.log(`🧹 [DEBUG] Clearing ${this.tilesContainer.children.length} existing sprites`);
+			const oldChildren = this.tilesContainer.removeChildren();
+			oldChildren.forEach((child: any) => child?.destroy?.({ children: true }));
+			this.tileSprites.clear();
+			console.log(`🧹 [DEBUG] Cleared old sprites, container now has ${this.tilesContainer.children.length} children`);
 		
 		// Создаем Map для быстрой проверки столиц
 		const capitalTileIds = new Set(

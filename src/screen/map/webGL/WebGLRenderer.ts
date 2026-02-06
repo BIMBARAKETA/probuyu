@@ -29,10 +29,12 @@ export class WebGLRenderer implements IMapRenderer {
 			
 	await this.app.init({
 		canvas: canvas,
+		// width/height — логические размеры. Физические будет width*resolution.
 		width: canvas.width,
 		height: canvas.height,
 		resolution: window.devicePixelRatio || 1,
-		autoDensity: false, // Управляем CSS размерами вручную
+		// autoDensity нужно, чтобы Pixi корректно выставлял физический размер canvas под resolution
+		autoDensity: true,
 		antialias: true,
 		backgroundColor: 0x0E254D,
 		preserveDrawingBuffer: false,
@@ -90,21 +92,7 @@ export class WebGLRenderer implements IMapRenderer {
 	
 	// PixiJS автоматически рендерит через ticker
 	// Но можем вызвать вручную для синхронности
-	console.log(`🎬 [DEBUG] Calling app.renderer.render() - stage has ${this.app.stage.children.length} children`);
-	console.log(`📺 [DEBUG] Canvas info:`, {
-		width: this.app.view.width,
-		height: this.app.view.height,
-		style: this.app.view.style.cssText || 'no inline styles',
-		isConnected: this.app.view.isConnected,
-		display: window.getComputedStyle(this.app.view).display,
-		visibility: window.getComputedStyle(this.app.view).visibility,
-		opacity: window.getComputedStyle(this.app.view).opacity,
-		zIndex: window.getComputedStyle(this.app.view).zIndex,
-	});
-	console.log(`🎭 [DEBUG] Stage position: x=${this.app.stage.position.x.toFixed(0)}, y=${this.app.stage.position.y.toFixed(0)}, scale=${this.app.stage.scale.x.toFixed(2)}`);
-	
 	this.app.renderer.render(this.app.stage);
-	console.log(`✅ [DEBUG] Render completed - canvas should be visible now`);
 	}
 	
 	/**
