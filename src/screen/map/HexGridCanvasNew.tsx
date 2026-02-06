@@ -1176,10 +1176,8 @@ useEffect(() => {
 			// НЕ умножаем width/height на devicePixelRatio здесь.
 			// PixiJS сам применяет resolution (dpr) + autoDensity, иначе получаем "двойной" dpr
 			// и огромный canvas (width*dpr*dpr) -> долгий рендер/возможный context lost.
-			// width={canvasSize.width}
-			// height={canvasSize.height}
-			width={canvasSize.width * (window.devicePixelRatio || 1)}
-			height={canvasSize.height * (window.devicePixelRatio || 1)}
+			width={canvasSize.width}
+			height={canvasSize.height}
 
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
