@@ -11,6 +11,7 @@ import { Button } from './index';
 import cloudIcon from '../../assets/top-bottom-bar-icons/cloud.svg';
 import { BoldTitle } from '../../core/text_styles';
 import starIcon from '../../assets/common/star.png';
+import { getXpProgress } from '../../utils/xp';
 // import type { BoostResponse } from '../../api/game';
 // import { BoostCard } from './BoostCard';
 
@@ -111,7 +112,9 @@ export default function UserProfileHeader({
 	
 	const username = profile?.first_name || 'Player';
 	const level = profile?.level || 1;
+	const experience = profile?.experience ?? 0;
 	const avatarUrl = profile?.photo_url;
+	const xp = getXpProgress(experience, level);
 	
 	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
 	const formatAmount = (num: number): string => {
@@ -193,17 +196,18 @@ export default function UserProfileHeader({
 						boxShadow: 'inset 0px 4px 0px 0px rgba(255, 255, 255, 0.1)',
 						position: 'relative',
 					}}>
-						{/* Progress fill (mocked at 60%) */}
+						{/* Progress fill — реальный XP прогресс */}
 						<div style={{
 							position: 'absolute',
 							top: 0,
 							left: 0,
-							width: '56px', // ~60% of 91px
+							width: `${xp.progressPercent}%`,
 							height: '100%',
 							background: colors.green,
 							border: `0.5px solid ${colors.black}`,
 							borderRadius: '4px',
 							boxShadow: 'inset 0px 2px 0px 0px rgba(255, 255, 255, 0.5)',
+							transition: 'width 0.3s ease',
 						}} />
 
 						{/* Level badge on top */}
@@ -329,6 +333,7 @@ export default function UserProfileHeader({
 				onClose={() => setShowProfile(false)}
 				username={username}
 				level={level}
+				experience={experience}
                 currencies={currencies}
                 avatarUrl={avatarUrl}
 				// Открываем все экраны профиля через глобальную навигацию,

@@ -17,6 +17,7 @@ import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextF
 import { fetchUserProfile, type UserProfile } from '../../../api/game';
 import { ContentContainer } from '../../../shared/widgets/containers';
 import { useTranslation } from '../../../localization';
+import { getXpProgress } from '../../../utils/xp';
 
 interface EconomyModalProps {
     onClose?: () => void;
@@ -385,6 +386,9 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 
 
 					{/* Седьмой прямоугольник на контейнере - XP прогресс-бар */}
+						{(() => {
+							const xp = getXpProgress(profile?.experience ?? 0, profile?.level);
+							return (
 						<div style={{
 							position: 'absolute',
 							top: 188,
@@ -406,7 +410,9 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 								left: 12,
 								fontSize: 18,
 							} as React.CSSProperties}>
-								<span style={{ fontSize: 18 }}>{profile?.experience ?? 0}</span> <span style={{ fontSize: isRussian ? 16 : 18 }}>{t('player_header/economy/xp')}</span>
+								<span style={{ fontSize: 14 }}>Lv.{xp.currentLevel}</span>{' '}
+								<span style={{ fontSize: 18 }}>{xp.xpInCurrentLevel}/{xp.xpNeededForNextLevel}</span>{' '}
+								<span style={{ fontSize: isRussian ? 16 : 18 }}>{t('player_header/economy/xp')}</span>
 							</div>
 							{/* Текст "XP" - заливка */}
 							<div style={{
@@ -416,11 +422,15 @@ export default function EconomyModal({ userProfile: _userProfile, activeMenuItem
 								left: 12,
 								fontSize: 18,
 							} as React.CSSProperties}>
-								<span style={{ fontSize: 18 }}>{profile?.experience ?? 0}</span> <span style={{ fontSize: isRussian ? 16 : 18 }}>{t('player_header/economy/xp')}</span>
+								<span style={{ fontSize: 14 }}>Lv.{xp.currentLevel}</span>{' '}
+								<span style={{ fontSize: 18 }}>{xp.xpInCurrentLevel}/{xp.xpNeededForNextLevel}</span>{' '}
+								<span style={{ fontSize: isRussian ? 16 : 18 }}>{t('player_header/economy/xp')}</span>
 							</div>
 							{/* Прогресс-бар 318x12 (top: 40, left: 12) */}
-							<ProgressBar progress={Math.min(100, ((profile?.experience ?? 0) / 100) * 100)} top={40} left={11} length={320} height={14} zIndex={50} />
+							<ProgressBar progress={xp.progressPercent} top={40} left={11} length={320} height={14} zIndex={50} />
 						</div>
+							);
+						})()}
 				</ContentContainer>
 
 				{/* Withdraw Stars - REMOVED */}

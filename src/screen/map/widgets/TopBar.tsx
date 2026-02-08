@@ -133,6 +133,7 @@ export default function TopBar({
 	goldBalance = 0,
 	username,
 	level,
+	experience,
 	avatarUrl,
 	attack,
 	defense,
@@ -144,6 +145,7 @@ export default function TopBar({
 	goldBalance?: number;
 	username?: string;
 	level?: number;
+	experience?: number;
 	avatarUrl?: string;
 	attack?: number;
 	defense?: number;
@@ -209,6 +211,7 @@ export default function TopBar({
 				onClose={() => setShowProfile(false)}
 				username={username}
 				level={level || 1}
+				experience={experience}
 				currencies={[
 					{ icon: currencyIcons.icon1, amount: attack || 0, type: 'other' },
 					{ icon: currencyIcons.icon2, amount: defense || 0, type: 'other' },

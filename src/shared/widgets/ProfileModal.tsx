@@ -11,6 +11,7 @@ import iconEvents from '../../assets/main_menu/profile_menu/events.png';
 import iconHelp from '../../assets/main_menu/profile_menu/help.png';
 import iconTasks from '../../assets/main_menu/Icons=BookBookmark.png';
 import { useTranslation } from '../../localization';
+import { getXpProgress } from '../../utils/xp';
 
 type Currency = { icon: string; amount: number; type: 'xp' | 'gold' | 'other' };
 
@@ -18,6 +19,7 @@ interface ProfileModalProps {
   onClose: () => void;
   username: string;
   level: number;
+  experience?: number;
   // Either pass specific stats or full currencies list
   attack?: number;
   defense?: number;
@@ -34,9 +36,10 @@ interface ProfileModalProps {
   onQuit?: () => void;
 }
 
-export default function ProfileModal({ onClose, username, level, avatarUrl, onOpenTalent, onOpenEconomy, onOpenSettings, onOpenEvents, onOpenHelp, onOpenTasks, onOpenNotifyDebug, onQuit }: ProfileModalProps): ReactElement {
+export default function ProfileModal({ onClose, username, level, experience, avatarUrl, onOpenTalent, onOpenEconomy, onOpenSettings, onOpenEvents, onOpenHelp, onOpenTasks, onOpenNotifyDebug, onQuit }: ProfileModalProps): ReactElement {
   void onQuit;
   const { t } = useTranslation();
+  const xp = getXpProgress(experience ?? 0, level);
   const [pressedIndex, setPressedIndex] = React.useState<number | null>(null);
   
   const menuItems = [
@@ -68,12 +71,16 @@ export default function ProfileModal({ onClose, username, level, avatarUrl, onOp
 
       {/* Level progress bar (as in header), centered */}
       <div style={{ position: 'absolute', top: 186, left: '50%', transform: 'translateX(-50%)', width: 220, height: 10, background: 'rgba(0,0,0,0.4)', border: `1px solid ${colors.black}`, borderRadius: 6, boxShadow: 'inset 0px 4px 0 rgba(255,255,255,0.1)' }}>
-        {/* Progress fill mock ~60% */}
-        <div style={{ position: 'absolute', top: 0, left: 0, width: 132, height: '100%', background: colors.green, border: `1px solid ${colors.black}`, borderRadius: 6, boxShadow: 'inset 0px 2px 0 rgba(255,255,255,0.5)' }} />
+        {/* Progress fill — реальный прогресс XP */}
+        <div style={{ position: 'absolute', top: 0, left: 0, width: `${xp.progressPercent}%`, height: '100%', background: colors.green, border: `1px solid ${colors.black}`, borderRadius: 6, boxShadow: 'inset 0px 2px 0 rgba(255,255,255,0.5)', transition: 'width 0.3s ease' }} />
         {/* Level badge */}
         <div style={{ position: 'absolute', top: -5, left: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', background: colors.green, border: `1px solid ${colors.black}`, borderRadius: 3, boxShadow: 'inset 0px 4px 0 rgba(255,255,255,0.4)' }}>
           <span style={{ fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 12, color: colors.white, WebkitTextStroke: `0.5px ${colors.black}` } as React.CSSProperties}>{level}</span>
         </div>
+      </div>
+      {/* XP text under progress bar */}
+      <div style={{ position: 'absolute', top: 200, left: '50%', transform: 'translateX(-50%)', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 10, color: colors.white, WebkitTextStroke: `0.3px ${colors.black}`, whiteSpace: 'nowrap' } as React.CSSProperties}>
+        {xp.xpInCurrentLevel}/{xp.xpNeededForNextLevel} XP
       </div>
 
       {/* Scrollable buttons list */}

@@ -4291,6 +4291,7 @@ useEffect(() => {
 								goldBalance={userProfile?.gold_balance || 0}
 								username={userProfile?.first_name || 'Player'}
 								level={userProfile?.level || 1}
+								experience={userProfile?.experience ?? 0}
 								avatarUrl={userProfile?.photo_url}
 						attack={userProfile?.attack || 0}
 						defense={userProfile?.defense || 0}
