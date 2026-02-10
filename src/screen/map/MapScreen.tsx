@@ -2053,6 +2053,21 @@ useEffect(() => {
 				delete newDamage[data.tile_id];
 				return newDamage;
 			});
+
+			// Если захваченная клетка была столицей — убираем capital_tile_id у проигравшей фракции,
+			// чтобы клетка отображалась как обычная (с тем же уровнем). Шахты при этом остаются шахтами.
+			setFactions(prevFactions => {
+				const losingFaction = prevFactions.find(f => f.capital_tile_id === data.tile_id);
+				if (losingFaction) {
+					console.log(`🏛️ [CAPTURE] Tile ${data.tile_id} was capital of faction ${losingFaction.name} — resetting to regular tile`);
+					return prevFactions.map(f =>
+						f.capital_tile_id === data.tile_id
+							? { ...f, capital_tile_id: null }
+							: f
+					);
+				}
+				return prevFactions;
+			});
 			
 		// Update tile's faction_id to winner faction and restore HP to max
 		setTiles(prevTiles => {
