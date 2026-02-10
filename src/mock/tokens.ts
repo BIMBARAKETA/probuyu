@@ -13,7 +13,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'streamer',
     name: 'Стример',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjEzZTI1NzQxLWUyNTMtNGZjOC04ZDQzLWNkZTYwZmEwYmMzNyIsImNyZWF0ZWRfYXQiOiIyMDI2LTAxLTMwIDEwOjMyOjI3LjMwNjIxOSJ9.bM3iTnNy30UhF-GOCEHaIJ4UNm1Bf5ZUGGXgxlkhY3U',
+    token: 'streamer',
     description: 'JWT токен для пользователя "Стример" (telegram_id: 3)',
     icon: '🎮',
     factionColor: 'green',
@@ -22,7 +22,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'dmitry',
     name: 'Дмитрий',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjNiZGNjODIzLWE1NjQtNGUzZi04MTYwLTI2MjUxN2IwNzk4NyIsImNyZWF0ZWRfYXQiOiIyMDI2LTAxLTMwIDEwOjMyOjA2LjM2NDU4NCJ9.EHDqSsj7bnBs0H1NVZBfr7rUM9xqmnt912QBI2bGX0c',
+    token: 'dmitry',
     description: 'JWT токен для пользователя "Дмитрий" (telegram_id: 2)',
     icon: '👨‍💼',
     factionColor: 'green',
@@ -31,7 +31,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'ivan',
     name: 'Иван',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjllMDlmYWUyLTA5YTMtNDRjYi05YTY5LTgzNTk5ODI2YTZlMCIsImNyZWF0ZWRfYXQiOiIyMDI2LTAxLTMwIDEwOjMxOjM2Ljg3MDc1OCJ9.QYK4pNEEYN8wxuqOHZoEij5KMQvAE5oLKJdW2LA8TSU',
+    token: 'ivan',
     description: 'JWT токен для пользователя "Иван" (telegram_id: 1)',
     icon: '👨‍🔧',
     factionColor: 'red',
@@ -40,7 +40,7 @@ export const MOCK_TOKENS: MockToken[] = [
   {
     id: 'alexander',
     name: 'Александр',
-    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImRlNGUwNDMwLTI2YWYtNGFkMi1iODgzLTZiZDAxZGJhODE1YiIsImNyZWF0ZWRfYXQiOiIyMDI2LTAxLTMwIDEwOjIwOjQ1LjA4ODIwOSJ9.A5y3JaJzVCHGxztuUGF6rnzEGHHAiwz5FAXUUt1IK5c',
+    token: 'test',
     description: 'JWT токен для пользователя "Александр" (telegram_id: 0, username: op1alex)',
     icon: '👑',
     factionColor: 'red',
