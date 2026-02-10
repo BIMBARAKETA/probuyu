@@ -10,6 +10,8 @@ import { useNavigation } from '../../../contexts/NavigationContext';
 import { currencyIcons } from '../../../shared/widgets/UserProfileHeader';
 import attackIcon from '../../../assets/common/attack.png';
 import defendIcon from '../../../assets/common/defend.png';
+import VideoModal from '../../main_menu/help/VideoModal';
+import { useTranslation } from '../../../localization';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -28,7 +30,9 @@ function TopBarBackground(): ReactElement {
 }
 
 // Компонент для отображения значения с иконкой (как монетки)
-function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; iconSrc: string; iconAlt?: string }): ReactElement {
+function StatDisplay({ amount = 0, iconSrc, iconAlt = '', onClick }: { amount?: number; iconSrc: string; iconAlt?: string; onClick?: () => void }): ReactElement {
+	const [isPressed, setIsPressed] = useState(false);
+	
 	// Форматируем число: максимум 4 цифры, если больше - сокращаем до "k"
 	const formatAmount = (num: number): string => {
 		const floored = Math.floor(num); // Округляем вниз до целого
@@ -43,7 +47,15 @@ function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; i
 	const formattedAmount = formatAmount(amount);
 	
 	return (
-		<div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+		<div 
+			style={{ position: 'relative', display: 'flex', alignItems: 'center', cursor: onClick ? 'pointer' : 'default' }}
+			onMouseDown={() => setIsPressed(true)}
+			onMouseUp={() => setIsPressed(false)}
+			onMouseLeave={() => setIsPressed(false)}
+			onTouchStart={() => setIsPressed(true)}
+			onTouchEnd={() => setIsPressed(false)}
+			onClick={onClick}
+		>
 			{/* Иконка */}
 			<img 
 				src={iconSrc} 
@@ -51,14 +63,29 @@ function StatDisplay({ amount = 0, iconSrc, iconAlt = '' }: { amount?: number; i
 				style={{ 
 					position: 'absolute',
 					left: '-12px',
-					transform: iconSrc === coinIcon ? 'scaleX(-1)' : 'none',
 					width: 32, 
 					height: 32, 
-					zIndex: 3
+					zIndex: 3,
+					transition: 'transform 0.15s ease-in-out',
+					transformOrigin: 'center',
+					transform: iconSrc === coinIcon 
+						? (isPressed ? 'scaleX(-0.8) scaleY(0.8)' : 'scaleX(-1)') 
+						: (isPressed ? 'scale(0.8)' : 'scale(1)')
 				}} 
 			/>
 			{/* Панель с значением */}
-			<div style={{ position: 'relative', overflow: 'hidden', borderRadius: 8, minWidth: 79, height: 28, border: `0.5px solid ${colors.black}`, display: 'inline-block' }}>
+			<div style={{ 
+				position: 'relative', 
+				overflow: 'hidden', 
+				borderRadius: 8, 
+				minWidth: 79, 
+				height: 28, 
+				border: `0.5px solid ${colors.black}`, 
+				display: 'inline-block',
+				transition: 'transform 0.15s ease-in-out',
+				transform: isPressed ? 'scale(0.8)' : 'scale(1)',
+				transformOrigin: 'center'
+			}}>
 				<div style={{ position: 'absolute', top: 7.5, left: 1, right: 0, height: 28, background: colors.blue_elem_shadow, borderRadius: 8 }} />
 				<div style={{ minWidth: 79, height: 28, background: colors.blue_elem_dark, borderRadius: 8, paddingLeft: 24, paddingRight: 10, boxSizing: 'border-box', display: 'inline-block' }}>
 					<span style={{ visibility: 'hidden', fontFamily: 'Bowlby One SC, cursive, sans-serif', fontSize: 16, whiteSpace: 'nowrap' }}>{formattedAmount}</span>
@@ -155,17 +182,14 @@ export default function TopBar({
 	onToggleMenu?: () => void;
 }): ReactElement {
 	const [showProfile, setShowProfile] = useState(false);
+	const [showVideoModal, setShowVideoModal] = useState(false);
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
-	void onOpenSeasonalPrize;
-	void onOpenSeason7;
-	void menuRef;
-	void onToggleMenu;
+	const { t } = useTranslation();
 
-	// Здесь non-main модалки не используются (Economy/Referral/Settings стали экранами),
-	// поэтому просто помечаем, что дополнительных модалок нет
+	// Управление флагом non-main модалки
 	React.useEffect(() => {
-		setHasNonMainModalOpen(false);
-	}, [setHasNonMainModalOpen]);
+		setHasNonMainModalOpen(showVideoModal);
+	}, [showVideoModal, setHasNonMainModalOpen]);
 
 	return (
 		<>
@@ -190,18 +214,75 @@ export default function TopBar({
 				gap: '12px',
 				zIndex: 3
 			}}>
+					{/* Кнопка видео */}
+					<div 
+						onClick={() => setShowVideoModal(true)}
+						style={{
+							width: '36px',
+							height: '36px',
+							background: colors.green,
+							borderRadius: '8px',
+							border: `1px solid ${colors.black}`,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							cursor: 'pointer',
+							boxShadow: `0 2px 4px ${colors.black}40`,
+							transition: 'transform 0.1s',
+						}}
+						onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
+						onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+						onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+					>
+						<span style={{
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontSize: '20px',
+							color: colors.white,
+							WebkitTextStroke: `1px ${colors.black}`,
+							textStroke: `1px ${colors.black}`,
+							lineHeight: 1,
+							userSelect: 'none',
+						}}>
+							▶
+						</span>
+					</div>
+			
 					{/* Атака */}
 					{attack !== undefined && (
-						<StatDisplay amount={attack} iconSrc={attackIcon} iconAlt="Attack" />
+						<StatDisplay 
+							amount={attack} 
+							iconSrc={attackIcon} 
+							iconAlt="Attack"
+							onClick={() => {
+								setCurrentScreen('TALENT');
+								setActiveMenuItem('TALENT');
+							}}
+						/>
 					)}
 					
 					{/* Защита */}
 					{defense !== undefined && (
-						<StatDisplay amount={defense} iconSrc={defendIcon} iconAlt="Defense" />
+						<StatDisplay 
+							amount={defense} 
+							iconSrc={defendIcon} 
+							iconAlt="Defense"
+							onClick={() => {
+								setCurrentScreen('TALENT');
+								setActiveMenuItem('TALENT');
+							}}
+						/>
 					)}
 					
 					{/* Монетки */}
-					<StatDisplay amount={goldBalance} iconSrc={coinIcon} iconAlt="Coin" />
+					<StatDisplay 
+						amount={goldBalance} 
+						iconSrc={coinIcon} 
+						iconAlt="Coin"
+						onClick={() => {
+							setCurrentScreen('ECONOMY');
+							setActiveMenuItem('ECONOMY');
+						}}
+					/>
 				</div>
 			</div>
 
@@ -245,6 +326,15 @@ export default function TopBar({
 					setShowProfile(false);
 				}}
 			/>,
+		document.body
+	)}
+
+	{/* Video Modal - рендерим через Portal */}
+	{showVideoModal && typeof document !== 'undefined' && createPortal(
+		<VideoModal 
+			isOpen={showVideoModal}
+			onClose={() => setShowVideoModal(false)}
+		/>,
 		document.body
 	)}
 

@@ -30,6 +30,7 @@ interface ModalContainerProps {
   closeButtonIconAnimationDirection?: 'down' | 'left'; // Направление анимации иконки
   titleFontSize?: number | string;
   titleLineHeight?: number | string;
+  zIndex?: number; // Кастомный z-index для overlay (по умолчанию 100)
 }
 
 export default function ModalContainer({ 
@@ -56,27 +57,46 @@ export default function ModalContainer({
   closeButtonIconOffsetTop = 0,
   closeButtonIconAnimationDirection = 'down',
   titleFontSize,
-  titleLineHeight
+  titleLineHeight,
+  zIndex = 100
 }: ModalContainerProps): ReactElement {
-  // Вычисляем адаптивную высоту если включено
-  const [adaptedHeight, setAdaptedHeight] = React.useState(height);
+  // Используем новый подход VictoryModal: адаптивная высота через margin и maxHeight
+  const TOPBAR_HEIGHT = 122;
+  const FOOTER_HEIGHT = 72;
+  const MIN_MARGIN_TOP = 24;
+  const MIN_MARGIN_BOTTOM = 48;
+  
+  const [calculatedMaxHeight, setCalculatedMaxHeight] = React.useState<number | undefined>(undefined);
+  const [safeAreaBottom, setSafeAreaBottom] = React.useState(0);
 
   React.useEffect(() => {
-    if (!adaptiveHeight) return;
-
     const updateHeight = () => {
-      const availableHeight = window.innerHeight - topOffset - bottomOffset;
-      const finalMaxHeight = maxHeight || height;
-      const newHeight = Math.min(availableHeight, finalMaxHeight);
-      setAdaptedHeight(Math.max(newHeight, 200)); // Минимум 200px
+      // Учитываем safe-area-bottom
+      const safeAreaBottomValue = typeof window !== 'undefined' 
+        ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom') || '0') 
+        : 0;
+      
+      setSafeAreaBottom(safeAreaBottomValue);
+      
+      // Рассчитываем максимально доступную высоту модалки
+      const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
+      
+      // Устанавливаем max-height только если нужно ограничить
+      const targetHeight = maxHeight || height;
+      if (availableHeight < targetHeight) {
+        setCalculatedMaxHeight(availableHeight);
+      } else {
+        setCalculatedMaxHeight(undefined); // Используем дефолтную высоту
+      }
     };
 
     updateHeight();
     window.addEventListener('resize', updateHeight);
     return () => window.removeEventListener('resize', updateHeight);
-  }, [adaptiveHeight, height, maxHeight, topOffset, bottomOffset]);
+  }, [height, maxHeight]);
 
-  const finalHeight = adaptiveHeight ? adaptedHeight : height;
+  const finalHeight = calculatedMaxHeight !== undefined ? calculatedMaxHeight : height;
+  
   return (
     <div 
       style={{ 
@@ -86,8 +106,7 @@ export default function ModalContainer({
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center', 
-        padding: 'calc(12px + var(--safe-area-top)) calc(12px + var(--safe-area-right)) calc(12px + var(--safe-area-bottom)) calc(12px + var(--safe-area-left))', 
-        zIndex: 100 
+        zIndex: zIndex 
       }} 
       onClick={onClose}
     >
@@ -98,10 +117,13 @@ export default function ModalContainer({
           borderRadius: 20, 
           width, 
           height: finalHeight, 
+          maxHeight: calculatedMaxHeight,
           padding: 16, 
           border: `2px solid ${colors.black}`, 
           position: 'relative',
           boxSizing: 'border-box',
+          margin: `${TOPBAR_HEIGHT + MIN_MARGIN_TOP}px 0 ${FOOTER_HEIGHT + safeAreaBottom + MIN_MARGIN_BOTTOM}px 0`,
+          overflow: 'hidden',
           transition: heightTransitionDuration > 0 ? `height ${heightTransitionDuration}s ease-in-out` : 'none',
           ...(animateAppear ? modalPopStyle(appearDurationMs) : {})
         }} 

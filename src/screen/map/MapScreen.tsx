@@ -79,6 +79,7 @@ import ReferalModal from '../main_menu/referal/ReferalModal';
 import SettingsModal from '../main_menu/settings/SettingsModal';
 import SeasonalPrizeScreen from '../main_menu/events/SeasonalPrizeScreen';
 import EventsModal from '../main_menu/events/EventsModal';
+import HelpModal from '../main_menu/help/HelpModal';
 import { useTranslation } from '../../localization';
 
 export type Role = 'viewer' | 'streamer' | 'officer';
@@ -157,6 +158,7 @@ export default function MapScreen() {
 		| 'immune_defended';
 	const [modalType, setModalType] = useState<ModalType>('basic');
 	const [notification, setNotification] = useState<{ text: string; palette: 'green' | 'red' } | null>(null);
+	const [triggerCapitalUpgradeAnimation, setTriggerCapitalUpgradeAnimation] = useState(false);
 	// const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
@@ -5273,14 +5275,29 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 				setNotification(null);
+				setTriggerCapitalUpgradeAnimation(false);
 			}}
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
 			// tasksCount={tasksCount}
 			notification={notification}
 			onCloseNotification={() => setNotification(null)}
-			onSetNotification={setNotification}
+			onSetNotification={(notif) => {
+				// Проверяем, является ли это уведомлением "already in progress"
+				if (notif && notif.text && 
+					(notif.text.toLowerCase().includes('already in progress') || 
+					 notif.text.toLowerCase().includes('в процессе') ||
+					 notif.text.toLowerCase().includes('уже улучшается'))) {
+					// Запускаем анимацию вместо уведомления
+					setTriggerCapitalUpgradeAnimation(true);
+					setTimeout(() => setTriggerCapitalUpgradeAnimation(false), 100);
+				} else {
+					// Показываем обычное уведомление
+					setNotification(notif);
+				}
+			}}
 			targetFactionId={selected.capitalFactionId !== clientFactionId ? selected.capitalFactionId : undefined}
+			triggerUpgradeAnimation={triggerCapitalUpgradeAnimation}
 		/>
 	)}
 
@@ -5291,13 +5308,28 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 				setModalType('basic');
 				setNotification(null);
+				setTriggerCapitalUpgradeAnimation(false);
 			}}
 			role={role}
 			navigate={(t: ModalType) => setModalType(t)}
 			// tasksCount={tasksCount}
 			notification={notification}
 			onCloseNotification={() => setNotification(null)}
-			onSetNotification={setNotification}
+			onSetNotification={(notif) => {
+				// Проверяем, является ли это уведомлением "already in progress"
+				if (notif && notif.text && 
+					(notif.text.toLowerCase().includes('already in progress') || 
+					 notif.text.toLowerCase().includes('в процессе') ||
+					 notif.text.toLowerCase().includes('уже улучшается'))) {
+					// Запускаем анимацию вместо уведомления
+					setTriggerCapitalUpgradeAnimation(true);
+					setTimeout(() => setTriggerCapitalUpgradeAnimation(false), 100);
+				} else {
+					// Показываем обычное уведомление
+					setNotification(notif);
+				}
+			}}
+			triggerUpgradeAnimation={triggerCapitalUpgradeAnimation}
 		/>
 	)}
 
@@ -5656,6 +5688,13 @@ useEffect(() => {
 	{/* Events screen (EVENTS) */}
 	{currentScreen === 'EVENTS' && (
 		<EventsModal />
+	)}
+
+	{/* Help screen (HELP) */}
+	{currentScreen === 'HELP' && (
+		<HelpModal 
+			onClose={() => setCurrentScreen('MAP')}
+		/>
 	)}
 
 	{/* Coalitions Screen */}

@@ -12,6 +12,17 @@ player_header/help/how_to_get_gold,Как получить золото,How to g
 player_header/help/how_to_get_gold_description,"Золото можно получить за выполнение заданий, победу в PvP сражениях, участие в ивентах, открытие сундуков и донат. Также золото можно получить от союзников по коалиции","Gold can be obtained by completing tasks, winning PvP battles, participating in events, opening chests and donations. Gold can also be received from coalition allies"
 player_header/help/show_video,Показать видео,Show video
 player_header/help/video_not_supported,Ваш браузер не поддерживает воспроизведение видео,Your browser does not support video playback
+player_header/help/capture_enemy_cell,Захват вражеской клетки,Capture enemy cell
+player_header/help/capture_enemy_cell_description,"При захвате нейтральной или вражеской клетки блаблаблабла блаблабла блаблабла","When capturing a neutral or enemy cell blablablabla blablabla blablabla"
+player_header/help/skip_tutorial_title,Пропуск обучения,Skip tutorial
+player_header/help/skip_tutorial_text,Вы правда хотите пропустить обучение?,Do you really want to skip the tutorial?
+player_header/help/skip_tutorial_cancel,Вернуться к обучению,Return to tutorial
+player_header/help/skip_tutorial_confirm,Пропустить обучение,Skip tutorial
+player_header/help/back_button,Назад,Back
+player_header/help/next_button,Дальше,Next
+player_header/help/to_game_button,К игре,To game
+player_header/help/immunity_title,Иммунитет клетки,Cell immunity
+player_header/help/immunity_description,После успешной атаки клетка получает иммунитет от других атак на 1 минуту блаблабла блаблабла блаблаблабла блаблаблабла,After a successful attack the cell gets immunity from other attacks for 1 minute blablabla blablabla blablablabla blablablabla
 player_header/help/content_1,"Добро пожаловать в раздел помощи! Здесь вы найдете информацию о различных функциях игры.","Welcome to the help section! Here you will find information about various game features."
 player_header/help/content_2,"Используйте меню навигации для перемещения между разделами. Нажмите на иконку профиля для доступа к настройкам.","Use the navigation menu to move between sections. Click on the profile icon to access settings."
 player_header/help/content_3,"Если у вас возникли вопросы, свяжитесь с нашей службой поддержки через раздел настроек.","If you have any questions, contact our support team through the settings section."
@@ -302,6 +313,7 @@ map/faction/button_gold_distribution,Распределение золота,gol
 map/faction/button_tax_management,Управление налогами,Tax management
 map/faction/button_appointment,Назначение офицеров,Appointment of officers
 map/faction/button_upgrade_capital,Улучшить столицу,UPGRADE CAPITAL
+map/faction/button_upgrading,Уже улучшается,Already upgrading
 map/faction/role_owner,владелец,owner
 map/faction/role_member,участник,member
 map/faction/upgrade_success,Столица успешно улучшена,capital successful upgraded
@@ -328,8 +340,8 @@ map/faction/delete_task/title,УДАЛИТЬ ЗАДАЧУ,delete task
 map/faction/delete_task/text,Вы уверены что хотите удалить задачу "{taskName}"? Это действие не может быть отменено.,Are you sure you want to delete the task "{taskName}"? This action cannot be undone.
 map/faction/delete_task/button_cancel,ОТМЕНА,cancel
 map/faction/delete_task/button_delete,УДАЛИТЬ,delete
-map/faction/members_list/title_line1,ФРАКЦИЯ,faction
-map/faction/members_list/title_line2,СПИСОК УЧАСТНИКОВ,member list
+map/faction/members_list/title_line1,СПИСОК УЧАСТНИКОВ,member list
+map/faction/members_list/title_line2,ФРАКЦИИ,faction
 map/faction/members_list/label_role,роль,role
 map/faction/members_list/filter_all,Все,All
 map/faction/members_list/filter_all_levels,Все уровни,All levels

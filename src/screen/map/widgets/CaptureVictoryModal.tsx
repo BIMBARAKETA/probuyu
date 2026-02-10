@@ -156,6 +156,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 					border: `2px solid ${colors.black}`,
 					position: 'relative',
 					boxSizing: 'border-box',
+					overflow: 'hidden',
 					display: 'flex',
 					flexDirection: 'column',
 					margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,

@@ -50,11 +50,16 @@ export default function TileModal({ tile, onClose, role, defaultFractionId, onSe
 
 	const hpPercent = Math.max(0, Math.min(1, tile.hp / Math.max(1, 1000)));
 
+	const TOPBAR_HEIGHT = 122;
+	const FOOTER_HEIGHT = 72;
+	const MIN_MARGIN_TOP = 24;
+	const MIN_MARGIN_BOTTOM = 48;
+	
 	return (
-		<div style={{ position: 'fixed', inset: 0, background: '#00000080', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }} onClick={onClose}>
-			<div style={{ background: 'transparent' }} onClick={(e) => e.stopPropagation()}>
+		<div style={{ position: 'fixed', inset: 0, background: '#00000080', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={onClose}>
+			<div style={{ background: 'transparent', margin: `${TOPBAR_HEIGHT + MIN_MARGIN_TOP}px 0 ${FOOTER_HEIGHT + MIN_MARGIN_BOTTOM}px 0`, maxHeight: '100%' }} onClick={(e) => e.stopPropagation()}>
 				{/* Card */}
-				<div style={{ width: 360, maxWidth: '92vw', borderRadius: 20, padding: 16, background: 'linear-gradient(180deg,#FF8D40 0%, #F17A2F 100%)', boxShadow: '0 8px 24px rgba(0,0,0,0.35), inset 0 0 0 6px #FF4B24', border: '6px solid #FF4B24' }}>
+				<div style={{ width: 360, maxWidth: '92vw', borderRadius: 20, padding: 16, background: 'linear-gradient(180deg,#FF8D40 0%, #F17A2F 100%)', boxShadow: '0 8px 24px rgba(0,0,0,0.35), inset 0 0 0 6px #FF4B24', border: '6px solid #FF4B24', overflow: 'hidden' }}>
 					{/* Big HP text */}
 					<div style={{ textAlign: 'center', marginBottom: 10 }}>
 						<div style={{ fontFamily: 'inherit', fontWeight: 900, fontSize: 72, lineHeight: '72px', letterSpacing: 1, ...outlinedTextStyle('#FFFFFF', '#121212', 4) }}>

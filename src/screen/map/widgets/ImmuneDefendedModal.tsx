@@ -141,23 +141,24 @@ export default function ImmuneDefendedModal({
 			}}
 			onClick={onClose}
 		>
-			<div
-				style={{
-					width: 358,
-					height: maxModalHeight !== undefined ? maxModalHeight : DEFAULT_MODAL_HEIGHT,
-					maxHeight: maxModalHeight,
-					background: colors.blue_dark_container,
-					borderRadius: 20,
-					border: `2px solid ${colors.black}`,
-				position: 'relative',
-				margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,
-				boxSizing: 'border-box',
-				display: 'flex',
-				flexDirection: 'column',
-				...modalPopStyle(400),
-				}}
-				onClick={(e) => e.stopPropagation()}
-			>
+		<div
+			style={{
+				width: 358,
+				height: maxModalHeight !== undefined ? maxModalHeight : DEFAULT_MODAL_HEIGHT,
+				maxHeight: maxModalHeight,
+				background: colors.blue_dark_container,
+				borderRadius: 20,
+				border: `2px solid ${colors.black}`,
+			position: 'relative',
+			margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,
+			boxSizing: 'border-box',
+			overflow: 'hidden',
+			display: 'flex',
+			flexDirection: 'column',
+			...modalPopStyle(400),
+			}}
+			onClick={(e) => e.stopPropagation()}
+		>
 				{/* Фиксированная шапка */}
 				<div style={{ position: 'relative', height: HEADER_HEIGHT, flexShrink: 0 }}>
 					{/* Иконка щита */}

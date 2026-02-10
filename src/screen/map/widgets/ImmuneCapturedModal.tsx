@@ -152,6 +152,7 @@ export default function ImmuneCapturedModal({
 					margin: `${TOPBAR_HEIGHT + 24}px 0 ${FOOTER_HEIGHT + safeAreaBottom + 48}px 0`,
 				position: 'relative',
 				boxSizing: 'border-box',
+				overflow: 'hidden',
 				display: 'flex',
 				flexDirection: 'column',
 				...modalPopStyle(400),

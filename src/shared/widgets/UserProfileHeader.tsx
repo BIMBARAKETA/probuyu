@@ -354,14 +354,14 @@ export default function UserProfileHeader({
 				setCurrentScreen('ECONOMY');
 				setShowProfile(false);
 			})}
-			onOpenSettings={onOpenSettings ?? (() => { 
-				setCurrentScreen('SETTINGS');
-				setShowProfile(false);
-			})}
-			onOpenHelp={onOpenHelp ?? (() => {
-				setCurrentScreen('HELP');
-				setShowProfile(false);
-			})}
+		onOpenSettings={onOpenSettings ?? (() => { 
+			setCurrentScreen('SETTINGS');
+			setShowProfile(false);
+		})}
+		onOpenHelp={onOpenHelp ?? (() => {
+			setCurrentScreen('HELP');
+			setShowProfile(false);
+		})}
 			/>
 		)}
     </>

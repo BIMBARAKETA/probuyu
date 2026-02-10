@@ -6,7 +6,7 @@ import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { BoldTitle, DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { BoldTitle, DonationThinText, DonationThinTextFill, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 import { Selector, ScrollPanel, Button, MemberCardContainer } from '../../../shared/widgets';
 import ButtonMaskOverlay from '../../../shared/widgets/ButtonMaskOverlay';
@@ -233,20 +233,18 @@ function MemberCard({
 		} as React.CSSProperties}>
 			{name}
 		</div>
-		{/* Текст name - заливка */}
-		<div style={{
-			...DonationThinText(),
-			position: 'absolute',
-			top: 10,
-			left: 104,
-			textTransform: 'none',
-			fontSize: 16,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{name}
-		</div>
+	{/* Текст name - заливка */}
+	<div style={{
+		...DonationThinTextFill(),
+		position: 'absolute',
+		top: 10,
+		left: 104,
+		textTransform: 'none',
+		fontSize: 16,
+		letterSpacing: '1px'
+	} as React.CSSProperties}>
+		{name}
+	</div>
 
 		{/* Текст role - контур */}
 		<div style={{
@@ -275,34 +273,13 @@ function MemberCard({
 			{role}
 		</div>
 
-		{/* Текст статуса - контур */}
-		<div style={{
-			...MediumValueTextStroke(),
-			position: 'absolute',
-			top: 58,
-			left: 12,
-			fontSize: 16
-		} as React.CSSProperties}>
-			{status}
-		</div>
-		{/* Текст статуса - заливка */}
-		<div style={{
-			...MediumValueTextFill(),
-			position: 'absolute',
-			top: 58,
-			left: 12,
-			fontSize: 16
-		} as React.CSSProperties}>
-			{status}
-		</div>
-
-		{/* Прямоугольник для дополнительной информации */}
-		<div style={{
-			position: 'absolute',
-			top: 90,
-			left: 12,
-			width: 302,
-			height: 38,
+	{/* Прямоугольник для дополнительной информации */}
+	<div style={{
+		position: 'absolute',
+		top: 58,
+		left: 12,
+		width: 302,
+		height: 38,
 			background: colors.blue_dark_container,
 			borderRadius: 8
 		}}>
@@ -486,7 +463,8 @@ function MemberCard({
 }
 
 export default function FactionMembersList({ navigate, onSelectMember }: FactionMembersListProps): ReactElement {
-	const { t } = useTranslation();
+	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	
 	const handleClose = () => {
 		navigate('faction');
@@ -580,15 +558,15 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			closeButtonIconAnimationDirection="left"
 		>
 			{/* Кастомный заголовок в две строки */}
-			<>
+			<div style={{ position: 'absolute', top: 0, left: 0, right: 0, overflow: 'visible', pointerEvents: 'none' }}>
 				{/* Контур (stroke) - первая строка */}
 				<h3 style={{
 					...BoldTitle(),
 					margin: 0,
 					position: 'absolute',
 					top: 12,
-					left: '50%',
-					transform: 'translateX(-50%)',
+					left: isRussian ? 76 : '50%',
+					transform: isRussian ? 'none' : 'translateX(-50%)',
 					color: 'transparent',
 					WebkitTextStroke: `2.5px ${colors.black}`,
 					textStroke: `2.5px ${colors.black}`,
@@ -600,8 +578,8 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 					margin: 0,
 					position: 'absolute',
 					top: 12,
-					left: '50%',
-					transform: 'translateX(-50%)',
+					left: isRussian ? 76 : '50%',
+					transform: isRussian ? 'none' : 'translateX(-50%)',
 					WebkitTextStroke: '0 transparent',
 					textStroke: '0 transparent',
 					textShadow: 'none',
@@ -615,8 +593,8 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				margin: 0,
 				position: 'absolute',
 				top: 42,
-				left: '50%',
-				transform: 'translateX(-50%)',
+				left: isRussian ? 76 : '50%',
+				transform: isRussian ? 'none' : 'translateX(-50%)',
 				color: 'transparent',
 				WebkitTextStroke: `2.5px ${colors.black}`,
 				textStroke: `2.5px ${colors.black}`,
@@ -628,18 +606,18 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 				margin: 0,
 				position: 'absolute',
 				top: 42,
-				left: '50%',
-				transform: 'translateX(-50%)',
+				left: isRussian ? 76 : '50%',
+				transform: isRussian ? 'none' : 'translateX(-50%)',
 				WebkitTextStroke: '0 transparent',
 				textStroke: '0 transparent',
 				textShadow: 'none',
 				color: colors.white,
 				zIndex: 2
 			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
-		</>
+		</div>
 		
 	<ScrollPanel 
-		top={100} 
+		top={80} 
 		left={0} 
 		width={354} 
 		height={74}
@@ -715,11 +693,35 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		</div>
 	</ScrollPanel>
 	
+	{/* Верхняя внутренняя тень */}
+	<div style={{
+		position: 'absolute',
+		top: 164,
+		left: -1,
+		width: 356,
+		height: 10,
+		background: `linear-gradient(to bottom, ${colors.blue_dark_container}, transparent)`,
+		pointerEvents: 'none',
+		zIndex: 200,
+	}} />
+	
+	{/* Нижняя внутренняя тень */}
+	<div style={{
+		position: 'absolute',
+		top: 587,
+		left: -1,
+		width: 356,
+		height: 10,
+		background: `linear-gradient(to top, ${colors.blue_dark_container}, transparent)`,
+		pointerEvents: 'none',
+		zIndex: 200,
+	}} />
+	
 	<ScrollPanel 
-		top={184} 
+		top={164} 
 		left={-1} 
 		width={356} 
-		height={413}
+		height={433}
 		direction="vertical"
 		noBorder={true}
 	>
@@ -755,7 +757,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			const items = filtered.map((m) => {
 				const isSelf = myId ? (m.user_id === myId) : false;
 				const showActions = canManage && !isSelf;
-				const height = showActions ? 194 : 150;
+				const height = showActions ? 162 : 118;
 				const item = { m, top, height, showActions };
 				top += height + gap;
 				return item;
