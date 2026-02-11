@@ -856,52 +856,27 @@ useEffect(() => {
 					return;
 				}
 				
-		// Даём браузеру время отрисовать frame перед скрытием Loading
+		// Call onRenderComplete as soon as the first successful render is done (next frame),
+		// so the UI can hide Loading and show tiles faster.
 		requestAnimationFrame(() => {
-			requestAnimationFrame(() => {
-				requestAnimationFrame(() => {
-					// console.log('📞 [DEBUG] 3 RAF completed, checking bounds');
-					
-					// Применяем bounds constraints если они ещё не применены
-					if (!boundsAppliedRef.current && initialViewSetRef.current) {
-						const renderer = rendererManagerRef.current?.getRenderer();
-						if (renderer && 'getViewportBounds' in renderer) {
-							const bounds = (renderer as any).getViewportBounds();
-							if (bounds && !(bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) {
-								// console.log('🔒 [DEBUG] Bounds ready, applying constraints...');
-								setView(currentView => {
-									const constrained = constrainView(currentView);
-									// console.log('🔒 [DEBUG] View corrected:', {
-									// 	before: { x: currentView.x.toFixed(0), y: currentView.y.toFixed(0) },
-									// 	after: { x: constrained.x.toFixed(0), y: constrained.y.toFixed(0) }
-									// });
-									return constrained;
-								});
-								boundsAppliedRef.current = true;
-								
-								// Ждём еще 3 RAF чтобы новый view отрендерился
-								requestAnimationFrame(() => {
-									requestAnimationFrame(() => {
-										requestAnimationFrame(() => {
-											// console.log('📞 [DEBUG] View corrected and rendered, calling onRenderComplete');
-											if (onRenderCompleteRef.current) {
-												onRenderCompleteRef.current();
-											}
-										});
-									});
-								});
-								return; // Не вызываем onRenderComplete сразу
-							}
-						}
-					}
-					
-					// Если bounds уже применены или не нужны, вызываем сразу
-					// console.log('📞 [DEBUG] Calling onRenderComplete immediately');
-					if (onRenderCompleteRef.current) {
-						onRenderCompleteRef.current();
-					}
-				});
-			});
+			if (onRenderCompleteRef.current) {
+				onRenderCompleteRef.current();
+			}
+		});
+
+		// Bounds constraints are still applied, but should not block the initial "ready" signal.
+		requestAnimationFrame(() => {
+			if (boundsAppliedRef.current) return;
+			if (!initialViewSetRef.current) return;
+
+			const renderer = rendererManagerRef.current?.getRenderer();
+			if (!renderer || !('getViewportBounds' in renderer)) return;
+
+			const bounds = (renderer as any).getViewportBounds();
+			if (!bounds || (bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) return;
+
+			setView(currentView => constrainView(currentView));
+			boundsAppliedRef.current = true;
 		});
 			})
 			.catch((error) => {

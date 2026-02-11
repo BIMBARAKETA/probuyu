@@ -10,6 +10,7 @@ import background from '../../../assets/main_menu/menu_background.png';
 import AdditionalBluePanel from '../../../shared/widgets/containers/AdditionalBluePanel';
 import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_styles';
 import { useTranslation, useLanguage, useLanguageSwitcher } from '../../../localization';
+import { useUserProfile } from '../../../contexts/UserProfileContext';
 
 interface SettingsModalProps {
 	activeMenuItem: NavItemKey;
@@ -21,6 +22,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 	void onNavigate;
 	const { t } = useTranslation();
 	const { language: currentLang } = useLanguage();
+	const { refetch: refetchGlobalProfile } = useUserProfile();
 	const [profile, setProfile] = React.useState<UserProfile | null>(null);
 	const [name, setName] = React.useState<string>('');
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -135,6 +137,9 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 								reader.readAsDataURL(file);
 								try {
 									await uploadUserAvatar(file);
+									// Refresh both local and global cached profile so avatar updates across all tabs/screens.
+									refetchGlobalProfile();
+									fetchUserProfile().then(setProfile).catch(() => {});
 								} catch (err) {
 									console.error(err);
 								}
@@ -252,6 +257,8 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 									language: lang,
 									sound: true, // поле на бэке обязательно; UI для звука не отображается
 								});
+								// Update global cached profile so header/tabs reflect new username/language immediately.
+								refetchGlobalProfile();
 								// console.log('Profile saved');
 							} catch (err) {
 								console.error(err);

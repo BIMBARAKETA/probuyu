@@ -163,6 +163,14 @@ export default function MapScreen() {
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 
+	// Track which "map reload generation" has already reached ready, so switching back to MAP
+	// doesn't flash the Loading screen again.
+	const mapReloadKeyRef = useRef(mapReloadKey);
+	useEffect(() => {
+		mapReloadKeyRef.current = mapReloadKey;
+	}, [mapReloadKey]);
+	const lastReadyMapReloadKeyRef = useRef<number | null>(null);
+
 	// Локальное представление "открыт ли какой-то экран поверх карты"
 	const showMainMenu = currentScreen !== 'MAP';
 
@@ -1130,6 +1138,15 @@ useEffect(() => {
 
 		// Грузим карту только когда реально открыт экран MAP
 		if (currentScreen !== 'MAP') {
+			return () => {
+				abort.abort();
+			};
+		}
+
+		// If map already reached "ready" for the current reload key, don't restart loading
+		// just because the user switched screens and came back to MAP.
+		if (lastReadyMapReloadKeyRef.current === mapReloadKey) {
+			console.log('⏭️ [MapScreen] Map already ready for current key, skipping reload');
 			return () => {
 				abort.abort();
 			};
@@ -4262,6 +4279,7 @@ useEffect(() => {
 			setLoaded(100);
 			
 			setStatus('ready');
+			lastReadyMapReloadKeyRef.current = mapReloadKeyRef.current;
 			initialRenderCompleteRef.current = true;
 			// Используем setTimeout чтобы лог был после state update
 			setTimeout(() => {
@@ -4280,6 +4298,10 @@ useEffect(() => {
 		backgroundRepeat: 'repeat',
 		backgroundSize: `${FOG_BG_TILE_SIZE}px ${FOG_BG_TILE_SIZE}px`,
 	};
+	
+	// Keep the map canvas mounted to avoid flashing the background and reinitializing WebGL
+	// when switching between tabs/screens.
+	const isMapVisible = currentScreen === 'MAP' && !showChat;
 
 	return (
 		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', ...fogBackgroundStyle }}>
@@ -4299,27 +4321,41 @@ useEffect(() => {
 			{/* // 	</Suspense> */}
 			{/* // )} */}
 			
-		{/* Карта и TopBar отображаются только на экране MAP (и когда не открыт чат) */}
-		{currentScreen === 'MAP' && !showChat && (
-			<>
-		{/* Header (Figma-like Navigation bar) */}
-		<div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 26 }}>
-			<TopBar
-								goldBalance={userProfile?.gold_balance || 0}
-								username={userProfile?.first_name || 'Player'}
-								level={userProfile?.level || 1}
-								experience={userProfile?.experience ?? 0}
-								avatarUrl={userProfile?.photo_url}
-						attack={userProfile?.attack || 0}
-						defense={userProfile?.defense || 0}
-							onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
-							onOpenSeason7={() => setShowSeason7Modal(true)}
+		{/* Keep map mounted; just hide/disable it when not on MAP */}
+		<div style={{
+			position: 'fixed',
+			inset: 0,
+			opacity: isMapVisible ? 1 : 0,
+			pointerEvents: isMapVisible ? 'auto' : 'none',
+			// Ensure map stays behind modals/menus when hidden
+			zIndex: 1,
+		}}>
+			{/* Header (Figma-like Navigation bar) */}
+			<div style={{
+				position: 'fixed',
+				top: 0,
+				left: 0,
+				right: 0,
+				zIndex: 26,
+				opacity: isMapVisible ? 1 : 0,
+				pointerEvents: isMapVisible ? 'auto' : 'none',
+			}}>
+				<TopBar
+					goldBalance={userProfile?.gold_balance || 0}
+					username={userProfile?.first_name || 'Player'}
+					level={userProfile?.level || 1}
+					experience={userProfile?.experience ?? 0}
+					avatarUrl={userProfile?.photo_url}
+					attack={userProfile?.attack || 0}
+					defense={userProfile?.defense || 0}
+					onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
+					onOpenSeason7={() => setShowSeason7Modal(true)}
 					menuRef={menuRef}
 					onToggleMenu={() => { setCurrentScreen('FACTION'); }}
 				/>
 			</div>
 
-	<HexGridCanvas
+			<HexGridCanvas
 			key={mapReloadKey}
 			cols={cols}
 			rows={rows}
@@ -4367,8 +4403,7 @@ useEffect(() => {
 							/>
 						</div>
 					)}
-				</>
-			)}
+		</div>
 
 
 			{clansOpen && (
