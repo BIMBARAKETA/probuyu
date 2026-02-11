@@ -162,11 +162,19 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	}, [triggerUpgradeAnimation, isCapitalUpgrading, startUpgradeAnimation]);
 
 	const handleUpgradeCapital = async () => {
-		if (isCapitalUpgrading) return; // Если уже улучшается, игнорируем клик
+		// Если уже улучшается (по бекенду или локально), игнорируем клик
+		if (isCapitalUpgrading || isCapitalUpgradeActive) return;
 		
 		try {
 			await upgradeCapital();
 			onSetNotification?.({ text: t('map/faction/upgrade_success'), palette: 'green' });
+			// Подтягиваем актуальные данные (в т.ч. capital_upgrade: end_time/duration)
+			try {
+				const updated = await fetchMyFaction();
+				setMyData(updated);
+			} catch {
+				// не блокируем UX
+			}
 		} catch (error: any) {
 			const errorMessage = error?.detail || t('map/faction/upgrade_failed');
 			const errorText = typeof errorMessage === 'string' ? errorMessage.toLowerCase() : '';
@@ -188,6 +196,37 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	const faction = isForeignFaction ? foreignFaction : myData?.faction;
 	const tiles = isForeignFaction ? [] : (myData?.tiles ?? []);
 	const mines = isForeignFaction ? [] : (myData?.mines ?? []);
+
+	// Backend: /api/factions/my может вернуть capital_upgrade (тайминг и параметры апгрейда столицы)
+	const capitalUpgrade = isForeignFaction ? null : (myData?.capital_upgrade ?? null);
+	const isCapitalUpgradeActive = !!capitalUpgrade?.is_upgrade;
+
+	// Функция для форматирования времени в формат "00:00:00"
+	const formatTimeRemaining = (seconds: number): string => {
+		const safe = Math.max(0, Math.floor(seconds || 0));
+		const hours = Math.floor(safe / 3600);
+		const minutes = Math.floor((safe % 3600) / 60);
+		const secs = safe % 60;
+		return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+	};
+
+	const [capitalUpgradeTimeLeftSec, setCapitalUpgradeTimeLeftSec] = React.useState<number | null>(null);
+	React.useEffect(() => {
+		if (!isCapitalUpgradeActive || !capitalUpgrade?.end_time) {
+			setCapitalUpgradeTimeLeftSec(null);
+			return;
+		}
+		const tick = () => {
+			const now = Math.floor(Date.now() / 1000);
+			setCapitalUpgradeTimeLeftSec(Math.max(0, capitalUpgrade.end_time! - now));
+		};
+		tick();
+		const id = setInterval(tick, 1000);
+		return () => clearInterval(id);
+	}, [isCapitalUpgradeActive, capitalUpgrade?.end_time]);
+
+	// Если апгрейд уже идёт — показываем "Уже улучшается" в кнопке
+	const effectiveTextAnimationPhase = isCapitalUpgradeActive ? 1 : textAnimationPhase;
 	
 	const shortTeamName =
 		faction?.name?.length && faction.name.length > 12
@@ -203,8 +242,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 		(isForeignFaction ? tile : tiles.find((t: ApiTile) => t.id === faction?.capital_tile_id)) || null;
 	const territory = getLocalizedZone(capitalTile?.zone || 'SOUTH', t);
 	const levelValue = String(capitalTile?.level ?? 1);
-	// Время до улучшения (пока мокаем как "0h", в будущем можно брать из capitalTile или faction)
-	const upgradeTimeText = t('map/faction/upgrade_time', { time: '0h' });
+	// Время: если апгрейд идёт — таймер до end_time, иначе — duration для следующего апгрейда
+	const upgradeSeconds = isCapitalUpgradeActive
+		? (capitalUpgradeTimeLeftSec ?? Math.max(0, (capitalUpgrade?.end_time ?? 0) - Math.floor(Date.now() / 1000)))
+		: Math.max(0, capitalUpgrade?.duration ?? 0);
+	const upgradeTimeText = t('map/faction/upgrade_time', { time: formatTimeRemaining(upgradeSeconds) });
 	const cellsCountText = t('map/faction/number_of_cells', { count: isForeignFaction ? (faction?.total_tiles ?? 0) : tiles.length });
 	const minesCountText = t('map/faction/number_of_mines', { count: mines.length });
 	const treasuryText = t('map/faction/treasury', { amount: faction?.gold_balance ?? 0 });
@@ -1044,21 +1086,22 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	{!targetFactionId && (
 	<div 
 		style={{ position: 'absolute', top: 610, left: 16 }}
-				onMouseDown={() => setIsUpgradeCapitalButtonPressed(true)}
+				onMouseDown={() => { if (!isCapitalUpgradeActive && !isCapitalUpgrading && textAnimationPhase === 0) setIsUpgradeCapitalButtonPressed(true); }}
 				onMouseUp={() => setIsUpgradeCapitalButtonPressed(false)}
 				onMouseLeave={() => setIsUpgradeCapitalButtonPressed(false)}
-				onTouchStart={() => setIsUpgradeCapitalButtonPressed(true)}
+				onTouchStart={() => { if (!isCapitalUpgradeActive && !isCapitalUpgrading && textAnimationPhase === 0) setIsUpgradeCapitalButtonPressed(true); }}
 				onTouchEnd={() => setIsUpgradeCapitalButtonPressed(false)}
 			>
 				<div style={{ 
 					position: 'relative',
-					pointerEvents: (isCapitalUpgrading || textAnimationPhase !== 0) ? 'none' : 'auto'
+					pointerEvents: (isCapitalUpgradeActive || isCapitalUpgrading || textAnimationPhase !== 0) ? 'none' : 'auto'
 				}}>
 				<Button
 					palette="green"
 					width={326}
 					height={52}
 					onClick={handleUpgradeCapital}
+					disabled={isCapitalUpgradeActive || isCapitalUpgrading || textAnimationPhase !== 0}
 				>
 					<div style={{
 						position: 'absolute',
@@ -1086,9 +1129,9 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 						<div style={{
 							position: 'relative',
 							transform: 
-								textAnimationPhase === 0 ? 'translateY(-52px)' : // Начало: "Улучшить столицу" видно
-								textAnimationPhase === 1 ? 'translateY(0)' :      // Фаза 1: "Уже улучшается" опустился
-								textAnimationPhase === 2 ? 'translateY(-104px)' :  // Фаза 2: Телепорт "Улучшить столицу" наверх
+								effectiveTextAnimationPhase === 0 ? 'translateY(-52px)' : // Начало: "Улучшить столицу" видно
+								effectiveTextAnimationPhase === 1 ? 'translateY(0)' :      // Фаза 1: "Уже улучшается" опустился
+								effectiveTextAnimationPhase === 2 ? 'translateY(-104px)' :  // Фаза 2: Телепорт "Улучшить столицу" наверх
 								'translateY(-52px)',                               // Фаза 3: Оба текста опускаются, "Улучшить столицу" на место
 							transition: disableTransition ? 'none' : 'transform 1s cubic-bezier(0.4, 0, 0.2, 1)',
 						}}>

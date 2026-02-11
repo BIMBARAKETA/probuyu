@@ -145,12 +145,30 @@ export interface FactionResponse {
 	defense?: number;
 }
 
+export interface CapitalUpgradeInfo {
+	/**
+	 * Информация об апгрейде столицы (tile_upgrades по capital_tile_id).
+	 * - is_upgrade: идёт ли апгрейд сейчас
+	 * - end_time: unix timestamp когда апгрейд завершится (если идёт)
+	 * - duration: длительность апгрейда (в секундах) для текущего/следующего уровня
+	 * - gold_cost: сколько голды нужно для апгрейда на следующий уровень
+	 */
+	is_upgrade: boolean;
+	end_time?: number | null;
+	duration: number;
+	gold_cost: number;
+}
+
 export interface FactionSummary {
 	faction: FactionResponse;
 	tiles: ApiTile[];
 	mines: ApiMine[];
     attack?: number;
     defense?: number;
+	/**
+	 * Backend: GET /api/factions/my response includes top-level capital_upgrade
+	 */
+	capital_upgrade?: CapitalUpgradeInfo | null;
 }
 
 export interface FactionMember {

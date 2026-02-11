@@ -239,7 +239,6 @@ export default function TopBar({
 							fontSize: '20px',
 							color: colors.white,
 							WebkitTextStroke: `1px ${colors.black}`,
-							textStroke: `1px ${colors.black}`,
 							lineHeight: 1,
 							userSelect: 'none',
 						}}>
@@ -255,7 +254,6 @@ export default function TopBar({
 							iconAlt="Attack"
 							onClick={() => {
 								setCurrentScreen('TALENT');
-								setActiveMenuItem('TALENT');
 							}}
 						/>
 					)}
@@ -268,7 +266,6 @@ export default function TopBar({
 							iconAlt="Defense"
 							onClick={() => {
 								setCurrentScreen('TALENT');
-								setActiveMenuItem('TALENT');
 							}}
 						/>
 					)}
@@ -280,7 +277,6 @@ export default function TopBar({
 						iconAlt="Coin"
 						onClick={() => {
 							setCurrentScreen('ECONOMY');
-							setActiveMenuItem('ECONOMY');
 						}}
 					/>
 				</div>
