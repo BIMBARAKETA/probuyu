@@ -912,6 +912,11 @@ export async function fetchAllGameDataWithFogOfWar(signal?: AbortSignal): Promis
 	// Проставляем is_attackable флаги на основе соседства с тайлами клиентской фракции
 	applyAttackableFlags(tiles, mines, clientFactionId);
 	
+	// Save events and factions data to localStorage cache
+	saveEventsDataToStorage(eventsData);
+	saveFactionsDataToStorage(factionsData);
+	// Note: fog of war map data is not cached because it's in a different format
+	
 	console.log('✅ [DEBUG] Fog of war data processed:', {
 		totalTiles: tiles.length,
 		totalMines: mines.length,
@@ -968,14 +973,15 @@ export async function fetchAllGameData(signal?: AbortSignal): Promise<{
 		
 		// console.log(`⏱️ [API] All requests completed in ${((performance.now() - fetchStart) / 1000).toFixed(2)}s`);
 		
-		// Create a map of faction tiles from regular map data
-		const allFactionTiles = createFactionTilesMap(mapData.tiles, factionsData.factions);
-		
-		// REMOVED: Synchronous localStorage saving that blocks UI for several seconds
-		// localStorage cache is not used anywhere, so it only slows down the app
-		// If needed in the future, implement asynchronous caching with Web Workers
-		
-		// console.log('✅ All game data fetched successfully');
+	// Create a map of faction tiles from regular map data
+	const allFactionTiles = createFactionTilesMap(mapData.tiles, factionsData.factions);
+	
+	// Save all data to localStorage
+	saveMapDataToStorage(mapData);
+	saveEventsDataToStorage(eventsData);
+	saveFactionsDataToStorage(factionsData);
+	
+	// console.log('✅ All game data fetched successfully');
 		// console.log(`📊 Found ${factionsData.factions.length} factions with tiles:`, 
 		// 	Array.from(allFactionTiles.entries()).map(([factionId, tiles]) => 
 		// 		`${factionId}: ${tiles.length} tiles`
