@@ -835,11 +835,11 @@ export class PixiHexGrid {
 		if (!this.fogFilter) {
 			this.fogFilter = new FogOfWarFBMFilter({
 				alpha: 1.0,
-				noiseScale: 3.2,
-				speed: 0.55,
-				warpStrength: 1.0,
-				contrast: 1.25,
-				grayDepth: 0.42,
+				noiseScale: 4.0,
+				speed: 0.62,
+				warpStrength: 1.25,
+				contrast: 1.55,
+				grayDepth: 0.34,
 				color: 0xffffff,
 			});
 		}

@@ -203,9 +203,13 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 
 					// Итоговый "туман"
 					float fogN = fbm(p + warp + vec2(t * 0.6, t * 0.4));
+					// Добавляем вторую деталь, чтобы движение было более "живым".
+					float fogDetail = fbm(p * 1.85 - warp * 0.4 + vec2(-t * 0.35, t * 0.25));
+					fogN = mix(fogN, fogDetail, 0.38);
 
 					// Контраст (делаем "вязкость" и более читаемые облака)
 					fogN = pow(clamp(fogN, 0.0, 1.0), uContrast);
+					fogN = smoothstep(0.12, 0.96, fogN);
 
 					// Немного смещаем UV для живого "переливания" текстуры.
 					// Сдвиг маленький, иначе будет сильное размазывание.
@@ -220,8 +224,9 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 					// прозрачность задаётся только uFogAlpha (+ входной mask alpha при необходимости).
 					float a = uFogAlpha * maskA;
 					// Анимация идёт через яркость цвета:
-					// белый фон + динамические серые пятна.
-					float shade = mix(1.0 - clamp(uGrayDepth, 0.0, 1.0), 1.0, fogN);
+					// оставляем туман белым, но с более читаемым динамическим серым рисунком.
+					float minShade = 1.0 - clamp(uGrayDepth, 0.0, 1.0) * 0.70;
+					float shade = mix(minShade, 1.0, fogN);
 					vec3 col = uFogColor * shade;
 
 					gl_FragColor = vec4(col, a);
