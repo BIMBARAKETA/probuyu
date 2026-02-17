@@ -4,6 +4,7 @@ import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
 import { createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
 import { MOCK_MODE } from '../../../config';
+import { FogOfWarFBMFilter } from './FogOfWarFBMFilter';
 import immuneIcon from '../../../assets/common/immune.webp';
 import skullIcon from '../../../assets/common/skull.webp';
 import trophyIcon from '../../../assets/common/trophy.webp';
@@ -15,12 +16,16 @@ import upgradeIcon from '../../../assets/common/upgrade.webp';
  * Создает и обновляет sprites для тайлов, столиц, шахт
  */
 export class PixiHexGrid {
-	private stage: PIXI.Container;
-	private tilesContainer: PIXI.Container; // Содержит ВСЁ: тайлы, столицы, шахты (с изометрической сортировкой)
+	private stage: PIXI.Container;          // app.stage (корень, БЕЗ трансформации)
+	private worldContainer: PIXI.Container;  // Мировое пространство (pan/zoom)
+	private tilesContainer: PIXI.Container;  // Содержит тайлы, столицы, шахты
+	private fogEdgeContainer: PIXI.Container; // Пограничный туман (world-space, поверх карты)
 	private eventsContainer: PIXI.Container;
-	private immunityContainer: PIXI.Container; // Слой индикаторов иммунитета (отдельно от eventsContainer, чтобы не мигал)
-	private boundsContainer: PIXI.Container; // Контейнер для отладочных границ
-	private uiOverlay: PIXI.Container; // UI overlay (в будущем можно фиксировать в screen-space)
+	private immunityContainer: PIXI.Container;
+	private fogContainer: PIXI.Container;    // Экранный слой тумана (fullscreen background)
+	private worldIsolationFilter: PIXI.AlphaFilter | null = null;
+	private boundsContainer: PIXI.Container;
+	private uiOverlay: PIXI.Container;
 	
 	// Карта texture paths для кэширования
 	private textures: Map<string, PIXI.Texture> = new Map();
@@ -51,6 +56,14 @@ export class PixiHexGrid {
 
 	// Fog of war: Set of visible tile IDs
 	private visibleTileIds?: Set<string>;
+	private fogShaderEnabled: boolean = false;
+	private fogFilter: FogOfWarFBMFilter | null = null;
+	private fogOverlay: PIXI.TilingSprite | null = null;
+	private fogOverlayTexture: PIXI.Texture | null = null;
+	private fogEdgeBlurFilter: any | null = null;
+
+	// Позиции океанских тайлов (для включения в fog overlay)
+	private oceanTilePositions: Array<{x: number, y: number}> = [];
 
 	// Кэш данных для предотвращения лишних перерисовок
 	private lastDataHash: string = '';
@@ -74,26 +87,49 @@ export class PixiHexGrid {
 	private static readonly UI_ICON_OFFSET_Y_FACTOR = 0.12;
 	
 	constructor(stage: PIXI.Container, renderCallback?: () => void) {
-		this.stage = stage;
+		this.stage = stage;  // app.stage (корень сцены)
 		this.textureLoader = TextureLoader.getInstance();
 		this.renderCallback = renderCallback;
 		
-	// Создаем контейнеры для разных слоев
-	// tilesContainer содержит ВСЁ (тайлы, столицы, шахты) с правильной изометрической сортировкой
-	this.tilesContainer = new PIXI.Container();
-	this.eventsContainer = new PIXI.Container();
-	this.immunityContainer = new PIXI.Container();
-	this.boundsContainer = new PIXI.Container(); // Контейнер для отладочных границ
-	this.uiOverlay = new PIXI.Container(); // UI overlay (в будущем можно фиксировать в screen-space)
-	
-	// Добавляем в stage в правильном порядке (z-index)
-	this.stage.addChild(this.tilesContainer);
-	this.stage.addChild(this.eventsContainer);
-	this.stage.addChild(this.immunityContainer);
-	this.stage.addChild(this.boundsContainer); // Границы поверх всего
-	this.stage.addChild(this.uiOverlay);
-		
-		// console.log('🏗️ [PixiHexGrid] Hex grid initialized');
+		// ========================================================================
+		// ИЕРАРХИЯ КОНТЕЙНЕРОВ:
+		//
+		//   stage (app.stage) — корень, БЕЗ трансформации
+		//   ├── fogContainer        — ЭКРАННЫЙ fullscreen слой тумана
+		//   └── worldContainer      — МИРОВОЕ пространство (pan/zoom)
+		//       ├── tilesContainer
+		//       ├── eventsContainer
+		//       ├── immunityContainer
+		//       ├── boundsContainer
+		//       └── uiOverlay
+		//
+		// Fog рендерится фоном (снизу), а карта поверх него.
+		// ========================================================================
+		this.fogContainer = new PIXI.Container();
+		this.worldContainer = new PIXI.Container();
+		// ВАЖНО: принудительно изолируем world в отдельный offscreen pass.
+		// Иначе BLEND_MODES.ERASE на fogEdge может вычитать уже нарисованный fogContainer/stage
+		// и "пробивать" до DOM-фона (статичный fogbg), а не до анимированного fog overlay.
+		this.worldIsolationFilter = new PIXI.AlphaFilter({ alpha: 1 });
+		this.worldContainer.filters = [this.worldIsolationFilter];
+		this.tilesContainer = new PIXI.Container();
+		this.fogEdgeContainer = new PIXI.Container();
+		this.eventsContainer = new PIXI.Container();
+		this.immunityContainer = new PIXI.Container();
+		this.boundsContainer = new PIXI.Container();
+		this.uiOverlay = new PIXI.Container();
+
+		// Мировые слои внутри worldContainer
+		this.worldContainer.addChild(this.tilesContainer);
+		this.worldContainer.addChild(this.eventsContainer);
+		this.worldContainer.addChild(this.immunityContainer);
+		this.worldContainer.addChild(this.boundsContainer);
+		this.worldContainer.addChild(this.fogEdgeContainer);
+		this.worldContainer.addChild(this.uiOverlay);
+
+		// stage: fog (экран) снизу, world (мир) сверху
+		this.stage.addChild(this.fogContainer);
+		this.stage.addChild(this.worldContainer);
 	}
 	
     /**
@@ -107,9 +143,12 @@ export class PixiHexGrid {
 		this.canvasWidth = width;
 		this.canvasHeight = height;
 		
-		// Применяем viewport трансформацию напрямую (очень быстро)
-		this.stage.position.set(-viewX, -viewY);
-		this.stage.scale.set(viewScale, viewScale);
+		// Pan/zoom применяем ТОЛЬКО к worldContainer (мировое пространство)
+		this.worldContainer.position.set(-viewX, -viewY);
+		this.worldContainer.scale.set(viewScale, viewScale);
+
+		// Fog: обновляем uniform'ы шейдера при pan/zoom
+		this.syncFogToViewport();
 	}
 
 	/**
@@ -172,10 +211,10 @@ export class PixiHexGrid {
 		this.canvasWidth = data.width;
 		this.canvasHeight = data.height;
 		
-		// Применяем viewport трансформацию
-		this.stage.position.set(-this.viewX, -this.viewY);
-		this.stage.scale.set(this.viewScale, this.viewScale);
-		console.log(`🎭 [DEBUG] Stage transform: position=(${this.stage.position.x.toFixed(0)}, ${this.stage.position.y.toFixed(0)}), scale=${this.stage.scale.x.toFixed(2)}`);
+		// Применяем viewport трансформацию к worldContainer (не stage!)
+		this.worldContainer.position.set(-this.viewX, -this.viewY);
+		this.worldContainer.scale.set(this.viewScale, this.viewScale);
+		console.log(`🎭 [DEBUG] World transform: position=(${this.worldContainer.position.x.toFixed(0)}, ${this.worldContainer.position.y.toFixed(0)}), scale=${this.worldContainer.scale.x.toFixed(2)}`);
 		
 		// Calculate visible viewport bounds in world coordinates
 		const canvasWidth = this.canvasWidth;
@@ -206,16 +245,22 @@ export class PixiHexGrid {
 		const immuneMinesCount = data.mines.filter(m => m.is_immune).length;
 		// Учитываем fog of war в хеше для детекции изменений видимости
 		const visibleTilesCount = data.visibleTileIds?.size ?? 0;
+		const fogShaderFlag = data.fogShaderEnabled ? 1 : 0;
 		
-		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${immuneTilesCount}-${immuneMinesCount}-${visibleTilesCount}-${samples}`;
+		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${factionCount}-${immuneTilesCount}-${immuneMinesCount}-${visibleTilesCount}-${fogShaderFlag}-${samples}`;
 		
-		// Обновляем visibleTileIds ДО вызова updateTileLayer, чтобы он использовал актуальные данные
+		// Обновляем fog-контекст ДО вызова updateTileLayer/updateFogOverlay,
+		// чтобы оба слоя использовали актуальные данные кадра.
 		this.visibleTileIds = data.visibleTileIds; // FOG OF WAR
+		this.fogShaderEnabled = Boolean(data.fogShaderEnabled);
+		this.currentClientFactionId = data.clientFactionId ?? null;
 		
 		if (this.lastDataHash !== dataHash || dataChanged) {
 			// console.log(`🔄 [PixiHexGrid] Re-rendering tiles. Reason: ${dataChanged ? 'Data Ref Changed' : 'Hash/View Changed'}`);
 			this.lastDataHash = dataHash;
 			await this.updateTileLayer(data.tiles, data.factions, data.mines);
+			// Обновляем верхний слой тумана после того, как пересчитали bounds и нарисовали тайлы
+			await this.updateFogOverlay(data.tiles, data.mines, data.clientFactionId ?? null);
 		}
 		
 		// Сохраняем данные для обновления таймеров
@@ -495,6 +540,7 @@ export class PixiHexGrid {
 		};
 		
 		// Итеративно добавляем слои океана
+		this.oceanTilePositions = []; // Сброс перед пересчётом
 		let currentBoundary = new Set<string>(occupiedPositions);
 		const allProcessedPositions = new Set<string>(occupiedPositions); // Все уже обработанные позиции (тайлы + все слои океана)
 		
@@ -513,6 +559,7 @@ export class PixiHexGrid {
 					if (!allProcessedPositions.has(neighborKey)) {
 						// Добавляем океанский тайл только один раз
 						renderItems.push({ type: 'ocean', data: null, x: neighbor.x, y: neighbor.y });
+						this.oceanTilePositions.push({ x: neighbor.x, y: neighbor.y });
 						oceanTilesCount++;
 						allProcessedPositions.add(neighborKey);
 						nextBoundary.add(neighborKey);
@@ -567,10 +614,13 @@ export class PixiHexGrid {
 					const isCapital = capitalTileIds.has(tile.id);
 					
 					// ===== FOG OF WAR: Проверка видимости =====
-					// Клетки своей фракции всегда видимы (исправление бага с туманом войны)
+					// Клетки своей фракции всегда видимы.
 					const isMyFactionTile = tile.faction_id && tile.faction_id === this.currentClientFactionId;
-					// Океан всегда рисуем океаном, даже если тайл "невидим" (иначе будет fog.webp).
-					const isVisible = isOceanTile || isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
+					// В fogShader режиме НЕ держим океан всегда видимым:
+					// иначе в пробитии будет статичный ocean вместо анимированного fogOverlay.
+					const isVisible = this.fogShaderEnabled
+						? (Boolean(isMyFactionTile) || !this.visibleTileIds || this.visibleTileIds.has(tile.id))
+						: (Boolean(isOceanTile) || Boolean(isMyFactionTile) || !this.visibleTileIds || this.visibleTileIds.has(tile.id));
 					if (!isVisible && index < 5) {
 						console.log(`🌫️ [DEBUG] Tile ${tile.id} is hidden by fog of war`);
 					}
@@ -580,16 +630,24 @@ export class PixiHexGrid {
 						// console.log(`🏰 [PixiHexGrid] Loading CAPITAL texture for tile ${tile.id} at (${tile.x}, ${tile.y}), zone: ${tile.zone}, level: ${tile.level}`);
 					}
 					
-					// Выбираем текстуру: туман войны, столица или обычный тайл
-					let texture: PIXI.Texture;
-					if (isOceanTile) {
-						texture = await this.textureLoader.loadOceanTexture();
-					} else if (!isVisible) {
-						// ===== ТУМАН ВОЙНЫ: Текстура fog.webp (облака) =====
-						// Раньше здесь был серый 1x1 фолбэк (#808080), который давал "серые области".
-						// Используем общую fog-текстуру, чтобы скрытые тайлы выглядели как туман.
-						texture = await this.textureLoader.loadFogTexture();
-					} else if (isCapital) {
+				// Выбираем текстуру: туман войны, столица или обычный тайл
+				let texture: PIXI.Texture;
+				if (isOceanTile) {
+					// В fog-режиме скрытый океан не рендерим, чтобы под erase был только анимированный фон.
+					if (this.fogShaderEnabled && !isVisible) {
+						return null;
+					}
+					// Океанские тайлы всегда отображаем как ocean.
+					// Важно: НЕ fog.webp, чтобы не появлялся тёмный гекс-паттерн.
+					texture = await this.textureLoader.loadOceanTexture();
+				} else if (!isVisible) {
+					if (this.fogShaderEnabled) {
+						// При fog overlay: пропускаем скрытые тайлы — туман снизу покроет их
+						return null;
+					}
+					// Старое поведение: fog.webp как текстура тайла
+					texture = await this.textureLoader.loadFogTexture();
+				} else if (isCapital) {
 						// Для столицы используем capital texture с учетом level
 						texture = await this.textureLoader.loadCapitalTexture(tile.zone, tile.level);
 					} else {
@@ -612,6 +670,9 @@ export class PixiHexGrid {
 				const sprite = new PIXI.Sprite(texture);
 				sprite.anchor.set(0.5, 0.5);
 				sprite.position.set(screenX, screenY);
+
+				// (Скрытые тайлы при fogShaderEnabled уже пропущены выше — return null)
+
 				
 				// DEBUG: Логируем тайлы в районе экранных координат (9200-9500, 6150-6270)
 				if (screenX >= 9200 && screenX <= 9500 && screenY >= 6150 && screenY <= 6270) {
@@ -690,11 +751,15 @@ export class PixiHexGrid {
 					const isMyFactionMine = mine.faction_id && mine.faction_id === this.currentClientFactionId;
 					const isVisible = isMyFactionMine || !this.visibleTileIds || this.visibleTileIds.has(mine.id);
 					
-					let mineTexture: PIXI.Texture;
-					if (!isVisible) {
-						// ===== ТУМАН ВОЙНЫ: Текстура fog.webp (облака) для шахты =====
-						mineTexture = await this.textureLoader.loadFogTexture();
-					} else {
+				let mineTexture: PIXI.Texture;
+				if (!isVisible) {
+					if (this.fogShaderEnabled) {
+						// При fog overlay: пропускаем скрытые шахты — туман снизу покроет их
+						return null;
+					}
+					// ===== ТУМАН ВОЙНЫ: Текстура fog.webp (облака) для шахты =====
+					mineTexture = await this.textureLoader.loadFogTexture();
+				} else {
 						// Загружаем текстуру шахты (с учетом зоны!)
 						mineTexture = await this.textureLoader.loadMineTexture(mine.type, mine.zone);
 					}
@@ -751,9 +816,13 @@ export class PixiHexGrid {
 					extraObjects: mineExtraObjects.length > 0 ? mineExtraObjects : undefined
 				};
 		} else {
-			// item.type === 'ocean' — это НЕ океан с сервера, а наш "моковый" слой вокруг карты.
-			// Рисуем его как fog.webp.
-			const fogTexture = await this.textureLoader.loadFogTexture();
+		// item.type === 'ocean' — это НЕ океан с сервера, а наш "моковый" слой вокруг карты.
+		// Это слой для старого fog.webp-режима, а не реальный океан.
+		// В режиме анимированного overlay НЕ рисуем его, иначе fog-зона превращается в "синий океан".
+		if (this.fogShaderEnabled) {
+			return null;
+		}
+		const fogTexture = await this.textureLoader.loadFogTexture();
 			const fogSprite = new PIXI.Sprite(fogTexture);
 			fogSprite.anchor.set(0.5, 0.5);
 			
@@ -765,6 +834,7 @@ export class PixiHexGrid {
 			const scaleMultiplier = MOCK_MODE ? 1.95 : 1.6;
 			const scale = Math.max(this.tileWidth / fogTexture.width, this.tileHeight / fogTexture.height) * scaleMultiplier;
 			fogSprite.scale.set(scale, scale);
+			// В режиме overlay-шейдера этот слой остаётся статичным: анимация идёт одним спрайтом сверху.
 			
 			return { sprite: fogSprite, item, index, isCapital: false, mineSprite: null };
 			}
@@ -800,7 +870,8 @@ export class PixiHexGrid {
 	let minesCount = 0;
 	let oceanCount = 0;
 	loadedSprites
-		.sort((a, b) => a.index - b.index)
+		.filter(Boolean) // Убираем null (скрытые/океанские при fog overlay)
+		.sort((a: any, b: any) => a.index - b.index)
 		.forEach(({ sprite, item, isCapital, extraObjects }: any) => {
 				if (sprite) {
 					this.tilesContainer.addChild(sprite);
@@ -850,6 +921,269 @@ export class PixiHexGrid {
 			console.error('❌ [DEBUG] Error in updateTileLayer:', error);
 			throw error;
 		}
+	}
+
+	/**
+	 * Обновление времени для GPU-шейдеров (вызывается из WebGLRenderer.ticker).
+	 */
+	updateShaderTime(timeSeconds: number): boolean {
+		if (!this.fogShaderEnabled || !this.fogContainer.visible || !this.fogOverlay) {
+			return false;
+		}
+		this.fogFilter?.setTime(timeSeconds);
+		return true;
+	}
+
+	private getFogFilter(): FogOfWarFBMFilter {
+		if (!this.fogFilter) {
+			this.fogFilter = new FogOfWarFBMFilter({
+				alpha: 1.0,
+				noiseScale: 3.2,
+				speed: 0.55,
+				warpStrength: 1.0,
+				contrast: 1.25,
+				grayDepth: 0.42,
+				color: 0xffffff,
+			});
+		}
+		return this.fogFilter;
+	}
+
+	private async updateFogOverlay(_tiles: ApiTile[], _mines: ApiMine[], _clientFactionId: string | null): Promise<void> {
+		// Скрываем слой полностью, если выключено
+		if (!this.fogShaderEnabled) {
+			this.fogContainer.visible = false;
+			this.fogContainer.filters = [];
+			this.fogEdgeContainer.visible = false;
+			this.fogEdgeContainer.filters = [];
+			this.fogEdgeContainer.blendMode = (PIXI as any).BLEND_MODES?.NORMAL ?? 'normal';
+			const oldEdge = this.fogEdgeContainer.removeChildren();
+			oldEdge.forEach(child => child.destroy());
+			if (this.fogOverlay) this.fogOverlay.visible = false;
+			return;
+		}
+
+		// Базовый fullscreen туман (фон) + boundary erase-слой поверх карты.
+		// Boundary-слой не осветляет, а вырезает world до анимированного fogOverlay.
+		this.fogContainer.visible = true;
+		this.fogEdgeContainer.visible = true;
+
+		if (!this.fogOverlayTexture) {
+			this.fogOverlayTexture = PIXI.Texture.WHITE;
+		}
+		if (!this.fogOverlay) {
+			this.fogOverlay = new (PIXI as any).TilingSprite({
+				texture: this.fogOverlayTexture,
+				width: 1,
+				height: 1,
+			}) as PIXI.TilingSprite;
+			this.fogOverlay.filters = [this.getFogFilter()];
+			this.fogContainer.addChild(this.fogOverlay);
+		}
+		this.fogOverlay.visible = true;
+
+		this.syncFogToViewport();
+		await this.updateFogEdgeLayer(_tiles, _mines, _clientFactionId);
+	}
+
+	private async updateFogEdgeLayer(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null): Promise<void> {
+		const oldEdge = this.fogEdgeContainer.removeChildren();
+		oldEdge.forEach(child => child.destroy());
+
+		const isVisibleForFog = (tile: ApiTile): boolean => {
+			const isOceanTile = Boolean((tile as any)?.is_ocean);
+			const isMyFactionTile = Boolean(tile.faction_id && tile.faction_id === clientFactionId);
+			// Синхронизируем с логикой рендера тайлов:
+			// в fogShader режиме океан не считается "всегда видимым".
+			if (this.fogShaderEnabled) {
+				return isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
+			}
+			return isOceanTile || isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
+		};
+
+		const isVisibleMineForFog = (mine: ApiMine): boolean => {
+			const isMyFactionMine = Boolean(mine.faction_id && mine.faction_id === clientFactionId);
+			return isMyFactionMine || !this.visibleTileIds || this.visibleTileIds.has(mine.id);
+		};
+
+		const visibleTiles = tiles.filter(isVisibleForFog);
+		const visibleMines = mines.filter(isVisibleMineForFog);
+		if (visibleTiles.length === 0 && visibleMines.length === 0) return;
+
+		const visibleKeys = new Set<string>();
+		for (const t of visibleTiles) visibleKeys.add(`${t.x},${t.y}`);
+		for (const m of visibleMines) visibleKeys.add(`${m.x},${m.y}`);
+
+		const boundaryHiddenKeys = new Set<string>();
+		// Для каждой видимой клетки (тайл или шахта) собираем скрытых соседей.
+		for (const key of visibleKeys) {
+			const [x, y] = key.split(',').map(Number);
+			for (const n of this.getHexNeighbors(x, y)) {
+				const nKey = `${n.x},${n.y}`;
+				if (!visibleKeys.has(nKey)) {
+					boundaryHiddenKeys.add(nKey);
+				}
+			}
+		}
+
+		if (boundaryHiddenKeys.size === 0) return;
+
+		// ВАЖНО: для реального erase нельзя держать container под filter-pass,
+		// иначе стирание происходит во временном RT и не пробивает world-сцену.
+		this.fogEdgeContainer.filters = [];
+		this.fogEdgeContainer.blendMode = (PIXI as any).BLEND_MODES?.NORMAL ?? 'normal';
+		this.fogEdgeContainer.alpha = 1.0;
+
+		// Детерминированный шум по координатам гекса, чтобы край не был идеально ровной ломаной.
+		const edgeNoise = (x: number, y: number, seed: number): number => {
+			const n = Math.sin((x * 127.1 + y * 311.7 + seed * 17.13)) * 43758.5453;
+			return n - Math.floor(n);
+		};
+
+		// Рисуем ОДИН гекс на скрытую пограничную клетку (без переуплотнения слоя).
+		for (const hiddenKey of boundaryHiddenKeys) {
+			const [hx, hy] = hiddenKey.split(',').map(Number);
+			const hiddenCenter = this.apiCoordsToScreen(hx, hy);
+			const visibleNeighborCenters: Array<{ x: number; y: number }> = [];
+
+			for (const n of this.getHexNeighbors(hx, hy)) {
+				const nKey = `${n.x},${n.y}`;
+				if (!visibleKeys.has(nKey)) continue;
+				visibleNeighborCenters.push(this.apiCoordsToScreen(n.x, n.y));
+			}
+
+			if (visibleNeighborCenters.length === 0) continue;
+			const avgVisible = visibleNeighborCenters.reduce(
+				(acc, c) => ({ x: acc.x + c.x, y: acc.y + c.y }),
+				{ x: 0, y: 0 }
+			);
+			avgVisible.x /= visibleNeighborCenters.length;
+			avgVisible.y /= visibleNeighborCenters.length;
+
+			// Сдвиг к видимой зоне примерно на пол-клетки.
+			const p = {
+				// Центр перехода ровно на границе visible/hidden.
+				x: hiddenCenter.x * 0.5 + avgVisible.x * 0.5,
+				y: hiddenCenter.y * 0.5 + avgVisible.y * 0.5,
+			};
+
+			// Лёгкий джиттер центра + смещение к видимой зоне, чтобы убрать "суперровную" стенку.
+			const jx = (edgeNoise(hx, hy, 1) - 0.5) * this.tileWidth * 0.14;
+			const jy = (edgeNoise(hx, hy, 2) - 0.5) * this.tileHeight * 0.14;
+			const dirX = avgVisible.x - hiddenCenter.x;
+			const dirY = avgVisible.y - hiddenCenter.y;
+			const dirLen = Math.hypot(dirX, dirY) || 1;
+			const nx = dirX / dirLen;
+			const ny = dirY / dirLen;
+
+			// Несколько слоёв erase-гексов формируют мягкий falloff даже до blur.
+			const eraseLayers = [
+				{ scale: 1.22, alpha: 0.26, push: -0.02 },
+				{ scale: 1.05, alpha: 0.44, push: 0.06 },
+				{ scale: 0.90, alpha: 0.66, push: 0.14 },
+			];
+
+			for (const layer of eraseLayers) {
+				const hex = new PIXI.Graphics();
+				hex.beginPath();
+				this.appendHexPath(
+					hex,
+					p.x + jx + nx * this.tileWidth * layer.push,
+					p.y + jy + ny * this.tileHeight * layer.push,
+					0,
+					layer.scale
+				);
+				hex.fill({ color: 0xffffff, alpha: layer.alpha });
+				hex.blendMode = (PIXI as any).BLEND_MODES?.ERASE ?? 'erase';
+				this.fogEdgeContainer.addChild(hex);
+			}
+		}
+	}
+
+	/**
+	 * Синхронизация тумана с viewport (вызывается при каждом pan/zoom).
+	 * Fog в экранных координатах — всегда покрывает весь viewport.
+	 * Текстура скроллится через tilePosition, чтобы туман «двигался» с картой.
+	 */
+	private syncFogToViewport(): void {
+		if (!this.fogShaderEnabled) return;
+
+		// Синхронизируем world-space uniform'ы для процедурного шума,
+		// чтобы анимация тумана была привязана к карте.
+		if (this.fogOverlay) {
+			const PADDING = 50;
+			this.fogOverlay.position.set(-PADDING, -PADDING);
+			this.fogOverlay.width = this.canvasWidth + PADDING * 2;
+			this.fogOverlay.height = this.canvasHeight + PADDING * 2;
+			(this.fogOverlay as any).tilePosition.set(-this.viewX + PADDING, -this.viewY + PADDING);
+			(this.fogOverlay as any).tileScale.set(this.viewScale, this.viewScale);
+
+			this.fogFilter?.setViewportTransform(
+				this.viewX,
+				this.viewY,
+				this.viewScale,
+				this.fogOverlay.width,
+				this.fogOverlay.height,
+				this.fogOverlay.position.x,
+				this.fogOverlay.position.y
+			);
+		}
+
+	}
+
+	private appendHexPath(
+		g: PIXI.Graphics,
+		centerXWorld: number,
+		centerYWorld: number,
+		inset: number,
+		geometryScale: number = 1
+	): void {
+		// Копия геометрии из createInnerHexFillMask, но просто добавляем контур в path.
+		const svgWidth = 62;
+		const svgHeight = 42;
+		const centerX = 31;
+		const centerY = 21;
+		const manualOffsetX = 0;
+		const manualOffsetY = 4;
+
+		const hexPoints = [
+			{ x: 40.076, y: 1.40635 },
+			{ x: 10.1693, y: 6.71555 },
+			{ x: 2.12401, y: 26.7077 },
+			{ x: 22.1833, y: 40.1804 },
+			{ x: 52.09, y: 34.8712 },
+			{ x: 60.1354, y: 14.879 },
+		];
+
+		// ВНИМАНИЕ: beginPath() делается снаружи (на весь батч), чтобы не плодить отдельных shape'ов.
+		hexPoints.forEach((p, i) => {
+			const xLocal = (p.x - centerX + manualOffsetX) * (this.tileWidth / svgWidth) * 1.5 * geometryScale;
+			const yLocal = (p.y - centerY + manualOffsetY) * (this.tileHeight / svgHeight) * 1.5 * geometryScale;
+
+			const dirX = (p.x - centerX) / 31.0;
+			const dirY = (p.y - centerY) / 21.0;
+
+			const finalX = centerXWorld + xLocal - dirX * inset * geometryScale;
+			const finalY = centerYWorld + yLocal - dirY * inset * geometryScale;
+
+			if (i === 0) g.moveTo(finalX, finalY);
+			else g.lineTo(finalX, finalY);
+		});
+		g.closePath();
+	}
+
+	/**
+	 * Получить 6 соседей гексагональной ячейки
+	 */
+	private getHexNeighbors(x: number, y: number): Array<{x: number, y: number}> {
+		return [
+			{ x: x, y: y - 1 },      // верх
+			{ x: x - 1, y: y - 1 },  // верх-лево
+			{ x: x - 1, y: y },      // лево
+			{ x: x + 1, y: y },      // право
+			{ x: x, y: y + 1 },      // низ
+			{ x: x + 1, y: y + 1 },  // низ-право
+		];
 	}
 	
 	/**
@@ -1439,6 +1773,16 @@ export class PixiHexGrid {
 		}
 		
 		// Очищаем все контейнеры
+		if (this.fogContainer) {
+			this.fogContainer.destroy({ children: true });
+		}
+		if (this.worldContainer) {
+			this.worldContainer.destroy({ children: true });
+		}
+		if (this.worldIsolationFilter) {
+			this.worldIsolationFilter.destroy();
+			this.worldIsolationFilter = null;
+		}
 		if (this.tilesContainer) {
 			this.tilesContainer.destroy({ children: true });
 		}

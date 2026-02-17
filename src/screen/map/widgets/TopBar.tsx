@@ -166,7 +166,9 @@ export default function TopBar({
 	onOpenSeasonalPrize,
 	onOpenSeason7,
 	menuRef,
-	onToggleMenu
+	onToggleMenu,
+	onToggleFogShader,
+	isFogShaderEnabled,
 }: { 
 	goldBalance?: number;
 	username?: string;
@@ -179,6 +181,8 @@ export default function TopBar({
 	onOpenSeason7?: () => void;
 	menuRef?: RefObject<HTMLDivElement | null>;
 	onToggleMenu?: () => void;
+	onToggleFogShader?: () => void;
+	isFogShaderEnabled?: boolean;
 }): ReactElement {
 	const [showProfile, setShowProfile] = useState(false);
 	const [showVideoModal, setShowVideoModal] = useState(false);
@@ -244,6 +248,43 @@ export default function TopBar({
 						▶
 					</span>
 				</div>
+
+				{/* Debug: включить "живой" туман (шейдер) прямо на карте */}
+				{onToggleFogShader && (
+					<div
+						onClick={onToggleFogShader}
+						style={{
+							width: '36px',
+							height: '36px',
+							background: isFogShaderEnabled ? colors.gold : colors.blue_elem_dark,
+							borderRadius: '8px',
+							border: `1px solid ${colors.black}`,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							cursor: 'pointer',
+							boxShadow: `0 2px 4px ${colors.black}40`,
+							transition: 'transform 0.1s',
+						}}
+						title={t('Fog shader')}
+						onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
+						onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+						onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+					>
+						<span
+							style={{
+								fontFamily: 'Bowlby One SC, cursive, sans-serif',
+								fontSize: '12px',
+								color: colors.white,
+								WebkitTextStroke: `0.8px ${colors.black}`,
+								lineHeight: 1,
+								userSelect: 'none',
+							} as React.CSSProperties}
+						>
+							FOG
+						</span>
+					</div>
+				)}
 			
 				{/* Атака */}
 				{attack !== undefined && (

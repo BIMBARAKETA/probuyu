@@ -118,6 +118,7 @@ export default function MapScreen() {
 	const [factions, setFactions] = useState<FactionListItem[]>([]);
 	const [clientFactionId, setClientFactionId] = useState<string | null>(null);
 	const [visibleTileIds, setVisibleTileIds] = useState<Set<string>>(new Set()); // FOG OF WAR: visible tile IDs
+	const [fogShaderEnabled, setFogShaderEnabled] = useState(true);
 	const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 	// When the auth user changes we must reload map-scoped data (Fog of War etc.) and force a redraw.
 	const [mapReloadKey, setMapReloadKey] = useState(0);
@@ -4352,6 +4353,8 @@ useEffect(() => {
 					onOpenSeason7={() => setShowSeason7Modal(true)}
 					menuRef={menuRef}
 					onToggleMenu={() => { setCurrentScreen('FACTION'); }}
+					onToggleFogShader={() => setFogShaderEnabled((v) => !v)}
+					isFogShaderEnabled={fogShaderEnabled}
 				/>
 			</div>
 
@@ -4376,6 +4379,7 @@ useEffect(() => {
 		getBattleInteractionType={getBattleInteractionType}
 		getBattleTimeRemaining={getBattleTimeRemaining}
 		visibleTileIds={visibleTileIds}
+		fogShaderEnabled={fogShaderEnabled}
 		onRenderComplete={handleRenderComplete}
 		onRendererError={(err) => {
 			console.error('❌ [MapScreen] Renderer error:', err);

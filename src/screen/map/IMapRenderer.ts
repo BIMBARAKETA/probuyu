@@ -18,6 +18,12 @@ export interface RenderData {
 	
 	// Fog of war: Set of visible tile IDs (если не передан, показываем всё)
 	visibleTileIds?: Set<string>;
+
+	/**
+	 * Debug/UX: включить "живой" шейдер тумана на fog-тайлах.
+	 * Важно: делается ВНУТРИ существующего WebGL контекста (без второго Pixi.Application).
+	 */
+	fogShaderEnabled?: boolean;
 	
 	// Viewport state
 	viewX: number;

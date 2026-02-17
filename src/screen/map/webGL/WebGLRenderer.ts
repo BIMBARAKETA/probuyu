@@ -14,6 +14,7 @@ export class WebGLRenderer implements IMapRenderer {
 	private hexGrid: PixiHexGrid | null = null;
 	private contextLostCallback: (() => void) | null = null;
 	private canvas: HTMLCanvasElement | null = null;
+	private fogTickerAdded: boolean = false;
 	
 	/**
 	 * Инициализировать WebGL рендерер
@@ -60,6 +61,19 @@ export class WebGLRenderer implements IMapRenderer {
 					this.app.renderer.render(this.app.stage);
 				}
 			});
+
+			// Обновление времени для "живых" шейдеров (туман и т.п.)
+			// Делаем один раз, чтобы не плодить callbacks при реинициализациях.
+			if (!this.fogTickerAdded) {
+				this.fogTickerAdded = true;
+				this.app.ticker.add(() => {
+					const fogAnimated = this.hexGrid?.updateShaderTime(performance.now() / 1000);
+					// Для "живого" фона нужно рендерить каждый кадр, пока fog-шейдер активен.
+					if (fogAnimated && this.app) {
+						this.app.renderer.render(this.app.stage);
+					}
+				});
+			}
 			
 			// console.log('✅ [WebGL] WebGL renderer initialized successfully');
 			// console.log(`   - Resolution: ${this.app.renderer.resolution}x`);

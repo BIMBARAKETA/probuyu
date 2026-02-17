@@ -35,6 +35,7 @@ interface HexGridCanvasProps {
 	factions?: FactionListItem[];
 	tileDamage?: Record<string, number>; // tile_id/mine_id -> current HP
 	visibleTileIds?: Set<string>; // FOG OF WAR: Set of visible tile IDs
+	fogShaderEnabled?: boolean; // Debug: animate fog via shader (no extra WebGL context)
 	onRenderComplete?: () => void; // Callback когда карта полностью отрисована
 	onViewportChange?: (viewport: { x: number; y: number; scale: number }) => void; // Callback при изменении viewport
 	onRendererError?: (error: string) => void; // Callback если рендерер не смог инициализироваться
@@ -59,6 +60,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		tileDamage = {},
 		onTileClick,
 		visibleTileIds,
+		fogShaderEnabled,
 		onRenderComplete,
 		onViewportChange,
 		onRendererError,
@@ -823,6 +825,7 @@ useEffect(() => {
 		immunityOutcomeByKey: immunityOutcomeByKey,
 		tileDamage: tileDamageRef.current, // Из ref!
 			visibleTileIds: visibleTileIds, // FOG OF WAR
+			fogShaderEnabled: Boolean(fogShaderEnabled),
 			viewX: currentView.x,
 			viewY: currentView.y,
 			viewScale: currentView.scale,
@@ -895,6 +898,7 @@ useEffect(() => {
 		clientFactionId,
 		immunityOutcomeByKey,
 		visibleTileIds, // FOG OF WAR
+		fogShaderEnabled, // toggle shader should trigger a render
 		canvasSize.width, canvasSize.height,
 		tileWidth, tileHeight, cols, rows,
 		// ОПТИМИЗАЦИЯ: events, tileDamage, view.x, view.y, view.scale убраны из зависимостей!
@@ -923,6 +927,7 @@ useEffect(() => {
 			height: canvasSize.height,
 			events: eventsRef.current,
 			tileDamage: tileDamageRef.current,
+			fogShaderEnabled: Boolean(fogShaderEnabled),
 		};
 
 		lastRenderDataRef.current = { ...renderData, initialized: true };
@@ -933,6 +938,36 @@ useEffect(() => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [rendererStatus, eventsRenderKey, tileDamageRenderKey, canvasSize.width, canvasSize.height]);
+
+	// Включение/выключение fog shader не меняет tiles/mines, поэтому отдельно триггерим легкий render.
+	useEffect(() => {
+		if (rendererStatus !== 'ready') return;
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (!renderer) return;
+		const last = lastRenderDataRef.current;
+		if (!last || !last.initialized) return;
+
+		const currentView = viewRef.current;
+		const renderData: RenderData = {
+			...last,
+			viewX: currentView.x,
+			viewY: currentView.y,
+			viewScale: currentView.scale,
+			width: canvasSize.width,
+			height: canvasSize.height,
+			events: eventsRef.current,
+			tileDamage: tileDamageRef.current,
+			fogShaderEnabled: Boolean(fogShaderEnabled),
+		};
+
+		lastRenderDataRef.current = { ...renderData, initialized: true };
+
+		const result = renderer.render(renderData);
+		if (result instanceof Promise) {
+			result.catch((e) => console.error('❌ [HexGridCanvas] Fog shader toggle render error:', e));
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [rendererStatus, fogShaderEnabled, canvasSize.width, canvasSize.height]);
 	
 	// Обработка zoom (колесо мыши) перенесена в useEffect с { passive: false }
 	
