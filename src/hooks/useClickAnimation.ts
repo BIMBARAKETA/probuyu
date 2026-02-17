@@ -1,0 +1,34 @@
+import { useEffect } from 'react';
+
+const ANIMATION_DURATION = 600; // 600ms - длительность анимации
+
+export const useClickAnimation = () => {
+  useEffect(() => {
+    // Показываем анимацию для всех кликов
+    const handleClick = (e: MouseEvent) => {
+      // Создаем элемент кольца
+      const ring = document.createElement('div');
+      ring.className = 'click-ring';
+      
+      // Позиционируем в месте клика
+      ring.style.left = `${e.clientX}px`;
+      ring.style.top = `${e.clientY}px`;
+      
+      // Добавляем в body
+      document.body.appendChild(ring);
+      
+      // Удаляем элемент после завершения анимации
+      setTimeout(() => {
+        ring.remove();
+      }, ANIMATION_DURATION);
+    };
+
+    // Добавляем слушатель - просто показываем анимацию, не блокируя клик
+    document.addEventListener('click', handleClick);
+
+    // Очистка при размонтировании
+    return () => {
+      document.removeEventListener('click', handleClick);
+    };
+  }, []);
+};

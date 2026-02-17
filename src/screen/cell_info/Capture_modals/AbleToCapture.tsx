@@ -35,7 +35,6 @@ function formatCompactNumber(value: number): string {
 export default function TileModal_AbleToCapture({ onClose, tile, factions, onCapture, userAttack, mineData, totalDamage, currentHp, navigate: _navigate }: TileModalAbleToCaptureProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
-	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
 	const isCapital = !mineData && factions.some(f => f.capital_tile_id === tile.id);
 
 	// Вычисляем высоту DetailedInfoWidget
@@ -65,17 +64,6 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const bottomMargin = 14; // Отступ снизу
 	const modalHeight = buttonTop + buttonHeight + bottomMargin;
 
-	useEffect(() => {
-		setAttackCooldownSeconds(Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0)));
-	}, [tile.id, (tile as any).attack_cooldown_seconds]);
-
-	useEffect(() => {
-		if (attackCooldownSeconds <= 0) return;
-		const id = window.setInterval(() => {
-			setAttackCooldownSeconds(prev => Math.max(0, prev - 1));
-		}, 1000);
-		return () => window.clearInterval(id);
-	}, [attackCooldownSeconds]);
 
 	// Найти фракцию по tile.faction_id (владелец клетки)
 	// Если клетка в бою, используем defending_faction_id, иначе faction_id
@@ -211,17 +199,13 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 					</div>
 		) : (
 			<Button 
-				text={
-					attackCooldownSeconds > 0
-						? `${isRussian ? "Инициировать захват" : "Initiate capture"} (${attackCooldownSeconds}s)`
-						: (isRussian ? "Инициировать захват" : "Initiate capture")
-				}
+				text={isRussian ? "Инициировать захват" : "Initiate capture"}
 				top={buttonTop}
 				left={14} 
 				width={326} 
 				height={48} 
 				onClick={() => onCapture(tile)} 
-				disabled={!tile.is_attackable || attackCooldownSeconds > 0}
+				disabled={!tile.is_attackable}
 			/>
 		)}
 

@@ -36,6 +36,13 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 	const [referrals, setReferrals] = React.useState<Referral[]>([]);
 	const [loadingReferrals, setLoadingReferrals] = React.useState<boolean>(true);
 	const [isCopied, setIsCopied] = useState(false);
+	const [isChestAnimating, setIsChestAnimating] = useState(false);
+	const [chestScale, setChestScale] = useState(1);
+	const [chestClickCount, setChestClickCount] = useState(0);
+	const [isFifthClick, setIsFifthClick] = useState(false);
+	const [animationKey, setAnimationKey] = useState(0);
+	const animationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+	const pendingScaleRef = React.useRef<number | null>(null);
 
 	// Загрузка профиля и рефералов
 	React.useEffect(() => {
@@ -83,6 +90,15 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			return () => abort.abort();
 		});
 		return unsubscribe;
+	}, []);
+
+	// Очистка таймера при размонтировании
+	React.useEffect(() => {
+		return () => {
+			if (animationTimeoutRef.current) {
+				clearTimeout(animationTimeoutRef.current);
+			}
+		};
 	}, []);
 
 	// Получаем реальную ссылку из профиля
@@ -162,6 +178,47 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			tg.openTelegramLink(shareUrl);
 		}
 	};
+
+	const handleChestClick = () => {
+		// Если есть активная анимация - завершаем её мгновенно
+		if (isChestAnimating && pendingScaleRef.current !== null) {
+			// Очищаем предыдущий таймер
+			if (animationTimeoutRef.current) {
+				clearTimeout(animationTimeoutRef.current);
+			}
+			// Применяем финальный размер предыдущей анимации
+			setChestScale(pendingScaleRef.current);
+		}
+		
+		// Используем текущий размер (с учетом только что примененного pending scale)
+		const currentScale = pendingScaleRef.current !== null ? pendingScaleRef.current : chestScale;
+		
+		const nextClickCount = chestClickCount + 1;
+		const isFifth = nextClickCount === 5;
+		
+		setChestClickCount(nextClickCount);
+		setIsFifthClick(isFifth);
+		
+		// Вычисляем будущий размер на основе текущего
+		const newScale = isFifth ? 1 : currentScale * 1.1;
+		pendingScaleRef.current = newScale;
+		
+		// Меняем ключ для перезапуска анимации
+		setAnimationKey(prev => prev + 1);
+		setIsChestAnimating(true);
+		
+		// После завершения анимации обновляем размер
+		animationTimeoutRef.current = setTimeout(() => {
+			setChestScale(pendingScaleRef.current!);
+			if (isFifth) {
+				setChestClickCount(0); // Сбрасываем счетчик
+			}
+			setIsChestAnimating(false);
+			setIsFifthClick(false);
+			pendingScaleRef.current = null;
+			animationTimeoutRef.current = null;
+		}, 600); // После завершения анимации
+	};
 	
 	return (
 		<>
@@ -171,6 +228,44 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 				}
 				.referal-referrals-scroll-panel::-webkit-scrollbar {
 					display: none;
+				}
+				
+				@keyframes chest-bounce {
+					0% {
+						transform: scale(var(--base-scale));
+					}
+					30% {
+						transform: scale(calc(var(--base-scale) * 1.2));
+					}
+					60% {
+						transform: scale(calc(var(--base-scale) * 1.1));
+					}
+					100% {
+						transform: scale(calc(var(--base-scale) * 1.1));
+					}
+				}
+				
+				@keyframes chest-bounce-reset {
+					0% {
+						transform: scale(var(--base-scale));
+					}
+					30% {
+						transform: scale(calc(var(--base-scale) * 1.2));
+					}
+					60% {
+						transform: scale(1);
+					}
+					100% {
+						transform: scale(1);
+					}
+				}
+				
+				.chest-animate {
+					animation: chest-bounce 0.6s ease-in-out forwards;
+				}
+				
+				.chest-animate-reset {
+					animation: chest-bounce-reset 0.6s ease-in-out forwards;
 				}
 			`}</style>
 			
@@ -725,8 +820,11 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 
 							{/* Иконка Elite Chest */}
 							<img
+								key={animationKey}
 								src={eliteChestIcon}
 								alt="Elite Chest"
+								className={isChestAnimating ? (isFifthClick ? 'chest-animate-reset' : 'chest-animate') : ''}
+								onClick={handleChestClick}
 								style={{
 									position: 'absolute',
 									top: -17,
@@ -734,6 +832,11 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 									width: 77,
 									height: 77,
 									zIndex: 2,
+									cursor: 'pointer',
+									...(isChestAnimating ? {} : { transform: `scale(${chestScale})` }),
+									transformOrigin: 'center',
+									['--base-scale' as any]: chestScale,
+									willChange: 'transform',
 								}}
 							/>
 

@@ -94,12 +94,11 @@ function StatDisplay({ amount = 0, iconSrc, iconAlt = '', onClick }: { amount?: 
 					...BoldTitle({ 
 						position: { top: 7, right: 10, bottom: 8, left: 24 }
 					}),
-					fontSize: 16,
-					lineHeight: '20px',
-					letterSpacing: '0px',
-					WebkitTextStroke: `0.5px ${colors.black}`,
-					textStroke: `0.5px ${colors.black}`,
-					display: 'flex', 
+				fontSize: 16,
+				lineHeight: '20px',
+				letterSpacing: '0px',
+				WebkitTextStroke: `0.5px ${colors.black}`,
+				display: 'flex',
 					alignItems: 'center', 
 					justifyContent: 'flex-start',
 					pointerEvents: 'none'

@@ -5,8 +5,8 @@ import CloseButton from '../../../shared/widgets/active_elements/Button';
 import { useTranslation } from '../../../localization';
 import SkipTutorialConfirm from './SkipTutorialConfirm';
 import { Button } from '../../../shared/widgets';
+import donationVideo from '../../../assets/video_helps/donation.mp4';
 import bambooVideo from '../../../assets/video_helps/bamboo.mp4';
-import attackTileVideo from '../../../assets/video_helps/attack-tile.mp4';
 
 interface TutorialState {
   id: string;
@@ -32,13 +32,13 @@ interface ModalInstance {
 const TUTORIAL_STATES: TutorialState[] = [
   {
     id: 'attack',
-    videoUrl: bambooVideo,
+    videoUrl: donationVideo,
     titleKey: 'player_header/help/capture_enemy_cell',
     descriptionKey: 'player_header/help/capture_enemy_cell_description',
   },
   {
     id: 'immunity',
-    videoUrl: attackTileVideo,
+    videoUrl: bambooVideo,
     titleKey: 'player_header/help/immunity_title',
     descriptionKey: 'player_header/help/immunity_description',
   },

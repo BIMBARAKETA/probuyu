@@ -26,6 +26,22 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
+	// Замораживаем пропсы при первом рендере, чтобы избежать мигания перед закрытием модалки
+	const frozenPropsRef = React.useRef({
+		tileData,
+		mineData,
+		battleSummary,
+		immunity_expires_at,
+		isCapital
+	});
+	
+	// Используем замороженные пропсы вместо входящих
+	const frozenTileData = frozenPropsRef.current.tileData;
+	const frozenMineData = frozenPropsRef.current.mineData;
+	const frozenBattleSummary = frozenPropsRef.current.battleSummary;
+	const frozenImmunity = frozenPropsRef.current.immunity_expires_at;
+	const frozenIsCapital = frozenPropsRef.current.isCapital;
+	
 	// Размеры шрифтов с учетом языка
 	const titleFontSize = isRussian ? 22 : 24;
 	const mediumFontSize = isRussian ? 14 : 16;
@@ -43,25 +59,27 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 	const DEFAULT_MODAL_HEIGHT = 622 - 60 + 16; // Убрали кнопку (-60) + добавили место для пустого блока (+16)
 	
 	// Реальные значения результата боя (приходят с бэка во время иммунитета)
-	const attackValue = Number(battleSummary?.damage_total ?? 0);
-	const defenseValue = Number(battleSummary?.defense_contributed ?? 0);
-	const maxHp = Number(battleSummary?.max_hp ?? 0);
-	const bonusDamage = Number(battleSummary?.bonus_damage ?? 0);
-	const bonusHeal = Number(battleSummary?.bonus_heal ?? 0);
+	// Используем замороженные значения
+	const attackValue = Number(frozenBattleSummary?.damage_total ?? 0);
+	const defenseValue = Number(frozenBattleSummary?.defense_contributed ?? 0);
+	const maxHp = Number(frozenBattleSummary?.max_hp ?? 0);
+	const bonusDamage = Number(frozenBattleSummary?.bonus_damage ?? 0);
+	const bonusHeal = Number(frozenBattleSummary?.bonus_heal ?? 0);
 	const attackWithBonus = attackValue + bonusDamage;
 	const defensePlusHpValue = defenseValue + maxHp + bonusHeal;
 	const totalValue = attackWithBonus + defensePlusHpValue;
 
 	// Таймер иммунитета (реальный, берём из immunity_expires_at)
+	// Используем замороженное значение
 	const [immunityTimer, setImmunityTimer] = React.useState<{ minutes: string; seconds: string }>({
 		minutes: '00',
 		seconds: '00',
 	});
 	React.useEffect(() => {
-		if (!immunity_expires_at) return;
+		if (!frozenImmunity) return;
 		const tick = () => {
 			const now = Math.floor(Date.now() / 1000);
-			const remaining = Math.max(0, immunity_expires_at - now);
+			const remaining = Math.max(0, frozenImmunity - now);
 			const minutes = Math.floor(remaining / 60);
 			const seconds = remaining % 60;
 			setImmunityTimer({
@@ -72,7 +90,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 		tick();
 		const id = window.setInterval(tick, 1000);
 		return () => window.clearInterval(id);
-	}, [immunity_expires_at]);
+	}, [frozenImmunity]);
 	
 	// Вычисляем процент заполнения для зеленой (атака) и красной (защита) частей
 	const attackPercent = totalValue > 0 ? attackWithBonus / totalValue : 0.5;
@@ -329,35 +347,35 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 				>
 					{/* Контейнер для абсолютно позиционированных элементов */}
 					<div style={{ position: 'relative', minHeight: 452 }}>
-						{/* DetailedInfoWidget */}
-						<DetailedInfoWidget 
-							top={0}
-							bottomText="Default Cell"
-							tileData={tileData ?? { zone: 'WEST', level: 1, texture: 0 }}
-							mineData={mineData}
-							isCapital={isCapital}
-							language={language}
-							infoBlocks={{ 
-								count: 2,
-								height: 80,
-								blocks: [
-									{ 
-										text1: t('map/victory/total_attack'),
-										value1: `${attackValue}`,
-										value2: `${attackWithBonus}`,
-										value2Color: colors.green,
-										text3: bonusDamage > 0 ? `+${bonusDamage} ${t('map/immunity/newcomer_buff')}` : undefined,
-									},
-									{ 
-										text1: t('map/victory/total_defense_hp'),
-										value1: `${defenseValue}`,
-										value2: `${defensePlusHpValue}`,
-										value2Color: colors.green,
-										text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/newcomer_buff')}` : undefined,
-									}
-								]
-							}}
-						/>
+					{/* DetailedInfoWidget */}
+					<DetailedInfoWidget 
+						top={0}
+						bottomText="Default Cell"
+						tileData={frozenTileData ?? { zone: 'WEST', level: 1, texture: 0 }}
+						mineData={frozenMineData}
+						isCapital={frozenIsCapital}
+						language={language}
+						infoBlocks={{ 
+							count: 2,
+							height: 80,
+							blocks: [
+								{ 
+									text1: t('map/victory/total_attack'),
+									value1: `${attackValue}`,
+									value2: `${attackWithBonus}`,
+									value2Color: colors.green,
+									text3: bonusDamage > 0 ? `+${bonusDamage} ${t('map/immunity/newcomer_buff')}` : undefined,
+								},
+								{ 
+									text1: t('map/victory/total_defense_hp'),
+									value1: `${defenseValue}`,
+									value2: `${defensePlusHpValue}`,
+									value2Color: colors.green,
+									text3: bonusHeal > 0 ? `+${bonusHeal} ${t('map/immunity/newcomer_buff')}` : undefined,
+								}
+							]
+						}}
+					/>
 
 						{/* Контейнер 326x157 */}
 						<div
