@@ -1076,24 +1076,33 @@ export class PixiHexGrid {
 			const nx = dirX / dirLen;
 			const ny = dirY / dirLen;
 
-			// Несколько слоёв erase-гексов формируют мягкий falloff даже до blur.
-			const eraseLayers = [
-				{ scale: 1.22, alpha: 0.26, push: -0.02 },
-				{ scale: 1.05, alpha: 0.44, push: 0.06 },
-				{ scale: 0.90, alpha: 0.66, push: 0.14 },
-			];
+			// Градиент альфы по гексу:
+			// край ~= 1% opacity, к центру растёт до 100%.
+			// Для ERASE это даёт мягкое "пробитие" без жёсткой ступеньки на границе.
+			const EDGE_ALPHA = 0.01;
+			const CENTER_ALPHA = 1.0;
+			const OUTER_SCALE = 2.0;
+			const INNER_SCALE = 0.96;
+			const OUTER_PUSH = -0.03;
+			const INNER_PUSH = 0.06;
+			const RAMP_STEPS = 8;
 
-			for (const layer of eraseLayers) {
+			for (let i = 0; i < RAMP_STEPS; i++) {
+				const t = i / (RAMP_STEPS - 1); // 0=край, 1=центр
+				const eased = Math.pow(t, 1.25);
+				const scale = OUTER_SCALE + (INNER_SCALE - OUTER_SCALE) * t;
+				const alpha = EDGE_ALPHA + (CENTER_ALPHA - EDGE_ALPHA) * eased;
+				const push = OUTER_PUSH + (INNER_PUSH - OUTER_PUSH) * t;
 				const hex = new PIXI.Graphics();
 				hex.beginPath();
 				this.appendHexPath(
 					hex,
-					p.x + jx + nx * this.tileWidth * layer.push,
-					p.y + jy + ny * this.tileHeight * layer.push,
+					p.x + jx + nx * this.tileWidth * push,
+					p.y + jy + ny * this.tileHeight * push,
 					0,
-					layer.scale
+					scale
 				);
-				hex.fill({ color: 0xffffff, alpha: layer.alpha });
+				hex.fill({ color: 0xffffff, alpha });
 				hex.blendMode = (PIXI as any).BLEND_MODES?.ERASE ?? 'erase';
 				this.fogEdgeContainer.addChild(hex);
 			}
