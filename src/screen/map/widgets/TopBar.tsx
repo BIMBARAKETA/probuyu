@@ -12,6 +12,7 @@ import attackIcon from '../../../assets/common/attack.png';
 import defendIcon from '../../../assets/common/defend.png';
 import VideoModal from '../../main_menu/help/VideoModal';
 import { useTranslation } from '../../../localization';
+import { completeTutorial } from '../../../api/game';
 
 function TopBarBackground(): ReactElement {
 	return (
@@ -169,6 +170,8 @@ export default function TopBar({
 	onToggleMenu,
 	onToggleFogShader,
 	isFogShaderEnabled,
+	tutorialCompleted,
+	onTutorialCompleted,
 }: { 
 	goldBalance?: number;
 	username?: string;
@@ -183,9 +186,12 @@ export default function TopBar({
 	onToggleMenu?: () => void;
 	onToggleFogShader?: () => void;
 	isFogShaderEnabled?: boolean;
+	tutorialCompleted?: boolean;
+	onTutorialCompleted?: () => void;
 }): ReactElement {
 	const [showProfile, setShowProfile] = useState(false);
 	const [showVideoModal, setShowVideoModal] = useState(false);
+	const tutorialAutoOpenedRef = React.useRef(false);
 	const { setHasNonMainModalOpen, setCurrentScreen } = useNavigation();
 	const { t } = useTranslation();
 
@@ -193,6 +199,22 @@ export default function TopBar({
 	React.useEffect(() => {
 		setHasNonMainModalOpen(showVideoModal);
 	}, [showVideoModal, setHasNonMainModalOpen]);
+
+	React.useEffect(() => {
+		if (tutorialCompleted === false && !tutorialAutoOpenedRef.current) {
+			tutorialAutoOpenedRef.current = true;
+			setShowVideoModal(true);
+		}
+	}, [tutorialCompleted]);
+
+	const handleTutorialComplete = React.useCallback(async () => {
+		try {
+			await completeTutorial();
+			onTutorialCompleted?.();
+		} catch (error) {
+			console.error('Failed to complete tutorial:', error);
+		}
+	}, [onTutorialCompleted]);
 
 	return (
 		<>
@@ -370,6 +392,7 @@ export default function TopBar({
 		<VideoModal 
 			isOpen={showVideoModal}
 			onClose={() => setShowVideoModal(false)}
+			onTutorialComplete={handleTutorialComplete}
 		/>,
 		document.body
 	)}

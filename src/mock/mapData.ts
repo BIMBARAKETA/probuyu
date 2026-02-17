@@ -361,6 +361,7 @@ export function getMockUserProfile(): UserProfile {
 		level: 5,
 		attack: 50,
 		defense: 30,
+		tutorial_completed: true,
 	};
 }
 

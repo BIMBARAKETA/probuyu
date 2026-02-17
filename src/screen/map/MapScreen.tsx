@@ -4349,6 +4349,12 @@ useEffect(() => {
 					avatarUrl={userProfile?.photo_url}
 					attack={userProfile?.attack || 0}
 					defense={userProfile?.defense || 0}
+					tutorialCompleted={userProfile?.tutorial_completed}
+					onTutorialCompleted={() => {
+						setUserProfile(prevProfile =>
+							prevProfile ? { ...prevProfile, tutorial_completed: true } : prevProfile
+						);
+					}}
 					onOpenSeasonalPrize={() => setCurrentScreen('SEASONAL_PRIZE')}
 					onOpenSeason7={() => setShowSeason7Modal(true)}
 					menuRef={menuRef}

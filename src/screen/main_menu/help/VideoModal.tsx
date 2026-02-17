@@ -18,6 +18,7 @@ interface TutorialState {
 interface VideoModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onTutorialComplete?: () => Promise<void> | void;
 }
 
 interface ModalInstance {
@@ -47,6 +48,7 @@ const TUTORIAL_STATES: TutorialState[] = [
 export default function VideoModal({ 
   isOpen, 
   onClose,
+  onTutorialComplete,
 }: VideoModalProps): ReactElement | null {
   const { language } = useTranslation();
   const isRussian = language === 'ru';
@@ -56,6 +58,7 @@ export default function VideoModal({
   const [currentStateIndex, setCurrentStateIndex] = useState(0);
   const [activeModals, setActiveModals] = useState<ModalInstance[]>([]);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
 
   const isFirstState = currentStateIndex === 0;
   const isLastState = currentStateIndex === TUTORIAL_STATES.length - 1;
@@ -226,6 +229,17 @@ export default function VideoModal({
   };
 
   // Рендеринг содержимого модалки для конкретного состояния
+  const completeTutorialAndClose = async () => {
+    if (isCompleting) return;
+    setIsCompleting(true);
+    try {
+      await onTutorialComplete?.();
+    } finally {
+      setIsCompleting(false);
+      onClose();
+    }
+  };
+
   const renderModalContent = (modal: ModalInstance) => {
     const state = TUTORIAL_STATES[modal.stateIndex];
     const isInitialModal = modal.stateIndex === 0 && activeModals.length === 1;
@@ -504,7 +518,7 @@ export default function VideoModal({
             palette={isLastState ? 'red' : 'green'}
             onClick={() => {
               if (isLastState) {
-                onClose();
+                completeTutorialAndClose();
               } else {
                 handleNext();
               }
@@ -553,7 +567,9 @@ export default function VideoModal({
       {showConfirmModal && (
         <SkipTutorialConfirm
           onClose={() => setShowConfirmModal(false)}
-          onConfirm={onClose}
+          onConfirm={() => {
+            void completeTutorialAndClose();
+          }}
         />
       )}
     </>

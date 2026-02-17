@@ -324,6 +324,7 @@ export interface UserProfile {
     referral_link?: string;
     // Service info
     sound?: boolean;
+    tutorial_completed?: boolean;
     language?: string; // e.g. 'EN' | 'RU'
     created_at?: string; // ISO datetime
     // Boosts
@@ -952,6 +953,26 @@ export async function fetchUserProfile(signal?: AbortSignal): Promise<UserProfil
     console.groupEnd();
     
     return profile;
+}
+
+export async function completeTutorial(signal?: AbortSignal): Promise<void> {
+    const currentToken = getCurrentToken();
+    // console.log(`✅ Completing tutorial with token: ${currentToken.name} (${currentToken.description})`);
+    const url = `${API_URL}/api/user/tutorial/complete`;
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: getAuthHeader(),
+        },
+        signal,
+    });
+
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.error('❌ Tutorial complete failed:', { status: res.status, statusText: res.statusText, response: text });
+        throw new Error(`Tutorial complete failed: ${res.status} ${res.statusText} ${text}`);
+    }
 }
 
 export interface UpdateUserProfileBody {
