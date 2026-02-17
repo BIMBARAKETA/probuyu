@@ -232,53 +232,53 @@ export default function TopBar({
 						onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.95)')}
 						onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
 						onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-					>
-						<span style={{
-							fontFamily: 'Bowlby One SC, cursive, sans-serif',
-							fontSize: '20px',
-							color: colors.white,
-							WebkitTextStroke: `1px ${colors.black}`,
-							lineHeight: 1,
-							userSelect: 'none',
-						}}>
-							▶
-						</span>
-					</div>
+				>
+					<span style={{
+						fontFamily: 'Bowlby One SC, cursive, sans-serif',
+						fontSize: '20px',
+						color: colors.white,
+						WebkitTextStroke: `1px ${colors.black}`,
+						lineHeight: 1,
+						userSelect: 'none',
+					} as React.CSSProperties}>
+						▶
+					</span>
+				</div>
 			
-					{/* Атака */}
-					{attack !== undefined && (
-						<StatDisplay 
-							amount={attack} 
-							iconSrc={attackIcon} 
-							iconAlt="Attack"
-							onClick={() => {
-								setCurrentScreen('TALENT');
-							}}
-						/>
-					)}
-					
-					{/* Защита */}
-					{defense !== undefined && (
-						<StatDisplay 
-							amount={defense} 
-							iconSrc={defendIcon} 
-							iconAlt="Defense"
-							onClick={() => {
-								setCurrentScreen('TALENT');
-							}}
-						/>
-					)}
-					
-					{/* Монетки */}
+				{/* Атака */}
+				{attack !== undefined && (
 					<StatDisplay 
-						amount={goldBalance} 
-						iconSrc={coinIcon} 
-						iconAlt="Coin"
+						amount={attack} 
+						iconSrc={attackIcon} 
+						iconAlt="Attack"
 						onClick={() => {
-							setCurrentScreen('ECONOMY');
+							setCurrentScreen('TALENT');
 						}}
 					/>
-				</div>
+				)}
+				
+				{/* Защита */}
+				{defense !== undefined && (
+					<StatDisplay 
+						amount={defense} 
+						iconSrc={defendIcon} 
+						iconAlt="Defense"
+						onClick={() => {
+							setCurrentScreen('TALENT');
+						}}
+					/>
+				)}
+				
+				{/* Монетки */}
+				<StatDisplay 
+					amount={goldBalance} 
+					iconSrc={coinIcon} 
+					iconAlt="Coin"
+					onClick={() => {
+						setCurrentScreen('ECONOMY');
+					}}
+				/>
+			</div>
 			</div>
 
 		{/* Profile Modal - рендерим через Portal для центрирования */}

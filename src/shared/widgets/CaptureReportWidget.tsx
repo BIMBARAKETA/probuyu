@@ -85,37 +85,37 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     setShrinkToTile(true);
     setAnchoredToTile(true);
     
-    // Закрываем через 0.5s (длительность анимации уменьшения)
-    timerRef.current.close = setTimeout(() => {
-      onClose();
-    }, 500);
+  // Закрываем через 0.5s (длительность анимации уменьшения)
+  timerRef.current.close = setTimeout(() => {
+    onClose();
+  }, 500) as any as number;
   }, [onClose, onIconShow]);
 
   useEffect(() => {
     // Фаза 1: Увеличение (без задержки + 0.5s анимация)
     setImageScale(1);
 
-    // Фаза 2: Уменьшение и перемещение к клетке (начинается через 0.5s + 0.5s показа = 1s)
-    timerRef.current.shrink = setTimeout(() => {
-      setShrinkToTile(true);
-    }, 1000);
+  // Фаза 2: Уменьшение и перемещение к клетке (начинается через 0.5s + 0.5s показа = 1s)
+  timerRef.current.shrink = setTimeout(() => {
+    setShrinkToTile(true);
+  }, 1000) as any as number;
 
-    // Фаза 3: "Переселение" к клетке (через 1.5s = конец анимации движения)
-    timerRef.current.anchor = setTimeout(() => {
-      setAnchoredToTile(true);
-    }, 1500);
+  // Фаза 3: "Переселение" к клетке (через 1.5s = конец анимации движения)
+  timerRef.current.anchor = setTimeout(() => {
+    setAnchoredToTile(true);
+  }, 1500) as any as number;
 
-    // Показ иконки на карте через 1.4s (за 100ms до закрытия)
-    timerRef.current.iconShow = setTimeout(() => {
-      if (onIconShow) {
-        onIconShow();
-      }
-    }, 1400);
+  // Показ иконки на карте через 1.4s (за 100ms до закрытия)
+  timerRef.current.iconShow = setTimeout(() => {
+    if (onIconShow) {
+      onIconShow();
+    }
+  }, 1400) as any as number;
 
-    // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
-    timerRef.current.close = setTimeout(() => {
-      onClose();
-    }, 1500);
+  // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
+  timerRef.current.close = setTimeout(() => {
+    onClose();
+  }, 1500) as any as number;
 
     return () => {
       if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);

@@ -1217,20 +1217,20 @@ useEffect(() => {
 				
 				// Устанавливаем прогресс 50% - данные загружены
 				setLoaded(50);
-				
-				// Плавная анимация от 50% до 95% пока идет обработка данных и рендеринг
-				let processingProgress = 50;
-				processingIntervalRef.current = setInterval(() => {
-					if (processingProgress < 95) {
-						processingProgress += 0.5; // Медленная анимация
-						setLoaded(Math.floor(Math.min(95, processingProgress)));
-					} else {
-						if (processingIntervalRef.current) {
-							clearInterval(processingIntervalRef.current);
-							processingIntervalRef.current = null;
-						}
+			
+			// Плавная анимация от 50% до 95% пока идет обработка данных и рендеринг
+			let processingProgress = 50;
+			processingIntervalRef.current = setInterval(() => {
+				if (processingProgress < 95) {
+					processingProgress += 0.5; // Медленная анимация
+					setLoaded(Math.floor(Math.min(95, processingProgress)));
+				} else {
+					if (processingIntervalRef.current) {
+						clearInterval(processingIntervalRef.current);
+						processingIntervalRef.current = null;
 					}
-				}, 100); // Обновление каждые 100мс
+				}
+			}, 100) as any as number; // Обновление каждые 100мс
 			
 		// Восстанавливаем tileDamage из событий
 		// ВАЖНО: НЕ обновляем tile.hp и mine.hp - они должны содержать максимальное HP из данных карты
@@ -1445,21 +1445,21 @@ useEffect(() => {
 			processingIntervalRef.current = null;
 		}
 		setLoaded(95);
-		
-		// Очень медленная анимация 95% → 99% пока идёт рендеринг (чтобы не казалось что зависло)
-		let renderingProgress = 95;
-		renderingIntervalRef.current = setInterval(() => {
-			if (renderingProgress < 99) {
-				renderingProgress += 0.1; // Очень медленно (0.1% каждые 200мс = ~8 секунд до 99%)
-				setLoaded(Math.floor(Math.min(99, renderingProgress)));
-			} else {
-				// Останавливаем на 99%, ждём handleRenderComplete для 100%
-				if (renderingIntervalRef.current) {
-					clearInterval(renderingIntervalRef.current);
-					renderingIntervalRef.current = null;
-				}
+	
+	// Очень медленная анимация 95% → 99% пока идёт рендеринг (чтобы не казалось что зависло)
+	let renderingProgress = 95;
+	renderingIntervalRef.current = setInterval(() => {
+		if (renderingProgress < 99) {
+			renderingProgress += 0.1; // Очень медленно (0.1% каждые 200мс = ~8 секунд до 99%)
+			setLoaded(Math.floor(Math.min(99, renderingProgress)));
+		} else {
+			// Останавливаем на 99%, ждём handleRenderComplete для 100%
+			if (renderingIntervalRef.current) {
+				clearInterval(renderingIntervalRef.current);
+				renderingIntervalRef.current = null;
 			}
-		}, 200); // Обновление каждые 200мс (медленнее чем раньше)
+		}
+	}, 200) as any as number; // Обновление каждые 200мс (медленнее чем раньше)
 		
 		// НЕ переключаем статус на ready здесь - ждем onRenderComplete callback из HexGridCanvas
 		// 100% будет установлен в handleRenderComplete после отрисовки карты
