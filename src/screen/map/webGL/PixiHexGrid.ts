@@ -81,6 +81,9 @@ export class PixiHexGrid {
 	private uiIconTextures: { immune?: PIXI.Texture; skull?: PIXI.Texture; trophy?: PIXI.Texture; battle?: PIXI.Texture; upgrade?: PIXI.Texture } = {};
 	private uiIconsLoadingPromise?: Promise<void>;
 	private currentImmunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
+	private previousImmunityOutcomeByKey?: Record<string, 'win' | 'lose'>; // Для отслеживания новых иконок
+	private battleEventTimestamps = new Map<string, number>(); // Timestamp первого рендера иконки боя
+	private upgradeEventTimestamps = new Map<string, number>(); // Timestamp первого рендера иконки апгрейда
 
 	// UI icon tuning
 	private static readonly UI_ICON_SIZE = 48;
@@ -257,7 +260,7 @@ export class PixiHexGrid {
 		this.updateEventLayer(data.events, data.tiles, data.mines, data.clientFactionId, data.factions);
 		
 		// Обновляем слой иммунитета
-		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey);
+		this.updateImmunityLayer(data.tiles, data.mines, data.clientFactionId, data.immunityOutcomeByKey, data.pendingReportKeys);
 		
 		// Запускаем таймер обновления событий (если еще не запущен)
 		this.startEventTimer();
@@ -1323,6 +1326,29 @@ export class PixiHexGrid {
 			this.eventsContainer.addChild(eventContainer);
 		});
 		
+		// Очищаем timestamps для событий, которых больше нет
+		const currentBattleEventIds = new Set<string>();
+		const currentUpgradeEventIds = new Set<string>();
+		events.forEach(event => {
+			if (event.type === 'BATTLE') {
+				currentBattleEventIds.add(event.tile_id);
+			} else if (event.type === 'TILE_UPGRADE' || event.type === 'MINE_UPGRADE') {
+				currentUpgradeEventIds.add(event.tile_id);
+			}
+		});
+		
+		// Удаляем timestamps для завершенных событий
+		for (const eventId of this.battleEventTimestamps.keys()) {
+			if (!currentBattleEventIds.has(eventId)) {
+				this.battleEventTimestamps.delete(eventId);
+			}
+		}
+		for (const eventId of this.upgradeEventTimestamps.keys()) {
+			if (!currentUpgradeEventIds.has(eventId)) {
+				this.upgradeEventTimestamps.delete(eventId);
+			}
+		}
+		
 		// console.log(`✅ [PixiHexGrid] Rendered ${events.length} events`);
 	}
 	
@@ -1333,11 +1359,20 @@ export class PixiHexGrid {
 		tiles: ApiTile[],
 		mines: ApiMine[],
 		clientFactionId?: string | null,
-		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>
+		immunityOutcomeByKey?: Record<string, 'win' | 'lose'>,
+		pendingReportKeys?: Set<string>
 	): void {
 		// Очищаем только слой иммунитета (НЕ eventsContainer, иначе будет мигать при активных боях/таймерах)
 		const old = this.immunityContainer.removeChildren();
 		old.forEach((c: any) => c.destroy?.({ children: true }));
+		
+		// Функция для проверки, является ли иконка новой
+		const isNewIcon = (key: string): boolean => {
+			const hadBefore = this.previousImmunityOutcomeByKey?.[key];
+			const hasNow = immunityOutcomeByKey?.[key];
+			// Новая иконка = не было раньше, но есть сейчас
+			return !hadBefore && !!hasNow;
+		};
 
 		const getBadgeTexture = (
 			key: string,
@@ -1366,13 +1401,46 @@ export class PixiHexGrid {
 			return this.uiIconTextures.immune ?? PIXI.Texture.EMPTY;
 		};
 
-		const createImmunityBadge = (texture: PIXI.Texture): PIXI.Container => {
+		const createImmunityBadge = (texture: PIXI.Texture, isNewIcon: boolean = false): PIXI.Container => {
 			const container = new PIXI.Container();
 
 			const icon = new PIXI.Sprite(texture);
 			icon.anchor.set(0.5, 0.5);
-			icon.width = PixiHexGrid.UI_ICON_SIZE;
-			icon.height = PixiHexGrid.UI_ICON_SIZE;
+			
+			// Если это новая иконка - запускаем анимацию появления
+			if (isNewIcon) {
+				// Начинаем с размера 0
+				icon.width = 0;
+				icon.height = 0;
+				
+				// Анимация size: 0 → 48 за 300ms
+				const startTime = Date.now();
+				const duration = 300;
+				const targetSize = PixiHexGrid.UI_ICON_SIZE;
+				
+				const animate = () => {
+					const elapsed = Date.now() - startTime;
+					const progress = Math.min(elapsed / duration, 1);
+					
+					// Easing: ease-out cubic
+					const eased = 1 - Math.pow(1 - progress, 3);
+					const currentSize = targetSize * eased;
+					
+					icon.width = currentSize;
+					icon.height = currentSize;
+					
+					if (progress < 1) {
+						requestAnimationFrame(animate);
+					}
+				};
+				
+				requestAnimationFrame(animate);
+			} else {
+				// Обычная иконка - сразу устанавливаем размер
+				icon.width = PixiHexGrid.UI_ICON_SIZE;
+				icon.height = PixiHexGrid.UI_ICON_SIZE;
+			}
+			
 			container.addChild(icon);
 
 			return container;
@@ -1380,10 +1448,17 @@ export class PixiHexGrid {
 		
 		// Рендерим иммунитет для клеток
 		const immuneTiles = tiles.filter(t => t.is_immune);
-		console.log(`🛡️ [RENDER IMMUNITY] Rendering immunity for ${immuneTiles.length} tiles`);
+		console.log(`🛡️ [RENDER IMMUNITY] Rendering immunity for ${immuneTiles.length} tiles, pending: ${pendingReportKeys?.size ?? 0}`);
 		tiles.forEach(tile => {
 			if (tile.is_immune) {
 				const key = `tile:${tile.id}`;
+				
+				// НЕ рендерим иконку, если для нее запланирован CaptureReport
+				if (pendingReportKeys?.has(key)) {
+					console.log(`🛡️ [RENDER IMMUNITY] SKIPPING tile ${tile.id} - pending CaptureReport animation`);
+					return;
+				}
+				
 				const { x, y } = this.apiCoordsToScreen(tile.x, tile.y);
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
@@ -1393,9 +1468,9 @@ export class PixiHexGrid {
 				const winningFactionId = ((tile.winning_faction_id ?? null) ?? (tile.faction_id ?? null)) as string | null;
 			const defeatedFactionId = (tile.defeated_faction_id ?? null) as string | null;
 			const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
-			const badge = createImmunityBadge(badgeTexture);
+			const badge = createImmunityBadge(badgeTexture, isNewIcon(key)); // Передаем флаг новой иконки
 			badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
-			console.log(`🛡️ [RENDER IMMUNITY] Drawing immunity icon for tile ${tile.id}, faction: ${tile.faction_id}, winning: ${winningFactionId}, defeated: ${defeatedFactionId}`);
+			console.log(`🛡️ [RENDER IMMUNITY] Drawing immunity icon for tile ${tile.id}, faction: ${tile.faction_id}, winning: ${winningFactionId}, defeated: ${defeatedFactionId}, isNew: ${isNewIcon(key)}`);
 			immunityContainer.addChild(badge);
 				
 				this.immunityContainer.addChild(immunityContainer);
@@ -1406,6 +1481,13 @@ export class PixiHexGrid {
 		mines.forEach(mine => {
 			if (mine.is_immune) {
 				const key = `mine:${mine.id}`;
+				
+				// НЕ рендерим иконку, если для нее запланирован CaptureReport
+				if (pendingReportKeys?.has(key)) {
+					console.log(`🛡️ [RENDER IMMUNITY] SKIPPING mine ${mine.id} - pending CaptureReport animation`);
+					return;
+				}
+				
 				const { x, y } = this.apiCoordsToScreen(mine.x, mine.y);
 				const immunityContainer = new PIXI.Container();
 				(immunityContainer as any).isImmunityIndicator = true;
@@ -1415,13 +1497,16 @@ export class PixiHexGrid {
 				const winningFactionId = ((mine.winning_faction_id ?? null) ?? (mine.faction_id ?? null)) as string | null;
 				const defeatedFactionId = (mine.defeated_faction_id ?? null) as string | null;
 				const badgeTexture = getBadgeTexture(key, defendingFactionId, winningFactionId, defeatedFactionId);
-				const badge = createImmunityBadge(badgeTexture);
+				const badge = createImmunityBadge(badgeTexture, isNewIcon(key)); // Передаем флаг новой иконки
 				badge.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
 				immunityContainer.addChild(badge);
 				
 				this.immunityContainer.addChild(immunityContainer);
 			}
 		});
+		
+		// Сохраняем текущее состояние для следующего рендера
+		this.previousImmunityOutcomeByKey = { ...immunityOutcomeByKey };
 	}
 	
 	/**
@@ -1442,13 +1527,65 @@ export class PixiHexGrid {
 		void mines;
 		void clientFactionId;
 		void factions;
+		
+		// Проверяем, является ли это новой иконкой
+		// Иконка считается новой, если она рендерится первый раз (не было timestamp)
+		const eventId = event.tile_id;
+		const now = Date.now();
+		const firstRenderTime = this.battleEventTimestamps.get(eventId);
+		const isNewIcon = !firstRenderTime;
+		
+		// Запоминаем время первого рендера
+		if (isNewIcon) {
+			this.battleEventTimestamps.set(eventId, now);
+		}
+		
+		// Анимация только для "свежих" событий (появились в последние 500мс)
+		// Это позволяет показать анимацию при закрытии модалки
+		const timeSinceFirstRender = firstRenderTime ? now - firstRenderTime : 0;
+		const shouldAnimate = isNewIcon || timeSinceFirstRender < 500;
+		
 		// Новый UX: только иконка боя (без обводок/баров/таймера)
 		const texture = this.uiIconTextures.battle ?? PIXI.Texture.EMPTY;
 		const icon = new PIXI.Sprite(texture);
 		icon.anchor.set(0.5, 0.5);
-		icon.width = PixiHexGrid.UI_ICON_SIZE;
-		icon.height = PixiHexGrid.UI_ICON_SIZE;
 		icon.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
+		
+		// Если нужна анимация - запускаем
+		if (shouldAnimate) {
+			// Начинаем с размера 0
+			icon.width = 0;
+			icon.height = 0;
+			
+			// Анимация size: 0 → 48 за 300ms (как у иконок иммунитета)
+			const startTime = Date.now();
+			const duration = 300;
+			const targetSize = PixiHexGrid.UI_ICON_SIZE;
+			
+			const animate = () => {
+				const elapsed = Date.now() - startTime;
+				const progress = Math.min(elapsed / duration, 1);
+				
+				// Easing: ease-out cubic
+				const eased = 1 - Math.pow(1 - progress, 3);
+				const currentSize = targetSize * eased;
+				
+				icon.width = currentSize;
+				icon.height = currentSize;
+				
+				if (progress < 1) {
+					requestAnimationFrame(animate);
+				}
+			};
+			
+			requestAnimationFrame(animate);
+			console.log(`⚔️ [BATTLE ICON] Starting animation for battle at tile ${eventId} (isNew: ${isNewIcon}, timeSince: ${timeSinceFirstRender}ms)`);
+		} else {
+			// Обычная иконка - сразу устанавливаем размер
+			icon.width = PixiHexGrid.UI_ICON_SIZE;
+			icon.height = PixiHexGrid.UI_ICON_SIZE;
+		}
+		
 		container.addChild(icon);
 	}
 	
@@ -1464,15 +1601,65 @@ export class PixiHexGrid {
 		void event;
 		void _tile;
 		void clientFactionId;
+		
+		// Проверяем, является ли это новой иконкой
+		const eventId = event.tile_id;
+		const now = Date.now();
+		const firstRenderTime = this.upgradeEventTimestamps.get(eventId);
+		const isNewIcon = !firstRenderTime;
+		
+		// Запоминаем время первого рендера
+		if (isNewIcon) {
+			this.upgradeEventTimestamps.set(eventId, now);
+		}
+		
+		// Анимация только для "свежих" событий (появились в последние 500мс)
+		const timeSinceFirstRender = firstRenderTime ? now - firstRenderTime : 0;
+		const shouldAnimate = isNewIcon || timeSinceFirstRender < 500;
+		
 		// Рисуем апгрейды ДЛЯ ВСЕХ фракций (бэкенд шлёт эти события всем).
 		// Если нужно визуально отличать "наш" апгрейд, можно использовать clientFactionId ниже.
 		// Новый UX: только иконка апгрейда
 		const texture = this.uiIconTextures.upgrade ?? PIXI.Texture.EMPTY;
 		const icon = new PIXI.Sprite(texture);
 		icon.anchor.set(0.5, 0.5);
-		icon.width = PixiHexGrid.UI_ICON_SIZE;
-		icon.height = PixiHexGrid.UI_ICON_SIZE;
 		icon.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
+		
+		// Если нужна анимация - запускаем
+		if (shouldAnimate) {
+			// Начинаем с размера 0
+			icon.width = 0;
+			icon.height = 0;
+			
+			// Анимация size: 0 → 48 за 300ms (как у иконок иммунитета и боя)
+			const startTime = Date.now();
+			const duration = 300;
+			const targetSize = PixiHexGrid.UI_ICON_SIZE;
+			
+			const animate = () => {
+				const elapsed = Date.now() - startTime;
+				const progress = Math.min(elapsed / duration, 1);
+				
+				// Easing: ease-out cubic
+				const eased = 1 - Math.pow(1 - progress, 3);
+				const currentSize = targetSize * eased;
+				
+				icon.width = currentSize;
+				icon.height = currentSize;
+				
+				if (progress < 1) {
+					requestAnimationFrame(animate);
+				}
+			};
+			
+			requestAnimationFrame(animate);
+			console.log(`🔧 [UPGRADE ICON] Starting animation for upgrade at tile ${eventId} (isNew: ${isNewIcon}, timeSince: ${timeSinceFirstRender}ms)`);
+		} else {
+			// Обычная иконка - сразу устанавливаем размер
+			icon.width = PixiHexGrid.UI_ICON_SIZE;
+			icon.height = PixiHexGrid.UI_ICON_SIZE;
+		}
+		
 		container.addChild(icon);
 	}
 	

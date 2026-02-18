@@ -23,12 +23,13 @@ export const useClickAnimation = () => {
       }, ANIMATION_DURATION);
     };
 
-    // Добавляем слушатель - просто показываем анимацию, не блокируя клик
-    document.addEventListener('click', handleClick);
+    // ВАЖНО: используем capture phase (true), чтобы перехватить клик ДО stopPropagation
+    // Это гарантирует, что анимация сработает даже если модалки блокируют всплытие
+    document.addEventListener('click', handleClick, true);
 
     // Очистка при размонтировании
     return () => {
-      document.removeEventListener('click', handleClick);
+      document.removeEventListener('click', handleClick, true);
     };
   }, []);
 };
