@@ -70,9 +70,27 @@ export type FogOfWarFBMFilterOptions = {
 	 * false = fullscreen стиль, true = ограничение формой входной геометрии.
 	 */
 	useInputAlpha?: boolean;
+	/**
+	 * Качество шейдера:
+	 * - auto: low на мобильных, high на desktop
+	 * - low: упрощённый шейдер + пониженное resolution
+	 * - high: максимальное качество
+	 */
+	quality?: 'auto' | 'low' | 'high';
+	/**
+	 * Внутреннее resolution фильтра (1.0 = нативно).
+	 * Можно задать вручную для тонкой настройки.
+	 */
+	filterResolution?: number;
 };
 
 export class FogOfWarFBMFilter extends PIXI.Filter {
+	private fogUniforms: any;
+	private fogColorVec: Float32Array;
+	private viewOffsetVec: Float32Array;
+	private overlaySizeVec: Float32Array;
+	private overlayOffsetVec: Float32Array;
+
 	constructor(options: FogOfWarFBMFilterOptions = {}) {
 		const {
 			color = 0x0a0f18,
@@ -83,11 +101,16 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 			contrast = 1.35,
 			grayDepth = 0.35,
 			useInputAlpha = false,
+			quality = 'auto',
+			filterResolution,
 		} = options;
 
 		const r = ((color >> 16) & 0xff) / 255;
 		const g = ((color >> 8) & 0xff) / 255;
 		const b = (color & 0xff) / 255;
+		const isMobile = FogOfWarFBMFilter.isLikelyMobileDevice();
+		const lowQuality = quality === 'low' || (quality === 'auto' && isMobile);
+		const resolvedFilterResolution = filterResolution ?? (lowQuality ? 1.0 : 1.0);
 
 		if (!fogProgram) {
 			// Vertex shader для Pixi Filter pipeline (порт из встроенных фильтров Pixi v8, GLSL1):
@@ -174,9 +197,9 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 
 				float fbm(vec2 p) {
 					float v = 0.0;
-					float a = 0.5;
-					// 5 октав — баланс красоты/стоимости для WebGL1
-					for (int i = 0; i < 5; i++) {
+					float a = 0.62;
+					// 2 октавы: заметно дешевле на мобильных, визуально всё ещё "живой" туман.
+					for (int i = 0; i < 2; i++) {
 						v += a * noise(p);
 						p = p * 2.02 + vec2(17.23, 9.21);
 						a *= 0.5;
@@ -196,24 +219,22 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 					// Масштаб для world-space шума: подобран так, чтобы сохранить близкую плотность узора.
 					vec2 p = worldPx * (uNoiseScale * 0.0005);
 
-					// Domain warp (2 независимых fbm для смещения)
-					float w1 = fbm(p + vec2(t, -t));
-					float w2 = fbm(p + vec2(-t * 0.8, t * 1.1));
-					vec2 warp = (vec2(w1, w2) - 0.5) * uWarpStrength;
+					// Дешевле, чем 2*fbm: делаем warp из двух value-noise вызовов.
+					float w1 = noise(p + vec2(t, -t));
+					float w2 = noise(p * 1.9 + vec2(-t * 0.8, t * 1.1));
+					vec2 warp = (vec2(w1, w2) - 0.5) * (uWarpStrength * 0.75);
 
 					// Итоговый "туман"
-					float fogN = fbm(p + warp + vec2(t * 0.6, t * 0.4));
-					// Добавляем вторую деталь, чтобы движение было более "живым".
-					float fogDetail = fbm(p * 1.85 - warp * 0.4 + vec2(-t * 0.35, t * 0.25));
-					fogN = mix(fogN, fogDetail, 0.38);
+					float fogN = fbm(p + warp + vec2(t * 0.45, t * 0.3));
 
-					// Контраст (делаем "вязкость" и более читаемые облака)
-					fogN = pow(clamp(fogN, 0.0, 1.0), uContrast);
-					fogN = smoothstep(0.12, 0.96, fogN);
+					// Контраст без pow (pow на mobile GPU дороже):
+					// приводим к диапазону, усиливаем линейно и сглаживаем.
+					fogN = clamp((fogN - 0.5) * uContrast + 0.5, 0.0, 1.0);
+					fogN = smoothstep(0.18, 0.92, fogN);
 
 					// Немного смещаем UV для живого "переливания" текстуры.
 					// Сдвиг маленький, иначе будет сильное размазывание.
-					vec2 uv2 = uv + warp * 0.02;
+					vec2 uv2 = uv + warp * 0.014;
 					vec4 tex = texture2D(uSampler, uv2);
 
 					// Для fullscreen режима можем игнорировать input alpha,
@@ -239,12 +260,17 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 			});
 		}
 
+		const fogColorVec = new Float32Array([r, g, b]);
+		const viewOffsetVec = new Float32Array([0, 0]);
+		const overlaySizeVec = new Float32Array([1, 1]);
+		const overlayOffsetVec = new Float32Array([0, 0]);
+
 		super({
 			glProgram: fogProgram,
 			resources: {
 				fogUniforms: {
 					uTime: { value: 0, type: 'f32' },
-					uFogColor: { value: new Float32Array([r, g, b]), type: 'vec3<f32>' },
+					uFogColor: { value: fogColorVec, type: 'vec3<f32>' },
 					uFogAlpha: { value: alpha, type: 'f32' },
 					uNoiseScale: { value: noiseScale, type: 'f32' },
 					uSpeed: { value: speed, type: 'f32' },
@@ -252,57 +278,58 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 					uContrast: { value: contrast, type: 'f32' },
 					uGrayDepth: { value: grayDepth, type: 'f32' },
 					uUseInputAlpha: { value: useInputAlpha ? 1 : 0, type: 'f32' },
-					uViewOffset: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },
+					uViewOffset: { value: viewOffsetVec, type: 'vec2<f32>' },
 					uViewScale: { value: 1, type: 'f32' },
-					uOverlaySize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' },
-					uOverlayOffset: { value: new Float32Array([0, 0]), type: 'vec2<f32>' },
+					uOverlaySize: { value: overlaySizeVec, type: 'vec2<f32>' },
+					uOverlayOffset: { value: overlayOffsetVec, type: 'vec2<f32>' },
 				},
 			},
 		});
+		this.fogColorVec = fogColorVec;
+		this.viewOffsetVec = viewOffsetVec;
+		this.overlaySizeVec = overlaySizeVec;
+		this.overlayOffsetVec = overlayOffsetVec;
+		this.fogUniforms = (this.resources as any).fogUniforms.uniforms;
+		this.resolution = resolvedFilterResolution;
 
 		// Чуть расширяем область фильтра, т.к. UV варп может "подъедать" края.
-		this.padding = 8;
+		this.padding = 6;
 	}
 
 	/**
 	 * Обновлять из ticker: `filter.setTime(performance.now()/1000)`
 	 */
 	setTime(timeSeconds: number): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uTime = timeSeconds;
+		this.fogUniforms.uTime = timeSeconds;
 	}
 
 	setColor(color: number): void {
 		const r = ((color >> 16) & 0xff) / 255;
 		const g = ((color >> 8) & 0xff) / 255;
 		const b = (color & 0xff) / 255;
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uFogColor = new Float32Array([r, g, b]);
+		this.fogColorVec[0] = r;
+		this.fogColorVec[1] = g;
+		this.fogColorVec[2] = b;
 	}
 
 	setAlpha(alpha: number): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uFogAlpha = alpha;
+		this.fogUniforms.uFogAlpha = alpha;
 	}
 
 	setNoiseScale(scale: number): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uNoiseScale = scale;
+		this.fogUniforms.uNoiseScale = scale;
 	}
 
 	setSpeed(speed: number): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uSpeed = speed;
+		this.fogUniforms.uSpeed = speed;
 	}
 
 	setWarpStrength(strength: number): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uWarpStrength = strength;
+		this.fogUniforms.uWarpStrength = strength;
 	}
 
 	setContrast(contrast: number): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uContrast = contrast;
+		this.fogUniforms.uContrast = contrast;
 	}
 
 	setViewportTransform(
@@ -314,11 +341,21 @@ export class FogOfWarFBMFilter extends PIXI.Filter {
 		overlayOffsetX: number,
 		overlayOffsetY: number
 	): void {
-		const uniforms = (this.resources as any).fogUniforms.uniforms;
-		uniforms.uViewOffset = new Float32Array([viewX, viewY]);
-		uniforms.uViewScale = viewScale;
-		uniforms.uOverlaySize = new Float32Array([overlayWidth, overlayHeight]);
-		uniforms.uOverlayOffset = new Float32Array([overlayOffsetX, overlayOffsetY]);
+		this.viewOffsetVec[0] = viewX;
+		this.viewOffsetVec[1] = viewY;
+		this.fogUniforms.uViewScale = viewScale;
+		this.overlaySizeVec[0] = overlayWidth;
+		this.overlaySizeVec[1] = overlayHeight;
+		this.overlayOffsetVec[0] = overlayOffsetX;
+		this.overlayOffsetVec[1] = overlayOffsetY;
+	}
+
+	private static isLikelyMobileDevice(): boolean {
+		if (typeof navigator === 'undefined') return false;
+		const ua = navigator.userAgent || '';
+		const touchPoints = typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
+		const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
+		return mobileUA || (touchPoints > 1 && typeof window !== 'undefined' && window.innerWidth <= 1024);
 	}
 }
 

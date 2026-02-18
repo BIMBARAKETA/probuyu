@@ -28,12 +28,16 @@ export class WebGLRenderer implements IMapRenderer {
 			// Создание PixiJS приложения
 			this.app = new PIXI.Application();
 			
+	const isMobile = this.isLikelyMobileDevice();
+	const deviceDpr = window.devicePixelRatio || 1;
+	// Качество приоритетнее: рендерим в нативном DPR, иначе на телефонах картинка "шакалит".
+	const rendererResolution = deviceDpr;
 	await this.app.init({
 		canvas: canvas,
 		// width/height — логические размеры. Физические будет width*resolution.
 		width: canvas.width,
 		height: canvas.height,
-		resolution: window.devicePixelRatio || 1,
+		resolution: rendererResolution,
 		// autoDensity нужно, чтобы Pixi корректно выставлял физический размер canvas под resolution
 		autoDensity: true,
 		antialias: true,
@@ -42,6 +46,8 @@ export class WebGLRenderer implements IMapRenderer {
 		powerPreference: 'high-performance',
 		preferWebGLVersion: 1, // Используем WebGL1 для лучшей совместимости с Safari
 	});
+			// Ограничение FPS снижает нагрев и battery drain на телефонах.
+			this.app.ticker.maxFPS = isMobile ? 30 : 60;
 			
 			// Проверка успешности создания WebGL контекста
 			if (!this.app.renderer) {
@@ -247,5 +253,12 @@ export class WebGLRenderer implements IMapRenderer {
 			this.app.ticker.start();
 		}
 	};
+
+	private isLikelyMobileDevice(): boolean {
+		const ua = navigator.userAgent || '';
+		const touchPoints = typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
+		const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
+		return mobileUA || (touchPoints > 1 && typeof window !== 'undefined' && window.innerWidth <= 1024);
+	}
 }
 

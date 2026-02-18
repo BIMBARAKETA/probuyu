@@ -61,7 +61,11 @@ export class PixiHexGrid {
 	private fogOverlay: PIXI.TilingSprite | null = null;
 	private fogOverlayTexture: PIXI.Texture | null = null;
 	private fogEdgeBlurFilter: any | null = null;
+	private fogEdgeLayerGraphics: PIXI.Graphics[] = [];
 	private isBackgroundPreloadRunning: boolean = false;
+	private fogFrameIntervalMs: number = 1000 / 30;
+	private lastFogTimeUpdateMs: number = 0;
+	private worldIsolationResolution: number = 1;
 
 	// Позиции океанских тайлов (для включения в fog overlay)
 	private oceanTilePositions: Array<{x: number, y: number}> = [];
@@ -112,6 +116,15 @@ export class PixiHexGrid {
 		// Иначе BLEND_MODES.ERASE на fogEdge может вычитать уже нарисованный fogContainer/stage
 		// и "пробивать" до DOM-фона (статичный fogbg), а не до анимированного fog overlay.
 		this.worldIsolationFilter = new PIXI.AlphaFilter({ alpha: 1 });
+		// Ключ к качеству на мобильных: offscreen pass world должен рендериться в DPR.
+		const dpr = typeof window !== 'undefined' ? Math.max(1, window.devicePixelRatio || 1) : 1;
+		this.worldIsolationResolution = this.resolveWorldIsolationResolution(dpr);
+		(this.worldIsolationFilter as any).resolution = this.worldIsolationResolution;
+		if (this.isLikelyMobileDevice()) {
+			// Для телефонов приоритет — температура и стабильный FPS.
+			this.fogFrameIntervalMs = 1000 / 24;
+		}
+		// Держим изоляцию постоянно, чтобы ERASE всегда "пробивал" к анимированному fog overlay.
 		this.worldContainer.filters = [this.worldIsolationFilter];
 		this.tilesContainer = new PIXI.Container();
 		this.fogEdgeContainer = new PIXI.Container();
@@ -150,6 +163,7 @@ export class PixiHexGrid {
 
 		// Fog: обновляем uniform'ы шейдера при pan/zoom
 		this.syncFogToViewport();
+		this.syncWorldIsolationFilter();
 	}
 
 	/**
@@ -230,6 +244,7 @@ export class PixiHexGrid {
 		this.visibleTileIds = data.visibleTileIds; // FOG OF WAR
 		this.fogShaderEnabled = Boolean(data.fogShaderEnabled);
 		this.currentClientFactionId = data.clientFactionId ?? null;
+		this.syncWorldIsolationFilter();
 		
 		if (this.lastDataHash !== dataHash || dataChanged) {
 			// console.log(`🔄 [PixiHexGrid] Re-rendering tiles. Reason: ${dataChanged ? 'Data Ref Changed' : 'Hash/View Changed'}`);
@@ -487,7 +502,7 @@ export class PixiHexGrid {
 			currentBoundary = nextBoundary;
 		}
 		
-		console.log(`🌊 [PixiHexGrid] Added ${oceanTilesCount} ocean border tiles (${OCEAN_LAYERS} layers) around visible area`);
+		// console.log(`🌊 [PixiHexGrid] Added ${oceanTilesCount} ocean border tiles (${OCEAN_LAYERS} layers) around visible area`);
 		
 		// Сортируем ВСЁ для правильного z-ordering (построчно)
 		// Сначала по Y (строки), потом по X (внутри строки)
@@ -539,9 +554,9 @@ export class PixiHexGrid {
 					const isVisible = this.fogShaderEnabled
 						? (Boolean(isMyFactionTile) || !this.visibleTileIds || this.visibleTileIds.has(tile.id))
 						: (Boolean(isOceanTile) || Boolean(isMyFactionTile) || !this.visibleTileIds || this.visibleTileIds.has(tile.id));
-					if (!isVisible && index < 5) {
-						console.log(`🌫️ [DEBUG] Tile ${tile.id} is hidden by fog of war`);
-					}
+					// if (!isVisible && index < 5) {
+					// 	console.log(`🌫️ [DEBUG] Tile ${tile.id} is hidden by fog of war`);
+					// }
 					
 					// DEBUG: Логируем загрузку столицы
 					if (isCapital) {
@@ -827,6 +842,11 @@ export class PixiHexGrid {
 		if (!this.fogShaderEnabled || !this.fogContainer.visible || !this.fogOverlay) {
 			return false;
 		}
+		const nowMs = performance.now();
+		if (nowMs - this.lastFogTimeUpdateMs < this.fogFrameIntervalMs) {
+			return false;
+		}
+		this.lastFogTimeUpdateMs = nowMs;
 		this.fogFilter?.setTime(timeSeconds);
 		return true;
 	}
@@ -835,12 +855,13 @@ export class PixiHexGrid {
 		if (!this.fogFilter) {
 			this.fogFilter = new FogOfWarFBMFilter({
 				alpha: 1.0,
-				noiseScale: 4.0,
-				speed: 0.62,
-				warpStrength: 1.25,
-				contrast: 1.55,
+				noiseScale: this.isLikelyMobileDevice() ? 3.3 : 4.0,
+				speed: this.isLikelyMobileDevice() ? 0.5 : 0.62,
+				warpStrength: this.isLikelyMobileDevice() ? 0.95 : 1.25,
+				contrast: this.isLikelyMobileDevice() ? 1.3 : 1.55,
 				grayDepth: 0.34,
 				color: 0xffffff,
+				quality: 'auto',
 			});
 		}
 		return this.fogFilter;
@@ -853,9 +874,10 @@ export class PixiHexGrid {
 			this.fogContainer.filters = [];
 			this.fogEdgeContainer.visible = false;
 			this.fogEdgeContainer.filters = [];
-			this.fogEdgeContainer.blendMode = (PIXI as any).BLEND_MODES?.NORMAL ?? 'normal';
+			this.fogEdgeContainer.blendMode = 'normal';
 			const oldEdge = this.fogEdgeContainer.removeChildren();
 			oldEdge.forEach(child => child.destroy());
+			this.fogEdgeLayerGraphics = [];
 			if (this.fogOverlay) this.fogOverlay.visible = false;
 			return;
 		}
@@ -884,8 +906,21 @@ export class PixiHexGrid {
 	}
 
 	private async updateFogEdgeLayer(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null): Promise<void> {
-		const oldEdge = this.fogEdgeContainer.removeChildren();
-		oldEdge.forEach(child => child.destroy());
+		const RAMP_STEPS = 6;
+		if (this.fogEdgeLayerGraphics.length !== RAMP_STEPS) {
+			const old = this.fogEdgeContainer.removeChildren();
+			old.forEach(child => child.destroy());
+			this.fogEdgeLayerGraphics = [];
+			for (let i = 0; i < RAMP_STEPS; i++) {
+				const g = new PIXI.Graphics();
+				g.blendMode = 'erase';
+				this.fogEdgeLayerGraphics.push(g);
+				this.fogEdgeContainer.addChild(g);
+			}
+		}
+		for (const g of this.fogEdgeLayerGraphics) {
+			g.clear();
+		}
 
 		const isVisibleForFog = (tile: ApiTile): boolean => {
 			const isOceanTile = Boolean((tile as any)?.is_ocean);
@@ -908,27 +943,36 @@ export class PixiHexGrid {
 		if (visibleTiles.length === 0 && visibleMines.length === 0) return;
 
 		const visibleKeys = new Set<string>();
-		for (const t of visibleTiles) visibleKeys.add(`${t.x},${t.y}`);
-		for (const m of visibleMines) visibleKeys.add(`${m.x},${m.y}`);
+		const visibleCells: Array<{ x: number; y: number }> = [];
+		for (const t of visibleTiles) {
+			visibleKeys.add(`${t.x},${t.y}`);
+			visibleCells.push({ x: t.x, y: t.y });
+		}
+		for (const m of visibleMines) {
+			const key = `${m.x},${m.y}`;
+			if (!visibleKeys.has(key)) {
+				visibleKeys.add(key);
+				visibleCells.push({ x: m.x, y: m.y });
+			}
+		}
 
-		const boundaryHiddenKeys = new Set<string>();
+		const boundaryHidden = new Map<string, { x: number; y: number }>();
 		// Для каждой видимой клетки (тайл или шахта) собираем скрытых соседей.
-		for (const key of visibleKeys) {
-			const [x, y] = key.split(',').map(Number);
-			for (const n of this.getHexNeighbors(x, y)) {
+		for (const cell of visibleCells) {
+			for (const n of this.getHexNeighbors(cell.x, cell.y)) {
 				const nKey = `${n.x},${n.y}`;
 				if (!visibleKeys.has(nKey)) {
-					boundaryHiddenKeys.add(nKey);
+					boundaryHidden.set(nKey, { x: n.x, y: n.y });
 				}
 			}
 		}
 
-		if (boundaryHiddenKeys.size === 0) return;
+		if (boundaryHidden.size === 0) return;
 
 		// ВАЖНО: для реального erase нельзя держать container под filter-pass,
 		// иначе стирание происходит во временном RT и не пробивает world-сцену.
 		this.fogEdgeContainer.filters = [];
-		this.fogEdgeContainer.blendMode = (PIXI as any).BLEND_MODES?.NORMAL ?? 'normal';
+		this.fogEdgeContainer.blendMode = 'normal';
 		this.fogEdgeContainer.alpha = 1.0;
 
 		// Детерминированный шум по координатам гекса, чтобы край не был идеально ровной ломаной.
@@ -937,9 +981,25 @@ export class PixiHexGrid {
 			return n - Math.floor(n);
 		};
 
-		// Рисуем ОДИН гекс на скрытую пограничную клетку (без переуплотнения слоя).
-		for (const hiddenKey of boundaryHiddenKeys) {
-			const [hx, hy] = hiddenKey.split(',').map(Number);
+		const EDGE_ALPHA = 0.01;
+		const CENTER_ALPHA = 1.0;
+		const OUTER_SCALE = 1.95;
+		const INNER_SCALE = 1.02;
+		const OUTER_PUSH = -0.01;
+		const INNER_PUSH = 0.05;
+
+		// Начинаем path для каждого слоя один раз, дальше только добавляем контуры.
+		for (let i = 0; i < RAMP_STEPS; i++) {
+			this.fogEdgeLayerGraphics[i].beginPath();
+		}
+
+		const tw = this.tileWidth;
+		const th = this.tileHeight;
+
+		// Рисуем boundary в батче: на каждом шаге добавляем контур в соответствующий слой.
+		for (const hiddenCell of boundaryHidden.values()) {
+			const hx = hiddenCell.x;
+			const hy = hiddenCell.y;
 			const hiddenCenter = this.apiCoordsToScreen(hx, hy);
 			const visibleNeighborCenters: Array<{ x: number; y: number }> = [];
 
@@ -950,12 +1010,16 @@ export class PixiHexGrid {
 			}
 
 			if (visibleNeighborCenters.length === 0) continue;
-			const avgVisible = visibleNeighborCenters.reduce(
-				(acc, c) => ({ x: acc.x + c.x, y: acc.y + c.y }),
-				{ x: 0, y: 0 }
-			);
-			avgVisible.x /= visibleNeighborCenters.length;
-			avgVisible.y /= visibleNeighborCenters.length;
+			let sumX = 0;
+			let sumY = 0;
+			for (const c of visibleNeighborCenters) {
+				sumX += c.x;
+				sumY += c.y;
+			}
+			const avgVisible = {
+				x: sumX / visibleNeighborCenters.length,
+				y: sumY / visibleNeighborCenters.length,
+			};
 
 			// Сдвиг к видимой зоне примерно на пол-клетки.
 			const p = {
@@ -965,44 +1029,35 @@ export class PixiHexGrid {
 			};
 
 			// Лёгкий джиттер центра + смещение к видимой зоне, чтобы убрать "суперровную" стенку.
-			const jx = (edgeNoise(hx, hy, 1) - 0.5) * this.tileWidth * 0.14;
-			const jy = (edgeNoise(hx, hy, 2) - 0.5) * this.tileHeight * 0.14;
+			const jx = (edgeNoise(hx, hy, 1) - 0.5) * tw * 0.14;
+			const jy = (edgeNoise(hx, hy, 2) - 0.5) * th * 0.14;
 			const dirX = avgVisible.x - hiddenCenter.x;
 			const dirY = avgVisible.y - hiddenCenter.y;
 			const dirLen = Math.hypot(dirX, dirY) || 1;
 			const nx = dirX / dirLen;
 			const ny = dirY / dirLen;
 
-			// Градиент альфы по гексу:
-			// край ~= 1% opacity, к центру растёт до 100%.
-			// Для ERASE это даёт мягкое "пробитие" без жёсткой ступеньки на границе.
-			const EDGE_ALPHA = 0.01;
-			const CENTER_ALPHA = 1.0;
-			const OUTER_SCALE = 2.0;
-			const INNER_SCALE = 0.96;
-			const OUTER_PUSH = -0.03;
-			const INNER_PUSH = 0.06;
-			const RAMP_STEPS = 12;
-
 			for (let i = 0; i < RAMP_STEPS; i++) {
 				const t = i / (RAMP_STEPS - 1); // 0=край, 1=центр
-				const eased = Math.pow(t, 1.25);
 				const scale = OUTER_SCALE + (INNER_SCALE - OUTER_SCALE) * t;
-				const alpha = EDGE_ALPHA + (CENTER_ALPHA - EDGE_ALPHA) * eased;
 				const push = OUTER_PUSH + (INNER_PUSH - OUTER_PUSH) * t;
-				const hex = new PIXI.Graphics();
-				hex.beginPath();
 				this.appendHexPath(
-					hex,
-					p.x + jx + nx * this.tileWidth * push,
-					p.y + jy + ny * this.tileHeight * push,
+					this.fogEdgeLayerGraphics[i],
+					p.x + jx + nx * tw * push,
+					p.y + jy + ny * th * push,
 					0,
 					scale
 				);
-				hex.fill({ color: 0xffffff, alpha });
-				hex.blendMode = (PIXI as any).BLEND_MODES?.ERASE ?? 'erase';
-				this.fogEdgeContainer.addChild(hex);
 			}
+		}
+
+		// Один fill на слой вместо fill на каждый гекс:
+		// сильно снижает draw calls и CPU/GPU overhead.
+		for (let i = 0; i < RAMP_STEPS; i++) {
+			const t = i / (RAMP_STEPS - 1);
+			const eased = Math.pow(t, 1.25);
+			const alpha = EDGE_ALPHA + (CENTER_ALPHA - EDGE_ALPHA) * eased;
+			this.fogEdgeLayerGraphics[i].fill({ color: 0xffffff, alpha });
 		}
 	}
 
@@ -1035,6 +1090,23 @@ export class PixiHexGrid {
 			);
 		}
 
+	}
+
+	private syncWorldIsolationFilter(): void {
+		if (!this.worldContainer || !this.worldIsolationFilter) return;
+		// Гарантируем включение фильтра (если его сняли ранее).
+		const hasIsolation = Array.isArray(this.worldContainer.filters)
+			&& this.worldContainer.filters.includes(this.worldIsolationFilter);
+		if (!hasIsolation) {
+			this.worldContainer.filters = [this.worldIsolationFilter];
+		}
+		// Поддерживаем актуальный DPR (например после смены ориентации/zoom браузера на мобилке).
+		const dpr = typeof window !== 'undefined' ? Math.max(1, window.devicePixelRatio || 1) : 1;
+		const nextResolution = this.resolveWorldIsolationResolution(dpr);
+		if (Math.abs(nextResolution - this.worldIsolationResolution) > 0.001) {
+			this.worldIsolationResolution = nextResolution;
+			(this.worldIsolationFilter as any).resolution = this.worldIsolationResolution;
+		}
 	}
 
 	private appendHexPath(
@@ -1090,6 +1162,19 @@ export class PixiHexGrid {
 			{ x: x, y: y + 1 },      // низ
 			{ x: x + 1, y: y + 1 },  // низ-право
 		];
+	}
+
+	private isLikelyMobileDevice(): boolean {
+		if (typeof navigator === 'undefined') return false;
+		const ua = navigator.userAgent || '';
+		const touchPoints = typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
+		const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
+		return mobileUA || (touchPoints > 1 && typeof window !== 'undefined' && window.innerWidth <= 1024);
+	}
+
+	private resolveWorldIsolationResolution(dpr: number): number {
+		// Для четкости карты offscreen pass должен быть в нативном DPR.
+		return dpr;
 	}
 	
 	/**
