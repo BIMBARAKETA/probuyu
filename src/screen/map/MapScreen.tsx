@@ -4158,7 +4158,7 @@ useEffect(() => {
 		try {
 			const cd = Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0));
 			if (cd > 0) {
-				setNotification({ text: `Атака будет доступна через ${cd} сек.`, palette: 'red' });
+				setNotification({ text: t('notifications/map/attack_cooldown', { seconds: cd }), palette: 'red' });
 				return;
 			}
 			// console.log(`🎯 Handling capture for tile: ${tile.id}`);
@@ -4287,7 +4287,7 @@ useEffect(() => {
 		try {
 			const cd = Math.max(0, Number((tile as any).defense_cooldown_seconds ?? 0));
 			if (cd > 0) {
-				setNotification({ text: `Защита будет доступна через ${cd} сек.`, palette: 'red' });
+				setNotification({ text: t('notifications/map/defense_cooldown', { seconds: cd }), palette: 'red' });
 				return;
 			}
 			// console.log(`🛡️ Handling defend for tile: ${tile.id}`);
@@ -4485,25 +4485,7 @@ useEffect(() => {
 		}}
 	/>
 					
-					{/* Глобальное уведомление поверх всего интерфейса */}
-					{notification && (
-						<div style={{
-							position: 'fixed',
-							top: 110,
-							left: '50%',
-							transform: 'translateX(-50%)',
-							zIndex: 1000,
-							pointerEvents: 'none',
-						}}>
-							<NotifyBanner
-								text={notification.text}
-								palette={notification.palette}
-								isVisible={true}
-								onClose={() => setNotification(null)}
-								zIndex={1000}
-							/>
-						</div>
-					)}
+					{/* NotifyBanner перенесён в конец компонента для z-index поверх модалок */}
 					
 					{/* CaptureReportWidget при окончании боя */}
 					{showCaptureReport && (() => {
@@ -6016,6 +5998,26 @@ useEffect(() => {
 	{/* Season7Modal */}
 	{showSeason7Modal && (
 		<Season7Modal onClose={() => setShowSeason7Modal(false)} />
+	)}
+
+	{/* Глобальное уведомление поверх всего интерфейса (в конце DOM для z-index) */}
+	{notification && (
+		<div style={{
+			position: 'fixed',
+			top: 110,
+			left: '50%',
+			transform: 'translateX(-50%)',
+			zIndex: 1000,
+			pointerEvents: 'none',
+		}}>
+			<NotifyBanner
+				text={notification.text}
+				palette={notification.palette}
+				isVisible={true}
+				onClose={() => setNotification(null)}
+				zIndex={1000}
+			/>
+		</div>
 	)}
 	</div>
 );

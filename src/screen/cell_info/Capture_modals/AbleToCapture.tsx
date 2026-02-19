@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { ApiMine, ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 // import { colors } from '../../../core/app_colors';
-import { Button } from '../../../shared/widgets';
+import { Button, ScrollPanel } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
@@ -63,6 +63,27 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 	const buttonHeight = 48;
 	const bottomMargin = 14; // Отступ снизу
 	const modalHeight = buttonTop + buttonHeight + bottomMargin;
+
+	// ScrollPanel sizing (adaptive)
+	const CONTENT_TOP_OFFSET = 50; // оставляем зону под заголовок/крестик
+	const modalContentRef = useRef<HTMLDivElement>(null);
+	const [modalRenderedHeight, setModalRenderedHeight] = useState<number>(modalHeight - 4);
+	const [modalRenderedWidth, setModalRenderedWidth] = useState<number>(358 - 4);
+
+	const desiredScrollHeight = (modalHeight - 4) - CONTENT_TOP_OFFSET;
+	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET;
+	const scrollPanelHeight = Math.min(desiredScrollHeight, Math.max(100, availableScrollHeight));
+
+	useEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		const ro = new ResizeObserver(([entry]) => {
+			setModalRenderedHeight(entry.contentRect.height);
+			setModalRenderedWidth(entry.contentRect.width);
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
 
 
 	// Найти фракцию по tile.faction_id (владелец клетки)
@@ -132,82 +153,92 @@ export default function TileModal_AbleToCapture({ onClose, tile, factions, onCap
 			title={t('map/capture/capture_tile_title')}
 			titleFontSize={titleFontSize}
 		>
-			
-			{/* Стрелочки перехода убраны по требованию */}
-			
-			{/* Таймер иммунитета - показываем только если есть иммунитет */}
-			{hasImmunityTimer && (
-				<div style={{ position: 'absolute', top: 62, left: 16, zIndex: 100 }}>
-						<TimeWithBg 
-							hours={immunityTimeRemaining.hours} 
-							minutes={immunityTimeRemaining.minutes} 
-							seconds={immunityTimeRemaining.seconds} 
-							top={0} 
-							left={0} 
+			<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
+				<ScrollPanel
+					top={CONTENT_TOP_OFFSET}
+					left={0}
+					width={modalRenderedWidth}
+					height={scrollPanelHeight}
+					noBorder
+				>
+					<div style={{ position: 'relative', height: desiredScrollHeight }}>
+						{/* Таймер иммунитета - показываем только если есть иммунитет */}
+						{hasImmunityTimer && (
+							<div style={{ position: 'absolute', top: 62 - CONTENT_TOP_OFFSET, left: 16, zIndex: 100 }}>
+								<TimeWithBg 
+									hours={immunityTimeRemaining.hours} 
+									minutes={immunityTimeRemaining.minutes} 
+									seconds={immunityTimeRemaining.seconds} 
+									top={0} 
+									left={0} 
+								/>
+							</div>
+						)}
+
+						{/* DetailedInfoWidget заменяет TeamInfo */}
+						<DetailedInfoWidget 
+							top={widgetTop - CONTENT_TOP_OFFSET}
+							topHeaders={topHeaders}
+							// bottomText={t('map/capture/capture_tile_title')}
+							isCapital={isCapital}
+							language={language}
+							tileData={{
+								zone: tile.zone,
+								level: tile.level,
+								texture: tile.texture
+							}}
+							mineData={mineData}
+							infoBlocks={{ 
+								count: 4,
+								blocks: [							
+									{ topText: leftLabel, bottomText: leftValue },
+									{ topText: t('map/tile_info/level'), bottomText: level },
+									{ topText: t('map/tile_info/your_attack'), bottomText: `${userAttack}` },
+									{ topText: t('map/tile_info/hp'), bottomText: `${maxHp}` }
+								]
+							}}
 						/>
+						
+						{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
+						{tile.is_immune ? (
+							<div
+								style={{
+									position: 'absolute',
+									top: buttonTop - CONTENT_TOP_OFFSET,
+									left: 14,
+									width: 326,
+									height: 48,
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									background: 'rgba(128, 128, 128, 0.3)',
+									borderRadius: '8px',
+									color: '#808080',
+									fontSize: isRussian ? 'calc(var(--font-size-medium) + 2px)' : 'var(--font-size-medium)',
+									fontWeight: 'bold',
+									textAlign: 'center',
+								}}
+							>
+								{(() => {
+									const immunityText = t('map/capture/immunity');
+									// Если функция вернула сам ключ (перевод не найден), используем fallback
+									return immunityText === 'map/capture/immunity' ? 'Иммунитет' : immunityText;
+								})()}
+							</div>
+						) : (
+							<Button 
+								text={isRussian ? "Инициировать захват" : "Initiate capture"}
+								top={buttonTop - CONTENT_TOP_OFFSET}
+								left={14} 
+								width={326} 
+								height={48} 
+								onClick={() => onCapture(tile)} 
+								disabled={!tile.is_attackable}
+							/>
+						)}
 					</div>
-				)}
-			{/* DetailedInfoWidget заменяет TeamInfo */}
-			<DetailedInfoWidget 
-				top={widgetTop}
-					topHeaders={topHeaders}
-					// bottomText={t('map/capture/capture_tile_title')}
-					isCapital={isCapital}
-					language={language}
-					tileData={{
-						zone: tile.zone,
-						level: tile.level,
-						texture: tile.texture
-					}}
-					mineData={mineData}
-					infoBlocks={{ 
-						count: 4,
-						blocks: [							
-							{ topText: leftLabel, bottomText: leftValue },
-							{ topText: t('map/tile_info/level'), bottomText: level },
-							{ topText: t('map/tile_info/your_attack'), bottomText: `${userAttack}` },
-							{ topText: t('map/tile_info/hp'), bottomText: `${maxHp}` }
-						]
-					}}
-				/>
-                
-			{/* Показываем иммунитет вместо кнопки захвата, если клетка в иммунитете */}
-			{tile.is_immune ? (
-				<div
-					style={{
-						position: 'absolute',
-						top: buttonTop,
-							left: 14,
-							width: 326,
-							height: 48,
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-							background: 'rgba(128, 128, 128, 0.3)',
-							borderRadius: '8px',
-							color: '#808080',
-							fontSize: isRussian ? 'calc(var(--font-size-medium) + 2px)' : 'var(--font-size-medium)',
-							fontWeight: 'bold',
-							textAlign: 'center',
-						}}
-					>
-						{(() => {
-							const immunityText = t('map/capture/immunity');
-							// Если функция вернула сам ключ (перевод не найден), используем fallback
-							return immunityText === 'map/capture/immunity' ? 'Иммунитет' : immunityText;
-						})()}
-					</div>
-		) : (
-			<Button 
-				text={isRussian ? "Инициировать захват" : "Initiate capture"}
-				top={buttonTop}
-				left={14} 
-				width={326} 
-				height={48} 
-				onClick={() => onCapture(tile)} 
-				disabled={!tile.is_attackable}
-			/>
-		)}
+				</ScrollPanel>
+			</div>
 
 			</ModalContainer>
 	);

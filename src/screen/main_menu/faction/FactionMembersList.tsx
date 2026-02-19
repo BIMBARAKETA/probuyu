@@ -472,6 +472,18 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
+	const modalContentRef = useRef<HTMLDivElement>(null);
+	const [modalRenderedHeight, setModalRenderedHeight] = useState<number | null>(null);
+
+	useEffect(() => {
+		if (!modalContentRef.current) return;
+		const el = modalContentRef.current;
+		const update = () => setModalRenderedHeight(el.offsetHeight);
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [roleFilter, setRoleFilter] = useState<'ALL' | 'OWNER' | 'OFFICER' | 'MEMBER'>('ALL');
 	const [attackFilter, setAttackFilter] = useState<'ALL' | 'LOW' | 'MID' | 'HIGH'>('ALL');
@@ -541,12 +553,60 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		container.scrollLeft += e.deltaY;
 	};
 
+	const myId = currentUserId;
+	const myRole = (myId ? (members.find(x => x.user_id === myId)?.role || 'MEMBER') : 'MEMBER');
+	const canManage = myRole === 'OWNER' || myRole === 'OFFICER';
+
+	const filtered = members
+		.filter(m => roleFilter === 'ALL' ? true : (m.role || 'MEMBER') === roleFilter)
+		.filter(m => {
+			const seed = Array.from(m.user_id).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+			const mockAttack = 50 + (seed % 160);
+			const mockDefence = 50 + ((seed >> 2) % 160);
+			const attackVal = (typeof m.attack === 'number' && !isNaN(m.attack)) ? m.attack : mockAttack;
+			const defenceVal = (typeof m.defense === 'number' && !isNaN(m.defense)) ? m.defense : mockDefence;
+			const inAttack = attackFilter === 'ALL' || (attackFilter === 'LOW' && attackVal <= 50) || (attackFilter === 'MID' && attackVal > 50 && attackVal <= 150) || (attackFilter === 'HIGH' && attackVal > 150);
+			const inDef = defenceFilter === 'ALL' || (defenceFilter === 'LOW' && defenceVal <= 50) || (defenceFilter === 'MID' && defenceVal > 50 && defenceVal <= 150) || (defenceFilter === 'HIGH' && defenceVal > 150);
+			return inAttack && inDef;
+		});
+
+	const cardGap = 10;
+	let contentTotalHeight = 0;
+	const computedItems = filtered.map((m) => {
+		const isSelf = myId ? (m.user_id === myId) : false;
+		const showActions = canManage && !isSelf;
+		const h = showActions ? 162 : 118;
+		const item = { m, top: contentTotalHeight, height: h, showActions };
+		contentTotalHeight += h + cardGap;
+		return item;
+	});
+	if (filtered.length > 0) contentTotalHeight -= cardGap;
+
+	const scrollPanelTop = 164;
+	const maxScrollPanelHeight = 433;
+	const bottomPadding = 16;
+	const scrollPanelBottomMargin = 3;
+	const fittedHeight = contentTotalHeight + bottomPadding;
+	const desiredScrollPanelHeight = filtered.length <= 3
+		? Math.min(fittedHeight, maxScrollPanelHeight)
+		: maxScrollPanelHeight;
+
+	const modalBaseHeight = scrollPanelTop + desiredScrollPanelHeight + scrollPanelBottomMargin;
+	const modalHeight = filtered.length <= 3
+		? Math.min(modalBaseHeight, 600)
+		: 600;
+
+	const availableForScroll = modalRenderedHeight !== null
+		? modalRenderedHeight - scrollPanelTop - scrollPanelBottomMargin
+		: desiredScrollPanelHeight;
+	const scrollPanelHeight = Math.max(0, Math.min(desiredScrollPanelHeight, availableForScroll));
+
 	return (
 		<>
-		<ModalContainer 
-			onClose={handleClose} 
-			width={358} 
-			height={600} 
+	<ModalContainer 
+		onClose={handleClose} 
+		width={358} 
+		height={modalHeight} 
 			animateAppear 
 			appearDurationMs={400} 
 			closeButtonLeft={16}
@@ -555,9 +615,10 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			closeButtonIconWidth={16}
 			closeButtonIconHeight={20}
 			closeButtonIconOffsetTop={1}
-			closeButtonIconAnimationDirection="left"
-		>
-			{/* Кастомный заголовок в две строки */}
+		closeButtonIconAnimationDirection="left"
+	>
+		<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
+		{/* Кастомный заголовок в две строки */}
 			<div style={{ position: 'absolute', top: 0, left: 0, right: 0, overflow: 'visible', pointerEvents: 'none' }}>
 				{/* Контур (stroke) - первая строка */}
 				<h3 style={{
@@ -708,7 +769,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 	{/* Нижняя внутренняя тень */}
 	<div style={{
 		position: 'absolute',
-		top: 587,
+		top: scrollPanelTop + scrollPanelHeight - 10,
 		left: -1,
 		width: 356,
 		height: 10,
@@ -718,13 +779,14 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 	}} />
 	
 	<ScrollPanel 
-		top={164} 
+		top={scrollPanelTop} 
 		left={-1} 
 		width={356} 
-		height={433}
+		height={scrollPanelHeight}
 		direction="vertical"
 		noBorder={true}
 	>
+		<div style={{ width: '100%', height: 10, flexShrink: 0 }} />
 		{/* Loading / Error */}
 		{isLoading && (
 			<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>{t('map/faction/members_list/loading')}</div>
@@ -733,71 +795,41 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			<div style={{ padding: 16, color: colors.red, fontFamily: 'Bowlby One SC' }}>{error}</div>
 		)}
 
-		{/* Members list with precomputed positions to avoid overlap */}
-		{(() => {
-			// 1) Сначала отфильтруем участников по роли и A/D
-			const filtered = members
-				.filter(m => roleFilter === 'ALL' ? true : (m.role || 'MEMBER') === roleFilter)
-				.filter(m => {
-					const seed = Array.from(m.user_id).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-					const mockAttack = 50 + (seed % 160);
-					const mockDefence = 50 + ((seed >> 2) % 160);
-					const attackVal = (typeof m.attack === 'number' && !isNaN(m.attack)) ? m.attack : mockAttack;
-					const defenceVal = (typeof m.defense === 'number' && !isNaN(m.defense)) ? m.defense : mockDefence;
-					const inAttack = attackFilter === 'ALL' || (attackFilter === 'LOW' && attackVal <= 50) || (attackFilter === 'MID' && attackVal > 50 && attackVal <= 150) || (attackFilter === 'HIGH' && attackVal > 150);
-					const inDef = defenceFilter === 'ALL' || (defenceFilter === 'LOW' && defenceVal <= 50) || (defenceFilter === 'MID' && defenceVal > 50 && defenceVal <= 150) || (defenceFilter === 'HIGH' && defenceVal > 150);
-					return inAttack && inDef;
-				});
-			// 2) Посчитаем позиции и итоговую высоту контейнера одним проходом
-			const myId = currentUserId;
-			const myRole = (myId ? (members.find(x => x.user_id === myId)?.role || 'MEMBER') : 'MEMBER');
-			const canManage = myRole === 'OWNER' || myRole === 'OFFICER';
-			let top = 0;
-			const gap = 10;
-			const items = filtered.map((m) => {
-				const isSelf = myId ? (m.user_id === myId) : false;
-				const showActions = canManage && !isSelf;
-				const height = showActions ? 162 : 118;
-				const item = { m, top, height, showActions };
-				top += height + gap;
-				return item;
-			});
-			return (
-				<div style={{ position: 'relative', width: '100%', height: Math.max(10, top) }}>
-					{items.map((it, idx) => {
-						const rawRole = (it.m.role || 'MEMBER');
-						const roleKey = rawRole === 'OWNER' ? 'map/faction/members_list/role_owner' : rawRole === 'OFFICER' ? 'map/faction/members_list/role_officer' : 'map/faction/members_list/role_member';
-						const localizedRole = t(roleKey);
-						const joinedDate = new Date(it.m.joined_at as any).toLocaleString();
-						const joinedStatus = t('map/faction/members_list/joined', { date: joinedDate });
-						return (
-							<MemberCard
-								key={it.m.user_id}
-								top={it.top}
-								badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
-								avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
-								name={it.m.first_name || it.m.user_id.slice(0, 8)}
-								role={localizedRole}
-								rawRole={rawRole}
-								level={1}
-								status={joinedStatus}
-								attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
-								defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
-								contribution={it.m.gold_balance ?? 0}
-								rank={idx + 1}
-								userId={it.m.user_id}
-								navigate={navigate}
-								onSelectMember={onSelectMember}
-								showActions={it.showActions}
-								containerHeight={it.height}
-							/>
-						);
-					})}
-				</div>
-			);
-		})()}
+		{/* Members list */}
+		<div style={{ position: 'relative', width: '100%', height: Math.max(10, contentTotalHeight + bottomPadding) }}>
+			{computedItems.map((it, idx) => {
+				const rawRole = (it.m.role || 'MEMBER');
+				const roleKey = rawRole === 'OWNER' ? 'map/faction/members_list/role_owner' : rawRole === 'OFFICER' ? 'map/faction/members_list/role_officer' : 'map/faction/members_list/role_member';
+				const localizedRole = t(roleKey);
+				const joinedDate = new Date(it.m.joined_at as any).toLocaleString();
+				const joinedStatus = t('map/faction/members_list/joined', { date: joinedDate });
+				return (
+					<MemberCard
+						key={it.m.user_id}
+						top={it.top}
+						badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
+						avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
+						name={it.m.first_name || it.m.user_id.slice(0, 8)}
+						role={localizedRole}
+						rawRole={rawRole}
+						level={1}
+						status={joinedStatus}
+						attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
+						defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
+						contribution={it.m.gold_balance ?? 0}
+						rank={idx + 1}
+						userId={it.m.user_id}
+						navigate={navigate}
+						onSelectMember={onSelectMember}
+						showActions={it.showActions}
+						containerHeight={it.height}
+					/>
+				);
+			})}
+		</div>
 	</ScrollPanel>
 	
+		</div>
 		</ModalContainer>
 		
 		{/* Контейнер для выпадающих окон - вынесен наружу модального контейнера */}

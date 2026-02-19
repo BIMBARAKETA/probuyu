@@ -60,26 +60,44 @@ export default function ModalContainer({
   titleLineHeight,
   zIndex = 100
 }: ModalContainerProps): ReactElement {
-  // Используем новый подход VictoryModal: адаптивная высота через margin и maxHeight
-  const TOPBAR_HEIGHT = 122;
-  const FOOTER_HEIGHT = 72;
-  const MIN_MARGIN_TOP = 24;
-  const MIN_MARGIN_BOTTOM = 48;
+  // Расчет динамических отступов с учетом реальных размеров топбара и футера
+  const TOPBAR_BASE_HEIGHT = 122; // Базовая высота топбара без safe-area
+  const FOOTER_BASE_HEIGHT = 60; // Высота панели футера
+  const FOOTER_PADDING_TOP = 0; // Не учитываем прозрачный paddingTop футера
+  const FOOTER_BOTTOM_OFFSET = 34; // Отступ футера от низа экрана
+  const MIN_MARGIN_TOP = 12; // Минимальный отступ от топбара до модалки
+  const MIN_MARGIN_BOTTOM = 12; // Минимальный отступ от модалки до футера
   
   const [calculatedMaxHeight, setCalculatedMaxHeight] = React.useState<number | undefined>(undefined);
+  const [safeAreaTop, setSafeAreaTop] = React.useState(0);
   const [safeAreaBottom, setSafeAreaBottom] = React.useState(0);
+  const [actualTopBarHeight, setActualTopBarHeight] = React.useState(TOPBAR_BASE_HEIGHT);
+  const [actualFooterHeight, setActualFooterHeight] = React.useState(FOOTER_BASE_HEIGHT + FOOTER_PADDING_TOP + FOOTER_BOTTOM_OFFSET);
 
   React.useEffect(() => {
     const updateHeight = () => {
-      // Учитываем safe-area-bottom
+      // Получаем значения safe-area из CSS переменных
+      const safeAreaTopValue = typeof window !== 'undefined' 
+        ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-top') || '0') 
+        : 0;
+      
       const safeAreaBottomValue = typeof window !== 'undefined' 
         ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom') || '0') 
         : 0;
       
+      setSafeAreaTop(safeAreaTopValue);
       setSafeAreaBottom(safeAreaBottomValue);
       
+      // Рассчитываем реальную высоту топбара и футера с учетом safe-area
+      const topBarHeight = TOPBAR_BASE_HEIGHT + safeAreaTopValue;
+      const footerHeight = FOOTER_BASE_HEIGHT + FOOTER_PADDING_TOP + FOOTER_BOTTOM_OFFSET + safeAreaBottomValue;
+      
+      setActualTopBarHeight(topBarHeight);
+      setActualFooterHeight(footerHeight);
+      
       // Рассчитываем максимально доступную высоту модалки
-      const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const availableHeight = viewportHeight - (topBarHeight + MIN_MARGIN_TOP + footerHeight + MIN_MARGIN_BOTTOM);
       
       // Устанавливаем max-height только если нужно ограничить
       const targetHeight = maxHeight || height;
@@ -92,7 +110,17 @@ export default function ModalContainer({
 
     updateHeight();
     window.addEventListener('resize', updateHeight);
-    return () => window.removeEventListener('resize', updateHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateHeight);
+      window.visualViewport.addEventListener('scroll', updateHeight);
+    }
+    return () => {
+      window.removeEventListener('resize', updateHeight);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', updateHeight);
+        window.visualViewport.removeEventListener('scroll', updateHeight);
+      }
+    };
   }, [height, maxHeight]);
 
   const finalHeight = calculatedMaxHeight !== undefined ? calculatedMaxHeight : height;
@@ -122,7 +150,7 @@ export default function ModalContainer({
           border: `2px solid ${colors.black}`, 
           position: 'relative',
           boxSizing: 'border-box',
-          margin: `${TOPBAR_HEIGHT + MIN_MARGIN_TOP}px 0 ${FOOTER_HEIGHT + safeAreaBottom + MIN_MARGIN_BOTTOM}px 0`,
+          margin: `${actualTopBarHeight + MIN_MARGIN_TOP}px 0 ${actualFooterHeight + MIN_MARGIN_BOTTOM}px 0`,
           overflow: 'hidden',
           transition: heightTransitionDuration > 0 ? `height ${heightTransitionDuration}s ease-in-out` : 'none',
           ...(animateAppear ? modalPopStyle(appearDurationMs) : {})

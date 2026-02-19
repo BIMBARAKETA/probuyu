@@ -68,6 +68,27 @@ export default function Selector({
         onChange?.(option);
 	};
 	
+	const measureTextWidth = (text: string, fSize: number, fontFamily: string): number => {
+		const canvas = document.createElement('canvas');
+		const context = canvas.getContext('2d');
+		if (!context) return text.length * fSize * 0.7;
+		context.font = `${fSize}px ${fontFamily}`;
+		return context.measureText(text).width;
+	};
+
+	const dropdownFontSize = isRussian ? 12 : 14;
+	const dropdownTextLeftPadding = 36;
+	const dropdownTextRightPadding = 14;
+	const calculatedDropdownWidth = Math.ceil(
+		Math.max(
+			width,
+			...options.map(opt => {
+				const textW = measureTextWidth(localizeText(opt), dropdownFontSize, 'Bowlby One SC');
+				return dropdownTextLeftPadding + textW + dropdownTextRightPadding;
+			})
+		)
+	);
+
 	// Динамически вычисляем размер шрифта в зависимости от длины текста
 	const calculateFontSize = (text: string): number => {
 		const availableWidth = width - 12 - trianglePadding - 18 - 6; // left padding + triangle padding + triangle width + 6px gap
@@ -99,7 +120,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 			return { top: 0, left: 0 };
 		}
 		
-		const dropdownWidth = width; // Ширина выпадающего окна = ширине селектора
+		const dropdownWidth = calculatedDropdownWidth;
 		const minMargin = 16; // Минимальный отступ от краёв
 		const modalWidth = 358; // Ширина модального окна
 		
@@ -135,7 +156,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 	// Вычисляем позицию выпадающего окна относительно viewport (для портала в document.body)
 	const calculateViewportDropdownPosition = (): { top: number; left: number } => {
 		if (!selectorRef.current) return { top: 0, left: 0 };
-		const dropdownWidth = width;
+		const dropdownWidth = calculatedDropdownWidth;
 		const minMargin = 16;
 		const rect = selectorRef.current.getBoundingClientRect();
 		let leftPx = rect.left;
@@ -306,7 +327,7 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 			
 			const optionHeight = 42;
 			const gap = 1;
-			const dropdownWidthPx = width;
+			const dropdownWidthPx = calculatedDropdownWidth;
 			const dropdownHeightPx = options.length * optionHeight + Math.max(0, options.length - 1) * gap;
 			const dropdown = (
 				<div 
@@ -382,45 +403,47 @@ const fontSize = isRussian ? Math.max(baseFontSize - 4, 10) : baseFontSize;
 							</div>
 							
 							{/* Текст опции */}
-							{/* Контур */}
-							<div style={{
-								position: 'absolute',
-								top: '50%',
-								transform: 'translateY(-50%)',
-								left: 36,
-								fontFamily: 'Bowlby One SC',
-								fontSize: isRussian ? 12 : 14,
-								color: 'transparent',
-								WebkitTextStroke: `1px ${colors.black}`,
-								textStroke: `1px ${colors.black}`,
-								zIndex: 1,
-								WebkitFontSmoothing: 'antialiased',
-								MozOsxFontSmoothing: 'grayscale',
-								backfaceVisibility: 'hidden',
-								WebkitBackfaceVisibility: 'hidden',
-							} as React.CSSProperties}>
-								{localizeText(option)}
-							</div>
-							{/* Заливка */}
-							<div style={{
-								position: 'absolute',
-								top: '50%',
-								transform: 'translateY(-50%)',
-								left: 36,
-								fontFamily: 'Bowlby One SC',
-								fontSize: isRussian ? 12 : 14,
-								color: colors.white,
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								zIndex: 2,
-								WebkitFontSmoothing: 'antialiased',
-								MozOsxFontSmoothing: 'grayscale',
-								backfaceVisibility: 'hidden',
-								WebkitBackfaceVisibility: 'hidden',
-							} as React.CSSProperties}>
-								{localizeText(option)}
-							</div>
+						{/* Контур */}
+						<div style={{
+							position: 'absolute',
+							top: '50%',
+							transform: 'translateY(-50%)',
+							left: 36,
+							fontFamily: 'Bowlby One SC',
+							fontSize: isRussian ? 12 : 14,
+							color: 'transparent',
+							WebkitTextStroke: `1px ${colors.black}`,
+							textStroke: `1px ${colors.black}`,
+							zIndex: 1,
+							whiteSpace: 'nowrap',
+							WebkitFontSmoothing: 'antialiased',
+							MozOsxFontSmoothing: 'grayscale',
+							backfaceVisibility: 'hidden',
+							WebkitBackfaceVisibility: 'hidden',
+						} as React.CSSProperties}>
+							{localizeText(option)}
+						</div>
+						{/* Заливка */}
+						<div style={{
+							position: 'absolute',
+							top: '50%',
+							transform: 'translateY(-50%)',
+							left: 36,
+							fontFamily: 'Bowlby One SC',
+							fontSize: isRussian ? 12 : 14,
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
+							zIndex: 2,
+							whiteSpace: 'nowrap',
+							WebkitFontSmoothing: 'antialiased',
+							MozOsxFontSmoothing: 'grayscale',
+							backfaceVisibility: 'hidden',
+							WebkitBackfaceVisibility: 'hidden',
+						} as React.CSSProperties}>
+							{localizeText(option)}
+						</div>
 						</div>
 					);
 				})}

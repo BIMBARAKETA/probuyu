@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
-import { Button } from '../../../shared/widgets';
+import { Button, ScrollPanel } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { GoalProgress } from '../../../shared/widgets/progress';
@@ -86,6 +86,25 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	// Увеличиваем заголовок на 4px для русского, как в модалке Захват клетки
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
 
+	const modalContentRef = React.useRef<HTMLDivElement>(null);
+	const [modalRenderedHeight, setModalRenderedHeight] = useState<number>(495);
+
+	React.useEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		const ro = new ResizeObserver(([entry]) => {
+			setModalRenderedHeight(entry.contentRect.height);
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
+
+	const scrollPanelTop = 62;
+	const scrollPanelBottomPadding = 12;
+	const desiredHeight = 417;
+	const availableHeight = modalRenderedHeight - scrollPanelTop - scrollPanelBottomPadding;
+	const scrollPanelHeight = Math.min(desiredHeight, Math.max(100, availableHeight));
+
 	return (
 		<ModalContainer
 			onClose={onClose}
@@ -96,41 +115,53 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 			title={t('map/contribute/title')}
 			titleFontSize={titleFontSize}
 		>
+			<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
 			
 			{/* Стрелочки перехода убраны по требованию */}
-			
-			<DetailedInfoWidget
-				top={62}
-				isCapital={isCapital}
-				tileData={{
-					zone: tile.zone,
-					level: tile.level,
-					texture: tile.texture,
-				}}
-				infoBlocks={{
-					count: 3,
-					blocks: [
-						{ topText: t('map/tile_info/level'), bottomText: level },
-						{ topText: t('map/tile_info/hp'), bottomText: tile.hp?.toString() ?? '0' },
-						{ topText: t('map/tile_info/territory'), bottomText: territory },
-					],
-				}}
-				language={language}
-			/>
-			<GoalProgress
-				current={0}
-				max={upgradeCost}
-				top={363}
-				left={14}
-				fontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
-			/>
-      <Button 
-				text={t('map/contribute/button_contribute_gold')} 
-				top={433} 
-				left={14} 
-        onClick={handleInitiateUpgrade}
-				palette="green"
-			/>
+
+			<ScrollPanel
+				top={scrollPanelTop}
+				left={16}
+				width={326}
+				height={scrollPanelHeight}
+				noBorder
+			>
+				<div style={{ position: 'relative', height: desiredHeight }}>
+					<DetailedInfoWidget
+						top={0}
+						isCapital={isCapital}
+						tileData={{
+							zone: tile.zone,
+							level: tile.level,
+							texture: tile.texture,
+						}}
+						infoBlocks={{
+							count: 3,
+							blocks: [
+								{ topText: t('map/tile_info/level'), bottomText: level },
+								{ topText: t('map/tile_info/hp'), bottomText: tile.hp?.toString() ?? '0' },
+								{ topText: t('map/tile_info/territory'), bottomText: territory },
+							],
+						}}
+						language={language}
+					/>
+					<GoalProgress
+						current={0}
+						max={upgradeCost}
+						top={301}
+						left={-2}
+						fontSize={isRussian ? 'calc(var(--font-size-medium) + 2px)' : undefined}
+					/>
+					<Button 
+						text={t('map/contribute/button_contribute_gold')} 
+						top={369} 
+						left={-2} 
+						onClick={handleInitiateUpgrade}
+						palette="green"
+					/>
+				</div>
+			</ScrollPanel>
+			</div>
 		</ModalContainer>
 	);
 }

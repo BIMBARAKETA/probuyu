@@ -11,7 +11,7 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
-import { ScrollPanel, DonorCard, Button /* MemberCardContainer */ } from '../../../shared/widgets';
+import { ScrollPanel, DonorCard, Button, ButtonMaskOverlay /* MemberCardContainer */ } from '../../../shared/widgets';
 // import { ProgressBar } from '../../../shared/widgets/progress';
 import coin from '../../../assets/common/coin.png';
 import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
@@ -128,29 +128,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	
 	const startUpgradeAnimation = React.useCallback(() => {
 		setIsCapitalUpgrading(true);
-		setTextAnimationPhase(1); // Первый слайд: "Уже улучшается" опускается
+		setTextAnimationPhase(1); // Фаза 1: "Успех!" опускается сверху
 		
-		// Через 1 секунду после завершения первой анимации (1s анимация + 1s пауза)
 		setTimeout(() => {
-			// Телепортируем "Улучшить столицу" наверх без анимации
-			setDisableTransition(true);
-			setTextAnimationPhase(2); // Телепорт наверх
-			
-			// Через минимальную задержку включаем transition и начинаем второй слайд
-			setTimeout(() => {
-				setDisableTransition(false);
-				
-				// Еще небольшая задержка для применения transition
-				setTimeout(() => {
-					setTextAnimationPhase(3); // Второй слайд: оба текста опускаются
-					
-					// Сбрасываем состояние для повторного цикла
-					setTimeout(() => {
-						setTextAnimationPhase(0);
-						setIsCapitalUpgrading(false);
-					}, 1000); // После завершения второй анимации
-				}, 50);
-			}, 50);
+			setTextAnimationPhase(2); // Фаза 2: "До улучшения" опускается сверху
 		}, 2000);
 	}, []);
 	
@@ -162,30 +143,27 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	}, [triggerUpgradeAnimation, isCapitalUpgrading, startUpgradeAnimation]);
 
 	const handleUpgradeCapital = async () => {
-		// Если уже улучшается (по бекенду или локально), игнорируем клик
 		if (isCapitalUpgrading || isCapitalUpgradeActive) return;
 		
 		try {
 			await upgradeCapital();
 			onSetNotification?.({ text: t('map/faction/upgrade_success'), palette: 'green' });
-			// Подтягиваем актуальные данные (в т.ч. capital_upgrade: end_time/duration)
+			startUpgradeAnimation();
 			try {
 				const updated = await fetchMyFaction();
 				setMyData(updated);
 			} catch {
-				// не блокируем UX
 			}
 		} catch (error: any) {
-			const errorMessage = error?.detail || t('map/faction/upgrade_failed');
-			const errorText = typeof errorMessage === 'string' ? errorMessage.toLowerCase() : '';
-			
-			// Проверяем, является ли это ошибкой "already in progress"
-			if (errorText.includes('already in progress') || errorText.includes('в процессе')) {
-				// Запускаем анимацию вместо уведомления
+			const raw = typeof error?.detail === 'string' ? error.detail.toLowerCase() : '';
+			if (raw.includes('already in progress') || raw.includes('в процессе')) {
 				setTimeout(() => startUpgradeAnimation(), 100);
+			} else if (raw.includes('max level') || raw.includes('максимальн')) {
+				onSetNotification?.({ text: t('map/faction/upgrade_error_max_level'), palette: 'red' });
+			} else if (raw.includes('not') && raw.includes('owner')) {
+				onSetNotification?.({ text: t('map/faction/upgrade_error_not_owner'), palette: 'red' });
 			} else {
-				// Для других ошибок показываем уведомление
-				onSetNotification?.({ text: errorMessage, palette: 'red' });
+				onSetNotification?.({ text: t('map/faction/upgrade_failed'), palette: 'red' });
 			}
 		}
 	};
@@ -201,32 +179,217 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	const capitalUpgrade = isForeignFaction ? null : (myData?.capital_upgrade ?? null);
 	const isCapitalUpgradeActive = !!capitalUpgrade?.is_upgrade;
 
-	// Функция для форматирования времени в формат "00:00:00"
-	const formatTimeRemaining = (seconds: number): string => {
-		const safe = Math.max(0, Math.floor(seconds || 0));
-		const hours = Math.floor(safe / 3600);
-		const minutes = Math.floor((safe % 3600) / 60);
-		const secs = safe % 60;
-		return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-	};
+	// Таймер обратного отсчёта до завершения улучшения столицы
+	const [upgradeEndTime, setUpgradeEndTime] = React.useState<number | null>(null);
+	const [upgradeTimeLeft, setUpgradeTimeLeft] = React.useState<number>(0);
+	const [upgradeCompleting, setUpgradeCompleting] = React.useState(false);
+	const [noTransition, setNoTransition] = React.useState(false);
+	const timerWasActive = React.useRef(false);
 
-	const [capitalUpgradeTimeLeftSec, setCapitalUpgradeTimeLeftSec] = React.useState<number | null>(null);
 	React.useEffect(() => {
-		if (!isCapitalUpgradeActive || !capitalUpgrade?.end_time) {
-			setCapitalUpgradeTimeLeftSec(null);
+		if (capitalUpgrade?.end_time) {
+			setUpgradeEndTime(capitalUpgrade.end_time);
+		}
+	}, [capitalUpgrade?.end_time]);
+
+	React.useEffect(() => {
+		if (!upgradeEndTime) {
+			setUpgradeTimeLeft(0);
 			return;
 		}
 		const tick = () => {
 			const now = Math.floor(Date.now() / 1000);
-			setCapitalUpgradeTimeLeftSec(Math.max(0, capitalUpgrade.end_time! - now));
+			const left = Math.max(0, upgradeEndTime - now);
+			setUpgradeTimeLeft(left);
+			if (left > 0) timerWasActive.current = true;
+			if (left === 0) clearInterval(id);
 		};
 		tick();
 		const id = setInterval(tick, 1000);
 		return () => clearInterval(id);
-	}, [isCapitalUpgradeActive, capitalUpgrade?.end_time]);
+	}, [upgradeEndTime]);
 
-	// Если апгрейд уже идёт — показываем "Уже улучшается" в кнопке
-	const effectiveTextAnimationPhase = isCapitalUpgradeActive ? 1 : textAnimationPhase;
+	React.useEffect(() => {
+		if (upgradeTimeLeft > 0 || !upgradeEndTime || !timerWasActive.current) return;
+		timerWasActive.current = false;
+		setTextAnimationPhase(2);
+		setUpgradeCompleting(true);
+
+		// Фаза 3: "Успех!" опускается
+		const t1 = setTimeout(() => setTextAnimationPhase(3), 800);
+		// Фаза 4: "Улучшить столицу" опускается
+		const t2 = setTimeout(() => setTextAnimationPhase(4), 2800);
+		// Мгновенный сброс на фазу 0 после завершения анимации фазы 4 (1с)
+		const t3 = setTimeout(() => {
+			setNoTransition(true);
+			setTextAnimationPhase(0);
+			setIsCapitalUpgrading(false);
+			setUpgradeCompleting(false);
+			setUpgradeEndTime(null);
+			setMyData(prev => prev ? { ...prev, capital_upgrade: null } : prev);
+		}, 4000);
+		const t4 = setTimeout(() => setNoTransition(false), 4050);
+
+		return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
+	}, [upgradeTimeLeft, upgradeEndTime]);
+
+	const formatTimeRemaining = (seconds: number): string => {
+		const safe = Math.max(0, Math.floor(seconds));
+		const h = Math.floor(safe / 3600);
+		const m = Math.floor((safe % 3600) / 60);
+		const s = safe % 60;
+		return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+	};
+
+	const upgradeTimerText = formatTimeRemaining(upgradeTimeLeft);
+
+	// Фазы: -1=пусто(загрузка), 0=Улучшить, 1=Успех!(старт), 2=Таймер, 3=Успех!(завершение), 4=Улучшить(конец)
+	const dataLoaded = !!myData;
+	const effectiveTextAnimationPhase = !dataLoaded
+		? -1
+		: upgradeCompleting
+			? textAnimationPhase
+			: (isCapitalUpgradeActive || isCapitalUpgrading) ? 2 : textAnimationPhase;
+	const skipTransition = noTransition || (isCapitalUpgradeActive && !isCapitalUpgrading && !upgradeCompleting);
+
+	// Анимация кнопки: "old" сидит в центре, "new" входит сверху и становится "old"
+	const [stablePhase, setStablePhase] = React.useState(-1);
+	const [enteringPhase, setEnteringPhase] = React.useState<number | null>(null);
+	const [animStep, setAnimStep] = React.useState<'idle' | 'ready' | 'running'>('idle');
+	const prevEffPhaseRef = React.useRef(-1);
+
+	React.useEffect(() => {
+		const newPhase = effectiveTextAnimationPhase;
+		if (newPhase === prevEffPhaseRef.current) return;
+		prevEffPhaseRef.current = newPhase;
+
+		if (skipTransition) {
+			setStablePhase(newPhase);
+			setEnteringPhase(null);
+			setAnimStep('idle');
+			return;
+		}
+
+		setEnteringPhase(newPhase);
+		setAnimStep('ready');
+
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				setAnimStep('running');
+			});
+		});
+
+		const timer = setTimeout(() => {
+			setStablePhase(newPhase);
+			setEnteringPhase(null);
+			setAnimStep('idle');
+		}, 1000);
+
+		return () => clearTimeout(timer);
+	}, [effectiveTextAnimationPhase, skipTransition]);
+
+	const renderButtonContent = (phase: number) => {
+		if (phase === -1) return null;
+		if (phase === 0 || phase === 4) {
+			return (
+				<>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+						position: 'absolute',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_capital')}
+					</div>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: '#ffffff',
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						textShadow: 'none',
+						position: 'absolute',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_capital')}
+					</div>
+				</>
+			);
+		}
+		if (phase === 1 || phase === 3) {
+			return (
+				<>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+						position: 'absolute',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_success')}
+					</div>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: '#ffffff',
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						textShadow: 'none',
+						position: 'absolute',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_success')}
+					</div>
+				</>
+			);
+		}
+		// phase 2: timer
+		return (
+			<>
+				<div style={{ position: 'relative', flexShrink: 0 }}>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: 'transparent',
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_timer_label')}
+					</div>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
+						color: '#ffffff',
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						textShadow: 'none',
+						position: 'absolute',
+						top: 0,
+						left: 0,
+					} as React.CSSProperties}>
+						{t('map/faction/button_upgrade_timer_label')}
+					</div>
+				</div>
+				<div style={{ position: 'relative', flexShrink: 0, top: isRussian ? -2 : 0 }}>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 6px)' : 'calc(var(--font-size-button) + 4px)',
+						color: 'transparent',
+					} as React.CSSProperties}>
+						{upgradeTimerText}
+					</div>
+					<div style={{
+						...ButtonText(),
+						fontSize: isRussian ? 'calc(var(--font-size-button) + 6px)' : 'calc(var(--font-size-button) + 4px)',
+						color: '#ffffff',
+						WebkitTextStroke: '0 transparent',
+						textStroke: '0 transparent',
+						textShadow: 'none',
+						position: 'absolute',
+						top: 0,
+						left: 0,
+					} as React.CSSProperties}>
+						{upgradeTimerText}
+					</div>
+				</div>
+			</>
+		);
+	};
 	
 	const shortTeamName =
 		faction?.name?.length && faction.name.length > 12
@@ -242,11 +405,6 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 		(isForeignFaction ? tile : tiles.find((t: ApiTile) => t.id === faction?.capital_tile_id)) || null;
 	const territory = getLocalizedZone(capitalTile?.zone || 'SOUTH', t);
 	const levelValue = String(capitalTile?.level ?? 1);
-	// Время: если апгрейд идёт — таймер до end_time, иначе — duration для следующего апгрейда
-	const upgradeSeconds = isCapitalUpgradeActive
-		? (capitalUpgradeTimeLeftSec ?? Math.max(0, (capitalUpgrade?.end_time ?? 0) - Math.floor(Date.now() / 1000)))
-		: Math.max(0, capitalUpgrade?.duration ?? 0);
-	const upgradeTimeText = t('map/faction/upgrade_time', { time: formatTimeRemaining(upgradeSeconds) });
 	const cellsCountText = t('map/faction/number_of_cells', { count: isForeignFaction ? (faction?.total_tiles ?? 0) : tiles.length });
 	const minesCountText = t('map/faction/number_of_mines', { count: mines.length });
 	const treasuryText = t('map/faction/treasury', { amount: faction?.gold_balance ?? 0 });
@@ -295,7 +453,7 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				ownerName={ownerName}
 				top={0}
 				width={326}
-				height={342}
+				height={290}
 			>
 					{/* InfoBlock на TeamInfo */}
 					<InfoBlock
@@ -316,9 +474,9 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					bottom: 0,
 					left: '50%',
 					transform: 'translateX(-50%)',
-					width: 326,
-					height: 195,
-					background: colors.blue_container,
+				width: 326,
+				height: 143,
+				background: colors.blue_container,
 					boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
 					borderRadius: '0 0 12px 12px',
 					zIndex: 46,
@@ -344,122 +502,89 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 							background: colors.blue_outline,
 						}} />
 						
-					{/* Внутренний прямоугольник */}
-					<div style={{
-						position: 'absolute',
-						top: 12,
-						left: '50%',
-						transform: 'translateX(-50%)',
-						width: 302,
-						height: 160,
-						background: colors.blue_dark_container,
-						boxShadow: 'inset 0 4px 0 rgba(0, 0, 0, 0.25)',
-						borderRadius: 12,
-					}}>
-					{/* Текст upgrade time - контур */}
-					<div style={{
-						position: 'absolute',
-						top: 16,
-						left: 12,
-						fontFamily: 'Bowlby One SC, cursive, sans-serif',
-						fontWeight: 400,
-						fontSize: 16,
-						lineHeight: '20px',
-						color: 'transparent',
-						WebkitTextStroke: `2px ${colors.black}`,
-						textStroke: `2px ${colors.black}`,
-					} as React.CSSProperties}>
-						{upgradeTimeText}
-					</div>
-					{/* Текст upgrade time - заливка */}
+				{/* Внутренний прямоугольник */}
+				<div style={{
+					position: 'absolute',
+					top: 12,
+					left: '50%',
+					transform: 'translateX(-50%)',
+					width: 302,
+					height: 108,
+					background: colors.blue_dark_container,
+					boxShadow: 'inset 0 4px 0 rgba(0, 0, 0, 0.25)',
+					borderRadius: 12,
+				}}>
+					{/* Текст number of cells - контур */}
 					<div style={{
 						position: 'absolute',
 						top: 16,
 						left: 12,
-						fontFamily: 'Bowlby One SC, cursive, sans-serif',
-						fontWeight: 400,
-						fontSize: 16,
-						lineHeight: '20px',
-						color: colors.white,
-						WebkitTextStroke: '0 transparent',
-						textStroke: '0 transparent',
-						textShadow: 'none',
-						zIndex: 1,
-					} as React.CSSProperties}>
-						{upgradeTimeText}
-					</div>
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontWeight: 400,
+							fontSize: 16,
+							lineHeight: '12px',
+							color: 'transparent',
+							WebkitTextStroke: `2px ${colors.black}`,
+							textStroke: `2px ${colors.black}`,
+						} as React.CSSProperties}>
+							{cellsCountText}
+						</div>
+					{/* Текст number of cells - заливка */}
+					<div style={{
+						position: 'absolute',
+						top: 16,
+						left: 12,
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontWeight: 400,
+							fontSize: 16,
+							lineHeight: '12px',
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
+							zIndex: 1,
+						} as React.CSSProperties}>
+							{cellsCountText}
+						</div>
 
-						{/* Текст number of cells - контур */}
-						<div style={{
-							position: 'absolute',
-							top: 66,
-							left: 12,
-								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontWeight: 400,
-								fontSize: 16,
-								lineHeight: '12px',
-								color: 'transparent',
-								WebkitTextStroke: `2px ${colors.black}`,
-								textStroke: `2px ${colors.black}`,
-							} as React.CSSProperties}>
-								{cellsCountText}
-							</div>
-						{/* Текст number of cells - заливка */}
-						<div style={{
-							position: 'absolute',
-							top: 66,
-							left: 12,
-								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontWeight: 400,
-								fontSize: 16,
-								lineHeight: '12px',
-								color: colors.white,
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								zIndex: 1,
-							} as React.CSSProperties}>
-								{cellsCountText}
-							</div>
+					{/* Текст number of mines - контур */}
+					<div style={{
+						position: 'absolute',
+						top: 46,
+						left: 12,
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontWeight: 400,
+							fontSize: 16,
+							lineHeight: '12px',
+							color: 'transparent',
+							WebkitTextStroke: `2px ${colors.black}`,
+							textStroke: `2px ${colors.black}`,
+						} as React.CSSProperties}>
+							{minesCountText}
+						</div>
+					{/* Текст number of mines - заливка */}
+					<div style={{
+						position: 'absolute',
+						top: 46,
+						left: 12,
+							fontFamily: 'Bowlby One SC, cursive, sans-serif',
+							fontWeight: 400,
+							fontSize: 16,
+							lineHeight: '12px',
+							color: colors.white,
+							WebkitTextStroke: '0 transparent',
+							textStroke: '0 transparent',
+							textShadow: 'none',
+							zIndex: 1,
+						} as React.CSSProperties}>
+							{minesCountText}
+						</div>
 
-						{/* Текст number of mines - контур */}
-						<div style={{
-							position: 'absolute',
-							top: 96,
-							left: 12,
-								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontWeight: 400,
-								fontSize: 16,
-								lineHeight: '12px',
-								color: 'transparent',
-								WebkitTextStroke: `2px ${colors.black}`,
-								textStroke: `2px ${colors.black}`,
-							} as React.CSSProperties}>
-								{minesCountText}
-							</div>
-						{/* Текст number of mines - заливка */}
-						<div style={{
-							position: 'absolute',
-							top: 96,
-							left: 12,
-								fontFamily: 'Bowlby One SC, cursive, sans-serif',
-								fontWeight: 400,
-								fontSize: 16,
-								lineHeight: '12px',
-								color: colors.white,
-								WebkitTextStroke: '0 transparent',
-								textStroke: '0 transparent',
-								textShadow: 'none',
-								zIndex: 1,
-							} as React.CSSProperties}>
-								{minesCountText}
-							</div>
-
-						{/* Контейнер для текста "treasury" и монетки */}
-						<div style={{
-							position: 'absolute',
-							top: 126,
-							left: 12,
+					{/* Контейнер для текста "treasury" и монетки */}
+					<div style={{
+						position: 'absolute',
+						top: 72,
+						left: 12,
 								display: 'flex',
 								alignItems: 'center',
 								gap: 4,
@@ -514,10 +639,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					</div>
 				</TeamInfo>
 				
-			{/* Новый контейнер с инфоблоком */}
-			<div style={{
-				position: 'absolute',
-				top: 358,
+		{/* Новый контейнер с инфоблоком */}
+		<div style={{
+			position: 'absolute',
+			top: 306,
 				left: '50%',
 				transform: 'translateX(-50%)',
 				width: 326,
@@ -548,10 +673,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					</div>
 				</div>
 				
-		{/* Верхняя внутренняя тень скроллпанели */}
-		<div style={{
-			position: 'absolute',
-			top: 482,
+	{/* Верхняя внутренняя тень скроллпанели */}
+	<div style={{
+		position: 'absolute',
+		top: 430,
 			left: 16,
 			width: 326,
 			height: 10,
@@ -560,10 +685,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 			zIndex: 200,
 		}} />
 		
-		{/* Нижняя внутренняя тень скроллпанели */}
-		<div style={{
-			position: 'absolute',
-			top: 592,
+	{/* Нижняя внутренняя тень скроллпанели */}
+	<div style={{
+		position: 'absolute',
+		top: 592,
 			left: 16,
 			width: 326,
 			height: 10,
@@ -572,12 +697,12 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 			zIndex: 200,
 		}} />
 		
-		{/* Скроллируемая панель */}
-		<ScrollPanel
-			top={422}
+	{/* Скроллируемая панель */}
+	<ScrollPanel
+		top={370}
 			left={16}
 			width={326}
-			height={120}
+			height={172}
 			headerHeight={60}
 					headerContent={
 						<>
@@ -660,10 +785,10 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				
 		{/* Кнопка View list - скрыта для чужих фракций */}
 		{!isForeignFaction && (
-			<Button
-				palette="blue"
-				top={436}
-				right={32}
+		<Button
+			palette="blue"
+			top={384}
+			right={32}
 					width={113}
 					height={36}
 					zIndex={100}
@@ -1083,7 +1208,7 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
             */}
 
 	{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
-	{!targetFactionId && (
+	{!targetFactionId && (<>
 	<div 
 		style={{ position: 'absolute', top: 610, left: 16 }}
 				onMouseDown={() => { if (!isCapitalUpgradeActive && !isCapitalUpgrading && textAnimationPhase === 0) setIsUpgradeCapitalButtonPressed(true); }}
@@ -1101,7 +1226,7 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					width={326}
 					height={52}
 					onClick={handleUpgradeCapital}
-					disabled={isCapitalUpgradeActive || isCapitalUpgrading || textAnimationPhase !== 0}
+					disabled={false}
 				>
 					<div style={{
 						position: 'absolute',
@@ -1118,98 +1243,41 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					<div style={{
 						position: 'absolute',
 						top: isUpgradeCapitalButtonPressed ? 'calc(50% - 2px)' : 'calc(50% - 6px)',
-						left: 12,
-						right: 60,
+						left: 10,
+						right: 58,
 						height: 50,
 						overflow: 'hidden',
 						transform: 'translateY(-50%)',
 						transition: 'top 0.7s ease-in-out',
+						paddingLeft: 3,
+						paddingRight: 2,
 					}}>
-						{/* Контейнер с тремя текстами для цикличной анимации */}
+						{/* OLD — стабильный текст в центре, при смене уезжает вниз */}
 						<div style={{
-							position: 'relative',
-							transform: 
-								effectiveTextAnimationPhase === 0 ? 'translateY(-52px)' : // Начало: "Улучшить столицу" видно
-								effectiveTextAnimationPhase === 1 ? 'translateY(0)' :      // Фаза 1: "Уже улучшается" опустился
-								effectiveTextAnimationPhase === 2 ? 'translateY(-104px)' :  // Фаза 2: Телепорт "Улучшить столицу" наверх
-								'translateY(-52px)',                               // Фаза 3: Оба текста опускаются, "Улучшить столицу" на место
-							transition: disableTransition ? 'none' : 'transform 1s cubic-bezier(0.4, 0, 0.2, 1)',
+							position: 'absolute',
+							inset: 0,
+							display: 'flex',
+							alignItems: 'center',
+							gap: stablePhase === 2 ? 6 : 0,
+							transform: animStep === 'running' ? 'translateY(100%)' : 'translateY(0)',
+							transition: animStep === 'running' ? 'transform 1s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
 						}}>
-							{/* Текст "Уже улучшается" (изначально сверху, не видимый) */}
-							<div style={{ height: 52, display: 'flex', alignItems: 'center' }}>
-								{/* Контур */}
-								<div style={{ 
-									...ButtonText(),
-									fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-									color: 'transparent',
-									position: 'absolute',
-								} as React.CSSProperties}>
-									{t('map/faction/button_upgrading')}
-								</div>
-								{/* Заливка */}
-								<div style={{ 
-									...ButtonText(),
-									fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-									color: '#ffffff',
-									WebkitTextStroke: '0 transparent',
-									textStroke: '0 transparent',
-									textShadow: 'none',
-									position: 'absolute',
-								} as React.CSSProperties}>
-									{t('map/faction/button_upgrading')}
-								</div>
-							</div>
-							
-							{/* Текст "Улучшить столицу" (изначально видимый) */}
-							<div style={{ height: 52, display: 'flex', alignItems: 'center' }}>
-								{/* Контур */}
-								<div style={{ 
-									...ButtonText(),
-									fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-									color: 'transparent',
-									position: 'absolute',
-								} as React.CSSProperties}>
-									{t('map/faction/button_upgrade_capital')}
-								</div>
-								{/* Заливка */}
-								<div style={{ 
-									...ButtonText(),
-									fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-									color: '#ffffff',
-									WebkitTextStroke: '0 transparent',
-									textStroke: '0 transparent',
-									textShadow: 'none',
-									position: 'absolute',
-								} as React.CSSProperties}>
-									{t('map/faction/button_upgrade_capital')}
-								</div>
-							</div>
-							
-							{/* Текст "Уже улучшается" (для второго цикла, изначально снизу) */}
-							<div style={{ height: 52, display: 'flex', alignItems: 'center' }}>
-								{/* Контур */}
-								<div style={{ 
-									...ButtonText(),
-									fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-									color: 'transparent',
-									position: 'absolute',
-								} as React.CSSProperties}>
-									{t('map/faction/button_upgrading')}
-								</div>
-								{/* Заливка */}
-								<div style={{ 
-									...ButtonText(),
-									fontSize: isRussian ? 'calc(var(--font-size-button) + 2px)' : undefined,
-									color: '#ffffff',
-									WebkitTextStroke: '0 transparent',
-									textStroke: '0 transparent',
-									textShadow: 'none',
-									position: 'absolute',
-								} as React.CSSProperties}>
-									{t('map/faction/button_upgrading')}
-								</div>
-							</div>
+							{renderButtonContent(stablePhase)}
 						</div>
+						{/* NEW — создаётся над кнопкой, опускается в центр, становится OLD */}
+						{enteringPhase !== null && (
+							<div style={{
+								position: 'absolute',
+								inset: 0,
+								display: 'flex',
+								alignItems: 'center',
+								gap: enteringPhase === 2 ? 6 : 0,
+								transform: animStep === 'ready' ? 'translateY(-100%)' : 'translateY(0)',
+								transition: animStep === 'running' ? 'transform 1s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
+							}}>
+								{renderButtonContent(enteringPhase)}
+							</div>
+						)}
 					</div>
 					</div>
 					
@@ -1263,7 +1331,15 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				</Button>
 				</div>
 			</div>
-			)}
+			<ButtonMaskOverlay
+				top={610}
+				left={16}
+				width={326}
+				height={52}
+				isVisible={isCapitalUpgradeActive || isCapitalUpgrading || textAnimationPhase !== 0}
+				zIndex={10}
+			/>
+			</>)}
 
             {/* Пустой блок для возможности прокрутки (16px отступ снизу) */}
             <div style={{ 
