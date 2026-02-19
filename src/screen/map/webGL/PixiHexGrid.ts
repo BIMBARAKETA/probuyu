@@ -4,7 +4,7 @@ import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
 import { createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
 import { MOCK_MODE } from '../../../config';
-import { FogOfWarFBMFilter } from './FogOfWarFBMFilter';
+import fogBgImage from '../../../assets/map/fogbg.png';
 import immuneIcon from '../../../assets/common/immune.webp';
 import skullIcon from '../../../assets/common/skull.webp';
 import trophyIcon from '../../../assets/common/trophy.webp';
@@ -57,14 +57,45 @@ export class PixiHexGrid {
 	// Fog of war: Set of visible tile IDs
 	private visibleTileIds?: Set<string>;
 	private fogShaderEnabled: boolean = false;
-	private fogFilter: FogOfWarFBMFilter | null = null;
 	private fogOverlay: PIXI.TilingSprite | null = null;
 	private fogOverlayTexture: PIXI.Texture | null = null;
+	private fogRippleContainer: PIXI.Container;
+	private fogClickRipples: Array<{
+		screenX: number;
+		screenY: number;
+		worldX: number;
+		worldY: number;
+		startTimeSeconds: number;
+		durationSeconds: number;
+		maxRadius: number;
+		seed: number;
+		driftAngle: number;
+		graphics: PIXI.Graphics;
+	}> = [];
 	private fogEdgeBlurFilter: any | null = null;
 	private fogEdgeLayerGraphics: PIXI.Graphics[] = [];
+	private fogEdgeCells: Array<{
+		hx: number;
+		hy: number;
+		px: number;
+		py: number;
+		nx: number;
+		ny: number;
+		jx: number;
+		jy: number;
+		phase: number;
+		shape: 'hex' | 'circle' | 'square';
+		shapeRotation: number;
+		sizeBase: number;
+		sizeAmp: number;
+		sizePhase: number;
+	}> = [];
 	private isBackgroundPreloadRunning: boolean = false;
-	private fogFrameIntervalMs: number = 1000 / 30;
+	private fogFrameIntervalMs: number = 1000 / 20;
 	private lastFogTimeUpdateMs: number = 0;
+	private fogEdgeAnimateIntervalMs: number = 1000 / 8;
+	private lastFogEdgeAnimateMs: number = 0;
+	private fogEdgeEllipseSegments: number = 14;
 	private worldIsolationResolution: number = 1;
 
 	// Позиции океанских тайлов (для включения в fog overlay)
@@ -111,6 +142,7 @@ export class PixiHexGrid {
 		// Fog рендерится фоном (снизу), а карта поверх него.
 		// ========================================================================
 		this.fogContainer = new PIXI.Container();
+		this.fogRippleContainer = new PIXI.Container();
 		this.worldContainer = new PIXI.Container();
 		// ВАЖНО: принудительно изолируем world в отдельный offscreen pass.
 		// Иначе BLEND_MODES.ERASE на fogEdge может вычитать уже нарисованный fogContainer/stage
@@ -122,7 +154,8 @@ export class PixiHexGrid {
 		(this.worldIsolationFilter as any).resolution = this.worldIsolationResolution;
 		if (this.isLikelyMobileDevice()) {
 			// Для телефонов приоритет — температура и стабильный FPS.
-			this.fogFrameIntervalMs = 1000 / 24;
+			this.fogFrameIntervalMs = 1000 / 15;
+			this.fogEdgeAnimateIntervalMs = 1000 / 6;
 		}
 		// Держим изоляцию постоянно, чтобы ERASE всегда "пробивал" к анимированному fog overlay.
 		this.worldContainer.filters = [this.worldIsolationFilter];
@@ -142,6 +175,7 @@ export class PixiHexGrid {
 		this.worldContainer.addChild(this.uiOverlay);
 
 		// stage: fog (экран) снизу, world (мир) сверху
+		this.fogContainer.addChild(this.fogRippleContainer);
 		this.stage.addChild(this.fogContainer);
 		this.stage.addChild(this.worldContainer);
 	}
@@ -391,7 +425,10 @@ export class PixiHexGrid {
 							const mine = item.data;
 							await this.textureLoader.loadMineTexture(mine.type, mine.zone);
 						} else if (item.type === 'ocean') {
-							await this.textureLoader.loadFogTexture();
+							// fog.webp оставляем только для старого (пер-тайлового) стиля.
+							if (!this.fogShaderEnabled) {
+								await this.textureLoader.loadFogTexture();
+							}
 						}
 					} catch (error) {
 						// Игнорируем ошибки предзагрузки
@@ -842,29 +879,24 @@ export class PixiHexGrid {
 		if (!this.fogShaderEnabled || !this.fogContainer.visible || !this.fogOverlay) {
 			return false;
 		}
+		// return false; # animation of fog overlay is disabled
 		const nowMs = performance.now();
-		if (nowMs - this.lastFogTimeUpdateMs < this.fogFrameIntervalMs) {
-			return false;
-		}
-		this.lastFogTimeUpdateMs = nowMs;
-		this.fogFilter?.setTime(timeSeconds);
-		return true;
-	}
+		let updated = false;
 
-	private getFogFilter(): FogOfWarFBMFilter {
-		if (!this.fogFilter) {
-			this.fogFilter = new FogOfWarFBMFilter({
-				alpha: 1.0,
-				noiseScale: this.isLikelyMobileDevice() ? 3.3 : 4.0,
-				speed: this.isLikelyMobileDevice() ? 0.5 : 0.62,
-				warpStrength: this.isLikelyMobileDevice() ? 0.95 : 1.25,
-				contrast: this.isLikelyMobileDevice() ? 1.3 : 1.55,
-				grayDepth: 0.34,
-				color: 0xffffff,
-				quality: 'auto',
-			});
+		const edgeCellCount = this.fogEdgeCells.length;
+		const edgeIntervalMultiplier = edgeCellCount > 240 ? 2.4 : edgeCellCount > 150 ? 1.6 : 1;
+		const effectiveEdgeInterval = this.fogEdgeAnimateIntervalMs * edgeIntervalMultiplier;
+		if (edgeCellCount > 0 && nowMs - this.lastFogEdgeAnimateMs >= effectiveEdgeInterval) {
+			this.lastFogEdgeAnimateMs = nowMs;
+			this.renderFogEdgeLayerAtTime(timeSeconds);
+			updated = true;
 		}
-		return this.fogFilter;
+		if (this.fogClickRipples.length > 0) {
+			this.renderFogClickRipplesAtTime(timeSeconds);
+			updated = true;
+		}
+
+		return updated;
 	}
 
 	private async updateFogOverlay(_tiles: ApiTile[], _mines: ApiMine[], _clientFactionId: string | null): Promise<void> {
@@ -878,7 +910,14 @@ export class PixiHexGrid {
 			const oldEdge = this.fogEdgeContainer.removeChildren();
 			oldEdge.forEach(child => child.destroy());
 			this.fogEdgeLayerGraphics = [];
-			if (this.fogOverlay) this.fogOverlay.visible = false;
+			this.fogEdgeCells = [];
+			this.fogClickRipples = [];
+			const oldRipples = this.fogRippleContainer.removeChildren();
+			oldRipples.forEach((child) => child.destroy());
+			if (this.fogOverlay) {
+				this.fogOverlay.visible = false;
+				this.fogOverlay.filters = [];
+			}
 			return;
 		}
 
@@ -888,7 +927,13 @@ export class PixiHexGrid {
 		this.fogEdgeContainer.visible = true;
 
 		if (!this.fogOverlayTexture) {
-			this.fogOverlayTexture = PIXI.Texture.WHITE;
+			// В новом overlay-режиме используем тот же fogbg, что и у фоновой DOM-картинки.
+			// Так исключаем появление "fog.webp-рисунка" поверх фона.
+			try {
+				this.fogOverlayTexture = await PIXI.Assets.load(fogBgImage) as PIXI.Texture;
+			} catch {
+				this.fogOverlayTexture = PIXI.Texture.WHITE;
+			}
 		}
 		if (!this.fogOverlay) {
 			this.fogOverlay = new (PIXI as any).TilingSprite({
@@ -896,17 +941,158 @@ export class PixiHexGrid {
 				width: 1,
 				height: 1,
 			}) as PIXI.TilingSprite;
-			this.fogOverlay.filters = [this.getFogFilter()];
+			// Шейдер тумана отключен: используем только текстурный overlay.
+			this.fogOverlay.filters = [];
 			this.fogContainer.addChild(this.fogOverlay);
 		}
+		if (this.fogOverlay.texture !== this.fogOverlayTexture) {
+			this.fogOverlay.texture = this.fogOverlayTexture;
+		}
+		this.fogOverlay.alpha = 0.55;
 		this.fogOverlay.visible = true;
+		// Держим ripple-контейнер поверх fog overlay, чтобы круг был заметен при клике.
+		this.fogContainer.addChild(this.fogRippleContainer);
 
 		this.syncFogToViewport();
 		await this.updateFogEdgeLayer(_tiles, _mines, _clientFactionId);
 	}
 
+	private isTileVisibleForFog(tile: ApiTile, clientFactionId: string | null): boolean {
+		const isOceanTile = Boolean((tile as any)?.is_ocean);
+		const isMyFactionTile = Boolean(tile.faction_id && tile.faction_id === clientFactionId);
+		if (this.fogShaderEnabled) {
+			return isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
+		}
+		return isOceanTile || isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
+	}
+
+	private isMineVisibleForFog(mine: ApiMine, clientFactionId: string | null): boolean {
+		const isMyFactionMine = Boolean(mine.faction_id && mine.faction_id === clientFactionId);
+		return isMyFactionMine || !this.visibleTileIds || this.visibleTileIds.has(mine.id);
+	}
+
+	isFogAtScreenPosition(screenX: number, screenY: number): boolean {
+		if (!this.fogShaderEnabled || !this.fogContainer.visible || !this.fogOverlay) {
+			return false;
+		}
+		const tileCoords = this.getTileAtScreenPosition(screenX, screenY);
+		if (!tileCoords) {
+			return true;
+		}
+		const { x, y } = tileCoords;
+		const tile = this.currentTiles.find((t) => t.x === x && t.y === y);
+		if (tile) {
+			return !this.isTileVisibleForFog(tile, this.currentClientFactionId ?? null);
+		}
+		const mine = this.currentMines.find((m) => m.x === x && m.y === y) as ApiMine | undefined;
+		if (mine) {
+			return !this.isMineVisibleForFog(mine, this.currentClientFactionId ?? null);
+		}
+		// Клетка отсутствует в текущем срезе данных: считаем ее областью тумана.
+		return true;
+	}
+
+	triggerFogClickRipple(screenX: number, screenY: number): void {
+		if (!this.isFogAtScreenPosition(screenX, screenY)) {
+			return;
+		}
+		const worldX = (screenX + this.viewX) / this.viewScale;
+		const worldY = (screenY + this.viewY) / this.viewScale;
+		const rippleGraphics = new PIXI.Graphics();
+		this.fogRippleContainer.addChild(rippleGraphics);
+		const lifeSeconds = 1.45;
+		const maxRadius = Math.max(92, Math.min(this.canvasWidth, this.canvasHeight) * 0.22);
+		this.fogClickRipples.push({
+			screenX,
+			screenY,
+			worldX,
+			worldY,
+			startTimeSeconds: performance.now() / 1000,
+			durationSeconds: lifeSeconds,
+			maxRadius,
+			seed: Math.random() * Math.PI * 2,
+			driftAngle: Math.random() * Math.PI * 2,
+			graphics: rippleGraphics,
+		});
+		// Ограничиваем хвост анимаций, чтобы не копить объекты при частых кликах.
+		if (this.fogClickRipples.length > 18) {
+			const stale = this.fogClickRipples.splice(0, this.fogClickRipples.length - 18);
+			stale.forEach((r) => r.graphics.destroy());
+		}
+	}
+
+	private renderFogClickRipplesAtTime(timeSeconds: number): void {
+		const alive: typeof this.fogClickRipples = [];
+		for (const ripple of this.fogClickRipples) {
+			const age = timeSeconds - ripple.startTimeSeconds;
+			const progress = age / ripple.durationSeconds;
+			if (progress >= 1) {
+				ripple.graphics.destroy();
+				continue;
+			}
+			const t = Math.min(1, Math.max(0, progress));
+			const growth = 1 - Math.pow(1 - t, 1.35);
+			const fade = Math.pow(1 - t, 1.6);
+			const baseRadius = ripple.maxRadius * (0.2 + growth * 0.8);
+			const isoFlatten = 0.58;
+			// Небольшой поворот совпадает с направлением "строк" изометрической карты.
+			const isoRotation = -0.16;
+			// Центр риппла привязан к world-координатам, чтобы при pan/zoom анимация двигалась вместе с картой.
+			const anchorScreenX = ripple.worldX * this.viewScale - this.viewX;
+			const anchorScreenY = ripple.worldY * this.viewScale - this.viewY;
+			// Небольшой дрейф центра создаёт ощущение "шелеста" тумана, а не идеального круга.
+			const driftDistance = ripple.maxRadius * 0.06 * Math.sin(t * Math.PI);
+			const centerX = anchorScreenX + Math.cos(ripple.driftAngle) * driftDistance;
+			const centerY = anchorScreenY + Math.sin(ripple.driftAngle) * driftDistance;
+			ripple.graphics.clear();
+
+			// Мягкое "ядро" облака.
+			const coreAlpha = 0.11 * fade;
+			const coreRadiusX = baseRadius * 0.48;
+			const coreRadiusY = coreRadiusX * isoFlatten;
+			ripple.graphics.beginPath();
+			this.appendEllipsePath(
+				ripple.graphics,
+				centerX,
+				centerY,
+				coreRadiusX,
+				coreRadiusY,
+				isoRotation
+			);
+			ripple.graphics.fill({ color: 0xffffff, alpha: coreAlpha });
+
+			// Три размытых изометрических кольца с небольшой турбулентностью.
+			for (let i = 0; i < 3; i++) {
+				const phase = ripple.seed + i * 1.9;
+				const flutter =
+					Math.sin(timeSeconds * (2.0 + i * 0.45) + phase) * 0.06 +
+					Math.sin(timeSeconds * (3.3 + i * 0.3) + phase * 1.7) * 0.03;
+				const ringRadiusX = baseRadius * (0.58 + i * 0.25 + flutter);
+				const ringRadiusY = ringRadiusX * (isoFlatten + Math.sin(phase + timeSeconds * 0.7) * 0.015);
+				const ringWidth = Math.max(2, baseRadius * (0.09 - i * 0.017));
+				const ringAlpha = Math.max(0, (0.22 - i * 0.05) * fade);
+				ripple.graphics.beginPath();
+				this.appendEllipsePath(
+					ripple.graphics,
+					centerX,
+					centerY,
+					ringRadiusX,
+					ringRadiusY,
+					isoRotation + Math.sin(phase + timeSeconds * 0.6) * 0.03
+				);
+				ripple.graphics.stroke({
+					width: ringWidth,
+					color: 0xffffff,
+					alpha: ringAlpha,
+				});
+			}
+			alive.push(ripple);
+		}
+		this.fogClickRipples = alive;
+	}
+
 	private async updateFogEdgeLayer(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null): Promise<void> {
-		const RAMP_STEPS = 6;
+		const RAMP_STEPS = 8;
 		if (this.fogEdgeLayerGraphics.length !== RAMP_STEPS) {
 			const old = this.fogEdgeContainer.removeChildren();
 			old.forEach(child => child.destroy());
@@ -918,29 +1104,17 @@ export class PixiHexGrid {
 				this.fogEdgeContainer.addChild(g);
 			}
 		}
-		for (const g of this.fogEdgeLayerGraphics) {
-			g.clear();
-		}
 
-		const isVisibleForFog = (tile: ApiTile): boolean => {
-			const isOceanTile = Boolean((tile as any)?.is_ocean);
-			const isMyFactionTile = Boolean(tile.faction_id && tile.faction_id === clientFactionId);
-			// Синхронизируем с логикой рендера тайлов:
-			// в fogShader режиме океан не считается "всегда видимым".
-			if (this.fogShaderEnabled) {
-				return isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
-			}
-			return isOceanTile || isMyFactionTile || !this.visibleTileIds || this.visibleTileIds.has(tile.id);
-		};
-
-		const isVisibleMineForFog = (mine: ApiMine): boolean => {
-			const isMyFactionMine = Boolean(mine.faction_id && mine.faction_id === clientFactionId);
-			return isMyFactionMine || !this.visibleTileIds || this.visibleTileIds.has(mine.id);
-		};
+		const isVisibleForFog = (tile: ApiTile): boolean => this.isTileVisibleForFog(tile, clientFactionId);
+		const isVisibleMineForFog = (mine: ApiMine): boolean => this.isMineVisibleForFog(mine, clientFactionId);
 
 		const visibleTiles = tiles.filter(isVisibleForFog);
 		const visibleMines = mines.filter(isVisibleMineForFog);
-		if (visibleTiles.length === 0 && visibleMines.length === 0) return;
+		if (visibleTiles.length === 0 && visibleMines.length === 0) {
+			this.fogEdgeCells = [];
+			for (const g of this.fogEdgeLayerGraphics) g.clear();
+			return;
+		}
 
 		const visibleKeys = new Set<string>();
 		const visibleCells: Array<{ x: number; y: number }> = [];
@@ -967,7 +1141,11 @@ export class PixiHexGrid {
 			}
 		}
 
-		if (boundaryHidden.size === 0) return;
+		if (boundaryHidden.size === 0) {
+			this.fogEdgeCells = [];
+			for (const g of this.fogEdgeLayerGraphics) g.clear();
+			return;
+		}
 
 		// ВАЖНО: для реального erase нельзя держать container под filter-pass,
 		// иначе стирание происходит во временном RT и не пробивает world-сцену.
@@ -975,29 +1153,18 @@ export class PixiHexGrid {
 		this.fogEdgeContainer.blendMode = 'normal';
 		this.fogEdgeContainer.alpha = 1.0;
 
-		// Детерминированный шум по координатам гекса, чтобы край не был идеально ровной ломаной.
-		const edgeNoise = (x: number, y: number, seed: number): number => {
-			const n = Math.sin((x * 127.1 + y * 311.7 + seed * 17.13)) * 43758.5453;
-			return n - Math.floor(n);
-		};
-
-		const EDGE_ALPHA = 0.01;
-		const CENTER_ALPHA = 1.0;
-		const OUTER_SCALE = 1.95;
-		const INNER_SCALE = 1.02;
-		const OUTER_PUSH = -0.01;
-		const INNER_PUSH = 0.05;
-
-		// Начинаем path для каждого слоя один раз, дальше только добавляем контуры.
-		for (let i = 0; i < RAMP_STEPS; i++) {
-			this.fogEdgeLayerGraphics[i].beginPath();
-		}
-
 		const tw = this.tileWidth;
 		const th = this.tileHeight;
+		const nextCells: typeof this.fogEdgeCells = [];
 
-		// Рисуем boundary в батче: на каждом шаге добавляем контур в соответствующий слой.
-		for (const hiddenCell of boundaryHidden.values()) {
+		const sortedBoundaryCells = Array.from(boundaryHidden.values()).sort((a, b) => {
+			if (a.y !== b.y) return a.y - b.y;
+			return a.x - b.x;
+		});
+		const assignedShapeByKey = new Map<string, 'hex' | 'circle' | 'square'>();
+
+		// Строим геометрию границы один раз, а alpha анимируем во времени в renderFogEdgeLayerAtTime.
+		for (const hiddenCell of sortedBoundaryCells) {
 			const hx = hiddenCell.x;
 			const hy = hiddenCell.y;
 			const hiddenCenter = this.apiCoordsToScreen(hx, hy);
@@ -1029,36 +1196,200 @@ export class PixiHexGrid {
 			};
 
 			// Лёгкий джиттер центра + смещение к видимой зоне, чтобы убрать "суперровную" стенку.
-			const jx = (edgeNoise(hx, hy, 1) - 0.5) * tw * 0.14;
-			const jy = (edgeNoise(hx, hy, 2) - 0.5) * th * 0.14;
+			const jxBase = (this.edgeNoiseHash(hx, hy, 1) - 0.5) * tw * 0.12;
+			const jyBase = (this.edgeNoiseHash(hx, hy, 2) - 0.5) * th * 0.12;
+			// Ломаем повторяемость на длинных диагонально-линейных участках.
+			const jxLineBreak = (this.edgeNoiseHash(hx + hy * 3, hy - hx * 2, 11) - 0.5) * tw * 0.06;
+			const jyLineBreak = (this.edgeNoiseHash(hx - hy * 2, hy + hx * 3, 17) - 0.5) * th * 0.06;
+			const jx = jxBase + jxLineBreak;
+			const jy = jyBase + jyLineBreak;
 			const dirX = avgVisible.x - hiddenCenter.x;
 			const dirY = avgVisible.y - hiddenCenter.y;
 			const dirLen = Math.hypot(dirX, dirY) || 1;
 			const nx = dirX / dirLen;
 			const ny = dirY / dirLen;
+			const phase = this.edgeNoiseHash(hx, hy, 41) * Math.PI * 2;
+			const shapeRoll = this.edgeNoiseHash(hx, hy, 53);
+			// Смещаем распределение в сторону circle: край получается мягче и менее "ломаным".
+			let shape: 'hex' | 'circle' | 'square' = shapeRoll < 0.34
+				? 'hex'
+				: shapeRoll < 0.82
+					? 'circle'
+					: 'square';
+			// Запрещаем соседние квадраты: если рядом уже есть square, текущий переводим в более мягкую форму.
+			if (shape === 'square') {
+				const hasAdjacentSquare = this.getHexNeighbors(hx, hy).some((n) => assignedShapeByKey.get(`${n.x},${n.y}`) === 'square');
+				if (hasAdjacentSquare) {
+					shape = this.edgeNoiseHash(hx, hy, 83) < 0.72 ? 'circle' : 'hex';
+				}
+			}
+			assignedShapeByKey.set(`${hx},${hy}`, shape);
+			const shapeRotation = this.edgeNoiseHash(hx, hy, 67) * Math.PI * 2;
+			// Пер-клеточная база размера + амплитуда + фаза: позволяет менять размер фигур во время игры.
+			const sizeBase = 0.92 + this.edgeNoiseHash(hx, hy, 71) * 0.18; // 0.92..1.10
+			const sizeAmp = 0.03 + this.edgeNoiseHash(hx, hy, 73) * 0.05;  // 0.03..0.08
+			const sizePhase = this.edgeNoiseHash(hx, hy, 79) * Math.PI * 2;
+			nextCells.push({
+				hx,
+				hy,
+				px: p.x,
+				py: p.y,
+				nx,
+				ny,
+				jx,
+				jy,
+				phase,
+				shape,
+				shapeRotation,
+				sizeBase,
+				sizeAmp,
+				sizePhase,
+			});
+		}
 
-			for (let i = 0; i < RAMP_STEPS; i++) {
-				const t = i / (RAMP_STEPS - 1); // 0=край, 1=центр
+		this.fogEdgeCells = nextCells;
+		this.renderFogEdgeLayerAtTime(performance.now() / 1000);
+	}
+
+	private renderFogEdgeLayerAtTime(timeSeconds: number): void {
+		if (this.fogEdgeLayerGraphics.length === 0) return;
+		for (const g of this.fogEdgeLayerGraphics) g.clear();
+		if (this.fogEdgeCells.length === 0) return;
+
+		const maxRampSteps = this.fogEdgeLayerGraphics.length;
+		const edgeCellCount = this.fogEdgeCells.length;
+		const rampSteps = edgeCellCount > 260 ? 4 : edgeCellCount > 150 ? 6 : maxRampSteps;
+		const cellStride = edgeCellCount > 360 ? 4 : edgeCellCount > 240 ? 3 : edgeCellCount > 140 ? 2 : 1;
+		// const enableSizePulse = edgeCellCount < 190;
+		const enableSizePulse = false;
+		this.fogEdgeEllipseSegments = edgeCellCount > 240 ? 6 : edgeCellCount > 150 ? 8 : 12;
+
+		const EDGE_ALPHA = 0.015;
+		const CENTER_ALPHA = 1.0;
+		const OUTER_SCALE = 1.95;
+		const INNER_SCALE = 1.32;
+		const OUTER_PUSH = -0.01;
+		const INNER_PUSH = 0.05;
+		const tw = this.tileWidth;
+		const th = this.tileHeight;
+
+		for (let cellIndex = 0; cellIndex < this.fogEdgeCells.length; cellIndex += cellStride) {
+			const cell = this.fogEdgeCells[cellIndex];
+			// const tide = this.computeEdgeTide(cell.hx, cell.hy, cell.phase, timeSeconds);
+			const tide = 0
+			// Квадраты держим статичными по размеру (без анимации scale).
+			const isSquare = cell.shape === 'square';
+			const sizePulse = enableSizePulse && !isSquare ? Math.sin(timeSeconds * 0.72 + cell.sizePhase) : 0;
+			const sizeMul = enableSizePulse && !isSquare
+				? Math.max(0.82, Math.min(1.22, cell.sizeBase + sizePulse * cell.sizeAmp))
+				: cell.sizeBase;
+			for (let i = 0; i < rampSteps; i++) {
+				const t = i / (rampSteps - 1); // 0=край, 1=центр
+				const eased = Math.pow(t, 1.25);
+				const baseAlpha = EDGE_ALPHA + (CENTER_ALPHA - EDGE_ALPHA) * eased;
+				// Внешний край "дышит" чуть сильнее центра, чтобы ощущался мягкий прилив/отлив.
+				const tideStrength = (edgeCellCount > 240 ? 0.14 : 0.22) * (1 - t * 0.55);
+				const alpha = Math.max(0.004, Math.min(1, baseAlpha * (1 + tide * tideStrength)));
 				const scale = OUTER_SCALE + (INNER_SCALE - OUTER_SCALE) * t;
 				const push = OUTER_PUSH + (INNER_PUSH - OUTER_PUSH) * t;
-				this.appendHexPath(
-					this.fogEdgeLayerGraphics[i],
-					p.x + jx + nx * tw * push,
-					p.y + jy + ny * th * push,
-					0,
-					scale
+				const g = this.fogEdgeLayerGraphics[i];
+				g.beginPath();
+				this.appendFogEdgeShape(
+					g,
+					cell.shape,
+					cell.shapeRotation,
+					cell.px + cell.jx + cell.nx * tw * push,
+					cell.py + cell.jy + cell.ny * th * push,
+					scale * sizeMul
 				);
+				g.fill({ color: 0xffffff, alpha });
 			}
 		}
+	}
 
-		// Один fill на слой вместо fill на каждый гекс:
-		// сильно снижает draw calls и CPU/GPU overhead.
-		for (let i = 0; i < RAMP_STEPS; i++) {
-			const t = i / (RAMP_STEPS - 1);
-			const eased = Math.pow(t, 1.25);
-			const alpha = EDGE_ALPHA + (CENTER_ALPHA - EDGE_ALPHA) * eased;
-			this.fogEdgeLayerGraphics[i].fill({ color: 0xffffff, alpha });
+	private appendFogEdgeShape(
+		g: PIXI.Graphics,
+		shape: 'hex' | 'circle' | 'square',
+		rotation: number,
+		centerXWorld: number,
+		centerYWorld: number,
+		geometryScale: number
+	): void {
+		if (shape === 'circle') {
+			const radiusX = this.tileWidth * 0.78 * geometryScale;
+			const radiusY = this.tileHeight * 0.78 * geometryScale;
+			this.appendEllipsePath(g, centerXWorld, centerYWorld, radiusX, radiusY, rotation);
+			return;
 		}
+		if (shape === 'square') {
+			const halfW = this.tileWidth * 0.68 * geometryScale;
+			const halfH = this.tileHeight * 0.68 * geometryScale;
+			this.appendRotatedRectPath(g, centerXWorld, centerYWorld, halfW, halfH, rotation);
+			return;
+		}
+		this.appendHexPath(g, centerXWorld, centerYWorld, 0, geometryScale);
+	}
+
+	private appendEllipsePath(
+		g: PIXI.Graphics,
+		cx: number,
+		cy: number,
+		rx: number,
+		ry: number,
+		rotation: number
+	): void {
+		const segments = this.fogEdgeEllipseSegments;
+		const cr = Math.cos(rotation);
+		const sr = Math.sin(rotation);
+		for (let i = 0; i < segments; i++) {
+			const a = (i / segments) * Math.PI * 2;
+			const x0 = Math.cos(a) * rx;
+			const y0 = Math.sin(a) * ry;
+			const x = cx + x0 * cr - y0 * sr;
+			const y = cy + x0 * sr + y0 * cr;
+			if (i === 0) g.moveTo(x, y);
+			else g.lineTo(x, y);
+		}
+		g.closePath();
+	}
+
+	private appendRotatedRectPath(
+		g: PIXI.Graphics,
+		cx: number,
+		cy: number,
+		halfW: number,
+		halfH: number,
+		rotation: number
+	): void {
+		const cr = Math.cos(rotation);
+		const sr = Math.sin(rotation);
+		const corners = [
+			{ x: -halfW, y: -halfH },
+			{ x: halfW, y: -halfH },
+			{ x: halfW, y: halfH },
+			{ x: -halfW, y: halfH },
+		];
+		corners.forEach((p, idx) => {
+			const x = cx + p.x * cr - p.y * sr;
+			const y = cy + p.x * sr + p.y * cr;
+			if (idx === 0) g.moveTo(x, y);
+			else g.lineTo(x, y);
+		});
+		g.closePath();
+	}
+
+	private edgeNoiseHash(x: number, y: number, seed: number): number {
+		let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 1274126177);
+		h = Math.imul(h ^ (h >>> 13), 1274126177);
+		h = h ^ (h >>> 16);
+		return (h >>> 0) / 4294967295;
+	}
+
+	private computeEdgeTide(hx: number, hy: number, phase: number, timeSeconds: number): number {
+		// Комбинированная волна + персональная фаза клетки: меньше шансов на линейный повтор.
+		const a = Math.sin(hx * 0.31 + hy * 0.27 + timeSeconds * 0.92 + phase);
+		const b = Math.sin(hx * -0.18 + hy * 0.41 - timeSeconds * 0.57 + phase * 1.73);
+		return a * 0.65 + b * 0.35;
 	}
 
 	/**
@@ -1072,22 +1403,12 @@ export class PixiHexGrid {
 		// Синхронизируем world-space uniform'ы для процедурного шума,
 		// чтобы анимация тумана была привязана к карте.
 		if (this.fogOverlay) {
-			const PADDING = 50;
+			const PADDING = 24;
 			this.fogOverlay.position.set(-PADDING, -PADDING);
 			this.fogOverlay.width = this.canvasWidth + PADDING * 2;
 			this.fogOverlay.height = this.canvasHeight + PADDING * 2;
 			(this.fogOverlay as any).tilePosition.set(-this.viewX + PADDING, -this.viewY + PADDING);
 			(this.fogOverlay as any).tileScale.set(this.viewScale, this.viewScale);
-
-			this.fogFilter?.setViewportTransform(
-				this.viewX,
-				this.viewY,
-				this.viewScale,
-				this.fogOverlay.width,
-				this.fogOverlay.height,
-				this.fogOverlay.position.x,
-				this.fogOverlay.position.y
-			);
 		}
 
 	}

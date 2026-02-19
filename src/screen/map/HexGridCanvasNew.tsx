@@ -1020,6 +1020,7 @@ useEffect(() => {
 	}, [isDragging, dragStart, constrainView]);
 	
 	const handlePointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		let handledByFogRipple = false;
 		// Если не было перетаскивания - это клик
 		if (!isDragging && pointerDownPosRef.current && onTileClick) {
 			const dx = e.clientX - pointerDownPosRef.current.x;
@@ -1033,9 +1034,17 @@ useEffect(() => {
 					const rect = e.currentTarget.getBoundingClientRect();
 					const screenX = e.clientX - rect.left;
 					const screenY = e.clientY - rect.top;
-					
+
+					// Приоритет: если клик в туман (скрытая зона), показываем ripple и не открываем тайл.
+					if (renderer.isFogAtScreenPosition(screenX, screenY)) {
+						// Подавляем глобальный click-ring для этого клика (иначе эффекты накладываются).
+						(globalThis as any).__suppressGlobalClickRingUntil = Date.now() + 250;
+						renderer.triggerFogClickRipple(screenX, screenY);
+						handledByFogRipple = true;
+					}
+
 					const tile = renderer.getTileAtScreenPosition(screenX, screenY);
-					if (tile) {
+					if (tile && !handledByFogRipple) {
 						onTileClick(tile.x, tile.y);
 					}
 				}

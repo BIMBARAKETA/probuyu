@@ -163,6 +163,7 @@ export default function MapScreen() {
 	// const [tasksCount, setTasksCount] = useState(1); // Для теста поставил 1
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
+	const fogBackgroundHostRef = useRef<HTMLDivElement | null>(null);
 
 	// Track which "map reload generation" has already reached ready, so switching back to MAP
 	// doesn't flash the Loading screen again.
@@ -4298,14 +4299,23 @@ useEffect(() => {
 		backgroundImage: `url(${fogBgImage})`,
 		backgroundRepeat: 'repeat',
 		backgroundSize: `${FOG_BG_TILE_SIZE}px ${FOG_BG_TILE_SIZE}px`,
+		backgroundPosition: '0px 0px',
 	};
+
+	const handleViewportChange = useCallback((viewport: { x: number; y: number; scale: number }) => {
+		const host = fogBackgroundHostRef.current;
+		if (!host) return;
+		const bgSize = Math.max(1, FOG_BG_TILE_SIZE * viewport.scale);
+		host.style.backgroundPosition = `${-viewport.x}px ${-viewport.y}px`;
+		host.style.backgroundSize = `${Math.round(bgSize)}px ${Math.round(bgSize)}px`;
+	}, []);
 	
 	// Keep the map canvas mounted to avoid flashing the background and reinitializing WebGL
 	// when switching between tabs/screens.
 	const isMapVisible = currentScreen === 'MAP' && !showChat;
 
 	return (
-		<div style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', ...fogBackgroundStyle }}>
+		<div ref={fogBackgroundHostRef} style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', ...fogBackgroundStyle }}>
 			{/* Loading поверх всего пока карта инициализируется */}
 			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
 				<div style={{ position: 'fixed', inset: 0, zIndex: 10000, ...fogBackgroundStyle }}>
@@ -4386,6 +4396,7 @@ useEffect(() => {
 		getBattleTimeRemaining={getBattleTimeRemaining}
 		visibleTileIds={visibleTileIds}
 		fogShaderEnabled={fogShaderEnabled}
+		onViewportChange={handleViewportChange}
 		onRenderComplete={handleRenderComplete}
 		onRendererError={(err) => {
 			console.error('❌ [MapScreen] Renderer error:', err);

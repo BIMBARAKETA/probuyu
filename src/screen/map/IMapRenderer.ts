@@ -81,6 +81,16 @@ export interface IMapRenderer {
 	 * Получить позицию тайла по координатам экрана
 	 */
 	getTileAtScreenPosition(screenX: number, screenY: number): { x: number; y: number } | null;
+
+	/**
+	 * Проверить, попадает ли клик в область тумана.
+	 */
+	isFogAtScreenPosition(screenX: number, screenY: number): boolean;
+
+	/**
+	 * Запустить визуальную анимацию клика по туману.
+	 */
+	triggerFogClickRipple(screenX: number, screenY: number): void;
 	
 	/**
 	 * Изменить размер canvas

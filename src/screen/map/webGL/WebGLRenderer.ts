@@ -46,8 +46,8 @@ export class WebGLRenderer implements IMapRenderer {
 		powerPreference: 'high-performance',
 		preferWebGLVersion: 1, // Используем WebGL1 для лучшей совместимости с Safari
 	});
-			// Ограничение FPS снижает нагрев и battery drain на телефонах.
-			this.app.ticker.maxFPS = isMobile ? 30 : 60;
+			// Ограничение FPS снижает нагрев и постоянную загрузку GPU.
+			this.app.ticker.maxFPS = isMobile ? 24 : 45;
 			
 			// Проверка успешности создания WebGL контекста
 			if (!this.app.renderer) {
@@ -183,6 +183,16 @@ export class WebGLRenderer implements IMapRenderer {
 	getTileAtScreenPosition(screenX: number, screenY: number): { x: number; y: number } | null {
 		if (!this.hexGrid) return null;
 		return this.hexGrid.getTileAtScreenPosition(screenX, screenY);
+	}
+
+	isFogAtScreenPosition(screenX: number, screenY: number): boolean {
+		if (!this.hexGrid) return false;
+		return this.hexGrid.isFogAtScreenPosition(screenX, screenY);
+	}
+
+	triggerFogClickRipple(screenX: number, screenY: number): void {
+		if (!this.hexGrid) return;
+		this.hexGrid.triggerFogClickRipple(screenX, screenY);
 	}
 	
 	/**

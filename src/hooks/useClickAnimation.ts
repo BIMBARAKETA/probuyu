@@ -6,6 +6,11 @@ export const useClickAnimation = () => {
   useEffect(() => {
     // Показываем анимацию для всех кликов
     const handleClick = (e: MouseEvent) => {
+      const suppressUntil = Number((globalThis as any).__suppressGlobalClickRingUntil || 0);
+      if (Date.now() <= suppressUntil) {
+        return;
+      }
+
       // Создаем элемент кольца
       const ring = document.createElement('div');
       ring.className = 'click-ring';
