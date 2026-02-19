@@ -1004,7 +1004,11 @@ export class PixiHexGrid {
 		const rippleGraphics = new PIXI.Graphics();
 		this.fogRippleContainer.addChild(rippleGraphics);
 		const lifeSeconds = 1.45;
-		const maxRadius = Math.max(92, Math.min(this.canvasWidth, this.canvasHeight) * 0.22);
+		const mobileBoost = this.isLikelyMobileDevice() ? 1.45 : 1.0;
+		const maxRadius = Math.max(
+			92 * mobileBoost,
+			Math.min(this.canvasWidth, this.canvasHeight) * 0.22 * mobileBoost
+		);
 		this.fogClickRipples.push({
 			screenX,
 			screenY,
@@ -1037,6 +1041,8 @@ export class PixiHexGrid {
 			const growth = 1 - Math.pow(1 - t, 1.35);
 			const fade = Math.pow(1 - t, 1.6);
 			const baseRadius = ripple.maxRadius * (0.2 + growth * 0.8);
+			const mobileSizeBoost = this.isLikelyMobileDevice() ? 1.2 : 1.0;
+			const boostedBaseRadius = baseRadius * mobileSizeBoost;
 			const isoFlatten = 0.58;
 			// Небольшой поворот совпадает с направлением "строк" изометрической карты.
 			const isoRotation = -0.16;
@@ -1051,7 +1057,7 @@ export class PixiHexGrid {
 
 			// Мягкое "ядро" облака.
 			const coreAlpha = 0.11 * fade;
-			const coreRadiusX = baseRadius * 0.48;
+			const coreRadiusX = boostedBaseRadius * 0.48;
 			const coreRadiusY = coreRadiusX * isoFlatten;
 			ripple.graphics.beginPath();
 			this.appendEllipsePath(
@@ -1070,9 +1076,9 @@ export class PixiHexGrid {
 				const flutter =
 					Math.sin(timeSeconds * (2.0 + i * 0.45) + phase) * 0.06 +
 					Math.sin(timeSeconds * (3.3 + i * 0.3) + phase * 1.7) * 0.03;
-				const ringRadiusX = baseRadius * (0.58 + i * 0.25 + flutter);
+				const ringRadiusX = boostedBaseRadius * (0.58 + i * 0.25 + flutter);
 				const ringRadiusY = ringRadiusX * (isoFlatten + Math.sin(phase + timeSeconds * 0.7) * 0.015);
-				const ringWidth = Math.max(2, baseRadius * (0.09 - i * 0.017));
+				const ringWidth = Math.max(2, boostedBaseRadius * (0.09 - i * 0.017));
 				const ringAlpha = Math.max(0, (0.22 - i * 0.05) * fade);
 				ripple.graphics.beginPath();
 				this.appendEllipsePath(

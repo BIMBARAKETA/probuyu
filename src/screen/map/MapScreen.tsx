@@ -4488,7 +4488,7 @@ useEffect(() => {
 		fogShaderEnabled={fogShaderEnabled}
 		onViewportChange={handleViewportChange}
 		onRenderComplete={handleRenderComplete}
-		onViewportChange={setMapViewport}
+		// onViewportChange={setMapViewport}
 		onRendererError={(err) => {
 			console.error('❌ [MapScreen] Renderer error:', err);
 			setError(err);
