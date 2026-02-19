@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../../core/app_colors';
 import { BoldTitle } from '../../../core/text_styles';
-import { Button } from '../../../shared/widgets';
+import { Button, ScrollPanel } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { contributeTileUpgrade, contributeMineUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
@@ -93,6 +93,7 @@ function InnerContainer({
 	isAnimating = false,
 	isCoinSpinning = false,
 	isNotEnoughGold = false,
+	offsetTop = 0,
 	goalLabel,
 	inputValue,
 	onInputChange,
@@ -107,6 +108,7 @@ function InnerContainer({
 	isAnimating?: boolean;
 	isCoinSpinning?: boolean;
 	isNotEnoughGold?: boolean;
+	offsetTop?: number;
 	goalLabel: string;
 	inputValue: string;
 	onInputChange: (value: string) => void;
@@ -119,7 +121,7 @@ function InnerContainer({
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 104,
+			top: 104 - offsetTop,
 			left: 16 - 2, // Сдвинут на 2px влево
 			width: 326,
 			height: isNotEnoughGold ? 234 : 210, // Увеличиваем на 24px при растяжении
@@ -357,11 +359,11 @@ function AdditionalRectangle({
 }
 
 // Маска для кнопки
-function ButtonMask({ isVisible, isNotEnoughGold = false }: { isVisible: boolean; isNotEnoughGold?: boolean }): ReactElement {
+function ButtonMask({ isVisible, isNotEnoughGold = false, offsetTop = 0 }: { isVisible: boolean; isNotEnoughGold?: boolean; offsetTop?: number }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
-			top: isNotEnoughGold ? 356 : 332, // Синхронизировано с кнопкой (bottom = 14px)
+			top: (isNotEnoughGold ? 356 : 332) - offsetTop, // Синхронизировано с кнопкой (bottom = 14px)
 			left: 14,
 			width: 326,
 			height: 48,
@@ -384,17 +386,19 @@ function BalanceWithCoin({
 	isCoinSpinning = false,
 	label,
 	titleMultiline = false,
+	offsetTop = 0,
 }: {
 	balance: number;
 	isCoinSpinning?: boolean;
 	label: string;
 	titleMultiline?: boolean;
+	offsetTop?: number;
 }): ReactElement {
 	const displayBalance = Math.floor(balance);
 	return (
 		<div style={{
 			position: 'absolute',
-			top: titleMultiline ? 74 : 62, // Опускаем вниз на 12px если заголовок многострочный
+			top: (titleMultiline ? 74 : 62) - offsetTop, // Опускаем вниз на 12px если заголовок многострочный
 			left: 16 - 2, // Сдвинут на 2px влево
 			display: 'flex',
 			alignItems: 'center',
@@ -674,6 +678,28 @@ export default function TileModalGoldContribution({
 	const title = t('map/gold_contribution/title');
 	const isTitleMultiline = title.length > 16; // Если больше 16 символов, вероятно перенос
 
+	const CONTENT_TOP_OFFSET = 62;
+	const BASE_MODAL_HEIGHT = isNotEnoughGold ? 418 : 394;
+
+	const modalContentRef = React.useRef<HTMLDivElement>(null);
+	const [modalRenderedHeight, setModalRenderedHeight] = React.useState<number>(BASE_MODAL_HEIGHT - 4);
+	const [modalRenderedWidth, setModalRenderedWidth] = React.useState<number>(358 - 4);
+
+	const desiredScrollHeight = (BASE_MODAL_HEIGHT - 4) - CONTENT_TOP_OFFSET;
+	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET;
+	const scrollPanelHeight = Math.min(desiredScrollHeight, Math.max(100, availableScrollHeight));
+
+	React.useEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		const ro = new ResizeObserver(([entry]) => {
+			setModalRenderedHeight(entry.contentRect.height);
+			setModalRenderedWidth(entry.contentRect.width);
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
+
 	return (
 		<ModalContainer
 			onClose={onClose}
@@ -685,31 +711,54 @@ export default function TileModalGoldContribution({
 			title={t('map/gold_contribution/title')}
 			titleFontSize={titleFontSize}
 		>
-		<InnerContainer
-			currentGoal={goalValue}
-			maxGoal={frozenMaxGoal}
-			isAnimating={isGoalAnimating}
-			isCoinSpinning={isCoinSpinning}
-			isNotEnoughGold={isNotEnoughGold}
-			goalLabel={goalLabel}
-			inputValue={inputValue}
-			onInputChange={setInputValue}
-			onNumberClick={handleNumberClick}
-			isTextAnimating={isTextAnimating}
-			isBorderAnimating={isBorderAnimating}
-			notEnoughText={notEnoughText}
-			failureText={failureText}
-		/>
-			<BalanceWithCoin balance={currentBalance} isCoinSpinning={isCoinSpinning} label={balanceLabel} titleMultiline={isTitleMultiline} />
-		<Button 
-			text={t('map/contribute/button_contribute_gold')}
-			top={isNotEnoughGold ? 356 : 332} 
-			left={14} 
-			onClick={handleContributeClick}
-			palette="green"
-			disabled={goalValue >= frozenMaxGoal}
-		/>
-		<ButtonMask isVisible={inputValue !== '' && inputValue !== '0'} isNotEnoughGold={isNotEnoughGold} />
+			<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
+				<ScrollPanel
+					top={CONTENT_TOP_OFFSET}
+					left={0}
+					width={modalRenderedWidth}
+					height={scrollPanelHeight}
+					noBorder
+				>
+					<div style={{ position: 'relative', height: desiredScrollHeight }}>
+						<BalanceWithCoin
+							balance={currentBalance}
+							isCoinSpinning={isCoinSpinning}
+							label={balanceLabel}
+							titleMultiline={isTitleMultiline}
+							offsetTop={CONTENT_TOP_OFFSET}
+						/>
+						<InnerContainer
+							currentGoal={goalValue}
+							maxGoal={frozenMaxGoal}
+							isAnimating={isGoalAnimating}
+							isCoinSpinning={isCoinSpinning}
+							isNotEnoughGold={isNotEnoughGold}
+							offsetTop={CONTENT_TOP_OFFSET}
+							goalLabel={goalLabel}
+							inputValue={inputValue}
+							onInputChange={setInputValue}
+							onNumberClick={handleNumberClick}
+							isTextAnimating={isTextAnimating}
+							isBorderAnimating={isBorderAnimating}
+							notEnoughText={notEnoughText}
+							failureText={failureText}
+						/>
+						<Button 
+							text={t('map/contribute/button_contribute_gold')}
+							top={(isNotEnoughGold ? 356 : 332) - CONTENT_TOP_OFFSET} 
+							left={14} 
+							onClick={handleContributeClick}
+							palette="green"
+							disabled={goalValue >= frozenMaxGoal}
+						/>
+						<ButtonMask
+							isVisible={inputValue !== '' && inputValue !== '0'}
+							isNotEnoughGold={isNotEnoughGold}
+							offsetTop={CONTENT_TOP_OFFSET}
+						/>
+					</div>
+				</ScrollPanel>
+			</div>
 		</ModalContainer>
 	);
 }

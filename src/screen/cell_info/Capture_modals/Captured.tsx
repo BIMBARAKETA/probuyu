@@ -4,7 +4,7 @@ import type { ApiMine, ApiTile, FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { ButtonMaskOverlay, Button } from '../../../shared/widgets';
+import { ButtonMaskOverlay, Button, ScrollPanel } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { TimeWithBg } from '../../../shared/widgets/status';
@@ -31,6 +31,9 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const [attackCooldownSeconds, setAttackCooldownSeconds] = useState<number>(0);
+	const modalContentRef = React.useRef<HTMLDivElement>(null);
+	const [modalRenderedHeight, setModalRenderedHeight] = useState<number>(474 - 4);
+	const [modalRenderedWidth, setModalRenderedWidth] = useState<number>(358 - 4);
 
 	// Найти фракцию по tile.faction_id (владелец клетки)
 	// Если клетка в бою, используем defending_faction_id, иначе faction_id
@@ -118,6 +121,22 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 	};
 	
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 4px)' : undefined;
+	const CONTENT_TOP_OFFSET = 50;
+	const BASE_MODAL_HEIGHT = 474;
+	const desiredScrollHeight = (BASE_MODAL_HEIGHT - 4) - CONTENT_TOP_OFFSET;
+	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET;
+	const scrollPanelHeight = Math.min(desiredScrollHeight, Math.max(100, availableScrollHeight));
+
+	useEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		const ro = new ResizeObserver(([entry]) => {
+			setModalRenderedHeight(entry.contentRect.height);
+			setModalRenderedWidth(entry.contentRect.width);
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
 
 	return (
 		<ModalContainer
@@ -129,43 +148,67 @@ export default function TileModal_Captured({ onClose, tile, totalDamage = 0, cur
 			title={t('map/capture/capture_tile_title')}
 			titleFontSize={titleFontSize}
 		>
-				
-		<TimeWithBg hours={timeRemaining.hours} minutes={timeRemaining.minutes} seconds={timeRemaining.seconds} top={62} left={16} />
-		
-		<DetailedInfoWidget
-			top={116}
-			topHeaders={topHeaders}
-			isCapital={isCapital}
-			language={language}
-			tileData={{
-				zone: tile.zone,
-				level: tile.level,
-				texture: tile.texture,
-			}}
-			mineData={mineData}
-			infoBlocks={{
-				count: 2,
-				blocks: [
-					{ topText: 'Урон', bottomText: String(totalDamage) },
-					{ topText: 'ХП', bottomText: String(maxHp) },
-				],
-			}} />
+			<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
+				<ScrollPanel
+					top={CONTENT_TOP_OFFSET}
+					left={0}
+					width={modalRenderedWidth}
+					height={scrollPanelHeight}
+					noBorder
+				>
+					<div style={{ position: 'relative', height: desiredScrollHeight }}>
+						<TimeWithBg
+							hours={timeRemaining.hours}
+							minutes={timeRemaining.minutes}
+							seconds={timeRemaining.seconds}
+							top={62 - CONTENT_TOP_OFFSET}
+							left={16}
+						/>
+						
+						<DetailedInfoWidget
+							top={116 - CONTENT_TOP_OFFSET}
+							topHeaders={topHeaders}
+							isCapital={isCapital}
+							language={language}
+							tileData={{
+								zone: tile.zone,
+								level: tile.level,
+								texture: tile.texture,
+							}}
+							mineData={mineData}
+							infoBlocks={{
+								count: 2,
+								blocks: [
+									{ topText: 'Урон', bottomText: String(totalDamage) },
+									{ topText: 'ХП', bottomText: String(maxHp) },
+								],
+							}}
+						/>
 
-
-		<Button 
-			text={
-				attackCooldownSeconds > 0
-					? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
-					: t('map/capture/button_capture')
-			}
-			top={410} 
-			left={14} 
-			width={326} 
-			height={48} 
-			onClick={handleCaptureClick} 
-			disabled={!tile.is_attackable || attackCooldownSeconds > 0}
-		/>
-	<ButtonMaskOverlay top={410} left={14} width={326} height={48} isVisible={isMaskActive} zIndex={35} />
-</ModalContainer>
+						<Button 
+							text={
+								attackCooldownSeconds > 0
+									? `${t('map/capture/button_capture')} (${attackCooldownSeconds}s)`
+									: t('map/capture/button_capture')
+							}
+							top={410 - CONTENT_TOP_OFFSET} 
+							left={14} 
+							width={326} 
+							height={48} 
+							onClick={handleCaptureClick} 
+							disabled={!tile.is_attackable || attackCooldownSeconds > 0}
+						/>
+						<ButtonMaskOverlay
+							top={410 - CONTENT_TOP_OFFSET}
+							left={14}
+							width={326}
+							height={48}
+							isVisible={isMaskActive}
+							zIndex={35}
+						/>
+					</div>
+				</ScrollPanel>
+			</div>
+		</ModalContainer>
 	);
 }

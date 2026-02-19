@@ -23,8 +23,22 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
   const [shrinkToTile, setShrinkToTile] = useState(false);
-  const [anchoredToTile, setAnchoredToTile] = useState(false); // Переключение в систему координат клетки
-  const timerRef = React.useRef<{ shrink?: number; anchor?: number; iconShow?: number; close?: number }>({});
+  const [isDisappearing, setIsDisappearing] = useState(false); // Финальное исчезновение
+  const timerRef = React.useRef<{ shrink?: number; disappear?: number; iconShow?: number; close?: number }>({});
+  
+  // Храним актуальные колбеки в ref
+  const onIconShowRef = React.useRef(onIconShow);
+  const onCloseRef = React.useRef(onClose);
+  
+  React.useEffect(() => {
+    onIconShowRef.current = onIconShow;
+    onCloseRef.current = onClose;
+  }, [onIconShow, onClose]);
+  
+  // Логируем изменения состояний
+  React.useEffect(() => {
+    console.log(`🎬 [CaptureReport State] shrinkToTile: ${shrinkToTile}, isDisappearing: ${isDisappearing}`);
+  }, [shrinkToTile, isDisappearing]);
   
   // Определяем конфигурацию в зависимости от типа
   const config = type === 'win' 
@@ -72,58 +86,65 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
   const skipToShrink = React.useCallback(() => {
     // Отменяем существующие таймеры
     if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
-    if (timerRef.current.anchor) clearTimeout(timerRef.current.anchor);
+    if (timerRef.current.disappear) clearTimeout(timerRef.current.disappear);
     if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
     if (timerRef.current.close) clearTimeout(timerRef.current.close);
     
     // Немедленно показываем иконку на карте
-    if (onIconShow) {
-      onIconShow();
+    if (onIconShowRef.current) {
+      onIconShowRef.current();
     }
     
-    // Сразу переходим к фазе уменьшения и якоря
+    // Сразу переходим к фазе исчезновения
     setShrinkToTile(true);
-    setAnchoredToTile(true);
+    setIsDisappearing(true);
     
-  // Закрываем через 0.5s (длительность анимации уменьшения)
+  // Закрываем через 0.25s (длительность анимации уменьшения)
   timerRef.current.close = setTimeout(() => {
-    onClose();
-  }, 500) as any as number;
-  }, [onClose, onIconShow]);
+    onCloseRef.current();
+  }, 250) as any as number;
+  }, []);
 
   useEffect(() => {
     // Фаза 1: Увеличение (без задержки + 0.5s анимация)
     setImageScale(1);
+    console.log('🎬 [CaptureReport] Phase 1: START - showing at center');
 
-  // Фаза 2: Уменьшение и перемещение к клетке (начинается через 0.5s + 0.5s показа = 1s)
+  // Фаза 2: Уменьшение и перемещение к клетке (начинается через 1s, длится 250ms)
+  // Scale: 1 → 0.5
   timerRef.current.shrink = setTimeout(() => {
+    console.log('🎬 [CaptureReport] Phase 2: SHRINK - flying to tile (scale 1→0.5)');
     setShrinkToTile(true);
   }, 1000) as any as number;
 
-  // Фаза 3: "Переселение" к клетке (через 1.5s = конец анимации движения)
-  timerRef.current.anchor = setTimeout(() => {
-    setAnchoredToTile(true);
-  }, 1500) as any as number;
+  // Фаза 3: Финальное исчезновение после прилета (начинается через 1250ms, длится 250ms)
+  // Scale: 0.5 → 0
+  timerRef.current.disappear = setTimeout(() => {
+    console.log('🎬 [CaptureReport] Phase 3: DISAPPEAR - arrived, fading out (scale 0.5→0)');
+    setIsDisappearing(true);
+  }, 1250) as any as number;
 
-  // Показ иконки на карте через 1.4s (за 100ms до закрытия)
+  // Показ иконки на карте ПОСЛЕ закрытия виджета (через 1500ms)
   timerRef.current.iconShow = setTimeout(() => {
-    if (onIconShow) {
-      onIconShow();
+    console.log('🎬 [CaptureReport] Showing icon on map (after widget closed)');
+    if (onIconShowRef.current) {
+      onIconShowRef.current();
     }
-  }, 1400) as any as number;
+  }, 1500) as any as number; // Показываем иконку одновременно с закрытием
 
-  // Автозакрытие через 1.5s (1s + 0.5s анимация уменьшения)
+  // Автозакрытие через 1.5s (1s показ + 0.25s полет + 0.25s исчезновение)
   timerRef.current.close = setTimeout(() => {
-    onClose();
+    console.log('🎬 [CaptureReport] CLOSE - removing widget');
+    onCloseRef.current();
   }, 1500) as any as number;
 
     return () => {
       if (timerRef.current.shrink) clearTimeout(timerRef.current.shrink);
-      if (timerRef.current.anchor) clearTimeout(timerRef.current.anchor);
+      if (timerRef.current.disappear) clearTimeout(timerRef.current.disappear);
       if (timerRef.current.iconShow) clearTimeout(timerRef.current.iconShow);
       if (timerRef.current.close) clearTimeout(timerRef.current.close);
     };
-  }, [onClose, onIconShow]);
+  }, []); // ВАЖНО: пустой массив зависимостей!
 
   return (
     <>
@@ -147,23 +168,20 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
         <div
           style={{
             position: 'fixed',
-            // До якоря: центр экрана. После якоря: привязан к клетке
-            top: anchoredToTile ? `${tileScreenPosition.y}px` : '50%',
-            left: anchoredToTile ? `${tileScreenPosition.x}px` : '50%',
+            // Всегда двигаемся к клетке
+            top: '50%',
+            left: '50%',
             width: shrinkToTile ? 48 * viewScale : 560,
             height: shrinkToTile ? 48 * viewScale : 560,
             pointerEvents: shrinkToTile ? 'none' : 'auto',
-            // Transform: до якоря - сдвиг вверх, после якоря - центрирование
-            transform: anchoredToTile 
-              ? 'translate(-50%, -50%)' 
-              : shrinkToTile
-                ? `translate(-50%, -50%) translate(${tileScreenPosition.x - window.innerWidth / 2}px, ${tileScreenPosition.y - window.innerHeight / 2 + 28}px)`
-                : 'translate(-50%, calc(-50% - 28px))',
-            // До якоря: анимируем всё. После якоря: не анимируем позицию (мгновенно следуем за картой)
-            transition: anchoredToTile 
-              ? 'width 0.5s ease-in-out, height 0.5s ease-in-out, transform 0.5s ease-in-out' 
-              : 'all 0.5s ease-in-out',
+            // Transform: плавное движение к клетке БЕЗ scale (scale только для содержимого!)
+            transform: shrinkToTile
+              ? `translate(-50%, -50%) translate(${tileScreenPosition.x - window.innerWidth / 2}px, ${tileScreenPosition.y - window.innerHeight / 2 + 28}px)`
+              : 'translate(-50%, calc(-50% - 28px))',
+            // Плавная анимация всех изменений (250ms для фазы 2)
+            transition: 'all 0.25s ease-in-out',
             overflow: 'visible',
+            opacity: 1, // Контейнер всегда видим, содержимое исчезает
           }}
         >
           {!shrinkToTile && (
@@ -183,13 +201,18 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
               position: 'absolute',
               top: '50%',
               left: '50%',
-              transform: `translate(-50%, -50%) scale(${imageScale})`,
-              width: shrinkToTile ? 48 * viewScale : 140,
-              height: shrinkToTile ? 48 * viewScale : 140,
+              // Scale: начальное 1 → полет 0.5 → исчезновение 0
+              transform: `translate(-50%, -50%) scale(${
+                isDisappearing ? 0 : (shrinkToTile ? 0.5 : imageScale)
+              })`,
+              // Size: начальный 140px → полет 70px → исчезновение 0
+              width: isDisappearing ? 0 : (shrinkToTile ? 35 * viewScale : 140),
+              height: isDisappearing ? 0 : (shrinkToTile ? 35 * viewScale : 140),
               zIndex: 201,
               pointerEvents: 'none',
-              transition: 'all 0.5s ease-in-out',
-              opacity: shrinkToTile ? 1 : imageScale,
+              transition: 'all 0.25s ease-in-out',
+              // Opacity: начальная появление → полет 1 → исчезновение 0
+              opacity: isDisappearing ? 0 : (shrinkToTile ? 1 : imageScale),
             }}
           />
           

@@ -28,7 +28,10 @@ if (window.Telegram?.WebApp) {
 
 // Mobile viewport height fix for iOS Safari and Android Chrome
 function setViewportHeight() {
-  const vh = window.innerHeight * 0.01;
+  // В Telegram WebView / мобильных браузерах `window.resize` не всегда срабатывает на hide клавиатуры.
+  // `visualViewport.height` надёжнее отражает реальную видимую область.
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const vh = viewportHeight * 0.01;
   document.documentElement.style.setProperty('--vh', `${vh}px`);
 }
 
@@ -41,6 +44,18 @@ window.addEventListener('orientationchange', () => {
   // Delay to account for browser UI changes
   setTimeout(setViewportHeight, 100);
 });
+
+// VisualViewport: более надёжные события для появления/скрытия клавиатуры
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', setViewportHeight);
+  // Некоторые WebView меняют высоту через scroll без resize
+  window.visualViewport.addEventListener('scroll', setViewportHeight);
+}
+
+// Telegram Mini Apps: viewportChanged событие тоже может приходить без window.resize
+if (window.Telegram?.WebApp && typeof (window.Telegram.WebApp as any).onEvent === 'function') {
+  (window.Telegram.WebApp as any).onEvent('viewportChanged', setViewportHeight);
+}
 
 // TEMPORARILY DISABLED StrictMode for debugging infinite re-renders
 createRoot(document.getElementById('root')!).render(

@@ -23,6 +23,7 @@ interface ScrollPanelProps {
 	headerContent?: ReactNode; // Контент для заголовочной панели
 	direction?: 'vertical' | 'horizontal'; // Направление скроллинга
 	noBorder?: boolean; // Без границ
+	borderColor?: string; // Кастомный цвет рамки (перекрывает noBorder)
 	noBorderRadius?: boolean; // Без скругления углов
 	onWheel?: (e: React.WheelEvent<HTMLDivElement>) => void; // Обработчик события колесика мыши
 }
@@ -37,6 +38,7 @@ export default function ScrollPanel({
 	headerContent,
 	direction = 'vertical',
 	noBorder = false,
+	borderColor,
 	noBorderRadius = false,
 	onWheel
 }: ScrollPanelProps): ReactElement {
@@ -72,10 +74,11 @@ export default function ScrollPanel({
 				left,
 				width,
 				height,
-				background: noBorder ? 'transparent' : colors.blue_shadow,
-				border: noBorder ? 'none' : `1px solid ${colors.black}`,
-				borderRadius: noBorderRadius ? '0' : (headerHeight ? '0 0 11px 11px' : '11px'),
-				borderTop: noBorder ? 'none' : (headerHeight ? 'none' : `1px solid ${colors.black}`),
+			background: (noBorder && !borderColor) ? 'transparent' : colors.blue_shadow,
+			border: (noBorder && !borderColor) ? 'none' : (borderColor ? 'none' : `1px solid ${colors.black}`),
+			borderRadius: noBorderRadius ? '0' : (headerHeight ? '0 0 11px 11px' : '11px'),
+			borderTop: (noBorder && !borderColor) ? 'none' : (borderColor ? 'none' : (headerHeight ? 'none' : `1px solid ${colors.black}`)),
+			boxShadow: borderColor ? `inset 0 0 0 2px ${borderColor}` : undefined,
 				overflowY: direction === 'vertical' ? 'auto' : 'hidden',
 				overflowX: direction === 'horizontal' ? 'auto' : 'hidden',
 				zIndex: 50

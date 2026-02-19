@@ -219,7 +219,7 @@ export default function TileModal_MineInfo({ onClose, mineId, mine, onSetNotific
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={537}
+			height={447}
 			animateAppear
 			appearDurationMs={400}
 			title={t('map/mine/title')}
@@ -385,58 +385,9 @@ export default function TileModal_MineInfo({ onClose, mineId, mine, onSetNotific
 	/>
 		</div>
 
-			{/* Дополнительный контейнер */}
-			<div style={{
-				position: 'absolute',
-				top: 383,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				width: 326,
-				height: 74,
-				background: colors.blue_container,
-				borderRadius: 11,
-				border: `1px solid ${colors.black}`,
-				boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
-			zIndex: 40,
-		}}>
-		{/* Текст "capture mines: 1/3" - контур */}
-		<div style={{
-			...ButtonText({ position: { top: 12, left: 12 } }),
-			color: 'transparent',
-		} as React.CSSProperties}>
-			{t('map/mine/capture_mines', { captured: 1, total: 3 })}
-		</div>
-		{/* Текст "capture mines: 1/3" - заливка */}
-		<div style={{
-			...ButtonText({ position: { top: 12, left: 12 } }),
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none',
-			zIndex: 1,
-		} as React.CSSProperties}>
-			{t('map/mine/capture_mines', { captured: 1, total: 3 })}
-		</div>
-
-		{/* Текст "faction income: +8/hr" - контур */}
-		<div style={{
-			...ButtonText({ position: { top: 38, left: 12 } }),
-			color: 'transparent',
-		} as React.CSSProperties}>
-			{t('map/mine/faction_income', { income: 8 })}
-		</div>
-		{/* Текст "faction income: +8/hr" - заливка */}
-		<div style={{
-			...ButtonText({ position: { top: 38, left: 12 } }),
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none',
-			zIndex: 1,
-		} as React.CSSProperties}>
-			{t('map/mine/faction_income', { income: 8 })}
-		</div>
-			</div>
-
 			<Button 
 				text={t('map/mine/button_upgrade')} 
-				top={473} 
+				top={383} 
 				left={16} 
 				onClick={handleUpgrade} 
 				palette="green" 

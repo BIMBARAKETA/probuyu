@@ -4,7 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { BoldTitle, DonationThinTextFill, DonationThinTextStroke, MediumValueTextFill, MediumValueTextStroke, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TimeWithBg } from '../../../shared/widgets/status';
-import { NotifyBanner } from '../../../shared/widgets';
+import { NotifyBanner, ScrollPanel } from '../../../shared/widgets';
 import { createPortal } from 'react-dom';
 import coinIcon from '../../../assets/common/coin.png';
 import top1don from '../../../assets/profile_photos/top1don.jpg';
@@ -112,11 +112,11 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 }
 
 // Внутренний контейнер
-function InnerContainer({ currentLevel, upgradeTime, incomeBoost, earningsBoost, nextHp, progress }: { currentLevel: number; upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined; progress: number }): ReactElement {
+function InnerContainer({ currentLevel, upgradeTime, incomeBoost, earningsBoost, nextHp, progress, offsetTop = 0 }: { currentLevel: number; upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined; progress: number; offsetTop?: number }): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 132,
+			top: 132 - offsetTop,
 			left: 16,
 			width: 326,
 			height: 186,
@@ -386,12 +386,14 @@ function SecondInnerContainer({
     onSecondTransitionEnd,
     onThirdTransitionEnd,
     contributors,
+	offsetTop = 0,
 }: { 
     moveRightSecond: boolean; 
     moveDownThird: boolean; 
     onSecondTransitionEnd: (e: React.TransitionEvent<HTMLDivElement>) => void; 
     onThirdTransitionEnd: (e: React.TransitionEvent<HTMLDivElement>) => void;
     contributors: TileUpgradeContributor[];
+	offsetTop?: number;
 }): ReactElement {
     const { t } = useTranslation();
     const top3Contributors = contributors.slice(0, 3);
@@ -405,7 +407,7 @@ function SecondInnerContainer({
         // Невидимая обёртка-маска
         <div style={{
             position: 'absolute',
-            top: 334,
+            top: 334 - offsetTop,
             left: 15,
             width: 328,
             height: 222,
@@ -677,6 +679,10 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
 	const [isPressed, setIsPressed] = React.useState(false);
 	const [isExpanded, setIsExpanded] = React.useState(false);
+
+	const modalContentRef = React.useRef<HTMLDivElement>(null);
+	const [modalRenderedHeight, setModalRenderedHeight] = React.useState<number>(442 - 4);
+	const [modalRenderedWidth, setModalRenderedWidth] = React.useState<number>(358 - 4);
 	
 	// Вычисляем динамическую высоту модалки
 	const hasDonors = contributors.length > 0;
@@ -730,6 +736,24 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 	// Проверяем, достигнута ли цель
 	const isGoalReached = currentGoal >= maxGoal;
 
+	const CONTENT_TOP_OFFSET = 62; // чтобы не перекрывать заголовок/крестик
+	const BASE_MODAL_HEIGHT = isExpanded ? expandedModalHeight : 442;
+	const desiredScrollHeight = (BASE_MODAL_HEIGHT - 4) - CONTENT_TOP_OFFSET;
+	const scrollPanelBottomPadding = 0;
+	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET - scrollPanelBottomPadding;
+	const scrollPanelHeight = Math.min(desiredScrollHeight, Math.max(100, availableScrollHeight));
+
+	React.useEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		const ro = new ResizeObserver(([entry]) => {
+			setModalRenderedHeight(entry.contentRect.height);
+			setModalRenderedWidth(entry.contentRect.width);
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
+
 	const handleButtonClick = () => {
     	setIsExpanded(true);
     	// После растяжения модалки запускаем горизонтальное смещение второго контейнера (без вертикального этапа)
@@ -764,221 +788,242 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 			title={t('map/donation/title')}
 			titleFontSize={titleFontSize}
 		>
-			<TimeWithBg top={70} left={16} hours={hours} minutes={minutes} seconds={seconds} />
-			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} earningsBoost={earningsBoost} nextHp={nextHp} progress={progress} />
-			<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />
-		<SecondInnerContainer 
-                moveRightSecond={isSecondContainerMovingRight} 
-                moveDownThird={isThirdContainerMovingDown} 
-                onSecondTransitionEnd={handleSecondContainerTransitionEnd}
-                onThirdTransitionEnd={handleThirdContainerTransitionEnd}
-                contributors={contributors}
-            />
-			
-			{/* Если цель достигнута - показываем текст, иначе - кнопку */}
-			{isGoalReached ? (
-				<div style={{
-					position: 'absolute',
-					bottom: 16,
-					left: 16,
-					width: 326,
-					height: 48,
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-					padding: '0 12px',
-					zIndex: 50,
-				}}>
-			{/* Stroke слой */}
-			<div style={{
-				...BoldTitle(),
-				fontSize: 'calc(var(--font-size-button) + 2px)',
-				textAlign: 'center',
-				whiteSpace: 'normal',
-				wordWrap: 'break-word',
-				lineHeight: '1.2',
-				color: 'transparent',
-				WebkitTextStroke: `2.5px ${colors.black}`,
-				textStroke: `2.5px ${colors.black}`,
-				letterSpacing: '0px',
-				position: 'absolute',
-				top: 0,
-				left: 0,
-				right: 0,
-				zIndex: 1,
-			} as React.CSSProperties}>
-				{language === 'ru' ? 'Золото собрано. Дождитесь завершения улучшения клетки' : 'Gold collected. Wait for upgrade completion time'}
-			</div>
-			{/* Fill слой */}
-			<div style={{
-				...BoldTitle(),
-				fontSize: 'calc(var(--font-size-button) + 2px)',
-				textAlign: 'center',
-				whiteSpace: 'normal',
-				wordWrap: 'break-word',
-				lineHeight: '1.2',
-				color: colors.white,
-				WebkitTextStroke: '0 transparent',
-				textStroke: '0 transparent',
-				textShadow: 'none',
-				letterSpacing: '0px',
-				position: 'absolute',
-				top: 0,
-				left: 0,
-				right: 0,
-				zIndex: 2,
-			} as React.CSSProperties}>
-				{language === 'ru' ? 'Золото собрано. Дождитесь завершения улучшения клетки' : 'Gold collected. Wait for upgrade completion time'}
-			</div>
-				</div>
-			) : (
-			<button 
-				onMouseDown={() => setIsPressed(true)}
-				onMouseUp={() => setIsPressed(false)}
-				onMouseLeave={() => setIsPressed(false)}
-				onClick={buttonMode === 1 ? handleButtonClick : onOpenGoldContribution}
-				style={{
-					position: 'absolute',
-					bottom: 16,
-					left: 16,
-					width: 326,
-					height: 48,
-					borderRadius: 10,
-					border: `1px solid ${colors.black}`,
-					background: colors.blue_shadow,
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-					cursor: 'pointer',
-					overflow: 'hidden',
-					outline: 'none',
-					zIndex: 50,
-				}}
-			>
-				{/* Второй слой (glare) */}
-				<div style={{
-					position: 'absolute',
-					bottom: isPressed ? '-1px' : '3px',
-					left: '-1px',
-					width: 326,
-					height: 44,
-					borderRadius: 11,
-					background: colors.blue_bright_container, // Самый светлый синий
-					zIndex: 0.9,
-					transition: 'bottom 0.1s ease-out',
-				}} />
-				
-				{/* Третий слой с градиентом */}
-				<div style={{
-					position: 'absolute',
-					bottom: isPressed ? '0px' : '4px',
-					left: '-1px',
-					width: 326,
-					height: 56,
-					borderRadius: 10,
-					background: `linear-gradient(180deg, ${colors.blue_bright_container} 0%, ${colors.blue_bright_container} 15%, ${colors.blue_light_bright_container} 16%, ${colors.blue_light_bright_container} 100%)`,
-					zIndex: 1,
-					transition: 'bottom 0.1s ease-out',
-				}}>
-					{/* Внутренняя тень полукругом */}
-					<div style={{
-						position: 'absolute',
-						top: 'calc(15% - 8px)',
-						left: 0,
-						width: '100%',
-						height: 'calc(50% + 8px)',
-						borderRadius: '0 0 0 0',
-						background: `radial-gradient(ellipse at center top, ${colors.blue_elem_shadow_bright}80 0%, ${colors.blue_elem_shadow_bright}80 85%, transparent 86%)`,
-						pointerEvents: 'none'
-					}} />
-				</div>
-				
-				{/* Тексты кнопки (два слоя), оба обрезаются границами кнопки */}
-				<div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 2 }}>
-					{/* Стартовый текст (двухслойный) */}
-					<>
-						{/* Stroke слой */}
-						<div style={{
-							...BoldTitle(),
-							fontSize: 'calc(var(--font-size-button) + 6px)',
-							position: 'absolute',
-							top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
-							left: '50%',
-							transform: 'translate(-50%, -50%)',
-							whiteSpace: 'nowrap',
-							transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-							color: 'transparent',
-							WebkitTextStroke: `2.5px ${colors.black}`,
-							textStroke: `2.5px ${colors.black}`,
-							letterSpacing: '0px',
-							zIndex: 1,
-						} as React.CSSProperties}>
-							{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
-						</div>
-						{/* Fill слой */}
-						<div style={{
-							...BoldTitle(),
-							fontSize: 'calc(var(--font-size-button) + 6px)',
-							position: 'absolute',
-							top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
-							left: '50%',
-							transform: 'translate(-50%, -50%)',
-							whiteSpace: 'nowrap',
-							transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-							color: colors.white,
-							WebkitTextStroke: '0 transparent',
-							textStroke: '0 transparent',
-							textShadow: 'none',
-							letterSpacing: '0px',
-							zIndex: 2,
-						} as React.CSSProperties}>
-							{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
-						</div>
-					</>
+			<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
+				<ScrollPanel
+					top={CONTENT_TOP_OFFSET}
+					left={0}
+					width={modalRenderedWidth}
+					height={scrollPanelHeight}
+					noBorder
+				>
+					<div style={{ position: 'relative', height: desiredScrollHeight, overflow: 'hidden' }}>
+						<TimeWithBg top={70 - CONTENT_TOP_OFFSET} left={16} hours={hours} minutes={minutes} seconds={seconds} />
+						<InnerContainer
+							currentLevel={currentLevel}
+							upgradeTime={upgradeTime}
+							incomeBoost={incomeBoost}
+							earningsBoost={earningsBoost}
+							nextHp={nextHp}
+							progress={progress}
+							offsetTop={CONTENT_TOP_OFFSET}
+						/>
+						<SecondInnerContainer 
+							moveRightSecond={isSecondContainerMovingRight} 
+							moveDownThird={isThirdContainerMovingDown} 
+							onSecondTransitionEnd={handleSecondContainerTransitionEnd}
+							onThirdTransitionEnd={handleThirdContainerTransitionEnd}
+							contributors={contributors}
+							offsetTop={CONTENT_TOP_OFFSET}
+						/>
+						<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />
 					
-					{/* Новый текст (двухслойный) */}
-					<>
-						{/* Stroke слой */}
-						<div style={{
-							...BoldTitle(),
-							fontSize: 'calc(var(--font-size-button) + 6px)',
-							position: 'absolute',
-							top: isTextSwapped ? '50%' : '-50px',
-							left: '50%',
-							transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
-							whiteSpace: 'nowrap',
-							transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-							color: 'transparent',
-							WebkitTextStroke: `2.5px ${colors.black}`,
-							textStroke: `2.5px ${colors.black}`,
-							letterSpacing: '0px',
-							zIndex: 1,
-						} as React.CSSProperties}>
-							{t('map/donation/button_invest')}
-						</div>
-						{/* Fill слой */}
-						<div style={{
-							...BoldTitle(),
-							fontSize: 'calc(var(--font-size-button) + 6px)',
-							position: 'absolute',
-							top: isTextSwapped ? '50%' : '-50px',
-							left: '50%',
-							transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
-							whiteSpace: 'nowrap',
-							transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-							color: colors.white,
-							WebkitTextStroke: '0 transparent',
-							textStroke: '0 transparent',
-							textShadow: 'none',
-							letterSpacing: '0px',
-							zIndex: 2,
-						} as React.CSSProperties}>
-							{t('map/donation/button_invest')}
-						</div>
-					</>
-				</div>
-			</button>
-			)}
+						{/* Если цель достигнута - показываем текст, иначе - кнопку */}
+						{isGoalReached ? (
+							<div style={{
+								position: 'absolute',
+								bottom: 16,
+								left: 16,
+								width: 326,
+								height: 48,
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'center',
+								padding: '0 12px',
+								zIndex: 50,
+							}}>
+								{/* Stroke слой */}
+								<div style={{
+									...BoldTitle(),
+									fontSize: 'calc(var(--font-size-button) + 2px)',
+									textAlign: 'center',
+									whiteSpace: 'normal',
+									wordWrap: 'break-word',
+									lineHeight: '1.2',
+									color: 'transparent',
+									WebkitTextStroke: `2.5px ${colors.black}`,
+									textStroke: `2.5px ${colors.black}`,
+									letterSpacing: '0px',
+									position: 'absolute',
+									top: 0,
+									left: 0,
+									right: 0,
+									zIndex: 1,
+								} as React.CSSProperties}>
+									{language === 'ru' ? 'Золото собрано. Дождитесь завершения улучшения клетки' : 'Gold collected. Wait for upgrade completion time'}
+								</div>
+								{/* Fill слой */}
+								<div style={{
+									...BoldTitle(),
+									fontSize: 'calc(var(--font-size-button) + 2px)',
+									textAlign: 'center',
+									whiteSpace: 'normal',
+									wordWrap: 'break-word',
+									lineHeight: '1.2',
+									color: colors.white,
+									WebkitTextStroke: '0 transparent',
+									textStroke: '0 transparent',
+									textShadow: 'none',
+									letterSpacing: '0px',
+									position: 'absolute',
+									top: 0,
+									left: 0,
+									right: 0,
+									zIndex: 2,
+								} as React.CSSProperties}>
+									{language === 'ru' ? 'Золото собрано. Дождитесь завершения улучшения клетки' : 'Gold collected. Wait for upgrade completion time'}
+								</div>
+							</div>
+						) : (
+							<button 
+								onMouseDown={() => setIsPressed(true)}
+								onMouseUp={() => setIsPressed(false)}
+								onMouseLeave={() => setIsPressed(false)}
+								onClick={buttonMode === 1 ? handleButtonClick : onOpenGoldContribution}
+								style={{
+									position: 'absolute',
+									bottom: 16,
+									left: 16,
+									width: 326,
+									height: 48,
+									borderRadius: 10,
+									border: `1px solid ${colors.black}`,
+									background: colors.blue_shadow,
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									cursor: 'pointer',
+									overflow: 'hidden',
+									outline: 'none',
+									zIndex: 50,
+								}}
+							>
+								{/* Второй слой (glare) */}
+								<div style={{
+									position: 'absolute',
+									bottom: isPressed ? '-1px' : '3px',
+									left: '-1px',
+									width: 326,
+									height: 44,
+									borderRadius: 11,
+									background: colors.blue_bright_container, // Самый светлый синий
+									zIndex: 0.9,
+									transition: 'bottom 0.1s ease-out',
+								}} />
+								
+								{/* Третий слой с градиентом */}
+								<div style={{
+									position: 'absolute',
+									bottom: isPressed ? '0px' : '4px',
+									left: '-1px',
+									width: 326,
+									height: 56,
+									borderRadius: 10,
+									background: `linear-gradient(180deg, ${colors.blue_bright_container} 0%, ${colors.blue_bright_container} 15%, ${colors.blue_light_bright_container} 16%, ${colors.blue_light_bright_container} 100%)`,
+									zIndex: 1,
+									transition: 'bottom 0.1s ease-out',
+								}}>
+									{/* Внутренняя тень полукругом */}
+									<div style={{
+										position: 'absolute',
+										top: 'calc(15% - 8px)',
+										left: 0,
+										width: '100%',
+										height: 'calc(50% + 8px)',
+										borderRadius: '0 0 0 0',
+										background: `radial-gradient(ellipse at center top, ${colors.blue_elem_shadow_bright}80 0%, ${colors.blue_elem_shadow_bright}80 85%, transparent 86%)`,
+										pointerEvents: 'none'
+									}} />
+								</div>
+								
+								{/* Тексты кнопки (два слоя), оба обрезаются границами кнопки */}
+								<div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 2 }}>
+									{/* Стартовый текст (двухслойный) */}
+									<>
+										{/* Stroke слой */}
+										<div style={{
+											...BoldTitle(),
+											fontSize: 'calc(var(--font-size-button) + 6px)',
+											position: 'absolute',
+											top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
+											left: '50%',
+											transform: 'translate(-50%, -50%)',
+											whiteSpace: 'nowrap',
+											transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+											color: 'transparent',
+											WebkitTextStroke: `2.5px ${colors.black}`,
+											textStroke: `2.5px ${colors.black}`,
+											letterSpacing: '0px',
+											zIndex: 1,
+										} as React.CSSProperties}>
+											{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
+										</div>
+										{/* Fill слой */}
+										<div style={{
+											...BoldTitle(),
+											fontSize: 'calc(var(--font-size-button) + 6px)',
+											position: 'absolute',
+											top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
+											left: '50%',
+											transform: 'translate(-50%, -50%)',
+											whiteSpace: 'nowrap',
+											transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+											color: colors.white,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: 'none',
+											letterSpacing: '0px',
+											zIndex: 2,
+										} as React.CSSProperties}>
+											{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
+										</div>
+									</>
+									
+									{/* Новый текст (двухслойный) */}
+									<>
+										{/* Stroke слой */}
+										<div style={{
+											...BoldTitle(),
+											fontSize: 'calc(var(--font-size-button) + 6px)',
+											position: 'absolute',
+											top: isTextSwapped ? '50%' : '-50px',
+											left: '50%',
+											transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
+											whiteSpace: 'nowrap',
+											transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+											color: 'transparent',
+											WebkitTextStroke: `2.5px ${colors.black}`,
+											textStroke: `2.5px ${colors.black}`,
+											letterSpacing: '0px',
+											zIndex: 1,
+										} as React.CSSProperties}>
+											{t('map/donation/button_invest')}
+										</div>
+										{/* Fill слой */}
+										<div style={{
+											...BoldTitle(),
+											fontSize: 'calc(var(--font-size-button) + 6px)',
+											position: 'absolute',
+											top: isTextSwapped ? '50%' : '-50px',
+											left: '50%',
+											transform: isTextSwapped ? 'translate(-50%, -50%)' : 'translateX(-50%)',
+											whiteSpace: 'nowrap',
+											transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+											color: colors.white,
+											WebkitTextStroke: '0 transparent',
+											textStroke: '0 transparent',
+											textShadow: 'none',
+											letterSpacing: '0px',
+											zIndex: 2,
+										} as React.CSSProperties}>
+											{t('map/donation/button_invest')}
+										</div>
+									</>
+								</div>
+							</button>
+						)}
+					</div>
+				</ScrollPanel>
+			</div>
 			
 			{/* Уведомление */}
 			{notification && typeof document !== 'undefined' && createPortal(

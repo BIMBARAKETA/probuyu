@@ -14,6 +14,7 @@ export interface RenderData {
 	 * key формат: `tile:${tileId}` | `mine:${mineId}`
 	 */
 	immunityOutcomeByKey?: Record<string, 'win' | 'lose'>;
+	pendingReportKeys?: Set<string>; // Ключи клеток/шахт, для которых виджет еще не завершился
 	tileDamage: Record<string, number>; // tile_id/mine_id -> current HP
 	
 	// Fog of war: Set of visible tile IDs (если не передан, показываем всё)

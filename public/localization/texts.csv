@@ -298,7 +298,7 @@ map/faction/main_cell,главная клетка: {x} {y},main cell: {x} {y}
 map/faction/main_cell_unknown,главная клетка: ???,main cell: ???
 map/faction/upgrade_time,до улучшения главной клетки: {time},capital upgrade time: {time}
 map/faction/number_of_cells,количество клеток: {count},number of cells: {count}
-map/faction/number_of_mines,количество шахт: {count}/3,number of mines: {count}/3
+map/faction/number_of_mines,количество шахт: {count},number of mines: {count}
 map/faction/treasury,казна: {amount},treasury: {amount}
 map/faction/participants,Участники,participants
 map/faction/tasks,Задачи,tasks
@@ -314,10 +314,14 @@ map/faction/button_tax_management,Управление налогами,Tax mana
 map/faction/button_appointment,Назначение офицеров,Appointment of officers
 map/faction/button_upgrade_capital,Улучшить столицу,UPGRADE CAPITAL
 map/faction/button_upgrading,Уже улучшается,Already upgrading
+map/faction/button_upgrade_success,Успех!,Success!
+map/faction/button_upgrade_timer_label,До улучшения:,Upgrade in:
 map/faction/role_owner,владелец,owner
 map/faction/role_member,участник,member
 map/faction/upgrade_success,Столица успешно улучшена,capital successful upgraded
 map/faction/upgrade_failed,Не удалось улучшить столицу,Failed to upgrade capital
+map/faction/upgrade_error_max_level,Столица уже максимального уровня,Capital is already at max level
+map/faction/upgrade_error_not_owner,Только лидер фракции может улучшить столицу,Only the faction owner can upgrade the capital
 map/faction/create_task/title,СОЗДАТЬ ЗАДАЧУ,create task
 map/faction/create_task/label_title,название,title
 map/faction/create_task/placeholder_title,Введите название,Enter the title
@@ -479,6 +483,8 @@ notifications/map/goal_reached,Золото собрано,Goal reached
 notifications/map/enough_gold_collected,Золото собрано,Enough gold has been collected
 notifications/map/load_upgrade_failed,Не удалось загрузить данные улучшения,Failed to load upgrade data
 notifications/map/goal_reached_reload,Цель достигнута! Перезагрузите страницу для продолжения,Goal reached! Reload page to continue
+notifications/map/attack_cooldown,Атака будет доступна через {seconds} сек.,Attack available in {seconds} sec.
+notifications/map/defense_cooldown,Защита будет доступна через {seconds} сек.,Defense available in {seconds} sec.
 capture_report/you_lose,Ты проиграл,You lose
 capture_report/attack_failed,Атака не удалась,The attack has failed
 capture_report/you_win,Ты победил,You win

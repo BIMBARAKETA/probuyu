@@ -45,7 +45,7 @@ import DefendDefeatModal from './widgets/DefendDefeatModal';
 import ImmuneCapturedModal from './widgets/ImmuneCapturedModal';
 import ImmuneDefendedModal from './widgets/ImmuneDefendedModal';
 import { NotifyBanner } from '../../shared/widgets';
-// import CaptureReportWidget from '../../shared/widgets/CaptureReportWidget'; // Временно отключен
+import CaptureReportWidget from '../../shared/widgets/CaptureReportWidget';
 import DeclareWar from '../cell_info/Diplomacy_modals/DeclareWar';
 import SignPact from '../cell_info/Diplomacy_modals/SignPact';
 import Faction from '../main_menu/faction/Faction';
@@ -198,6 +198,20 @@ export default function MapScreen() {
 	const pendingBattleResultRef = useRef<Record<string, any>>({});
 	const immunityPublicOutcomeByKeyRef = useRef<Record<string, 'captured' | 'defended'>>({});
 	const [immunityOutcomeByKey, setImmunityOutcomeByKey] = useState<Record<string, 'win' | 'lose'>>({});
+	const [pendingReportKeys, setPendingReportKeys] = useState<Set<string>>(new Set()); // Клетки, для которых виджет еще не завершился
+	const [showCaptureReport, setShowCaptureReport] = useState<{
+		type: 'win' | 'lose';
+		tileId?: string;
+		mineId?: string;
+		key: string; // key формата "tile:ID" или "mine:ID" для обновления immunityOutcomeByKey
+	} | null>(null);
+	const [captureReportQueue, setCaptureReportQueue] = useState<Array<{
+		type: 'win' | 'lose';
+		tileId?: string;
+		mineId?: string;
+		key: string;
+	}>>([]);
+	const [mapViewport, setMapViewport] = useState<{ x: number; y: number; scale: number }>({ x: 0, y: 0, scale: 1 });
 	const tilesRef = useRef<ApiTile[]>([]);
 	const minesRef = useRef<ApiMine[]>([]);
 	const eventsRef = useRef<ApiEvent[]>([]);
@@ -383,25 +397,100 @@ export default function MapScreen() {
 		// For UI on the map: remember if WE won or lost this battle
 		const kind = payload.kind;
 		
+		// Извлекаем ID клетки или шахты из ключа (формат: "tile:ID" или "mine:ID")
+		const [type, id] = key.split(':');
 		const isWin = kind === 'capture_victory' || kind === 'defend_victory';
 		const isLose = kind === 'capture_defeat' || kind === 'defend_defeat';
 		
-		// Сразу обновляем immunityOutcomeByKey для показа иконки на карте
 		if (isWin) {
-			setImmunityOutcomeByKey(prev => ({
-				...prev,
-				[key]: 'win'
-			}));
-			console.log(`🎭 [Map Icons] Showing WIN icon for ${key}`);
+			// НЕ обновляем immunityOutcomeByKey сразу - это будет сделано после закрытия виджета
+			// Добавляем ключ в pendingReportKeys, чтобы иконка не появилась раньше времени
+			setPendingReportKeys(prev => new Set(prev).add(key));
+			// Добавляем виджет победы в очередь (макс 5 отчетов)
+			setCaptureReportQueue(prev => {
+				const newQueue = [...prev, {
+					type: 'win' as const,
+					tileId: type === 'tile' ? id : undefined,
+					mineId: type === 'mine' ? id : undefined,
+					key: key,
+				}];
+				
+				// Ограничиваем очередь до 5 отчетов
+				if (newQueue.length > 5) {
+					const removed = newQueue.shift()!;
+					console.log(`🎬 [CaptureReport Queue] Queue full (5), removing oldest report: ${removed.key}`);
+					// Для удаленного отчета сразу показываем иконку
+					setPendingReportKeys(prev => {
+						const next = new Set(prev);
+						next.delete(removed.key);
+						return next;
+					});
+					setImmunityOutcomeByKey(prev => ({
+						...prev,
+						[removed.key]: removed.type === 'win' ? 'win' : 'lose'
+					}));
+				}
+				
+				console.log(`🎬 [CaptureReport Queue] Adding WIN report to queue (${type}: ${id}), queue size: ${newQueue.length}`);
+				return newQueue;
+			});
 		} else if (isLose) {
-			setImmunityOutcomeByKey(prev => ({
-				...prev,
-				[key]: 'lose'
-			}));
-			console.log(`🎭 [Map Icons] Showing LOSE icon for ${key}`);
+			// НЕ обновляем immunityOutcomeByKey сразу - это будет сделано после закрытия виджета
+			// Добавляем ключ в pendingReportKeys, чтобы иконка не появилась раньше времени
+			setPendingReportKeys(prev => new Set(prev).add(key));
+			// Добавляем виджет поражения в очередь (макс 5 отчетов)
+			setCaptureReportQueue(prev => {
+				const newQueue = [...prev, {
+					type: 'lose' as const,
+					tileId: type === 'tile' ? id : undefined,
+					mineId: type === 'mine' ? id : undefined,
+					key: key,
+				}];
+				
+				// Ограничиваем очередь до 5 отчетов
+				if (newQueue.length > 5) {
+					const removed = newQueue.shift()!;
+					console.log(`🎬 [CaptureReport Queue] Queue full (5), removing oldest report: ${removed.key}`);
+					// Для удаленного отчета сразу показываем иконку
+					setPendingReportKeys(prev => {
+						const next = new Set(prev);
+						next.delete(removed.key);
+						return next;
+					});
+					setImmunityOutcomeByKey(prev => ({
+						...prev,
+						[removed.key]: removed.type === 'win' ? 'win' : 'lose'
+					}));
+				}
+				
+				console.log(`🎬 [CaptureReport Queue] Adding LOSE report to queue (${type}: ${id}), queue size: ${newQueue.length}`);
+				return newQueue;
+			});
 		}
 	}, []);
 
+
+	// Автоматически показываем следующий отчет из очереди
+	useEffect(() => {
+		// Если виджет не отображается и в очереди есть элементы
+		if (!showCaptureReport && captureReportQueue.length > 0) {
+			// Проверяем, можем ли показать виджет (только на MAP экране без модалок)
+			const canShowWidget = currentScreen === 'MAP' && modalType === 'basic';
+			
+			if (canShowWidget) {
+				const nextReport = captureReportQueue[0];
+				console.log(`🎬 [CaptureReport Queue] Showing next report from queue (${captureReportQueue.length} remaining)`);
+				// Показываем первый элемент из очереди
+				setShowCaptureReport(nextReport);
+				// Удаляем из очереди
+				setCaptureReportQueue(prev => prev.slice(1));
+			} else {
+				console.log(`🎬 [CaptureReport Queue] Waiting for MapScreen to open... (${captureReportQueue.length} reports in queue)`);
+				// Не показываем виджет - отчет остается в очереди
+				// Когда игрок вернется на карту, useEffect сработает снова
+			}
+		}
+	}, [showCaptureReport, captureReportQueue, currentScreen, modalType]);
 
 	// Auto modal transitions:
 	// - Only when a modal is ALREADY open (never auto-open modals just because WS came in background).
@@ -4070,7 +4159,7 @@ useEffect(() => {
 		try {
 			const cd = Math.max(0, Number((tile as any).attack_cooldown_seconds ?? 0));
 			if (cd > 0) {
-				setNotification({ text: `Атака будет доступна через ${cd} сек.`, palette: 'red' });
+				setNotification({ text: t('notifications/map/attack_cooldown', { seconds: cd }), palette: 'red' });
 				return;
 			}
 			// console.log(`🎯 Handling capture for tile: ${tile.id}`);
@@ -4199,7 +4288,7 @@ useEffect(() => {
 		try {
 			const cd = Math.max(0, Number((tile as any).defense_cooldown_seconds ?? 0));
 			if (cd > 0) {
-				setNotification({ text: `Защита будет доступна через ${cd} сек.`, palette: 'red' });
+				setNotification({ text: t('notifications/map/defense_cooldown', { seconds: cd }), palette: 'red' });
 				return;
 			}
 			// console.log(`🛡️ Handling defend for tile: ${tile.id}`);
@@ -4389,6 +4478,7 @@ useEffect(() => {
 		capitalIconByZone={capitalIconByZone}
 		clientFactionId={clientFactionId}
 		immunityOutcomeByKey={immunityOutcomeByKey}
+		pendingReportKeys={pendingReportKeys}
 		factions={factions}
 		tileDamage={tileDamage}
 		getBattleEventForTile={getBattleEventForTile}
@@ -4398,6 +4488,7 @@ useEffect(() => {
 		fogShaderEnabled={fogShaderEnabled}
 		onViewportChange={handleViewportChange}
 		onRenderComplete={handleRenderComplete}
+		onViewportChange={setMapViewport}
 		onRendererError={(err) => {
 			console.error('❌ [MapScreen] Renderer error:', err);
 			setError(err);
@@ -4405,25 +4496,64 @@ useEffect(() => {
 		}}
 	/>
 					
-					{/* Глобальное уведомление поверх всего интерфейса */}
-					{notification && (
-						<div style={{
-							position: 'fixed',
-							top: 110,
-							left: '50%',
-							transform: 'translateX(-50%)',
-							zIndex: 1000,
-							pointerEvents: 'none',
-						}}>
-							<NotifyBanner
-								text={notification.text}
-								palette={notification.palette}
-								isVisible={true}
-								onClose={() => setNotification(null)}
-								zIndex={1000}
+					{/* NotifyBanner перенесён в конец компонента для z-index поверх модалок */}
+					
+					{/* CaptureReportWidget при окончании боя */}
+					{showCaptureReport && (() => {
+						// Находим клетку или шахту для получения координат
+						let apiX = 0, apiY = 0;
+						if (showCaptureReport.tileId) {
+							const tile = tiles.find(t => t.id === showCaptureReport.tileId);
+							if (tile) {
+								apiX = tile.x;
+								apiY = tile.y;
+							}
+						} else if (showCaptureReport.mineId) {
+							const mine = mines.find(m => m.id === showCaptureReport.mineId);
+							if (mine) {
+								apiX = mine.x;
+								apiY = mine.y;
+							}
+						}
+						
+						return (
+							<CaptureReportWidget
+								type={showCaptureReport.type}
+								apiX={apiX}
+								apiY={apiY}
+								tileWidth={62}
+								tileHeight={41}
+								rows={rows}
+								viewX={mapViewport.x}
+								viewY={mapViewport.y}
+								viewScale={mapViewport.scale}
+								onIconShow={() => {
+									console.log(`🎭 [CaptureReport] onIconShow called (but icon will be shown on close)`);
+									
+									// Удаляем ключ из pendingReportKeys
+									setPendingReportKeys(prev => {
+										const next = new Set(prev);
+										next.delete(showCaptureReport.key);
+										return next;
+									});
+								}}
+								onClose={() => {
+									console.log(`🎬 [CaptureReport Queue] Report closed, queue has ${captureReportQueue.length} items`);
+									
+									// Обновляем immunityOutcomeByKey ПОСЛЕ закрытия виджета (теперь иконка появится)
+									const outcomeType = showCaptureReport.type === 'win' ? 'win' : 'lose';
+									setImmunityOutcomeByKey(prev => (
+										prev[showCaptureReport.key] === outcomeType 
+											? prev 
+											: { ...prev, [showCaptureReport.key]: outcomeType }
+									));
+									console.log(`🎭 [Map Icons] Icon shown for ${showCaptureReport.key}`);
+									
+									setShowCaptureReport(null);
+								}}
 							/>
-						</div>
-					)}
+						);
+					})()}
 		</div>
 
 
@@ -5879,6 +6009,26 @@ useEffect(() => {
 	{/* Season7Modal */}
 	{showSeason7Modal && (
 		<Season7Modal onClose={() => setShowSeason7Modal(false)} />
+	)}
+
+	{/* Глобальное уведомление поверх всего интерфейса (в конце DOM для z-index) */}
+	{notification && (
+		<div style={{
+			position: 'fixed',
+			top: 110,
+			left: '50%',
+			transform: 'translateX(-50%)',
+			zIndex: 1000,
+			pointerEvents: 'none',
+		}}>
+			<NotifyBanner
+				text={notification.text}
+				palette={notification.palette}
+				isVisible={true}
+				onClose={() => setNotification(null)}
+				zIndex={1000}
+			/>
+		</div>
 	)}
 	</div>
 );
