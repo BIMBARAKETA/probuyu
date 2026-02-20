@@ -7,11 +7,27 @@ player_header/referral,Рефералы,Referral
 player_header/settings,Настройки,Settings
 player_header/help,Помощь,Help
 player_header/help/what_is_gold,Что такое золото,What is gold
-player_header/help/what_is_gold_description,"Золото - это внутри-игровая валюта с помощью которой вы можете покупать админки, хуинки, тачки, хуячки","Gold is an in-game currency with which you can buy admins, stuff, cars, things"
+player_header/help/what_is_gold_description,"Золото — основная игровая валюта. Оно нужно для улучшений и покупок, которые ускоряют прогресс.","Gold is the main in-game currency used for upgrades and purchases that speed up progress."
 player_header/help/how_to_get_gold,Как получить золото,How to get gold
-player_header/help/how_to_get_gold_description,"Золото можно получить за выполнение заданий, победу в PvP сражениях, участие в ивентах, открытие сундуков и донат. Также золото можно получить от союзников по коалиции","Gold can be obtained by completing tasks, winning PvP battles, participating in events, opening chests and donations. Gold can also be received from coalition allies"
+player_header/help/how_to_get_gold_description,"Золото дают за активность в игре: захваты и победы, задания и события, сундуки и награды. Чем активнее играете — тем стабильнее доход.","Gold is earned from playing: captures and wins, tasks and events, chests and rewards. The more active you are, the steadier the income."
+player_header/help/how_to_spend_gold,На что тратить золото,How to spend gold
+player_header/help/how_to_spend_gold_description,"В начале выгоднее вкладываться в то, что увеличивает силу и доход (таланты/экономика). Избегайте импульсивных трат — копите на ключевые улучшения.","Early on it’s best to invest in power and income (talents/economy). Avoid impulse spending—save for key upgrades."
 player_header/help/show_video,Показать видео,Show video
 player_header/help/video_not_supported,Ваш браузер не поддерживает воспроизведение видео,Your browser does not support video playback
+player_header/help/map_and_territory,Карта и территория,Map and territory
+player_header/help/map_and_territory_description,"Клетки делятся на ваши, нейтральные и вражеские. Ваши клетки дают контроль и обычно расширяют видимость. Вне видимости действует туман войны — информация может быть неполной или устаревшей.","Tiles are yours, neutral, or enemy. Your tiles provide control and usually expand vision. Outside your vision is fog of war—information may be incomplete or outdated."
+player_header/help/capture_and_battle,Захват и бой,Capture and battle
+player_header/help/capture_and_battle_description,"Чтобы захватить клетку, вы атакуете нейтральную или вражескую территорию. На исход влияют ваши Атака и Защита, а также возможные ограничения/кулдауны. После успешной атаки клетка может получить временный иммунитет от повторных атак.","To capture a tile, you attack neutral or enemy territory. Outcome depends on your Attack and Defense and possible limits/cooldowns. After a successful attack, the tile may gain temporary immunity from repeated attacks."
+player_header/help/attack_and_defense,Атака и защита,Attack and defense
+player_header/help/attack_and_defense_description,"Атака повышает шанс/силу успешного захвата, Защита — удержание и сопротивление атакам. Основные источники роста: таланты, уровень и игровые улучшения.","Attack increases your capture power, Defense improves holding and resisting attacks. Main growth sources: talents, level, and upgrades."
+player_header/help/xp_and_level,Опыт и уровень,XP and level
+player_header/help/xp_and_level_description,"Опыт (XP) вы получаете за активные действия в игре. С ростом уровня открываются усиления (например, очки талантов), но требования по XP постепенно увеличиваются — поэтому прогресс может казаться медленнее.","You earn XP from active gameplay. Levels unlock power-ups (e.g., talent points), but XP requirements rise over time—so progress can feel slower."
+player_header/help/talents,Таланты,Talents
+player_header/help/talents_description,"Таланты усиливают ключевые параметры (атака/защита/экономика). Старайтесь собирать связки под ваш стиль игры. Ошибка — разбрасываться по всему дереву. Перераспределение доступно не всегда и имеет кулдаун.","Talents boost key stats (attack/defense/economy). Build synergies for your playstyle; don’t spread points too thin. Respec isn’t always available and has a cooldown."
+player_header/help/economy_and_income,Экономика и добыча,Economy and income
+player_header/help/economy_and_income_description,"Доход дают разные активности и источники на карте. Полезная рутина: забрать доступные награды, выполнить ежедневные цели, вложиться в улучшения, которые дают стабильный прирост.","Income comes from various activities and map sources. A good routine: collect rewards, do daily goals, and invest into upgrades that provide steady growth."
+player_header/help/factions,Фракции и кланы,Factions and clans
+player_header/help/factions_description,"Фракции дают совместные цели, помощь союзников и доступ к командным механикам (чат/дипломатия). Но важно соблюдать правила фракции и участвовать в общих действиях.","Factions provide shared goals, ally support, and team mechanics (chat/diplomacy). Follow faction rules and participate in group actions."
 player_header/help/capture_enemy_cell,Захват вражеской клетки,Capture enemy cell
 player_header/help/capture_enemy_cell_description,"При захвате нейтральной или вражеской клетки блаблаблабла блаблабла блаблабла","When capturing a neutral or enemy cell blablablabla blablabla blablabla"
 player_header/help/skip_tutorial_title,Пропуск обучения,Skip tutorial

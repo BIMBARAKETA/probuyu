@@ -94,7 +94,7 @@ export default function QnaButton({
         position: 'relative',
         width,
         height: currentHeight,
-        cursor: onClick ? 'pointer' : 'default',
+        cursor: 'pointer',
         transition: 'height 0.3s ease-in-out',
         overflow: 'hidden',
       } as React.CSSProperties}>

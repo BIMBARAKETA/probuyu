@@ -48,7 +48,7 @@ export default function ProfileModal({ onClose, username, level, experience, ava
     // { key: 'events', label: t('player_header/events'), icon: iconEvents, onClick: onOpenEvents },
     { key: 'economy', label: t('player_header/economy'), icon: iconEconomy, onClick: onOpenEconomy },
     { key: 'settings', label: t('player_header/settings'), icon: iconSettings, onClick: onOpenSettings },
-    // { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
+    { key: 'help', label: t('player_header/help'), icon: iconHelp, onClick: onOpenHelp },
     // { key: 'notify_debug', label: 'Notify Debug', icon: iconSettings, onClick: onOpenNotifyDebug }, // Используем iconSettings временно
   ];
   

@@ -16,6 +16,25 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
   const { t, language } = useTranslation();
   const isRussian = language === 'ru';
   const [videoModalOpen, setVideoModalOpen] = React.useState(false);
+  
+  const helpCards = [
+    { text: t('player_header/help/map_and_territory'), descriptionText: t('player_header/help/map_and_territory_description') },
+    { text: t('player_header/help/capture_and_battle'), descriptionText: t('player_header/help/capture_and_battle_description') },
+    { text: t('player_header/help/attack_and_defense'), descriptionText: t('player_header/help/attack_and_defense_description') },
+    { text: t('player_header/help/what_is_gold'), descriptionText: t('player_header/help/what_is_gold_description') },
+    { 
+      text: t('player_header/help/how_to_get_gold'),
+      descriptionText: t('player_header/help/how_to_get_gold_description'),
+      variant: 'with_video' as const,
+      videoButtonText: t('player_header/help/show_video'),
+      onVideoClick: () => setVideoModalOpen(true),
+    },
+    { text: t('player_header/help/how_to_spend_gold'), descriptionText: t('player_header/help/how_to_spend_gold_description') },
+    { text: t('player_header/help/xp_and_level'), descriptionText: t('player_header/help/xp_and_level_description') },
+    { text: t('player_header/help/talents'), descriptionText: t('player_header/help/talents_description') },
+    { text: t('player_header/help/economy_and_income'), descriptionText: t('player_header/help/economy_and_income_description') },
+    { text: t('player_header/help/factions'), descriptionText: t('player_header/help/factions_description') },
+  ];
 
   return (
     <>
@@ -76,43 +95,23 @@ export default function HelpModal({ onClose }: HelpModalProps): ReactElement {
             paddingBottom: 0,
           } as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
         >
-          {/* Кнопка "Что такое золото?" */}
-          <QnaButton
-            text={t('player_header/help/what_is_gold')}
-            descriptionText={t('player_header/help/what_is_gold_description')}
-            width={358}
-            height={52}
-            isRussian={isRussian}
-            variant="without_video"
-            onClick={() => {
-              // TODO: Добавить логику открытия информации о золоте
-              console.log('What is gold clicked');
-            }}
-          />
-
-          {/* Кнопка "Как получить золото?" */}
-          <div style={{ marginTop: 8 }}>
-            <QnaButton
-              text={t('player_header/help/how_to_get_gold')}
-              descriptionText={t('player_header/help/how_to_get_gold_description')}
-              width={358}
-              height={52}
-              isRussian={isRussian}
-              variant="with_video"
-              videoButtonText={t('player_header/help/show_video')}
-              onClick={() => {
-                // TODO: Добавить логику открытия информации о получении золота
-                console.log('How to get gold clicked');
-              }}
-              onVideoClick={() => {
-                setVideoModalOpen(true);
-              }}
-            />
-          </div>
+          {helpCards.map((card, idx) => (
+            <div key={`${card.text}-${idx}`} style={{ marginTop: idx === 0 ? 0 : 8 }}>
+              <QnaButton
+                text={card.text}
+                descriptionText={card.descriptionText}
+                width={358}
+                height={52}
+                isRussian={isRussian}
+                variant={card.variant ?? 'without_video'}
+                videoButtonText={card.videoButtonText}
+                onVideoClick={card.onVideoClick}
+              />
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Модалка с видео */}
       <VideoModal 
         isOpen={videoModalOpen}
         onClose={() => setVideoModalOpen(false)}

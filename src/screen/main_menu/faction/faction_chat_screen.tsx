@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useState, useRef, useEffect } from 'react';
+import { useMemo, useState, useRef, useEffect } from 'react';
 import { colors } from '../../../core/app_colors';
 import background from '../../../assets/main_menu/menu_background.png';
 import ChatMessageBubble from './widgets/chat/ChatMessageBubble';
@@ -28,14 +28,20 @@ interface Message {
 export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps = {}): ReactElement {
 	// console.log('🚀 FactionChatScreen mounted - VERSION 2.0');
 	
-	const { isUserInFaction, factionLoading } = useUserProfile();
+	const { profile, isUserInFaction, factionLoading } = useUserProfile();
 	const { setCurrentScreen } = useNavigation();
 	
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+	const currentUserIds = useMemo(() => {
+		const ids = new Set<string>();
+		if (profile?.id) ids.add(String(profile.id));
+		if (profile?.telegram_id !== undefined && profile?.telegram_id !== null) ids.add(String(profile.telegram_id));
+		return ids;
+	}, [profile?.id, profile?.telegram_id]);
+	const resolvedChatUserIdRef = useRef<string | null>(null);
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 	
 	// Faction data
@@ -68,10 +74,22 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 		return `${day}.${month} ${hours}:${minutes}`;
 	};
 
-	const convertApiMessage = (apiMsg: ApiChatMessage | MessageSentData, currentUserId: string | null): Message => {
+	const isMessageFromCurrentUser = (messageUserId: string | null, resolvedChatUserId?: string | null): boolean => {
+		if (!messageUserId) return false;
+		const uid = String(messageUserId);
+		if (resolvedChatUserId && uid === String(resolvedChatUserId)) return true;
+		return currentUserIds.has(uid);
+	};
+
+	const convertApiMessage = (
+		apiMsg: ApiChatMessage | MessageSentData,
+		opts?: { forceCurrentUser?: boolean; resolvedChatUserId?: string | null }
+	): Message => {
 		const createdAt = new Date(apiMsg.created_at);
 		const messageUserId = apiMsg.user_id;
-		const isCurrentUser = messageUserId === currentUserId;
+		const isCurrentUser =
+			opts?.forceCurrentUser ??
+			isMessageFromCurrentUser(messageUserId, opts?.resolvedChatUserId);
 		
 		// Определяем имя пользователя:
 		// 1. Если это текущий пользователь - "You"
@@ -100,37 +118,6 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			isUnknownUser,
 		};
 	};
-
-	// Загрузка currentUserId СРАЗУ при монтировании
-	useEffect(() => {
-		// console.log('✅ useEffect [LOAD USER ID] triggered!');
-		// console.log('🔐 Loading currentUserId from JWT...');
-		
-		// Отладка: проверяем все токены в localStorage
-		// console.log('📦 localStorage keys:', Object.keys(localStorage));
-		// console.log('📦 jwt:', localStorage.getItem('jwt'));
-		// console.log('📦 auth_token:', localStorage.getItem('auth_token'));
-		// console.log('📦 pxl_active_token:', localStorage.getItem('pxl_active_token'));
-		
-		try {
-			// Проверяем оба возможных ключа
-			let jwt = localStorage.getItem('jwt') || localStorage.getItem('auth_token');
-			// console.log('JWT exists?', !!jwt);
-			
-			if (jwt) {
-				const payload = JSON.parse(atob(jwt.split('.')[1]));
-				// console.log('JWT payload:', payload);
-				const userId = payload.sub || payload.user_id || payload.id;
-				// console.log('🔑 Loaded currentUserId from JWT:', userId);
-				setCurrentUserId(userId);
-			} else {
-				console.warn('⚠️ No JWT token found in localStorage');
-				console.warn('💡 Try selecting a user from Token Switcher in the top-left corner');
-			}
-		} catch (err) {
-			console.error('❌ Failed to decode JWT:', err);
-		}
-	}, []);
 
 	// Загрузка сообщений и данных фракции при монтировании
 	useEffect(() => {
@@ -165,11 +152,28 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			});
 			// console.log('📋 userIdToName map populated:', nameMap);
 			userIdToName.current = nameMap;
+			
+			// Резолвим "мой" user_id так, как он представлен в чате/фракции (members.user_id)
+			let resolvedChatUserId: string | null = null;
+			for (const member of membersResponse.members) {
+				if (currentUserIds.has(String(member.user_id))) {
+					resolvedChatUserId = member.user_id;
+					break;
+				}
+			}
+			// Фоллбек: если в профиле нет подходящего id/telegram_id, но имя уникально в списке — используем его
+			if (!resolvedChatUserId && profile?.first_name) {
+				const sameName = membersResponse.members.filter(m => (m.first_name ?? '').trim() === profile.first_name.trim());
+				if (sameName.length === 1) {
+					resolvedChatUserId = sameName[0].user_id;
+				}
+			}
+			resolvedChatUserIdRef.current = resolvedChatUserId;
 				
 			// Сообщения приходят с новыми сверху, разворачиваем для отображения
 			const convertedMessages = messagesResponse.messages
 				.reverse()
-				.map(msg => convertApiMessage(msg, currentUserId));
+				.map(msg => convertApiMessage(msg, { resolvedChatUserId }));
 				
 			setMessages(convertedMessages);
 			} catch (err) {
@@ -183,15 +187,15 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 		};
 
 		loadData();
-	}, [currentUserId]); // Загружаем сообщения ПОСЛЕ того, как currentUserId загрузится
+	}, [currentUserIds]); // Загружаем сообщения после появления идентификаторов пользователя
 
 	// WebSocket подключение для реал-тайм сообщений
 	useEffect(() => {
 		// console.log('✅ useEffect [WEBSOCKET HANDLER] triggered!');
 		// console.log('🔧 Setting up WebSocket handler, currentUserId:', currentUserId);
 		
-		if (!currentUserId) {
-			// console.log('⏳ Waiting for currentUserId to be loaded... (currentUserId is null/undefined)');
+		if (currentUserIds.size === 0) {
+			// console.log('⏳ Waiting for currentUserIds to be loaded...');
 			return;
 		}
 		
@@ -203,7 +207,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			// console.log('📨 WebSocket message handler called!', data);
 			
 			// Конвертируем и добавляем сообщение
-			const newMessage = convertApiMessage(data, currentUserId);
+			const newMessage = convertApiMessage(data, { resolvedChatUserId: resolvedChatUserIdRef.current });
 			
 			// console.log('✅ Converted message:', newMessage);
 			
@@ -236,17 +240,18 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			// 	onMessageSent: undefined
 			// });
 		};
-	}, [currentUserId]); // Пересоздаем обработчик при изменении currentUserId
+	}, [currentUserIds]); // Пересоздаем обработчик при изменении идентификаторов пользователя
 
 	const handleSendMessage = async (message: string) => {
 		if (!message.trim()) return;
 		
 		try {
 			// Отправляем сообщение через API
-			await chatApi.sendMessage(message);
-			
-			// Сообщение добавится автоматически через WebSocket
-			// Не добавляем здесь, чтобы отображать только после получения от сервера
+			const sentMessage = await chatApi.sendMessage(message);
+
+			// Сразу показываем сообщение (если WebSocket тоже пришлёт — дедуп по id не даст дубль)
+			const newMessage = convertApiMessage(sentMessage, { forceCurrentUser: true });
+			setMessages(prev => (prev.some(m => m.id === newMessage.id) ? prev : [...prev, newMessage]));
 		} catch (err) {
 			console.error('Failed to send message:', err);
 			setError(err instanceof Error ? err.message : 'Failed to send message');

@@ -1,5 +1,5 @@
 import { API_URL } from '../config';
-import { authUtils } from '../utils/auth';
+import { getAuthHeader } from '../mock/tokens';
 
 export interface ChatMessage {
 	id: string;
@@ -21,28 +21,9 @@ interface UpdateMessageRequest {
 	text: string;
 }
 
-const getAuthToken = (): string => {
-    // 1) Пробуем взять JWT, который кладёт auth.ts
-    try {
-        const jwt = typeof localStorage !== 'undefined' ? localStorage.getItem('jwt') : null;
-        if (jwt && jwt.trim() !== '') {
-            return jwt;
-        }
-    } catch {}
-
-    // 2) Фоллбек на util-ключ 'auth_token'
-    const token = authUtils.getToken();
-    if (token && token.trim() !== '') {
-        return token;
-    }
-
-    // 3) Нет токена
-    throw new Error('No auth token found. Please login first.');
-};
-
 const getHeaders = () => ({
 	'Content-Type': 'application/json',
-	'Authorization': `Bearer ${getAuthToken()}`,
+	Authorization: getAuthHeader(),
 });
 
 export const chatApi = {
