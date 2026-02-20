@@ -61,7 +61,7 @@ export class WebGLRenderer implements IMapRenderer {
 			canvas.addEventListener('webglcontextrestored', this.onContextRestored, false);
 			
 			// Создание hex grid менеджера с callback для принудительной перерисовки
-			this.hexGrid = new PixiHexGrid(this.app.stage, () => {
+			this.hexGrid = new PixiHexGrid(this.app.stage, this.app.renderer, () => {
 				// Принудительная перерисовка stage при обновлении таймеров
 				if (this.app) {
 					this.app.renderer.render(this.app.stage);

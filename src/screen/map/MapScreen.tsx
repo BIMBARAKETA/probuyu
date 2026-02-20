@@ -71,7 +71,7 @@ import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
 import yellowCapitalFlag from '../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
-import fogBgImage from '../../assets/map/fogbg.png';
+import fogBgImage from '../../assets/map/fogbg.webp';
 import { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 import EconomyModal from '../main_menu/economy/EconomyModal';
@@ -164,6 +164,8 @@ export default function MapScreen() {
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const fogBackgroundHostRef = useRef<HTMLDivElement | null>(null);
+	const fogBackgroundRafRef = useRef<number | null>(null);
+	const fogBackgroundPendingViewportRef = useRef<{ x: number; y: number; scale: number } | null>(null);
 
 	// Track which "map reload generation" has already reached ready, so switching back to MAP
 	// doesn't flash the Loading screen again.
@@ -4392,11 +4394,26 @@ useEffect(() => {
 	};
 
 	const handleViewportChange = useCallback((viewport: { x: number; y: number; scale: number }) => {
-		const host = fogBackgroundHostRef.current;
-		if (!host) return;
-		const bgSize = Math.max(1, FOG_BG_TILE_SIZE * viewport.scale);
-		host.style.backgroundPosition = `${-viewport.x}px ${-viewport.y}px`;
-		host.style.backgroundSize = `${Math.round(bgSize)}px ${Math.round(bgSize)}px`;
+		fogBackgroundPendingViewportRef.current = viewport;
+		if (fogBackgroundRafRef.current !== null) return;
+		fogBackgroundRafRef.current = window.requestAnimationFrame(() => {
+			fogBackgroundRafRef.current = null;
+			const host = fogBackgroundHostRef.current;
+			const pending = fogBackgroundPendingViewportRef.current;
+			if (!host || !pending) return;
+			const bgSize = Math.max(1, FOG_BG_TILE_SIZE * pending.scale);
+			host.style.backgroundPosition = `${-pending.x}px ${-pending.y}px`;
+			host.style.backgroundSize = `${bgSize}px ${bgSize}px`;
+		});
+	}, []);
+
+	useEffect(() => {
+		return () => {
+			if (fogBackgroundRafRef.current !== null) {
+				window.cancelAnimationFrame(fogBackgroundRafRef.current);
+				fogBackgroundRafRef.current = null;
+			}
+		};
 	}, []);
 	
 	// Keep the map canvas mounted to avoid flashing the background and reinitializing WebGL
@@ -4407,7 +4424,7 @@ useEffect(() => {
 		<div ref={fogBackgroundHostRef} style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', ...fogBackgroundStyle }}>
 			{/* Loading поверх всего пока карта инициализируется */}
 			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
-				<div style={{ position: 'fixed', inset: 0, zIndex: 10000, ...fogBackgroundStyle }}>
+				<div style={{ position: 'fixed', inset: 0, zIndex: 10000 }}>
 					<Loading loaded={loaded} total={total} />
 				</div>
 			)}
