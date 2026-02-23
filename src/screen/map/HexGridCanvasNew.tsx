@@ -691,18 +691,26 @@ useEffect(() => {
 	const container = containerRef.current;
 	if (!container) return;
 	
+	// Важно: эффект настраивается один раз, поэтому нельзя читать `canvasSize` из замыкания —
+	// оно будет устаревшим после первого resize. Храним предыдущий размер локально внутри эффекта.
+	let prevWidth = 0;
+	let prevHeight = 0;
+
 	const updateSize = () => {
 		const width = container.clientWidth;
 		const height = container.clientHeight;
 		
 		// Сохраняем старый размер для пересчета view
-		const oldWidth = canvasSize.width;
-		const oldHeight = canvasSize.height;
+		const oldWidth = prevWidth;
+		const oldHeight = prevHeight;
 		
 		// Предотвращаем бесконечный цикл: обновляем только если размер действительно изменился
 		if (width === oldWidth && height === oldHeight) {
 			return;
 		}
+
+		prevWidth = width;
+		prevHeight = height;
 		
 		setCanvasSize({ width, height });
 		

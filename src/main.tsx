@@ -27,7 +27,7 @@ if (window.Telegram?.WebApp) {
 }
 
 // Mobile viewport height fix for iOS Safari and Android Chrome
-let lastStableVhPx: string | null = null;
+let stableViewportHeightPx: number | null = null;
 
 function isTextInputFocused(): boolean {
   const ae = document.activeElement as HTMLElement | null;
@@ -36,22 +36,40 @@ function isTextInputFocused(): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || ae.isContentEditable;
 }
 
+function getPreferredViewportHeightPx(): number {
+  const tg = window.Telegram?.WebApp as any;
+  const tgStable = typeof tg?.viewportStableHeight === 'number' ? tg.viewportStableHeight : null;
+  if (tgStable && tgStable > 0) return tgStable;
+
+  return window.visualViewport?.height ?? window.innerHeight;
+}
+
 function setViewportHeight() {
   // В Telegram WebView / мобильных браузерах `window.resize` не всегда срабатывает на hide клавиатуры.
   // `visualViewport.height` надёжнее отражает реальную видимую область.
   //
-  // Но когда пользователь фокусируется на input/textarea, visualViewport уменьшается из‑за клавиатуры,
-  // и это сжимает игру. Поэтому "замораживаем" --vh на последнем стабильном значении,
-  // пока фокус в текстовом поле (клавиатура будет поверх, а не через resize игры).
-  if (isTextInputFocused() && lastStableVhPx) {
-    document.documentElement.style.setProperty('--vh', lastStableVhPx);
-    return;
+  // Но при открытии клавиатуры высота может резко "просесть" (и иногда resize прилетает раньше, чем focus),
+  // из‑за чего игра сжимается/ломает карту. Поэтому:
+  // - держим стабильную высоту (max/последняя нормальная)
+  // - не уменьшаем её на "клавиатурных" просадках
+  const viewportHeightPx = getPreferredViewportHeightPx();
+
+  if (stableViewportHeightPx == null) {
+    stableViewportHeightPx = viewportHeightPx;
   }
 
-  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-  const vh = viewportHeight * 0.01;
-  lastStableVhPx = `${vh}px`;
-  document.documentElement.style.setProperty('--vh', lastStableVhPx);
+  const keyboardLikeDrop =
+    isTextInputFocused() ||
+    viewportHeightPx < stableViewportHeightPx - 120; // порог: отличаем клавиатуру от мелких колебаний UI
+
+  const heightToUsePx = keyboardLikeDrop ? stableViewportHeightPx : viewportHeightPx;
+
+  if (!keyboardLikeDrop) {
+    stableViewportHeightPx = viewportHeightPx;
+  }
+
+  const vh = heightToUsePx * 0.01;
+  document.documentElement.style.setProperty('--vh', `${vh}px`);
 }
 
 // Set initial viewport height
@@ -61,6 +79,7 @@ setViewportHeight();
 window.addEventListener('resize', setViewportHeight);
 window.addEventListener('orientationchange', () => {
   // Delay to account for browser UI changes
+  stableViewportHeightPx = null;
   setTimeout(setViewportHeight, 100);
 });
 

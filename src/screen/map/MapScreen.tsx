@@ -4421,7 +4421,15 @@ useEffect(() => {
 	const isMapVisible = currentScreen === 'MAP' && !showChat;
 
 	return (
-		<div ref={fogBackgroundHostRef} style={{ height: '100vh', overflow: 'hidden', overscrollBehavior: 'contain', ...fogBackgroundStyle }}>
+		<div
+			ref={fogBackgroundHostRef}
+			style={{
+				height: 'calc(var(--vh, 1vh) * 100)',
+				overflow: 'hidden',
+				overscrollBehavior: 'contain',
+				...fogBackgroundStyle,
+			}}
+		>
 			{/* Loading поверх всего пока карта инициализируется */}
 			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
 				<div style={{ position: 'fixed', inset: 0, zIndex: 10000 }}>
