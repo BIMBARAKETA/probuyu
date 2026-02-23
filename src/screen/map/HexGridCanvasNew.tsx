@@ -469,7 +469,7 @@ React.useEffect(() => {
 		}
 		
 		// console.log('🔒 [DEBUG] Applying bounds constraints (fallback)');
-		setView(currentView => constrainView(currentView));
+		setView(currentView => constrainView(currentView, { preserveScale: true }));
 		boundsAppliedRef.current = true;
 	}, 500); // Fallback через 500мс
 	
@@ -902,7 +902,7 @@ useEffect(() => {
 			const bounds = (renderer as any).getViewportBounds();
 			if (!bounds || (bounds.minX === 0 && bounds.maxX === 0 && bounds.minY === 0 && bounds.maxY === 0)) return;
 
-			setView(currentView => constrainView(currentView));
+			setView(currentView => constrainView(currentView, { preserveScale: true }));
 			boundsAppliedRef.current = true;
 		});
 			})
@@ -1034,11 +1034,14 @@ useEffect(() => {
 		const dy = e.clientY - dragStart.y;
 		
 		// Движение одинаковое при любом масштабе (не делим на scale)
-		setView(prev => constrainView({
-			...prev,
-			x: prev.x - dx,
-			y: prev.y - dy,
-		}));
+		setView(prev => constrainView(
+			{
+				...prev,
+				x: prev.x - dx,
+				y: prev.y - dy,
+			},
+			{ preserveScale: true }
+		));
 		
 		setDragStart({ x: e.clientX, y: e.clientY });
 	}, [isDragging, dragStart, constrainView]);
