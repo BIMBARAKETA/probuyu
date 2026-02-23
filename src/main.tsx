@@ -27,12 +27,31 @@ if (window.Telegram?.WebApp) {
 }
 
 // Mobile viewport height fix for iOS Safari and Android Chrome
+let lastStableVhPx: string | null = null;
+
+function isTextInputFocused(): boolean {
+  const ae = document.activeElement as HTMLElement | null;
+  if (!ae) return false;
+  const tag = ae.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || ae.isContentEditable;
+}
+
 function setViewportHeight() {
   // В Telegram WebView / мобильных браузерах `window.resize` не всегда срабатывает на hide клавиатуры.
   // `visualViewport.height` надёжнее отражает реальную видимую область.
+  //
+  // Но когда пользователь фокусируется на input/textarea, visualViewport уменьшается из‑за клавиатуры,
+  // и это сжимает игру. Поэтому "замораживаем" --vh на последнем стабильном значении,
+  // пока фокус в текстовом поле (клавиатура будет поверх, а не через resize игры).
+  if (isTextInputFocused() && lastStableVhPx) {
+    document.documentElement.style.setProperty('--vh', lastStableVhPx);
+    return;
+  }
+
   const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
   const vh = viewportHeight * 0.01;
-  document.documentElement.style.setProperty('--vh', `${vh}px`);
+  lastStableVhPx = `${vh}px`;
+  document.documentElement.style.setProperty('--vh', lastStableVhPx);
 }
 
 // Set initial viewport height
