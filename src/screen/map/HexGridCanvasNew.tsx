@@ -220,15 +220,22 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	}, [apiTiles, mines, mapDimensions]);
 	
 	// Function to constrain view within map bounds
-	const constrainView = useCallback((view: { x: number; y: number; scale: number }) => {
+	const constrainView = useCallback((
+		view: { x: number; y: number; scale: number },
+		options?: { preserveScale?: boolean }
+	) => {
 		// В моковом режиме отключаем все ограничения
 		if (MOCK_MODE) {
 			// console.log('🔒 [DEBUG] constrainView: MOCK_MODE, no constraints');
 			return view;
 		}
 		
+		const preserveScale = options?.preserveScale === true;
+
 		// Constrain scale
-		const constrainedScale = Math.max(minScale, Math.min(MAX_SCALE, view.scale));
+		const constrainedScale = preserveScale
+			? Math.min(MAX_SCALE, view.scale)
+			: Math.max(minScale, Math.min(MAX_SCALE, view.scale));
 		
 		// Получаем границы допустимой области видимости из renderer (красный прямоугольник)
 		const renderer = rendererManagerRef.current?.getRenderer();
@@ -263,7 +270,10 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		const minAllowedScale = Math.max(minScaleX, minScaleY);
 		
 		// Ограничиваем scale: не меньше minAllowedScale, не больше MAX_SCALE
-		const finalConstrainedScale = Math.max(minAllowedScale, Math.min(MAX_SCALE, view.scale));
+		// При resize (например, из‑за клавиатуры) не хотим авто‑увеличения масштаба — иначе карта "растягивается".
+		const finalConstrainedScale = preserveScale
+			? constrainedScale
+			: Math.max(minAllowedScale, Math.min(MAX_SCALE, constrainedScale));
 		
 		// console.log('🔒 [DEBUG] constrainView called:', {
 		// 	inputView: { x: view.x.toFixed(0), y: view.y.toFixed(0), scale: view.scale.toFixed(2) },
@@ -733,7 +743,10 @@ useEffect(() => {
 			const newX = centerWorldX * currentView.scale - width / 2;
 			const newY = centerWorldY * currentView.scale - height / 2;
 			
-			return constrainView({ x: newX, y: newY, scale: currentView.scale });
+			return constrainView(
+				{ x: newX, y: newY, scale: currentView.scale },
+				{ preserveScale: true }
+			);
 		});
 		}
 	};
