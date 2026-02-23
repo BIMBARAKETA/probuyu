@@ -108,6 +108,16 @@ export class PixiHexGrid {
 	private fogMaskBoundaryBlurFilter: PIXI.BlurFilter | null = null;
 	private fogMaskBlurFilter: PIXI.BlurFilter | null = null;
 	private fogMaskDirty: boolean = false;
+	private fogMaskGeometryDirty: boolean = true;
+	private fogMaskVisibleCellsWorld: Array<{ x: number; y: number }> = [];
+	private fogMaskBoundaryChainsWorld: Array<Array<{
+		x: number;
+		y: number;
+		outwardX: number;
+		outwardY: number;
+		toothRoll: number;
+		toothScale: number;
+	}>> = [];
 
 	// Позиции океанских тайлов (для включения в fog overlay)
 	private oceanTilePositions: Array<{x: number, y: number}> = [];
@@ -916,6 +926,9 @@ export class PixiHexGrid {
 			this.fogEdgeContainer.blendMode = 'normal';
 			this.worldContainer.mask = null;
 			this.fogMaskDirty = false;
+			this.fogMaskGeometryDirty = true;
+			this.fogMaskVisibleCellsWorld = [];
+			this.fogMaskBoundaryChainsWorld = [];
 			const oldEdge = this.fogEdgeContainer.removeChildren();
 			oldEdge.forEach(child => child.destroy());
 			this.fogEdgeLayerGraphics = [];
@@ -953,6 +966,7 @@ export class PixiHexGrid {
 
 		this.syncFogToViewport();
 		this.fogMaskDirty = true;
+		this.fogMaskGeometryDirty = true;
 		this.rebuildFogAlphaMask(_tiles, _mines, _clientFactionId);
 	}
 
@@ -1048,20 +1062,12 @@ export class PixiHexGrid {
 			return;
 		}
 
-		const visibleKeys = new Set<string>();
-		for (const tile of tiles) {
-			if (this.isTileVisibleForFog(tile, clientFactionId)) {
-				visibleKeys.add(`${tile.x},${tile.y}`);
-			}
-		}
-		for (const mine of mines) {
-			if (this.isMineVisibleForFog(mine, clientFactionId)) {
-				visibleKeys.add(`${mine.x},${mine.y}`);
-			}
+		if (this.fogMaskGeometryDirty) {
+			this.recomputeFogMaskGeometry(tiles, mines, clientFactionId);
 		}
 
 		// Защита: если fog-данные еще не пришли/пустые, не клипаем весь world.
-		if (visibleKeys.size === 0) {
+		if (this.fogMaskVisibleCellsWorld.length === 0) {
 			this.worldContainer.mask = null;
 			if (this.fogMaskDebugSprite) {
 				this.fogMaskDebugSprite.visible = false;
@@ -1071,41 +1077,13 @@ export class PixiHexGrid {
 		}
 
 		this.fogMaskGraphics.clear();
-		const parsedVisible: Array<{ x: number; y: number; boundary: boolean }> = [];
-		const boundaryOutwardByKey = new Map<string, { x: number; y: number }>();
-		for (const key of visibleKeys) {
-			const [xRaw, yRaw] = key.split(',');
-			const x = Number(xRaw);
-			const y = Number(yRaw);
-			let missingNeighbors = 0;
-			let outwardX = 0;
-			let outwardY = 0;
-			for (const n of this.getHexNeighbors(x, y)) {
-				if (!visibleKeys.has(`${n.x},${n.y}`)) {
-					missingNeighbors += 1;
-					const currentWorld = this.apiCoordsToScreen(x, y);
-					const missingWorld = this.apiCoordsToScreen(n.x, n.y);
-					const dx = missingWorld.x - currentWorld.x;
-					const dy = missingWorld.y - currentWorld.y;
-					const len = Math.hypot(dx, dy) || 1;
-					outwardX += dx / len;
-					outwardY += dy / len;
-				}
-			}
-			const boundary = missingNeighbors >= 1;
-			parsedVisible.push({ x, y, boundary });
-			if (boundary) {
-				const outLen = Math.hypot(outwardX, outwardY) || 1;
-				boundaryOutwardByKey.set(key, { x: outwardX / outLen, y: outwardY / outLen });
-			}
-		}
 
 		// База маски: ВСЕ видимые гексы полностью открывают карту.
 		this.fogMaskGraphics.beginPath();
 		// Расширяем маску, чтобы она покрывала контур тайла целиком и не оставляла "ореол" на стыках.
 		const zoomScale = Math.max(0.0001, this.viewScale);
 		const innerScale = zoomScale * 1.1;
-		for (const cell of parsedVisible) {
+		for (const cell of this.fogMaskVisibleCellsWorld) {
 			const world = this.apiCoordsToScreen(cell.x, cell.y);
 			const screenX = world.x * this.viewScale - this.viewX;
 			const screenY = world.y * this.viewScale - this.viewY;
@@ -1113,18 +1091,21 @@ export class PixiHexGrid {
 		}
 		this.fogMaskGraphics.fill({ color: 0xffffff, alpha: 1.0 });
 
-		// Граница: линия по центрам boundary-гексов, которая частично вычитает alpha (до ~0.5).
-		const boundaryCells = parsedVisible.filter((c) => c.boundary).map((c) => ({ x: c.x, y: c.y }));
-		const boundaryChains = this.buildBoundaryChains(boundaryCells);
+		// Граница: geometry уже посчитана в world-space, здесь только быстрый redraw в screen-space.
+		const boundaryChains = this.fogMaskBoundaryChainsWorld;
 		this.fogMaskBoundaryGraphics.clear();
 		const boundaryGraphics = this.fogMaskBoundaryGraphics;
 		// Безопасный режим: мягкий, но не агрессивный erase, чтобы не "съедать" всю видимую область.
 		// ВАЖНО: boundary-градиент должен масштабироваться вместе с mask-геометрией,
 		// иначе на противоположном краю при zoom появляется визуальный сдвиг.
-		const eraseWidthPx = (this.isLikelyMobileDevice() ? 72 : 72) * zoomScale;
+		const eraseWidthPx = (this.isLikelyMobileDevice() ? 82 : 82) * zoomScale;
 		// Добавляем больше "полос" в том же наружном направлении для более выраженного градиента.
 		const gradientSteps = this.isLikelyMobileDevice() ? 16 : 16;
 		const outwardMaxOffsetPx = (this.isLikelyMobileDevice() ? 24 : 20) * zoomScale;
+		// Включаем редкие статичные "вылазящие" зубцы по deterministic hash (без анимации).
+		const toothProbability = this.isLikelyMobileDevice() ? 0.0 : 0.0;
+		const toothHeightPx = (this.isLikelyMobileDevice() ? 18 : 24) * zoomScale;
+		const edgeJitterPx = (this.isLikelyMobileDevice() ? 32.5 : 32.5) * zoomScale;
 		boundaryGraphics.filters = [];
 		for (let step = 0; step < gradientSteps; step += 1) {
 			const t = gradientSteps <= 1 ? 1 : step / (gradientSteps - 1);
@@ -1134,15 +1115,49 @@ export class PixiHexGrid {
 			for (const chain of boundaryChains) {
 				if (chain.length < 2) continue;
 				boundaryGraphics.beginPath();
+				let prevSx = 0;
+				let prevSy = 0;
+				let prevOutX = 0;
+				let prevOutY = 0;
 				chain.forEach((cell, idx) => {
 					const world = this.apiCoordsToScreen(cell.x, cell.y);
 					const baseX = world.x * this.viewScale - this.viewX;
 					const baseY = world.y * this.viewScale - this.viewY;
-					const outward = boundaryOutwardByKey.get(`${cell.x},${cell.y}`) || { x: 0, y: 0 };
-					const sx = baseX + outward.x * offsetPx;
-					const sy = baseY + outward.y * offsetPx;
-					if (idx === 0) boundaryGraphics.moveTo(sx, sy);
-					else boundaryGraphics.lineTo(sx, sy);
+					const outward = { x: cell.outwardX, y: cell.outwardY };
+					// Лёгкая статичная "шероховатость" контура: без таймера и пересчёта геометрии.
+					const jitterSigned =
+						(cell.toothRoll * 2.0 - 1.0) *
+						edgeJitterPx *
+						(0.45 + cell.toothScale * 0.55) *
+						(1.0 - t * 0.65);
+					const sx = baseX + outward.x * (offsetPx + jitterSigned);
+					const sy = baseY + outward.y * (offsetPx + jitterSigned);
+					if (idx === 0) {
+						boundaryGraphics.moveTo(sx, sy);
+						prevSx = sx;
+						prevSy = sy;
+						prevOutX = outward.x;
+						prevOutY = outward.y;
+						return;
+					}
+					const avgOutX = prevOutX + outward.x;
+					const avgOutY = prevOutY + outward.y;
+					const avgLen = Math.hypot(avgOutX, avgOutY) || 1;
+					const segOutX = avgOutX / avgLen;
+					const segOutY = avgOutY / avgLen;
+					const shouldAddTooth = cell.toothRoll < toothProbability;
+					if (shouldAddTooth) {
+						// Локальный "зубец": пик наружу в середине сегмента.
+						const midX = (prevSx + sx) * 0.5;
+						const midY = (prevSy + sy) * 0.5;
+						const toothOut = toothHeightPx * cell.toothScale * (1.0 - t * 0.45);
+						boundaryGraphics.lineTo(midX + segOutX * toothOut, midY + segOutY * toothOut);
+					}
+					boundaryGraphics.lineTo(sx, sy);
+					prevSx = sx;
+					prevSy = sy;
+					prevOutX = outward.x;
+					prevOutY = outward.y;
 				});
 				const first = chain[0];
 				const last = chain[chain.length - 1];
@@ -1150,8 +1165,16 @@ export class PixiHexGrid {
 					const w0 = this.apiCoordsToScreen(first.x, first.y);
 					const baseX0 = w0.x * this.viewScale - this.viewX;
 					const baseY0 = w0.y * this.viewScale - this.viewY;
-					const out0 = boundaryOutwardByKey.get(`${first.x},${first.y}`) || { x: 0, y: 0 };
-					boundaryGraphics.lineTo(baseX0 + out0.x * offsetPx, baseY0 + out0.y * offsetPx);
+					const out0 = { x: first.outwardX, y: first.outwardY };
+					const firstJitterSigned =
+						(first.toothRoll * 2.0 - 1.0) *
+						edgeJitterPx *
+						(0.45 + first.toothScale * 0.55) *
+						(1.0 - t * 0.65);
+					boundaryGraphics.lineTo(
+						baseX0 + out0.x * (offsetPx + firstJitterSigned),
+						baseY0 + out0.y * (offsetPx + firstJitterSigned)
+					);
 				}
 				boundaryGraphics.stroke({
 					width: eraseWidthPx,
@@ -1178,6 +1201,76 @@ export class PixiHexGrid {
 		}
 		this.worldContainer.mask = this.fogMaskSprite;
 		this.fogMaskDirty = false;
+	}
+
+	private recomputeFogMaskGeometry(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null): void {
+		const visibleKeys = new Set<string>();
+		for (const tile of tiles) {
+			if (this.isTileVisibleForFog(tile, clientFactionId)) {
+				visibleKeys.add(`${tile.x},${tile.y}`);
+			}
+		}
+		for (const mine of mines) {
+			if (this.isMineVisibleForFog(mine, clientFactionId)) {
+				visibleKeys.add(`${mine.x},${mine.y}`);
+			}
+		}
+
+		if (visibleKeys.size === 0) {
+			this.fogMaskVisibleCellsWorld = [];
+			this.fogMaskBoundaryChainsWorld = [];
+			this.fogMaskGeometryDirty = false;
+			return;
+		}
+
+		const visibleCells: Array<{ x: number; y: number; boundary: boolean }> = [];
+		const boundaryOutwardByKey = new Map<string, { x: number; y: number }>();
+		for (const key of visibleKeys) {
+			const [xRaw, yRaw] = key.split(',');
+			const x = Number(xRaw);
+			const y = Number(yRaw);
+			let missingNeighbors = 0;
+			let outwardX = 0;
+			let outwardY = 0;
+			for (const n of this.getHexNeighbors(x, y)) {
+				if (!visibleKeys.has(`${n.x},${n.y}`)) {
+					missingNeighbors += 1;
+					const currentWorld = this.apiCoordsToScreen(x, y);
+					const missingWorld = this.apiCoordsToScreen(n.x, n.y);
+					const dx = missingWorld.x - currentWorld.x;
+					const dy = missingWorld.y - currentWorld.y;
+					const len = Math.hypot(dx, dy) || 1;
+					outwardX += dx / len;
+					outwardY += dy / len;
+				}
+			}
+			const boundary = missingNeighbors >= 1;
+			visibleCells.push({ x, y, boundary });
+			if (boundary) {
+				const outLen = Math.hypot(outwardX, outwardY) || 1;
+				boundaryOutwardByKey.set(key, { x: outwardX / outLen, y: outwardY / outLen });
+			}
+		}
+
+		this.fogMaskVisibleCellsWorld = visibleCells.map((c) => ({ x: c.x, y: c.y }));
+		const boundaryCells = visibleCells.filter((c) => c.boundary).map((c) => ({ x: c.x, y: c.y }));
+		const boundaryChains = this.buildBoundaryChains(boundaryCells);
+		this.fogMaskBoundaryChainsWorld = boundaryChains.map((chain) =>
+			chain.map((cell) => {
+				const outward = boundaryOutwardByKey.get(`${cell.x},${cell.y}`) || { x: 0, y: 0 };
+				const toothRoll = this.edgeNoiseHash(cell.x * 31, cell.y * 29, 307);
+				const toothScale = 0.55 + this.edgeNoiseHash(cell.x * 37, cell.y * 41, 331) * 0.7;
+				return {
+					x: cell.x,
+					y: cell.y,
+					outwardX: outward.x,
+					outwardY: outward.y,
+					toothRoll,
+					toothScale,
+				};
+			})
+		);
+		this.fogMaskGeometryDirty = false;
 	}
 
 	private isTileVisibleForFog(tile: ApiTile, clientFactionId: string | null): boolean {
