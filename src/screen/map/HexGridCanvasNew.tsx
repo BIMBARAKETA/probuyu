@@ -706,7 +706,30 @@ useEffect(() => {
 	let prevWidth = 0;
 	let prevHeight = 0;
 
+	const isKeyboardLikelyOpen = () => {
+		const ae = document.activeElement as HTMLElement | null;
+		const focused =
+			!!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+
+		const tg = (window as any).Telegram?.WebApp;
+		const stableH =
+			typeof tg?.viewportStableHeight === 'number' && tg.viewportStableHeight > 0
+				? tg.viewportStableHeight
+				: null;
+		const vvH = window.visualViewport?.height ?? null;
+
+		// В Telegram/мобильных WebView при клавиатуре часто уменьшается visualViewport.height.
+		// На этот период мы НЕ ресайзим карту, чтобы избежать "растягивания" после закрытия.
+		const keyboardDrop = stableH && vvH ? vvH < stableH - 120 : false;
+
+		return focused || keyboardDrop;
+	};
+
 	const updateSize = () => {
+		// Клавиатура должна быть "поверх" карты, а не через resize карты.
+		// Поэтому игнорируем resize события, пока клавиатура открыта/активен ввод.
+		if (isKeyboardLikelyOpen()) return;
+
 		const width = container.clientWidth;
 		const height = container.clientHeight;
 		
