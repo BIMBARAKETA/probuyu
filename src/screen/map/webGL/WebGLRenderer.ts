@@ -227,6 +227,19 @@ export class WebGLRenderer implements IMapRenderer {
 		this.app.renderer.render(this.app.stage);
 	}
 	
+	/**
+	 * Остановить/возобновить ticker. При переключении вкладки — останавливаем рендер,
+	 * чтобы не тратить память/GPU на невидимую карту.
+	 */
+	setRenderLoopActive(active: boolean): void {
+		if (!this.app) return;
+		if (active) {
+			this.app.ticker.start();
+		} else {
+			this.app.ticker.stop();
+		}
+	}
+	
 	
 	/**
 	 * Обработчик потери контекста

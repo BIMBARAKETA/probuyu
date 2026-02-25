@@ -40,6 +40,7 @@ interface HexGridCanvasProps {
 	onRenderComplete?: () => void; // Callback когда карта полностью отрисована
 	onViewportChange?: (viewport: { x: number; y: number; scale: number }) => void; // Callback при изменении viewport
 	onRendererError?: (error: string) => void; // Callback если рендерер не смог инициализироваться
+	isMapVisible?: boolean; // Остановить ticker при скрытой карте (переключение вкладок) — экономия памяти
 }
 
 /**
@@ -66,6 +67,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		onRenderComplete,
 		onViewportChange,
 		onRendererError,
+		isMapVisible = true,
 	} = props;
 	
 	// Canvas reference
@@ -837,6 +839,15 @@ useEffect(() => {
 			}
 		}
 	}, [rendererStatus, view.x, view.y, view.scale, canvasSize.width, canvasSize.height]);
+
+	// ОПТИМИЗАЦИЯ: при переключении вкладки останавливаем Pixi ticker — не тратим память/GPU на невидимую карту
+	useEffect(() => {
+		if (rendererStatus !== 'ready') return;
+		const renderer = rendererManagerRef.current?.getRenderer();
+		if (renderer && 'setRenderLoopActive' in renderer) {
+			(renderer as { setRenderLoopActive: (v: boolean) => void }).setRenderLoopActive(isMapVisible);
+		}
+	}, [isMapVisible, rendererStatus]);
 
 	// Полное обновление данных - срабатывает только при изменении tiles/mines/factions
 	// ВАЖНО: events и tileDamage НЕ в зависимостях (они меняются каждую секунду!)

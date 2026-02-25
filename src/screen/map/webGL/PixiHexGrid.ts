@@ -99,12 +99,11 @@ export class PixiHexGrid {
 	private lastFogEdgeAnimateMs: number = 0;
 	private fogEdgeEllipseSegments: number = 14;
 	private worldIsolationResolution: number = 1;
-	private fogMaskTexture: PIXI.RenderTexture | null = null;
+	/** Текстура маски тумана. Canvas 2D вместо Pixi Graphics — обходим утечку в Pixi v8 _graphicsBatchesHash/_gpuContextHash */
+	private fogMaskTexture: PIXI.Texture | null = null;
+	private fogMaskCanvas: HTMLCanvasElement | null = null;
 	private fogMaskSprite: PIXI.Sprite | null = null;
 	private fogMaskDebugSprite: PIXI.Sprite | null = null;
-	private fogMaskDrawContainer: PIXI.Container | null = null;
-	private fogMaskGraphics: PIXI.Graphics | null = null;
-	private fogMaskBoundaryGraphics: PIXI.Graphics | null = null;
 	private fogMaskBoundaryBlurFilter: PIXI.BlurFilter | null = null;
 	private fogMaskBlurFilter: PIXI.BlurFilter | null = null;
 	private fogMaskDirty: boolean = false;
@@ -127,6 +126,10 @@ export class PixiHexGrid {
 
 	// Кэш данных для предотвращения лишних перерисовок
 	private lastDataHash: string = '';
+	// Throttle Canvas 2D fog mask — дорогая операция при каждом pan (сотни path/stroke)
+	private lastFogMaskRebuildTime: number = 0;
+	private static readonly FOG_MASK_REBUILD_INTERVAL_MS = 10; // ~25 fps маски
+	private static readonly FOG_MASK_RESOLUTION = 0.5; // Рисуем в 0.5x — в 4 раза меньше пикселей, быстрее
 	
 	// Границы допустимой области видимости (для ограничения камеры)
 	private viewportBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
@@ -227,7 +230,11 @@ export class PixiHexGrid {
 		this.syncFogToViewport();
 		this.syncWorldIsolationFilter();
 		if (this.fogShaderEnabled) {
-			this.rebuildFogAlphaMask(this.currentTiles, this.currentMines, this.currentClientFactionId ?? null);
+			const now = performance.now();
+			if (now - this.lastFogMaskRebuildTime >= PixiHexGrid.FOG_MASK_REBUILD_INTERVAL_MS) {
+				this.lastFogMaskRebuildTime = now;
+				this.rebuildFogAlphaMask(this.currentTiles, this.currentMines, this.currentClientFactionId ?? null);
+			}
 		}
 	}
 
@@ -284,10 +291,9 @@ export class PixiHexGrid {
 		// Применяем viewport трансформацию к worldContainer (не stage!)
 		this.worldContainer.position.set(-this.viewX, -this.viewY);
 		this.worldContainer.scale.set(this.viewScale, this.viewScale);
-		// Оптимизация: перерисовываем слой тайлов только если данные изменились 
-		// или если мы значительно сдвинулись/изменили масштаб
-		const moveThreshold = 200; // Пересчитываем видимость каждые 200px сдвига
-		const viewHash = `${Math.round(this.viewX / moveThreshold)}-${Math.round(this.viewY / moveThreshold)}-${this.viewScale}`;
+		// ОПТИМИЗАЦИЯ: НЕ включаем viewHash в dataHash. Culling отключён (visibleItems = sortedItems),
+		// слой тайлов не зависит от позиции камеры — view применяется через worldContainer.
+		// Иначе каждые 200px pan вызывали полный updateTileLayer (destroy+create сотен спрайтов) → утечка памяти.
 		
 		// 1. Проверяем изменение данных по ссылкам (самый быстрый способ для React стейтов)
 		const dataChanged = this.currentTiles !== data.tiles || 
@@ -295,14 +301,13 @@ export class PixiHexGrid {
 						   this.currentFactions !== data.factions;
 
 		// 2. Дополнительный хеш для детекции изменений внутри массивов (на случай мутаций)
-		// и для детекции изменений при перемещении камеры
 		const sampleIndices = [0, Math.floor(data.tiles.length / 2), data.tiles.length - 1];
 		const samples = sampleIndices.map(i => data.tiles[i] ? `${data.tiles[i].id}:${data.tiles[i].faction_id}` : '').join('|');
 		// Учитываем fog of war в хеше для детекции изменений видимости
 		const visibleTilesCount = data.visibleTileIds?.size ?? 0;
 		const fogShaderFlag = data.fogShaderEnabled ? 1 : 0;
 		
-		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${viewHash}-${visibleTilesCount}-${fogShaderFlag}-${samples}`;
+		const dataHash = `${data.tiles.length}-${data.mines.length}-${data.factions.length}-${visibleTilesCount}-${fogShaderFlag}-${samples}`;
 		
 		// Обновляем fog-контекст ДО вызова updateTileLayer/updateFogOverlay,
 		// чтобы оба слоя использовали актуальные данные кадра.
@@ -974,39 +979,39 @@ export class PixiHexGrid {
 	}
 
 	private ensureFogMaskResources(): void {
-		const width = Math.max(1, Math.ceil(this.canvasWidth));
-		const height = Math.max(1, Math.ceil(this.canvasHeight));
-		const needsNewTexture =
-			!this.fogMaskTexture ||
-			this.fogMaskTexture.width !== width ||
-			this.fogMaskTexture.height !== height;
+		const fullW = Math.max(1, Math.ceil(this.canvasWidth));
+		const fullH = Math.max(1, Math.ceil(this.canvasHeight));
+		const width = Math.max(1, Math.ceil(fullW * PixiHexGrid.FOG_MASK_RESOLUTION));
+		const height = Math.max(1, Math.ceil(fullH * PixiHexGrid.FOG_MASK_RESOLUTION));
+		const needsNewCanvas =
+			!this.fogMaskCanvas ||
+			this.fogMaskCanvas.width !== width ||
+			this.fogMaskCanvas.height !== height;
 
-		if (needsNewTexture) {
+		if (needsNewCanvas) {
 			this.fogMaskTexture?.destroy(true);
-			this.fogMaskTexture = PIXI.RenderTexture.create({ width, height });
+			this.fogMaskTexture = null;
+			this.fogMaskCanvas = document.createElement('canvas');
+			this.fogMaskCanvas.width = width;
+			this.fogMaskCanvas.height = height;
+			this.fogMaskTexture = PIXI.Texture.from(this.fogMaskCanvas);
 			if (this.fogMaskSprite) {
 				this.fogMaskSprite.texture = this.fogMaskTexture;
+				this.fogMaskSprite.width = fullW;
+				this.fogMaskSprite.height = fullH;
 			}
 			if (this.fogMaskDebugSprite) {
 				this.fogMaskDebugSprite.texture = this.fogMaskTexture;
+				this.fogMaskDebugSprite.width = fullW;
+				this.fogMaskDebugSprite.height = fullH;
 			}
 		}
 
-		if (!this.fogMaskGraphics) {
-			this.fogMaskGraphics = new PIXI.Graphics();
-		}
-		if (!this.fogMaskBoundaryGraphics) {
-			this.fogMaskBoundaryGraphics = new PIXI.Graphics();
-			this.fogMaskBoundaryGraphics.blendMode = 'erase';
-		}
 		if (!this.fogMaskBoundaryBlurFilter) {
 			this.fogMaskBoundaryBlurFilter = new PIXI.BlurFilter({
 				strength: 2.5,
 				quality: 2,
 			});
-		}
-		if (!this.fogMaskDrawContainer) {
-			this.fogMaskDrawContainer = new PIXI.Container();
 		}
 		if (!this.fogMaskBlurFilter) {
 			this.fogMaskBlurFilter = new PIXI.BlurFilter({
@@ -1017,8 +1022,8 @@ export class PixiHexGrid {
 		if (!this.fogMaskSprite && this.fogMaskTexture) {
 			this.fogMaskSprite = new PIXI.Sprite(this.fogMaskTexture);
 			this.fogMaskSprite.position.set(0, 0);
-			// ВАЖНО: для корректного mask-pass спрайт должен оставаться visible.
-			// Мы прячем его за сценой порядком слоёв, а не visible=false.
+			this.fogMaskSprite.width = fullW;
+			this.fogMaskSprite.height = fullH;
 			this.fogMaskSprite.visible = true;
 			this.fogMaskSprite.alpha = 1;
 			this.fogMaskSprite.tint = 0xffffff;
@@ -1039,13 +1044,6 @@ export class PixiHexGrid {
 		if (this.fogMaskDebugSprite && !this.fogMaskDebugSprite.parent) {
 			this.stage.addChild(this.fogMaskDebugSprite);
 		}
-		if (this.fogMaskDrawContainer && this.fogMaskGraphics && this.fogMaskBoundaryGraphics) {
-			// Формируем mask container один раз и дальше только clear()/перерисовка.
-			if (this.fogMaskDrawContainer.children.length === 0) {
-				this.fogMaskDrawContainer.addChild(this.fogMaskGraphics);
-				this.fogMaskDrawContainer.addChild(this.fogMaskBoundaryGraphics);
-			}
-		}
 	}
 
 	private rebuildFogAlphaMask(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null): void {
@@ -1055,13 +1053,7 @@ export class PixiHexGrid {
 			return;
 		}
 		this.ensureFogMaskResources();
-		if (
-			!this.fogMaskTexture ||
-			!this.fogMaskSprite ||
-			!this.fogMaskGraphics ||
-			!this.fogMaskBoundaryGraphics ||
-			!this.fogMaskDrawContainer
-		) {
+		if (!this.fogMaskTexture || !this.fogMaskSprite || !this.fogMaskCanvas) {
 			return;
 		}
 
@@ -1069,7 +1061,6 @@ export class PixiHexGrid {
 			this.recomputeFogMaskGeometry(tiles, mines, clientFactionId);
 		}
 
-		// Защита: если fog-данные еще не пришли/пустые, не клипаем весь world.
 		if (this.fogMaskVisibleCellsWorld.length === 0) {
 			this.worldContainer.mask = null;
 			if (this.fogMaskDebugSprite) {
@@ -1079,115 +1070,114 @@ export class PixiHexGrid {
 			return;
 		}
 
-		// Уничтожаем старые Graphics и создаём новые — освобождает GPU-кеш батчей
-		// (PixiJS: «Frequent clearing and redrawing may lead to performance issues»)
-		this.fogMaskDrawContainer.removeChild(this.fogMaskGraphics);
-		this.fogMaskGraphics.destroy({ context: true });
-		this.fogMaskGraphics = new PIXI.Graphics();
-		this.fogMaskDrawContainer.addChildAt(this.fogMaskGraphics, 0);
+		// Рисуем маску через Canvas 2D — обходим утечку Pixi v8 в Graphics pipeline
+		const ctx = this.fogMaskCanvas.getContext('2d', { alpha: true, willReadFrequently: false });
+		if (!ctx) return;
 
-		this.fogMaskDrawContainer.removeChild(this.fogMaskBoundaryGraphics);
-		this.fogMaskBoundaryGraphics.destroy({ context: true });
-		this.fogMaskBoundaryGraphics = new PIXI.Graphics();
-		this.fogMaskBoundaryGraphics.blendMode = 'erase';
-		this.fogMaskDrawContainer.addChildAt(this.fogMaskBoundaryGraphics, 1);
+		ctx.clearRect(0, 0, this.fogMaskCanvas.width, this.fogMaskCanvas.height);
 
-		// База маски: ВСЕ видимые гексы полностью открывают карту.
-		this.fogMaskGraphics.beginPath();
-		// Расширяем маску, чтобы она покрывала контур тайла целиком и не оставляла "ореол" на стыках.
 		const zoomScale = Math.max(0.0001, this.viewScale);
 		const innerScale = zoomScale * 1.1;
+		const scale = PixiHexGrid.FOG_MASK_RESOLUTION;
+
+		// База маски: видимые гексы белым
+		ctx.fillStyle = 'rgba(255,255,255,1)';
+		ctx.beginPath();
 		for (const cell of this.fogMaskVisibleCellsWorld) {
 			const world = this.apiCoordsToScreen(cell.x, cell.y);
-			const screenX = world.x * this.viewScale - this.viewX;
-			const screenY = world.y * this.viewScale - this.viewY;
-			this.appendHexPath(this.fogMaskGraphics, screenX, screenY, -1.2, innerScale);
+			const screenX = (world.x * this.viewScale - this.viewX) * scale;
+			const screenY = (world.y * this.viewScale - this.viewY) * scale;
+			this.appendHexPathToCanvas(ctx, screenX, screenY, -1.2, innerScale * scale);
 		}
-		this.fogMaskGraphics.fill({ color: 0xffffff, alpha: 1.0 });
+		ctx.fill();
 
-		// Граница: geometry уже посчитана в world-space, здесь только быстрый redraw в screen-space.
+		// Граница: erase через destination-out (6 шагов)
 		const boundaryChains = this.fogMaskBoundaryChainsWorld;
-		const boundaryGraphics = this.fogMaskBoundaryGraphics;
-		// Безопасный режим: мягкий, но не агрессивный erase, чтобы не "съедать" всю видимую область.
-		// ВАЖНО: boundary-градиент должен масштабироваться вместе с mask-геометрией,
-		// иначе на противоположном краю при zoom появляется визуальный сдвиг.
-		const eraseWidthPx = 116 * zoomScale;
-		// Добавляем больше "полос" в том же наружном направлении для более выраженного градиента.
+		const eraseWidthPx = 116 * zoomScale * scale;
 		const gradientSteps = 12;
-		const outwardMaxOffsetPx = 32 * zoomScale;
-		const centerNoisePx =  32 * zoomScale;
-		boundaryGraphics.filters = [];
+		const outwardMaxOffsetPx = 32 * zoomScale * scale;
+		const centerNoisePxFull = 32 * zoomScale;
+
+		ctx.lineCap = 'round';
+		ctx.lineJoin = 'round';
+		ctx.globalCompositeOperation = 'destination-out';
+
 		for (let step = 0; step < gradientSteps; step += 1) {
 			const t = gradientSteps <= 1 ? 1 : step / (gradientSteps - 1);
 			const offsetPx = outwardMaxOffsetPx * t;
-			const eraseAlpha = 0.06 + 0.18 * t; // 0.06 -> 0.24
+			const eraseAlpha = 0.06 + 0.18 * t;
+			ctx.strokeStyle = `rgba(255,255,255,${eraseAlpha})`;
+			ctx.lineWidth = eraseWidthPx;
 
 			for (const chain of boundaryChains) {
 				if (chain.length < 2) continue;
-				boundaryGraphics.beginPath();
-				let prevSx = 0;
-				let prevSy = 0;
-				let prevOutX = 0;
-				let prevOutY = 0;
+				ctx.beginPath();
 				chain.forEach((cell, idx) => {
 					const world = this.apiCoordsToScreen(cell.x, cell.y);
-					// Noise на центры гексов — мягкая граница без резкого jitter
-					const baseX = world.x * this.viewScale - this.viewX + cell.noiseOffsetX * centerNoisePx;
-					const baseY = world.y * this.viewScale - this.viewY + cell.noiseOffsetY * centerNoisePx;
-					const outward = { x: cell.outwardX, y: cell.outwardY };
-					const sx = baseX + outward.x * offsetPx;
-					const sy = baseY + outward.y * offsetPx;
-					if (idx === 0) {
-						boundaryGraphics.moveTo(sx, sy);
-						prevSx = sx;
-						prevSy = sy;
-						prevOutX = outward.x;
-						prevOutY = outward.y;
-						return;
-					}
-					boundaryGraphics.lineTo(sx, sy);
-					prevSx = sx;
-					prevSy = sy;
-					prevOutX = outward.x;
-					prevOutY = outward.y;
+					const baseX = (world.x * this.viewScale - this.viewX + cell.noiseOffsetX * centerNoisePxFull) * scale;
+					const baseY = (world.y * this.viewScale - this.viewY + cell.noiseOffsetY * centerNoisePxFull) * scale;
+					const sx = baseX + cell.outwardX * offsetPx;
+					const sy = baseY + cell.outwardY * offsetPx;
+					if (idx === 0) ctx.moveTo(sx, sy);
+					else ctx.lineTo(sx, sy);
 				});
 				const first = chain[0];
 				const last = chain[chain.length - 1];
 				if (this.areHexCellsNeighbors(first, last)) {
 					const w0 = this.apiCoordsToScreen(first.x, first.y);
-					const baseX0 = w0.x * this.viewScale - this.viewX + first.noiseOffsetX * centerNoisePx;
-					const baseY0 = w0.y * this.viewScale - this.viewY + first.noiseOffsetY * centerNoisePx;
-					const out0 = { x: first.outwardX, y: first.outwardY };
-					boundaryGraphics.lineTo(
-						baseX0 + out0.x * offsetPx,
-						baseY0 + out0.y * offsetPx
-					);
+					const baseX0 = (w0.x * this.viewScale - this.viewX + first.noiseOffsetX * centerNoisePxFull) * scale;
+					const baseY0 = (w0.y * this.viewScale - this.viewY + first.noiseOffsetY * centerNoisePxFull) * scale;
+					ctx.lineTo(baseX0 + first.outwardX * offsetPx, baseY0 + first.outwardY * offsetPx);
 				}
-				boundaryGraphics.stroke({
-					width: eraseWidthPx,
-					color: 0xffffff,
-					alpha: eraseAlpha,
-					cap: 'round',
-					join: 'round',
-				});
+				ctx.stroke();
 			}
 		}
-		this.fogMaskGraphics.filters = [];
+		ctx.globalCompositeOperation = 'source-over';
 
-		this.renderer.render({
-			container: this.fogMaskDrawContainer,
-			target: this.fogMaskTexture,
-			clear: true,
-		});
+		// Уведомляем Pixi об обновлении canvas
+		(this.fogMaskTexture as any).source?.update?.();
 
 		if (this.fogMaskDebugSprite) {
 			this.fogMaskDebugSprite.visible = PixiHexGrid.DEBUG_SHOW_FOG_MASK;
 		}
-		if (this.fogMaskSprite) {
-			this.fogMaskSprite.visible = true;
-		}
+		this.fogMaskSprite.visible = true;
 		this.worldContainer.mask = this.fogMaskSprite;
 		this.fogMaskDirty = false;
+	}
+
+	/** Та же геометрия что appendHexPath, но для Canvas 2D */
+	private appendHexPathToCanvas(
+		ctx: CanvasRenderingContext2D,
+		centerXWorld: number,
+		centerYWorld: number,
+		inset: number,
+		geometryScale: number = 1
+	): void {
+		const svgWidth = 62;
+		const svgHeight = 42;
+		const centerX = 31;
+		const centerY = 21;
+		const manualOffsetX = 0;
+		const manualOffsetY = 4;
+		const hexPoints = [
+			{ x: 40.076, y: 1.40635 },
+			{ x: 10.1693, y: 6.71555 },
+			{ x: 2.12401, y: 26.7077 },
+			{ x: 22.1833, y: 40.1804 },
+			{ x: 52.09, y: 34.8712 },
+			{ x: 60.1354, y: 14.879 },
+		];
+		hexPoints.forEach((p, i) => {
+			const xLocal = (p.x - centerX + manualOffsetX) * (this.tileWidth / svgWidth) * 1.5 * geometryScale;
+			const yLocal = (p.y - centerY + manualOffsetY) * (this.tileHeight / svgHeight) * 1.5 * geometryScale;
+			const dirX = (p.x - centerX) / 31.0;
+			const dirY = (p.y - centerY) / 21.0;
+			const finalX = centerXWorld + xLocal - dirX * inset * geometryScale;
+			const finalY = centerYWorld + yLocal - dirY * inset * geometryScale;
+			if (i === 0) ctx.moveTo(finalX, finalY);
+			else ctx.lineTo(finalX, finalY);
+		});
+		ctx.closePath();
 	}
 
 	private recomputeFogMaskGeometry(tiles: ApiTile[], mines: ApiMine[], clientFactionId: string | null): void {
@@ -2699,12 +2689,7 @@ export class PixiHexGrid {
 			this.fogMaskTexture.destroy(true);
 			this.fogMaskTexture = null;
 		}
-		if (this.fogMaskDrawContainer) {
-			this.fogMaskDrawContainer.destroy({ children: true });
-			this.fogMaskDrawContainer = null;
-		}
-		this.fogMaskGraphics = null;
-		this.fogMaskBoundaryGraphics = null;
+		this.fogMaskCanvas = null;
 		if (this.fogMaskBoundaryBlurFilter) {
 			this.fogMaskBoundaryBlurFilter.destroy();
 			this.fogMaskBoundaryBlurFilter = null;
