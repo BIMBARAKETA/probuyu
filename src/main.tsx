@@ -1,5 +1,4 @@
-// TEMPORARILY DISABLED FOR DEBUGGING:
-// import './disable-console'; // Disable all console logs
+import './disable-console';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
@@ -86,8 +85,17 @@ window.addEventListener('orientationchange', () => {
 // VisualViewport: более надёжные события для появления/скрытия клавиатуры
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', setViewportHeight);
-  // Некоторые WebView меняют высоту через scroll без resize
-  window.visualViewport.addEventListener('scroll', setViewportHeight);
+  // Некоторые WebView меняют высоту через scroll без resize.
+  // Debounce scroll: на iOS при паннинге карты scroll может срабатывать часто и вызывать
+  // лишние обновления --vh → ResizeObserver → ресайз. 150ms снижает флаттер.
+  let scrollDebounceId: ReturnType<typeof setTimeout> | null = null;
+  window.visualViewport.addEventListener('scroll', () => {
+    if (scrollDebounceId) clearTimeout(scrollDebounceId);
+    scrollDebounceId = setTimeout(() => {
+      scrollDebounceId = null;
+      setViewportHeight();
+    }, 150);
+  });
 }
 
 // Telegram Mini Apps: viewportChanged событие тоже может приходить без window.resize

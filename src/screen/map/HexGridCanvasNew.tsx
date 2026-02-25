@@ -1022,6 +1022,15 @@ useEffect(() => {
 	const [isDragging, setIsDragging] = useState(false);
 	const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 	const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+	// Refs для RAF-батчинга: не триггерим лишние ре-рендеры при быстром pan
+	const dragStartRef = useRef({ x: 0, y: 0 });
+	const viewFlushRafRef = useRef<number | null>(null);
+
+	useEffect(() => () => {
+		if (viewFlushRafRef.current !== null) {
+			cancelAnimationFrame(viewFlushRafRef.current);
+		}
+	}, []);
 	
 	// Touch state для pinch-zoom
 	const touchStateRef = useRef<{
@@ -1048,28 +1057,42 @@ useEffect(() => {
 			if (distance > 5) {
 				userInteractedRef.current = true;
 				setIsDragging(true);
+				dragStartRef.current = { x: e.clientX, y: e.clientY };
 			}
 		}
 		
 		if (!isDragging) return;
 		
-		const dx = e.clientX - dragStart.x;
-		const dy = e.clientY - dragStart.y;
+		const dx = e.clientX - dragStartRef.current.x;
+		const dy = e.clientY - dragStartRef.current.y;
+		dragStartRef.current = { x: e.clientX, y: e.clientY };
 		
-		// Движение одинаковое при любом масштабе (не делим на scale)
-		setView(prev => constrainView(
+		// RAF-батчинг: не более 1 setView/рендера за кадр — снижает нагрузку на GPU при быстром pan
+		const newView = constrainView(
 			{
-				...prev,
-				x: prev.x - dx,
-				y: prev.y - dy,
+				...viewRef.current,
+				x: viewRef.current.x - dx,
+				y: viewRef.current.y - dy,
 			},
 			{ preserveScale: true }
-		));
-		
-		setDragStart({ x: e.clientX, y: e.clientY });
-	}, [isDragging, dragStart, constrainView]);
+		);
+		viewRef.current = newView;
+
+		if (viewFlushRafRef.current === null) {
+			viewFlushRafRef.current = requestAnimationFrame(() => {
+				viewFlushRafRef.current = null;
+				setView(viewRef.current);
+			});
+		}
+	}, [isDragging, constrainView]);
 	
 	const handlePointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		// Финальная синхронизация view при завершении drag (если RAF ещё не отработал)
+		if (isDragging && viewFlushRafRef.current !== null) {
+			cancelAnimationFrame(viewFlushRafRef.current);
+			viewFlushRafRef.current = null;
+			setView(viewRef.current);
+		}
 		let handledByFogRipple = false;
 		// Если не было перетаскивания - это клик
 		if (!isDragging && pointerDownPosRef.current && onTileClick) {
@@ -1131,12 +1154,13 @@ useEffect(() => {
 				const rect = canvas.getBoundingClientRect();
 				const distance = getTouchDistance(e.touches[0], e.touches[1]);
 				const center = getTouchCenter(e.touches[0], e.touches[1], rect);
+				const currentView = viewRef.current;
 				
 				touchStateRef.current = {
 					initialDistance: distance,
-					initialScale: view.scale,
+					initialScale: currentView.scale,
 					initialCenter: center,
-					initialView: { ...view },
+					initialView: { ...currentView },
 				};
 			}
 		};
@@ -1173,18 +1197,27 @@ useEffect(() => {
 			const newX = worldCenterX * finalScale - (touchStateRef.current.initialCenter.x + centerDeltaX);
 			const newY = worldCenterY * finalScale - (touchStateRef.current.initialCenter.y + centerDeltaY);
 			
-			// Применяем constrainView для ограничения позиции (scale уже правильный)
-			setView(constrainView({
-				x: newX,
-				y: newY,
-				scale: finalScale,
-			}));
+			// RAF-батчинг для pinch (аналогично pan)
+			const newView = constrainView({ x: newX, y: newY, scale: finalScale });
+			viewRef.current = newView;
+			if (viewFlushRafRef.current === null) {
+				viewFlushRafRef.current = requestAnimationFrame(() => {
+					viewFlushRafRef.current = null;
+					setView(viewRef.current);
+				});
+			}
 		}
 		};
 		
 		const onTouchEnd = (e: TouchEvent) => {
 			if (e.touches.length < 2) {
 				touchStateRef.current = null;
+				// Синхронизация view при завершении pinch
+				if (viewFlushRafRef.current !== null) {
+					cancelAnimationFrame(viewFlushRafRef.current);
+					viewFlushRafRef.current = null;
+					setView(viewRef.current);
+				}
 			}
 		};
 
@@ -1224,7 +1257,7 @@ useEffect(() => {
 			canvas.removeEventListener('touchend', onTouchEnd);
 			canvas.removeEventListener('wheel', onWheel);
 		};
-	}, [view, minScale, getTouchDistance, getTouchCenter, constrainView]);
+	}, [minScale, getTouchDistance, getTouchCenter, constrainView]);
 	
 	return (
 		<div 

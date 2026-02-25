@@ -30,7 +30,6 @@ export class WebGLRenderer implements IMapRenderer {
 			
 	const isMobile = this.isLikelyMobileDevice();
 	const deviceDpr = window.devicePixelRatio || 1;
-	// Качество приоритетнее: рендерим в нативном DPR, иначе на телефонах картинка "шакалит".
 	const rendererResolution = deviceDpr;
 	await this.app.init({
 		canvas: canvas,

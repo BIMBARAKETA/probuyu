@@ -27,12 +27,18 @@ interface MainMenuFooterProps {
 	disableFixedPosition?: boolean;
 }
 
+// Порог (px): если палец сдвинулся больше — считаем это драгом, а не тапом.
+// Предотвращает случайный переход при скролле карты на iPhone (touch заканчивается на футере).
+const TAP_VS_DRAG_THRESHOLD_PX = 12;
+
 export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
     const [isAnimating, setIsAnimating] = useState(false);
     const previousActiveItemRef = useRef<NavItemKey | null>(null);
     const [hasInitialized, setHasInitialized] = useState(false);
+    const pointerDownRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+    const ignoreNextClickRef = useRef(false);
 
     useEffect(() => {
         // Инициализация при первом рендере
@@ -130,7 +136,29 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 							)}
 
 						{/* All items rendered the same way */}
-						<button onClick={() => onNavigate(item.key)} style={{
+						<button
+							onPointerDown={(e) => {
+								pointerDownRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+							}}
+							onPointerUp={(e) => {
+								if (pointerDownRef.current?.pointerId === e.pointerId) {
+									const dx = e.clientX - pointerDownRef.current.x;
+									const dy = e.clientY - pointerDownRef.current.y;
+									const dist = Math.sqrt(dx * dx + dy * dy);
+									if (dist > TAP_VS_DRAG_THRESHOLD_PX) {
+										ignoreNextClickRef.current = true; // Драг — не навигировать
+									}
+									pointerDownRef.current = null;
+								}
+							}}
+							onClick={() => {
+								if (ignoreNextClickRef.current) {
+									ignoreNextClickRef.current = false;
+									return;
+								}
+								onNavigate(item.key);
+							}}
+							style={{
 							background: isActive ? colors.blue_active_highlight : 'transparent',
 							border: 'none',
 							cursor: 'pointer',

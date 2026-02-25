@@ -117,6 +117,9 @@ export class PixiHexGrid {
 		outwardY: number;
 		toothRoll: number;
 		toothScale: number;
+		/** Noise смещение центра гекса для мягкой границы тумана (-1..1) */
+		noiseOffsetX: number;
+		noiseOffsetY: number;
 	}>> = [];
 
 	// Позиции океанских тайлов (для включения в fog overlay)
@@ -1076,7 +1079,18 @@ export class PixiHexGrid {
 			return;
 		}
 
-		this.fogMaskGraphics.clear();
+		// Уничтожаем старые Graphics и создаём новые — освобождает GPU-кеш батчей
+		// (PixiJS: «Frequent clearing and redrawing may lead to performance issues»)
+		this.fogMaskDrawContainer.removeChild(this.fogMaskGraphics);
+		this.fogMaskGraphics.destroy({ context: true });
+		this.fogMaskGraphics = new PIXI.Graphics();
+		this.fogMaskDrawContainer.addChildAt(this.fogMaskGraphics, 0);
+
+		this.fogMaskDrawContainer.removeChild(this.fogMaskBoundaryGraphics);
+		this.fogMaskBoundaryGraphics.destroy({ context: true });
+		this.fogMaskBoundaryGraphics = new PIXI.Graphics();
+		this.fogMaskBoundaryGraphics.blendMode = 'erase';
+		this.fogMaskDrawContainer.addChildAt(this.fogMaskBoundaryGraphics, 1);
 
 		// База маски: ВСЕ видимые гексы полностью открывают карту.
 		this.fogMaskGraphics.beginPath();
@@ -1093,19 +1107,15 @@ export class PixiHexGrid {
 
 		// Граница: geometry уже посчитана в world-space, здесь только быстрый redraw в screen-space.
 		const boundaryChains = this.fogMaskBoundaryChainsWorld;
-		this.fogMaskBoundaryGraphics.clear();
 		const boundaryGraphics = this.fogMaskBoundaryGraphics;
 		// Безопасный режим: мягкий, но не агрессивный erase, чтобы не "съедать" всю видимую область.
 		// ВАЖНО: boundary-градиент должен масштабироваться вместе с mask-геометрией,
 		// иначе на противоположном краю при zoom появляется визуальный сдвиг.
-		const eraseWidthPx = (this.isLikelyMobileDevice() ? 82 : 82) * zoomScale;
+		const eraseWidthPx = 116 * zoomScale;
 		// Добавляем больше "полос" в том же наружном направлении для более выраженного градиента.
-		const gradientSteps = this.isLikelyMobileDevice() ? 16 : 16;
-		const outwardMaxOffsetPx = (this.isLikelyMobileDevice() ? 24 : 20) * zoomScale;
-		// Включаем редкие статичные "вылазящие" зубцы по deterministic hash (без анимации).
-		const toothProbability = this.isLikelyMobileDevice() ? 0.0 : 0.0;
-		const toothHeightPx = (this.isLikelyMobileDevice() ? 18 : 24) * zoomScale;
-		const edgeJitterPx = (this.isLikelyMobileDevice() ? 32.5 : 32.5) * zoomScale;
+		const gradientSteps = 12;
+		const outwardMaxOffsetPx = 32 * zoomScale;
+		const centerNoisePx =  32 * zoomScale;
 		boundaryGraphics.filters = [];
 		for (let step = 0; step < gradientSteps; step += 1) {
 			const t = gradientSteps <= 1 ? 1 : step / (gradientSteps - 1);
@@ -1121,17 +1131,12 @@ export class PixiHexGrid {
 				let prevOutY = 0;
 				chain.forEach((cell, idx) => {
 					const world = this.apiCoordsToScreen(cell.x, cell.y);
-					const baseX = world.x * this.viewScale - this.viewX;
-					const baseY = world.y * this.viewScale - this.viewY;
+					// Noise на центры гексов — мягкая граница без резкого jitter
+					const baseX = world.x * this.viewScale - this.viewX + cell.noiseOffsetX * centerNoisePx;
+					const baseY = world.y * this.viewScale - this.viewY + cell.noiseOffsetY * centerNoisePx;
 					const outward = { x: cell.outwardX, y: cell.outwardY };
-					// Лёгкая статичная "шероховатость" контура: без таймера и пересчёта геометрии.
-					const jitterSigned =
-						(cell.toothRoll * 2.0 - 1.0) *
-						edgeJitterPx *
-						(0.45 + cell.toothScale * 0.55) *
-						(1.0 - t * 0.65);
-					const sx = baseX + outward.x * (offsetPx + jitterSigned);
-					const sy = baseY + outward.y * (offsetPx + jitterSigned);
+					const sx = baseX + outward.x * offsetPx;
+					const sy = baseY + outward.y * offsetPx;
 					if (idx === 0) {
 						boundaryGraphics.moveTo(sx, sy);
 						prevSx = sx;
@@ -1139,19 +1144,6 @@ export class PixiHexGrid {
 						prevOutX = outward.x;
 						prevOutY = outward.y;
 						return;
-					}
-					const avgOutX = prevOutX + outward.x;
-					const avgOutY = prevOutY + outward.y;
-					const avgLen = Math.hypot(avgOutX, avgOutY) || 1;
-					const segOutX = avgOutX / avgLen;
-					const segOutY = avgOutY / avgLen;
-					const shouldAddTooth = cell.toothRoll < toothProbability;
-					if (shouldAddTooth) {
-						// Локальный "зубец": пик наружу в середине сегмента.
-						const midX = (prevSx + sx) * 0.5;
-						const midY = (prevSy + sy) * 0.5;
-						const toothOut = toothHeightPx * cell.toothScale * (1.0 - t * 0.45);
-						boundaryGraphics.lineTo(midX + segOutX * toothOut, midY + segOutY * toothOut);
 					}
 					boundaryGraphics.lineTo(sx, sy);
 					prevSx = sx;
@@ -1163,17 +1155,12 @@ export class PixiHexGrid {
 				const last = chain[chain.length - 1];
 				if (this.areHexCellsNeighbors(first, last)) {
 					const w0 = this.apiCoordsToScreen(first.x, first.y);
-					const baseX0 = w0.x * this.viewScale - this.viewX;
-					const baseY0 = w0.y * this.viewScale - this.viewY;
+					const baseX0 = w0.x * this.viewScale - this.viewX + first.noiseOffsetX * centerNoisePx;
+					const baseY0 = w0.y * this.viewScale - this.viewY + first.noiseOffsetY * centerNoisePx;
 					const out0 = { x: first.outwardX, y: first.outwardY };
-					const firstJitterSigned =
-						(first.toothRoll * 2.0 - 1.0) *
-						edgeJitterPx *
-						(0.45 + first.toothScale * 0.55) *
-						(1.0 - t * 0.65);
 					boundaryGraphics.lineTo(
-						baseX0 + out0.x * (offsetPx + firstJitterSigned),
-						baseY0 + out0.y * (offsetPx + firstJitterSigned)
+						baseX0 + out0.x * offsetPx,
+						baseY0 + out0.y * offsetPx
 					);
 				}
 				boundaryGraphics.stroke({
@@ -1260,6 +1247,9 @@ export class PixiHexGrid {
 				const outward = boundaryOutwardByKey.get(`${cell.x},${cell.y}`) || { x: 0, y: 0 };
 				const toothRoll = this.edgeNoiseHash(cell.x * 31, cell.y * 29, 307);
 				const toothScale = 0.55 + this.edgeNoiseHash(cell.x * 37, cell.y * 41, 331) * 0.7;
+				// Noise на центры гексов для мягкой границы тумана (детерминированный hash)
+				const noiseOffsetX = this.edgeNoiseHash(cell.x * 43, cell.y * 47, 401) * 2 - 1;
+				const noiseOffsetY = this.edgeNoiseHash(cell.x * 53, cell.y * 59, 419) * 2 - 1;
 				return {
 					x: cell.x,
 					y: cell.y,
@@ -1267,6 +1257,8 @@ export class PixiHexGrid {
 					outwardY: outward.y,
 					toothRoll,
 					toothScale,
+					noiseOffsetX,
+					noiseOffsetY,
 				};
 			})
 		);

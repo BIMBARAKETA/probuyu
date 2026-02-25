@@ -226,6 +226,40 @@ export default function MapScreen() {
 	useEffect(() => { clientFactionIdRef.current = clientFactionId; }, [clientFactionId]);
 	useEffect(() => { currentUserIdRef.current = _currentUserId; }, [_currentUserId]);
 
+	// Обрезка кешей при обновлении tiles/mines — предотвращает бесконечный рост памяти.
+	// Оставляем только ключи для существующих тайлов/шахт (immunity — только для is_immune).
+	useEffect(() => {
+		const validTileIds = new Set(tiles.map(t => t.id));
+		const validMineIds = new Set(mines.map(m => m.id));
+		const immuneTileKeys = new Set(tiles.filter(t => t.is_immune).map(t => `tile:${t.id}`));
+		const immuneMineKeys = new Set(mines.filter(m => m.is_immune).map(m => `mine:${m.id}`));
+
+		let immunityChanged = false;
+		setImmunityOutcomeByKey(prev => {
+			const next = { ...prev };
+			for (const key of Object.keys(next)) {
+				const isValid = key.startsWith('mine:') ? immuneMineKeys.has(key) : immuneTileKeys.has(key);
+				if (!isValid) {
+					delete next[key];
+					immunityChanged = true;
+				}
+			}
+			return immunityChanged ? next : prev;
+		});
+
+		// Очистка refs от orphan-ключей
+		for (const key of Object.keys(pendingBattleResultRef.current)) {
+			const id = key.startsWith('mine:') ? key.slice(6) : key.startsWith('tile:') ? key.slice(5) : '';
+			const isValid = key.startsWith('mine:') ? validMineIds.has(id) : validTileIds.has(id);
+			if (!isValid) delete pendingBattleResultRef.current[key];
+		}
+		for (const key of Object.keys(immunityPublicOutcomeByKeyRef.current)) {
+			const id = key.startsWith('mine:') ? key.slice(6) : key.startsWith('tile:') ? key.slice(5) : '';
+			const isValid = key.startsWith('mine:') ? validMineIds.has(id) : validTileIds.has(id);
+			if (!isValid) delete immunityPublicOutcomeByKeyRef.current[key];
+		}
+	}, [tiles, mines]);
+
 	// Extract current user id from JWT (supports telegram auth token / mock token manager)
 	const extractUserIdFromJwt = useCallback((jwt: string | null | undefined): string | null => {
 		if (!jwt) return null;
@@ -1238,7 +1272,9 @@ useEffect(() => {
 
 		// If map already reached "ready" for the current reload key, don't restart loading
 		// just because the user switched screens and came back to MAP.
-		if (lastReadyMapReloadKeyRef.current === mapReloadKey) {
+		// Use mapReloadKeyRef for consistency (avoid stale closure on iOS).
+		const currentKey = mapReloadKeyRef.current;
+		if (lastReadyMapReloadKeyRef.current === currentKey) {
 			console.log('⏭️ [MapScreen] Map already ready for current key, skipping reload');
 			return () => {
 				abort.abort();
@@ -3388,6 +3424,14 @@ useEffect(() => {
 			setVisibleTileIds(new Set());
 			setSelected({ tile: null });
 			setModalType('basic');
+			// Очищаем кеши иммунитета и урона для предотвращения утечки памяти
+			setImmunityOutcomeByKey({});
+			setPendingReportKeys(new Set());
+			setCaptureReportQueue([]);
+			setShowCaptureReport(null);
+			setTileDamage({});
+			pendingBattleResultRef.current = {};
+			immunityPublicOutcomeByKeyRef.current = {};
 
 			// Сбрасываем текущую фракцию сразу, иначе карта может успеть отцентрироваться на СТАРОЙ столице.
 			setClientFactionId(null);
@@ -4124,6 +4168,26 @@ useEffect(() => {
 	const [tileDamage, setTileDamage] = useState<Record<string, number>>({});
 	const lastRealTileIdRef = useRef<string | null>(null);
 
+	// Обрезка tileDamage при обновлении tiles/mines — только ключи для существующих объектов
+	useEffect(() => {
+		const validTileIds = new Set(tiles.map(t => t.id));
+		const validMineIds = new Set(mines.map(m => m.id));
+		setTileDamage(prev => {
+			let changed = false;
+			const next = { ...prev };
+			for (const key of Object.keys(next)) {
+				const isMine = key.startsWith('mine-');
+				const id = isMine ? key.slice(5) : key;
+				const isValid = isMine ? validMineIds.has(id) : validTileIds.has(id);
+				if (!isValid) {
+					delete next[key];
+					changed = true;
+				}
+			}
+			return changed ? next : prev;
+		});
+	}, [tiles, mines]);
+
 	const refreshTileDetailsAndSync = useCallback(async (tileId: string) => {
 		try {
 			const details = await fetchTileDetails(tileId);
@@ -4388,7 +4452,7 @@ useEffect(() => {
 	// Стили для мозаичного фона тумана войны
 	const fogBackgroundStyle = {
 		backgroundImage: `url(${fogBgImage})`,
-		backgroundRepeat: 'repeat',
+		backgroundRepeat: 'repeat' as const,
 		backgroundSize: `${FOG_BG_TILE_SIZE}px ${FOG_BG_TILE_SIZE}px`,
 		backgroundPosition: '0px 0px',
 	};
