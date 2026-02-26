@@ -112,11 +112,14 @@ export class PixiHexGrid {
 	private fogMaskBoundaryChainsWorld: Array<Array<{
 		x: number;
 		y: number;
+		/** Туманный сосед для вычисления края гекса (ребро между visible и fog) */
+		fogNeighborX?: number;
+		fogNeighborY?: number;
 		outwardX: number;
 		outwardY: number;
 		toothRoll: number;
 		toothScale: number;
-		/** Noise смещение центра гекса для мягкой границы тумана (-1..1) */
+		/** Noise смещение для мягкой границы тумана (-1..1) */
 		noiseOffsetX: number;
 		noiseOffsetY: number;
 	}>> = [];
@@ -128,8 +131,16 @@ export class PixiHexGrid {
 	private lastDataHash: string = '';
 	// Throttle Canvas 2D fog mask — дорогая операция при каждом pan (сотни path/stroke)
 	private lastFogMaskRebuildTime: number = 0;
-	private static readonly FOG_MASK_REBUILD_INTERVAL_MS = 10; // ~25 fps маски
-	private static readonly FOG_MASK_RESOLUTION = 0.5; // Рисуем в 0.5x — в 4 раза меньше пикселей, быстрее
+	private static readonly FOG_MASK_REBUILD_INTERVAL_MS = 10;
+	private static readonly FOG_MASK_RESOLUTION = 0.5;
+
+	// === Настройки границы тумана (полоска между видимой зоной и туманом) ===
+	/** Ширина полоски: толщина stroke (px). Больше = толще полоска. */
+	private static readonly FOG_BOUNDARY_ERASE_WIDTH = 82;
+	/** Протяжённость градиента наружу (px). Больше = полоска длиннее. */
+	private static readonly FOG_BOUNDARY_OUTWARD_EXTENT = 32;
+	/** Noise: смещение точек границы внутрь (px). Шум [0,1] тянет к центру, не заходит в туман. */
+	private static readonly FOG_BOUNDARY_NOISE = 48;
 	
 	// Границы допустимой области видимости (для ограничения камеры)
 	private viewportBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
@@ -1091,12 +1102,12 @@ export class PixiHexGrid {
 		}
 		ctx.fill();
 
-		// Граница: erase через destination-out (6 шагов)
+		// Граница: erase через destination-out
 		const boundaryChains = this.fogMaskBoundaryChainsWorld;
-		const eraseWidthPx = 116 * zoomScale * scale;
+		const eraseWidthPx = PixiHexGrid.FOG_BOUNDARY_ERASE_WIDTH * zoomScale * scale;
 		const gradientSteps = 12;
-		const outwardMaxOffsetPx = 32 * zoomScale * scale;
-		const centerNoisePxFull = 32 * zoomScale;
+		const outwardMaxOffsetPx = PixiHexGrid.FOG_BOUNDARY_OUTWARD_EXTENT * zoomScale * scale;
+		const centerNoisePxFull = PixiHexGrid.FOG_BOUNDARY_NOISE * zoomScale;
 
 		ctx.lineCap = 'round';
 		ctx.lineJoin = 'round';
@@ -1113,9 +1124,17 @@ export class PixiHexGrid {
 				if (chain.length < 2) continue;
 				ctx.beginPath();
 				chain.forEach((cell, idx) => {
-					const world = this.apiCoordsToScreen(cell.x, cell.y);
-					const baseX = (world.x * this.viewScale - this.viewX + cell.noiseOffsetX * centerNoisePxFull) * scale;
-					const baseY = (world.y * this.viewScale - this.viewY + cell.noiseOffsetY * centerNoisePxFull) * scale;
+					// Точка на краю гекса (ребро visible↔fog), а не в центре — создаёт границу по краю
+					const cellWorld = this.apiCoordsToScreen(cell.x, cell.y);
+					let baseWorldX = cellWorld.x;
+					let baseWorldY = cellWorld.y;
+					if (cell.fogNeighborX != null && cell.fogNeighborY != null) {
+						const fogWorld = this.apiCoordsToScreen(cell.fogNeighborX, cell.fogNeighborY);
+						baseWorldX = (cellWorld.x + fogWorld.x) / 2;
+						baseWorldY = (cellWorld.y + fogWorld.y) / 2;
+					}
+					const baseX = (baseWorldX * this.viewScale - this.viewX + cell.noiseOffsetX * centerNoisePxFull) * scale;
+					const baseY = (baseWorldY * this.viewScale - this.viewY + cell.noiseOffsetY * centerNoisePxFull) * scale;
 					const sx = baseX + cell.outwardX * offsetPx;
 					const sy = baseY + cell.outwardY * offsetPx;
 					if (idx === 0) ctx.moveTo(sx, sy);
@@ -1124,9 +1143,16 @@ export class PixiHexGrid {
 				const first = chain[0];
 				const last = chain[chain.length - 1];
 				if (this.areHexCellsNeighbors(first, last)) {
-					const w0 = this.apiCoordsToScreen(first.x, first.y);
-					const baseX0 = (w0.x * this.viewScale - this.viewX + first.noiseOffsetX * centerNoisePxFull) * scale;
-					const baseY0 = (w0.y * this.viewScale - this.viewY + first.noiseOffsetY * centerNoisePxFull) * scale;
+					const firstCellWorld = this.apiCoordsToScreen(first.x, first.y);
+					let baseWorldX0 = firstCellWorld.x;
+					let baseWorldY0 = firstCellWorld.y;
+					if (first.fogNeighborX != null && first.fogNeighborY != null) {
+						const fogWorld = this.apiCoordsToScreen(first.fogNeighborX, first.fogNeighborY);
+						baseWorldX0 = (firstCellWorld.x + fogWorld.x) / 2;
+						baseWorldY0 = (firstCellWorld.y + fogWorld.y) / 2;
+					}
+					const baseX0 = (baseWorldX0 * this.viewScale - this.viewX + first.noiseOffsetX * centerNoisePxFull) * scale;
+					const baseY0 = (baseWorldY0 * this.viewScale - this.viewY + first.noiseOffsetY * centerNoisePxFull) * scale;
 					ctx.lineTo(baseX0 + first.outwardX * offsetPx, baseY0 + first.outwardY * offsetPx);
 				}
 				ctx.stroke();
@@ -1235,14 +1261,37 @@ export class PixiHexGrid {
 		this.fogMaskBoundaryChainsWorld = boundaryChains.map((chain) =>
 			chain.map((cell) => {
 				const outward = boundaryOutwardByKey.get(`${cell.x},${cell.y}`) || { x: 0, y: 0 };
+				// Найти туманного соседа, наиболее совпадающего с outward — ребро между visible и fog
+				const fogNeighbors = this.getHexNeighbors(cell.x, cell.y).filter(
+					(n) => !visibleKeys.has(`${n.x},${n.y}`)
+				);
+				let bestFog: { x: number; y: number } | undefined;
+				if (fogNeighbors.length > 0 && (outward.x !== 0 || outward.y !== 0)) {
+					const cellWorld = this.apiCoordsToScreen(cell.x, cell.y);
+					let bestDot = -Infinity;
+					for (const n of fogNeighbors) {
+						const nWorld = this.apiCoordsToScreen(n.x, n.y);
+						const dx = nWorld.x - cellWorld.x;
+						const dy = nWorld.y - cellWorld.y;
+						const len = Math.hypot(dx, dy) || 1;
+						const dot = (dx / len) * outward.x + (dy / len) * outward.y;
+						if (dot > bestDot) {
+							bestDot = dot;
+							bestFog = n;
+						}
+					}
+				}
 				const toothRoll = this.edgeNoiseHash(cell.x * 31, cell.y * 29, 307);
 				const toothScale = 0.55 + this.edgeNoiseHash(cell.x * 37, cell.y * 41, 331) * 0.7;
-				// Noise на центры гексов для мягкой границы тумана (детерминированный hash)
-				const noiseOffsetX = this.edgeNoiseHash(cell.x * 43, cell.y * 47, 401) * 2 - 1;
-				const noiseOffsetY = this.edgeNoiseHash(cell.x * 53, cell.y * 59, 419) * 2 - 1;
+				// Шум [0,1] только внутрь (к центру): не заходит в туман при -1
+				const noiseMag = this.edgeNoiseHash(cell.x * 43, cell.y * 47, 401);
+				const noiseOffsetX = -outward.x * noiseMag;
+				const noiseOffsetY = -outward.y * noiseMag;
 				return {
 					x: cell.x,
 					y: cell.y,
+					fogNeighborX: bestFog?.x,
+					fogNeighborY: bestFog?.y,
 					outwardX: outward.x,
 					outwardY: outward.y,
 					toothRoll,
