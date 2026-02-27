@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useMemo, useState, useRef, useEffect } from 'react';
+import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { colors } from '../../../core/app_colors';
 import background from '../../../assets/main_menu/menu_background.png';
 import ChatMessageBubble from './widgets/chat/ChatMessageBubble';
@@ -11,6 +11,7 @@ import { fetchMyFaction, fetchMyFactionMembers, type FactionSummary, type Factio
 import { getWebSocket, type MessageSentData } from '../../../api/websocket';
 import { useUserProfile } from '../../../contexts/UserProfileContext';
 import { useNavigation } from '../../../contexts/NavigationContext';
+import { tokenManager } from '../../../mock/tokens';
 
 interface FactionChatScreenProps {
 	onNavigate?: (item: NavItemKey) => void;
@@ -18,6 +19,7 @@ interface FactionChatScreenProps {
 
 interface Message {
 	id: string;
+	userId: string | null;
 	username: string;
 	message: string;
 	timestamp: string;
@@ -28,13 +30,14 @@ interface Message {
 export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps = {}): ReactElement {
 	// console.log('🚀 FactionChatScreen mounted - VERSION 2.0');
 	
-	const { profile, isUserInFaction, factionLoading } = useUserProfile();
+	const { profile, loading: profileLoading, isUserInFaction, factionLoading } = useUserProfile();
 	const { setCurrentScreen } = useNavigation();
 	
 	const [activeNavItem, setActiveNavItem] = useState<NavItemKey>('FACTION');
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [reloadSeq, setReloadSeq] = useState(0);
 	const currentUserIds = useMemo(() => {
 		const ids = new Set<string>();
 		if (profile?.id) ids.add(String(profile.id));
@@ -49,6 +52,8 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 	const [membersTotal, setMembersTotal] = useState<number>(0);
 	const [, setMembers] = useState<FactionMember[]>([]);
 	const userIdToName = useRef<Record<string, string>>({});
+	const membersRef = useRef<FactionMember[]>([]);
+	const pendingTokenReloadRef = useRef(false);
 	
 	// Если пользователь не в фракции, возвращаемся на экран фракций
 	useEffect(() => {
@@ -57,6 +62,45 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			setCurrentScreen('FACTION');
 		}
 	}, [isUserInFaction, factionLoading, setCurrentScreen]);
+
+	// При смене пользователя через моковую кнопку (token switch) чат должен пересобраться:
+	// - сбросить локальные сообщения (они уже "помечены" isCurrentUser под старого юзера)
+	// - сбросить резолв моего user_id в чате
+	// - переподключить WS на новый токен
+	useEffect(() => {
+		const unsubscribe = tokenManager.onTokenChange(() => {
+			console.log('🔄 [FactionChatScreen] Token changed, resetting chat state...');
+			pendingTokenReloadRef.current = true;
+			resolvedChatUserIdRef.current = null;
+			userIdToName.current = {};
+			membersRef.current = [];
+			setFactionData(null);
+			setMembersTotal(0);
+			setMembers([]);
+			setMessages([]);
+			setError(null);
+			setIsLoading(true);
+
+			// WebSocket singleton использует токен в query string, поэтому нужен reconnect.
+			try {
+				getWebSocket().reconnect();
+			} catch (e) {
+				console.warn('⚠️ [FactionChatScreen] WS reconnect failed:', e);
+			}
+		});
+
+		return unsubscribe;
+	}, []);
+
+	// Перезагружаем чат ПОСЛЕ того, как профиль нового пользователя подтянулся.
+	// Иначе currentUserIds ещё "старые", и владелец сообщений вычисляется неверно.
+	useEffect(() => {
+		if (!pendingTokenReloadRef.current) return;
+		if (profileLoading) return;
+
+		pendingTokenReloadRef.current = false;
+		setReloadSeq((v) => v + 1);
+	}, [profileLoading]);
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -81,6 +125,35 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 		return currentUserIds.has(uid);
 	};
 
+	const getUsernameForUserId = (messageUserId: string | null, isCurrentUser: boolean) => {
+		if (isCurrentUser) return { username: 'You', isUnknownUser: false };
+		if (messageUserId && userIdToName.current[messageUserId]) {
+			return { username: userIdToName.current[messageUserId], isUnknownUser: false };
+		}
+		return { username: 'Предатель', isUnknownUser: true };
+	};
+
+	const resolveChatUserId = useCallback((): string | null => {
+		const members = membersRef.current;
+		if (!members || members.length === 0) return null;
+
+		for (const member of members) {
+			if (currentUserIds.has(String(member.user_id))) {
+				return member.user_id;
+			}
+		}
+
+		if (profile?.first_name) {
+			const needle = profile.first_name.trim();
+			if (needle.length > 0) {
+				const sameName = members.filter(m => (m.first_name ?? '').trim() === needle);
+				if (sameName.length === 1) return sameName[0].user_id;
+			}
+		}
+
+		return null;
+	}, [currentUserIds, profile?.first_name]);
+
 	const convertApiMessage = (
 		apiMsg: ApiChatMessage | MessageSentData,
 		opts?: { forceCurrentUser?: boolean; resolvedChatUserId?: string | null }
@@ -91,33 +164,41 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			opts?.forceCurrentUser ??
 			isMessageFromCurrentUser(messageUserId, opts?.resolvedChatUserId);
 		
-		// Определяем имя пользователя:
-		// 1. Если это текущий пользователь - "You"
-		// 2. Если пользователь найден в текущих участниках - используем его имя
-		// 3. Если пользователь вышел из фракции - "Предатель"
-		let username = 'Предатель';
-		let isUnknownUser = false;
-		
-		if (isCurrentUser) {
-			username = 'You';
-		} else if (messageUserId && userIdToName.current[messageUserId]) {
-			// Пользователь состоит во фракции
-			username = userIdToName.current[messageUserId];
-		} else {
-			// Пользователь вышел из фракции
-			username = 'Предатель';
-			isUnknownUser = true;
-		}
+		const { username, isUnknownUser } = getUsernameForUserId(messageUserId, isCurrentUser);
 		
 		return {
 			id: apiMsg.id,
-			username: username,
+			userId: messageUserId,
+			username,
 			message: apiMsg.text,
 			timestamp: formatTime(createdAt),
 			isCurrentUser,
 			isUnknownUser,
 		};
 	};
+
+	// Пересчитываем владельца сообщений при смене пользователя (token switch -> новый profile -> новые currentUserIds).
+	// Иначе старые сообщения остаются с "зафиксированным" isCurrentUser и едут влево/вправо неправильно.
+	useEffect(() => {
+		const resolved = resolveChatUserId();
+		resolvedChatUserIdRef.current = resolved;
+
+		setMessages((prev) => {
+			if (prev.length === 0) return prev;
+			let changed = false;
+			const next = prev.map((m) => {
+				const isCurrentUser = isMessageFromCurrentUser(m.userId, resolved);
+				const { username, isUnknownUser } = getUsernameForUserId(m.userId, isCurrentUser);
+				if (m.isCurrentUser !== isCurrentUser || m.username !== username || m.isUnknownUser !== isUnknownUser) {
+					changed = true;
+					return { ...m, isCurrentUser, username, isUnknownUser };
+				}
+				return m;
+			});
+			return changed ? next : prev;
+		});
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [currentUserIds, resolveChatUserId]);
 
 	// Загрузка сообщений и данных фракции при монтировании
 	useEffect(() => {
@@ -137,6 +218,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 				setFactionData(factionResponse);
 				setMembersTotal(membersResponse.total);
 				setMembers(membersResponse.members);
+				membersRef.current = membersResponse.members;
 				
 			// Populate userIdToName map
 			// console.log('👥 Members loaded:', membersResponse.members);
@@ -154,20 +236,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			userIdToName.current = nameMap;
 			
 			// Резолвим "мой" user_id так, как он представлен в чате/фракции (members.user_id)
-			let resolvedChatUserId: string | null = null;
-			for (const member of membersResponse.members) {
-				if (currentUserIds.has(String(member.user_id))) {
-					resolvedChatUserId = member.user_id;
-					break;
-				}
-			}
-			// Фоллбек: если в профиле нет подходящего id/telegram_id, но имя уникально в списке — используем его
-			if (!resolvedChatUserId && profile?.first_name) {
-				const sameName = membersResponse.members.filter(m => (m.first_name ?? '').trim() === profile.first_name.trim());
-				if (sameName.length === 1) {
-					resolvedChatUserId = sameName[0].user_id;
-				}
-			}
+			const resolvedChatUserId = resolveChatUserId();
 			resolvedChatUserIdRef.current = resolvedChatUserId;
 				
 			// Сообщения приходят с новыми сверху, разворачиваем для отображения
@@ -187,7 +256,8 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 		};
 
 		loadData();
-	}, [currentUserIds]); // Загружаем сообщения после появления идентификаторов пользователя
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [reloadSeq]); // Грузим при открытии и при смене токена (внутри чата)
 
 	// WebSocket подключение для реал-тайм сообщений
 	useEffect(() => {
@@ -250,7 +320,10 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			const sentMessage = await chatApi.sendMessage(message);
 
 			// Сразу показываем сообщение (если WebSocket тоже пришлёт — дедуп по id не даст дубль)
-			const newMessage = convertApiMessage(sentMessage, { forceCurrentUser: true });
+			const newMessage = convertApiMessage(sentMessage, {
+				forceCurrentUser: true,
+				resolvedChatUserId: resolvedChatUserIdRef.current,
+			});
 			setMessages(prev => (prev.some(m => m.id === newMessage.id) ? prev : [...prev, newMessage]));
 		} catch (err) {
 			console.error('Failed to send message:', err);
@@ -259,6 +332,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 			// Fallback: добавляем сообщение локально если API не сработал
 			const newMessage: Message = {
 				id: Date.now().toString(),
+				userId: profile?.id ? String(profile.id) : null,
 				username: 'You',
 				message: message,
 				timestamp: formatTime(),

@@ -34,6 +34,7 @@ interface TileModalGoldContributionProps {
 	onClose: () => void;
 	onShowNotification?: (text: string, palette: 'green' | 'red') => void;
 	onGoalReached?: () => void; // Callback когда цель достигнута
+	onContributeSuccess?: (goldSpent: number) => void; // Локально обновить баланс в родителе после успешного вклада
 	endsAt?: number; // Unix timestamp в секундах - время окончания апгрейда
 	onTimerEnd?: () => void; // Callback когда таймер истекает
 }
@@ -436,6 +437,7 @@ export default function TileModalGoldContribution({
 	onClose,
 	onShowNotification,
 	onGoalReached,
+	onContributeSuccess,
 	endsAt,
 	onTimerEnd
 }: TileModalGoldContributionProps): ReactElement {
@@ -544,6 +546,7 @@ export default function TileModalGoldContribution({
 				}
 				
 				// console.log('✅ Gold contribution successful');
+				onContributeSuccess?.(currentInputValue);
 					
 				// После успешного запроса запускаем анимацию
 				setIsCoinSpinning(true);

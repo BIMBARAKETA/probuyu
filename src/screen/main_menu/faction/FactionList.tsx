@@ -26,6 +26,25 @@ import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { useUserProfile } from '../../../contexts/UserProfileContext';
+import { ModalContainer } from '../../../shared/widgets/containers';
+
+// Единая анимация гербов на карточках рейтинга:
+// 0.6s пульс (1 -> 1.3 -> 1) + 2s пауза = 2.6s цикл.
+const factionCrestPulseCss = `
+@keyframes factionCrestPulse {
+	0% { transform: scale(1); }
+	11.54% { transform: scale(1.3); }  /* ~0.3s от 2.6s */
+	23.08% { transform: scale(1); }    /* ~0.6s от 2.6s */
+	100% { transform: scale(1); }      /* оставшееся время — пауза */
+}
+`;
+
+if (typeof document !== 'undefined' && !document.getElementById('faction-crest-pulse-style')) {
+	const style = document.createElement('style');
+	style.id = 'faction-crest-pulse-style';
+	style.textContent = factionCrestPulseCss;
+	document.head.appendChild(style);
+}
 
 interface FactionListProps {
 	tile: ApiTile;
@@ -40,6 +59,7 @@ interface FactionListProps {
 // Компонент карточки фракции для вкладки FACTIONS
 interface FactionCardProps {
 	top: number;
+	animationDelaySec?: number;
 	name: string;
 	role: string;
 	attack: number;
@@ -48,6 +68,7 @@ interface FactionCardProps {
 	topOffset?: number;
 	onJoinClick: (factionName: string) => void;
 	onLeaveClick: (factionName: string) => void;
+	onInfoClick: (factionName: string) => void;
 	isJoined: boolean;
 	factionState: 'notinfraction' | 'infraction' | 'timeout';
 	onBlockedClick: () => void;
@@ -55,6 +76,7 @@ interface FactionCardProps {
 
 function FactionCard({
 	top,
+	animationDelaySec = 0,
 	name,
 	role,
 	attack,
@@ -63,6 +85,7 @@ function FactionCard({
 	topOffset = 0,
 	onJoinClick,
 	onLeaveClick,
+	onInfoClick,
 	isJoined,
 	factionState,
 	onBlockedClick
@@ -71,74 +94,105 @@ function FactionCard({
 	
 	return (
 		<MemberCardContainer top={top} width={358} height={182}>
-		{/* Изображение gerb */}
-		<img 
-			src={gerbIcon} 
-			alt="gerb" 
-			style={{
+		{/* Верхний контейнер с гербом и данными фракции */}
+		<div style={{
+			position: 'absolute',
+			top: 8 + topOffset,
+			left: 12,
+			width: 334,
+			height: 56,
+			background: 'transparent',
+			border: 'none',
+			borderRadius: 10,
+			boxSizing: 'border-box',
+			cursor: 'pointer',
+		}}>
+			{/* Изображение gerb */}
+			<img
+				src={gerbIcon}
+				alt="gerb"
+				style={{
+					position: 'absolute',
+					top: 2,
+					left: 6,
+					width: 39,
+					height: 48,
+					transformOrigin: 'center',
+					animation: 'factionCrestPulse 2.6s ease-in-out infinite',
+					animationDelay: `${animationDelaySec}s`,
+				}}
+			/>
+
+			{/* Текст name - контур */}
+			<div style={{
+				...DonationThinText(),
 				position: 'absolute',
-				top: 8 + topOffset,
-				left: 8,
-				width: 39,
-				height: 48
-			}} 
-		/>
+				top: 6,
+				left: 53,
+				textTransform: 'none',
+				fontSize: 16,
+				letterSpacing: '1px',
+				color: 'transparent',
+				WebkitTextStroke: `1px ${colors.black}`,
+			} as React.CSSProperties}>
+				{name}
+			</div>
+			{/* Текст name - заливка */}
+			<div style={{
+				...DonationThinText(),
+				position: 'absolute',
+				top: 6,
+				left: 53,
+				textTransform: 'none',
+				fontSize: 16,
+				letterSpacing: '1px',
+				color: colors.white,
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+			} as React.CSSProperties}>
+				{name}
+			</div>
 
-		{/* Текст name - контур */}
-		<div style={{
-			...DonationThinText(),
-			position: 'absolute',
-			top: 14 + topOffset,
-			left: 55,
-			textTransform: 'none',
-			fontSize: 16,
-			letterSpacing: '1px',
-			color: 'transparent',
-			WebkitTextStroke: `1px ${colors.black}`
-		} as React.CSSProperties}>
-			{name}
-		</div>
-	{/* Текст name - заливка */}
-	<div style={{
-		...DonationThinText(),
-		position: 'absolute',
-		top: 14 + topOffset,
-		left: 55,
-		textTransform: 'none',
-		fontSize: 16,
-		letterSpacing: '1px',
-		color: colors.white,
-		WebkitTextStroke: '0 transparent',
-		textShadow: 'none'
-	} as React.CSSProperties}>
-		{name}
-	</div>
-
-		{/* Текст role - контур */}
-		<div style={{
-			...SmallCursiveSubTitle({}),
-			position: 'absolute',
-			top: 28 + topOffset,
-			left: 55,
-			fontSize: 14,
-			letterSpacing: '1px',
-			color: 'transparent',
-			WebkitTextStroke: `1px ${colors.black}`
-		} as React.CSSProperties}>
-			{role}
-		</div>
-		{/* Текст role - заливка */}
-		<div style={{
-			...SmallCursiveSubTitle({}),
-			position: 'absolute',
-			top: 28 + topOffset,
-			left: 55,
-			fontSize: 14,
-			letterSpacing: '1px',
-			WebkitTextStroke: '0 transparent',
-			textShadow: 'none'
-		} as React.CSSProperties}>
-			{role}
+			{/* Текст role - контур */}
+			<div style={{
+				...SmallCursiveSubTitle({}),
+				position: 'absolute',
+				top: 22,
+				left: 53,
+				fontSize: 14,
+				letterSpacing: '1px',
+				color: 'transparent',
+				WebkitTextStroke: `1px ${colors.black}`,
+			} as React.CSSProperties}>
+				{role}
+			</div>
+			{/* Текст role - заливка */}
+			<div style={{
+				...SmallCursiveSubTitle({}),
+				position: 'absolute',
+				top: 22,
+				left: 53,
+				fontSize: 14,
+				letterSpacing: '1px',
+				WebkitTextStroke: '0 transparent',
+				textShadow: 'none',
+			} as React.CSSProperties}>
+				{role}
+			</div>
+			<button
+				type="button"
+				onClick={() => onInfoClick(name)}
+				style={{
+					position: 'absolute',
+					inset: 0,
+					background: 'transparent',
+					border: 'none',
+					padding: 0,
+					margin: 0,
+					cursor: 'pointer',
+				}}
+				aria-label={`Open faction modal for ${name}`}
+			/>
 		</div>
 
 	{/* Прямоугольник для статистики */}
@@ -761,6 +815,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Состояние для отображения модалки Leave Faction
 	const [showLeaveFaction, setShowLeaveFaction] = useState(false);
+	const [showFactionInfoModal, setShowFactionInfoModal] = useState(false);
+	const [selectedFactionInfoName, setSelectedFactionInfoName] = useState('');
 	
 	// Состояние для отслеживания вступивших фракций
 	const [joinedFactions, setJoinedFactions] = useState<Set<string>>(new Set());
@@ -1382,6 +1438,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						<FactionCard
 						key={faction.id}
 						top={index * 192}
+						animationDelaySec={(index % 10) * 0.2}
 						name={faction.name}
 						role={`${t('footer_menu/faction/factions/leader')} ${faction.owner_name}`}
 						attack={faction.tiles?.length || 0}
@@ -1390,6 +1447,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						topOffset={0}
 						onJoinClick={(name) => handleJoinClick(name, faction.id)}
 						onLeaveClick={handleLeaveClick}
+						onInfoClick={(name) => {
+							setSelectedFactionInfoName(name);
+							setShowFactionInfoModal(true);
+						}}
 						isJoined={joinedFactions.has(faction.name)}
 						factionState={factionState}
 						onBlockedClick={handleBlockedClick}
@@ -1574,6 +1635,28 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					onLeave={handleConfirmLeave}
 				/>
 			</div>
+		)}
+
+		{/* Модалка информации о фракции по клику на верхний контейнер карточки */}
+		{showFactionInfoModal && (
+			<ModalContainer
+				onClose={() => setShowFactionInfoModal(false)}
+				width={358}
+				height={220}
+				animateAppear
+				appearDurationMs={300}
+				title={selectedFactionInfoName}
+			>
+				<div style={{
+					paddingTop: 72,
+					textAlign: 'center',
+					color: colors.white,
+					fontFamily: 'Bowlby One SC, cursive, sans-serif',
+					fontSize: 14,
+				}}>
+					{t('footer_menu/faction/factions/title')}
+				</div>
+			</ModalContainer>
 		)}
 		
 		{/* Уведомления внутри FactionList */}

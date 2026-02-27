@@ -159,9 +159,9 @@ export class PixiHexGrid {
 	private upgradeEventTimestamps = new Map<string, number>(); // Timestamp первого рендера иконки апгрейда
 
 	// UI icon tuning
-	private static readonly UI_ICON_SIZE = 48;
+	private static readonly UI_ICON_SIZE = 58;
 	// "Чуть ниже" = ближе к центру тайла (меньше отрицательный сдвиг)
-	private static readonly UI_ICON_OFFSET_Y_FACTOR = 0.12;
+	private static readonly UI_ICON_OFFSET_Y_FACTOR = 0.08;
 	
 	constructor(stage: PIXI.Container, renderer: PIXI.Renderer, renderCallback?: () => void) {
 		this.stage = stage;  // app.stage (корень сцены)
@@ -2253,7 +2253,7 @@ export class PixiHexGrid {
 				icon.width = 0;
 				icon.height = 0;
 				
-				// Анимация size: 0 → 48 за 300ms
+				// Анимация size: 0 → 58 за 300ms
 				const startTime = Date.now();
 				const duration = 300;
 				const targetSize = PixiHexGrid.UI_ICON_SIZE;
@@ -2397,7 +2397,7 @@ export class PixiHexGrid {
 			icon.width = 0;
 			icon.height = 0;
 			
-			// Анимация size: 0 → 48 за 300ms (как у иконок иммунитета)
+			// Анимация size: 0 → 58 за 300ms (как у иконок иммунитета)
 			const startTime = Date.now();
 			const duration = 300;
 			const targetSize = PixiHexGrid.UI_ICON_SIZE;
@@ -2438,7 +2438,6 @@ export class PixiHexGrid {
 		_tile: ApiTile,
 		clientFactionId?: string | null
 	): void {
-		void event;
 		void _tile;
 		void clientFactionId;
 		
@@ -2464,14 +2463,50 @@ export class PixiHexGrid {
 		const icon = new PIXI.Sprite(texture);
 		icon.anchor.set(0.5, 0.5);
 		icon.position.set(0, -this.tileHeight * PixiHexGrid.UI_ICON_OFFSET_Y_FACTOR);
+		// Отдельный спрайт-маска: нельзя использовать сам icon как mask, иначе он перестает рендериться.
+		const iconMaskSprite = new PIXI.Sprite(texture);
+		iconMaskSprite.anchor.set(0.5, 0.5);
+		iconMaskSprite.position.set(icon.position.x, icon.position.y);
+
+		// Черная полупрозрачная маска прогресса (заполняется снизу вверх по мере сбора золота).
+		const progressRaw = Number((event as any)?.progress ?? 0);
+		const goalRaw = Number((event as any)?.goal ?? 0);
+		const progressRatio = goalRaw > 0
+			? Math.max(0, Math.min(1, progressRaw / goalRaw))
+			: 0;
+		const rawMaskRatio = 1 - progressRatio;
+		// До 100% держим минимум 30% маски, на 100% убираем полностью.
+		const maskRatio = progressRatio >= 1 ? 0 : Math.max(0.3, rawMaskRatio);
+		const progressMask = new PIXI.Graphics();
+		progressMask.position.set(icon.position.x, icon.position.y);
+		// Обрезаем затемнение по форме иконки.
+		progressMask.mask = iconMaskSprite;
+		const updateProgressMask = (iconSize: number) => {
+			const clampedSize = Math.max(0, iconSize);
+			// Линейное изменение высоты маски + сохранение "укороченной" геометрии на 10px.
+			const maxMaskHeight = Math.max(0, clampedSize - 10);
+			const fillHeight = maxMaskHeight * maskRatio;
+			progressMask.clear();
+			if (fillHeight <= 0) return;
+			progressMask.rect(
+				-clampedSize / 2,
+				-clampedSize / 2 + 5,
+				clampedSize,
+				fillHeight
+			);
+			progressMask.fill({ color: 0x000000, alpha: 0.8 });
+		};
 		
 		// Если нужна анимация - запускаем
 		if (shouldAnimate) {
 			// Начинаем с размера 0
 			icon.width = 0;
 			icon.height = 0;
+			iconMaskSprite.width = 0;
+			iconMaskSprite.height = 0;
+			updateProgressMask(0);
 			
-			// Анимация size: 0 → 48 за 300ms (как у иконок иммунитета и боя)
+			// Анимация size: 0 → 58 за 300ms (как у иконок иммунитета и боя)
 			const startTime = Date.now();
 			const duration = 300;
 			const targetSize = PixiHexGrid.UI_ICON_SIZE;
@@ -2486,6 +2521,9 @@ export class PixiHexGrid {
 				
 				icon.width = currentSize;
 				icon.height = currentSize;
+				iconMaskSprite.width = currentSize;
+				iconMaskSprite.height = currentSize;
+				updateProgressMask(currentSize);
 				
 				if (progress < 1) {
 					requestAnimationFrame(animate);
@@ -2498,9 +2536,14 @@ export class PixiHexGrid {
 			// Обычная иконка - сразу устанавливаем размер
 			icon.width = PixiHexGrid.UI_ICON_SIZE;
 			icon.height = PixiHexGrid.UI_ICON_SIZE;
+			iconMaskSprite.width = PixiHexGrid.UI_ICON_SIZE;
+			iconMaskSprite.height = PixiHexGrid.UI_ICON_SIZE;
+			updateProgressMask(PixiHexGrid.UI_ICON_SIZE);
 		}
 		
+		container.addChild(iconMaskSprite);
 		container.addChild(icon);
+		container.addChild(progressMask);
 	}
 	
 	/**

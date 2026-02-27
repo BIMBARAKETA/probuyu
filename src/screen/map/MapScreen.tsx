@@ -2364,12 +2364,25 @@ useEffect(() => {
 				// console.log('🎮 [MapScreen] Handling BALANCE_UPDATED', data);
 				// console.log(`  - New balance: ${data.new_balance}`);
 				
-				// Update user profile with new balance
-				setUserProfile(prevProfile =>
-					prevProfile
-						? { ...prevProfile, gold_balance: data.new_balance }
-						: null
-				);
+				// В некоторых сценариях бэкенд может прислать неполный payload (например, без корректного new_balance).
+				// Если без проверки записать это в profile, UI (через `|| 0`) покажет ноль до полного рефетча.
+				setUserProfile(prevProfile => {
+					if (!prevProfile) return null;
+
+					const nextBalanceRaw = (data as any)?.new_balance;
+					if (typeof nextBalanceRaw === 'number' && Number.isFinite(nextBalanceRaw)) {
+						return { ...prevProfile, gold_balance: nextBalanceRaw };
+					}
+
+					// Fallback: применяем дельту, если она пришла валидной.
+					const delta = (data as any)?.gold_earned;
+					if (typeof delta === 'number' && Number.isFinite(delta)) {
+						return { ...prevProfile, gold_balance: prevProfile.gold_balance + delta };
+					}
+
+					console.warn('⚠️ [MapScreen] BALANCE_UPDATED payload is invalid, keeping previous balance:', data);
+					return prevProfile;
+				});
 			},
 		onTileUpgradeInitiated: (data, message) => {
 			// console.log('🎮 [MapScreen] Handling TILE_UPGRADE_INITIATED', data);
@@ -5303,6 +5316,13 @@ useEffect(() => {
 				maxGoal={upgradeEvent?.goal || fallbackGoal}
 				tileId={selected.mineId ? undefined : selected.tile.id}
 				mineId={selected.mineId}
+				onContributeSuccess={(goldSpent) => {
+					setUserProfile(prev =>
+						prev
+							? { ...prev, gold_balance: Math.max(0, (prev.gold_balance ?? 0) - goldSpent) }
+							: prev
+					);
+				}}
 				onClose={() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
