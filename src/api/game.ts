@@ -408,6 +408,18 @@ export interface AdminUsersResponse {
 	total: number;
 }
 
+export interface UserStats {
+	cells_captured: number;
+	solo_captures: number;
+	solo_defenses: number;
+	battles_initiated: number;
+	last_hit_count: number;
+	total_damage: number;
+	total_defense: number;
+	total_tile_upgrade_gold: number;
+	last_seen_at?: string | null;
+}
+
 export interface TileUpgradeContributor {
     user_id: string;
     username: string | null;
@@ -765,6 +777,23 @@ export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersRes
 	console.groupEnd();
 	
 	return response;
+}
+
+export async function fetchUserStats(userId: string, signal?: AbortSignal): Promise<UserStats> {
+	const url = `${API_URL}/api/user/${encodeURIComponent(userId)}/stats`;
+	const res = await fetch(url, {
+		method: 'GET',
+		headers: {
+			'Content-Type': 'application/json',
+			Authorization: getAuthHeader(),
+		},
+		signal,
+	});
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Fetch user stats failed: ${res.status} ${res.statusText} ${text}`);
+	}
+	return res.json();
 }
 
 export async function initiateTileUpgrade(tileId: string, signal?: AbortSignal): Promise<UpgradeResponse> {

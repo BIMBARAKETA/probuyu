@@ -24,6 +24,7 @@ import attackIcon from '../../../assets/common/attack.png';
 import defenceIcon from '../../../assets/common/defend.png';
 import JoinFaction from './submodals/JoinFaction';
 import LeaveFaction from './submodals/LeaveFaction';
+import PlayerModal from './submodals/PlayerModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { useUserProfile } from '../../../contexts/UserProfileContext';
 import { ModalContainer } from '../../../shared/widgets/containers';
@@ -374,6 +375,7 @@ interface FactionListMemberCardProps {
 	contribution: number;
 	rank: number;
 	onNavigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction') => void;
+	onClick?: () => void;
 	topOffset?: number;
 	height?: number;
 }
@@ -389,6 +391,7 @@ function FactionListMemberCard({
 	defence,
 	gold,
 	rank,
+	onClick,
 	topOffset = 0,
 	height = 134
 }: FactionListMemberCardProps): ReactElement {
@@ -419,9 +422,10 @@ function FactionListMemberCard({
 	};
 
 	const badgeColors = getBadgeColors();
+	const effectiveTop = onClick ? 0 : top;
 
-	return (
-		<MemberCardContainer top={top} width={358} height={height}>
+	const cardContent = (
+		<MemberCardContainer top={effectiveTop} width={358} height={height}>
 		{/* Бейдж с рангом */}
 		<div style={{
 			position: 'absolute',
@@ -734,6 +738,29 @@ function FactionListMemberCard({
 		</div>
 		</MemberCardContainer>
 	);
+
+	return onClick ? (
+		<div style={{ position: 'absolute', top, left: 0, width: 358, height }}>
+			<button
+				type="button"
+				onClick={onClick}
+				style={{
+					position: 'absolute',
+					inset: 0,
+					width: '100%',
+					height: '100%',
+					padding: 0,
+					margin: 0,
+					border: 'none',
+					background: 'transparent',
+					cursor: 'pointer',
+				}}
+			/>
+			{cardContent}
+		</div>
+	) : (
+		cardContent
+	);
 }
 
 export default function FactionList({ userProfile }: FactionListProps): ReactElement {
@@ -830,6 +857,9 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Состояние для отображения уведомления
 	const [showNotification, setShowNotification] = useState(false);
+
+	// Состояние для модалки статистики игрока
+	const [selectedPlayer, setSelectedPlayer] = useState<AdminUser | null>(null);
 	
 	// Ref для таймера cooldown
 	const cooldownTimerRef = useRef<number | null>(null);
@@ -1557,6 +1587,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							contribution={user.faction_points}
 							rank={index + 1}
 							onNavigate={() => {}}
+							onClick={() => setSelectedPlayer(user)}
 							topOffset={0}
 						/>
 					);
@@ -1633,6 +1664,27 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					navigate={() => {}}
 					factionName={selectedFactionName}
 					onLeave={handleConfirmLeave}
+				/>
+			</div>
+		)}
+
+		{/* Модалка статистики игрока */}
+		{selectedPlayer && (
+			<div style={{
+				position: 'fixed',
+				top: 0,
+				left: 0,
+				right: 0,
+				bottom: 0,
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				zIndex: 1000,
+			}}>
+				<PlayerModal
+					playerName={selectedPlayer.first_name || 'Unknown'}
+					userId={selectedPlayer.user_id}
+					onClose={() => setSelectedPlayer(null)}
 				/>
 			</div>
 		)}
