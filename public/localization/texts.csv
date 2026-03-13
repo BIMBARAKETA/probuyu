@@ -111,6 +111,27 @@ player_header/economy/holding_rules_line3,• Минимальный вывод:
 player_header/economy/holding_rules_line4,Время обработки: 2-4 часа после завершения,Processing time: 2-4 hours after completion
 player_header/economy/notify_success,Вывод успешен. Средства скоро поступят.,Withdrawal successful. Funds will arrive shortly.
 player_header/economy/notify_unavailable,Вывод недоступен.\n\n21-дневный период удержания еще не прошел.,Withdrawal unavailable.\n\n21-day holding period has not yet passed.
+player_header/profile/loading,Загрузка...,Loading...
+player_header/profile/failed_load,Не удалось загрузить данные,Failed to load data
+player_header/profile/stats/title,Статистика,Statistics
+player_header/profile/stats/captured_cells,Захвачено клеток,Captured cells
+player_header/profile/stats/solo_captures,Соло-захваты,Solo captures
+player_header/profile/stats/solo_defenses,Соло-защиты,Solo defenses
+player_header/profile/stats/battles_initiated,Начато боев,Battles initiated
+player_header/profile/stats/last_battle_hits,Последний удар,Last battle hits
+player_header/profile/stats/total_damage,Общий урон,Total damage
+player_header/profile/stats/total_defense,Общая защита,Total defense
+player_header/profile/stats/gold_invested,Вложено золота,Gold invested
+player_header/profile/last_seen/title,Был в сети,Was online
+player_header/profile/last_seen/today,Сегодня,Today
+player_header/profile/last_seen/yesterday,Вчера,Yesterday
+player_header/profile/last_seen/days_ago_few,{days} дня назад,{days} days ago
+player_header/profile/last_seen/days_ago_many,{days} дней назад,{days} days ago
+player_header/profile/last_seen/one_week_ago,Неделю назад,A week ago
+player_header/profile/last_seen/two_weeks_ago,Две недели назад,Two weeks ago
+player_header/profile/last_seen/three_weeks_ago,Три недели назад,Three weeks ago
+player_header/profile/last_seen/four_weeks_ago,Четыре недели назад,Four weeks ago
+player_header/profile/last_seen/long_ago,Давно,Long ago
 footer_menu/tasks/title,ЗАДАЧИ,TASKS
 footer_menu/tasks/tabs/social,СОЦИАЛЬНЫЕ,SOCIAL
 footer_menu/tasks/tabs/game,ИГРОВЫЕ,GAME
@@ -151,6 +172,7 @@ footer_menu/faction/factions/join,ВСТУПИТЬ,JOIN
 footer_menu/faction/factions/leave,ПОКИНУТЬ,LEAVE
 footer_menu/faction/factions/loading,Загрузка...,Loading...
 footer_menu/faction/factions/search_placeholder,Поиск фракций...,Search factions...
+footer_menu/faction/players/search_placeholder,Поиск игроков...,Search players...
 footer_menu/faction/factions/no_factions_found,Фракции не найдены,No factions found
 footer_menu/faction/players/loading,Загрузка...,Loading...
 footer_menu/faction/players/no_players,Игроки не найдены,No players found

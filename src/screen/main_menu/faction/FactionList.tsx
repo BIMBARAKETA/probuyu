@@ -2,7 +2,16 @@ import type { ReactElement } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
 import { fetchFactionsList } from '../../../api/map';
-import { joinFaction, leaveFaction, getMyFaction, type MyFactionResponse } from '../../../api/fractions';
+import {
+	joinFaction,
+	leaveFaction,
+	getMyFaction,
+	fetchFactionById,
+	fetchFactionMembersById,
+	type MyFactionResponse,
+	type FactionResponse,
+	type FactionMember,
+} from '../../../api/fractions';
 import { fetchAllUsers, type AdminUser } from '../../../api/game';
 import { getWebSocket } from '../../../api/websocket';
 import background from '../../../assets/main_menu/menu_background.png';
@@ -12,6 +21,7 @@ import { addFontStyles } from '../../../core/fonts'; // Импортируем �
 import { colors } from '../../../core/app_colors';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner } from '../../../shared/widgets';
+import DonorCard from '../../../shared/widgets/DonorCard';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
@@ -28,6 +38,7 @@ import PlayerModal from './submodals/PlayerModal';
 import { useNavigation } from '../../../contexts/NavigationContext';
 import { useUserProfile } from '../../../contexts/UserProfileContext';
 import { ModalContainer } from '../../../shared/widgets/containers';
+import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 
 // Единая анимация гербов на карточках рейтинга:
 // 0.6s пульс (1 -> 1.3 -> 1) + 2s пауза = 2.6s цикл.
@@ -69,11 +80,18 @@ interface FactionCardProps {
 	topOffset?: number;
 	onJoinClick: (factionName: string) => void;
 	onLeaveClick: (factionName: string) => void;
-	onInfoClick: (factionName: string) => void;
+	onInfoClick: () => void;
 	isJoined: boolean;
 	factionState: 'notinfraction' | 'infraction' | 'timeout';
 	onBlockedClick: () => void;
 }
+
+const getMemberPhotoUrl = (photoUrl: string | null | undefined, fallback: string): string => {
+	if (photoUrl && photoUrl.trim() !== '') {
+		return photoUrl;
+	}
+	return fallback;
+};
 
 function FactionCard({
 	top,
@@ -182,7 +200,7 @@ function FactionCard({
 			</div>
 			<button
 				type="button"
-				onClick={() => onInfoClick(name)}
+				onClick={onInfoClick}
 				style={{
 					position: 'absolute',
 					inset: 0,
@@ -740,22 +758,10 @@ function FactionListMemberCard({
 	);
 
 	return onClick ? (
-		<div style={{ position: 'absolute', top, left: 0, width: 358, height }}>
-			<button
-				type="button"
-				onClick={onClick}
-				style={{
-					position: 'absolute',
-					inset: 0,
-					width: '100%',
-					height: '100%',
-					padding: 0,
-					margin: 0,
-					border: 'none',
-					background: 'transparent',
-					cursor: 'pointer',
-				}}
-			/>
+		<div
+			onClick={onClick}
+			style={{ position: 'absolute', top, left: 0, width: 358, height, cursor: 'pointer' }}
+		>
 			{cardContent}
 		</div>
 	) : (
@@ -764,6 +770,10 @@ function FactionListMemberCard({
 }
 
 export default function FactionList({ userProfile }: FactionListProps): ReactElement {
+	const PLAYERS_BATCH_SIZE = 20;
+	const PLAYERS_SEARCH_HEIGHT = 44;
+	const PLAYERS_SEARCH_GAP = 8;
+	const PLAYERS_LIST_TOP_OFFSET = PLAYERS_SEARCH_HEIGHT + PLAYERS_SEARCH_GAP;
 	
 	const { t, language } = useTranslation();
 	const { flashNotification, setFlashNotification } = useNavigation();
@@ -789,6 +799,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Состояние для поиска фракций
 	const [factionSearchQuery, setFactionSearchQuery] = useState('');
+	const [playersSearchQuery, setPlayersSearchQuery] = useState('');
 	
 
 	// Центрирование панелей на широком экране
@@ -818,6 +829,12 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	const [users, setUsers] = useState<AdminUser[]>([]);
 	const [isLoadingUsers, setIsLoadingUsers] = useState(false);
 	const [usersError, setUsersError] = useState<string | null>(null);
+	const [visiblePlayersCount, setVisiblePlayersCount] = useState(PLAYERS_BATCH_SIZE);
+	const [playersScrollTop, setPlayersScrollTop] = useState(0);
+	const [isScrollTopButtonMounted, setIsScrollTopButtonMounted] = useState(false);
+	const [isScrollTopButtonVisible, setIsScrollTopButtonVisible] = useState(false);
+	const [isScrollTopButtonSuppressed, setIsScrollTopButtonSuppressed] = useState(false);
+	const previousPlayersScrollTopRef = useRef(0);
 	
 	// Состояния для фильтров пользователей
 	const [attackFilter, setAttackFilter] = useState<string>(t('footer_menu/faction/players/filters/attack/all_levels'));
@@ -834,6 +851,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Очищаем поисковый запрос при переключении вкладок
 	useEffect(() => {
 		setFactionSearchQuery('');
+		setPlayersSearchQuery('');
 	}, [activeTab]);
 	
 	// Состояние для отображения модалки Join Faction
@@ -843,7 +861,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	// Состояние для отображения модалки Leave Faction
 	const [showLeaveFaction, setShowLeaveFaction] = useState(false);
 	const [showFactionInfoModal, setShowFactionInfoModal] = useState(false);
-	const [selectedFactionInfoName, setSelectedFactionInfoName] = useState('');
+	const [selectedFactionInfo, setSelectedFactionInfo] = useState<FactionListItem | null>(null);
+	const [selectedFactionDetails, setSelectedFactionDetails] = useState<FactionResponse | null>(null);
+	const [selectedFactionMembers, setSelectedFactionMembers] = useState<FactionMember[]>([]);
+	const [selectedFactionMembersTotal, setSelectedFactionMembersTotal] = useState(0);
+	const [isFactionInfoLoading, setIsFactionInfoLoading] = useState(false);
 	
 	// Состояние для отслеживания вступивших фракций
 	const [joinedFactions, setJoinedFactions] = useState<Set<string>>(new Set());
@@ -866,6 +888,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
+	const playersScrollPanelRef = useRef<HTMLDivElement>(null);
 	
 	// Загрузка фракции пользователя при монтировании
 	useEffect(() => {
@@ -1049,12 +1072,46 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				}
 			});
 		}
+
+		// Поиск по игрокам (применяется ко всему списку до пагинации)
+		if (playersSearchQuery.trim()) {
+			const query = playersSearchQuery.toLowerCase().trim();
+			filtered = filtered.filter(user =>
+				(user.first_name || '').toLowerCase().includes(query)
+			);
+		}
 		
 		return filtered;
 	};
 	
 	// Получаем отфильтрованных пользователей
 	const filteredUsers = getFilteredUsers();
+	const visibleUsers = filteredUsers.slice(0, visiblePlayersCount);
+	const hasMorePlayersToRender = visibleUsers.length < filteredUsers.length;
+	const shouldShowScrollTopButton = !isScrollTopButtonSuppressed && playersScrollTop > PLAYERS_LIST_TOP_OFFSET + 10 * 144;
+
+	useEffect(() => {
+		if (activeTab !== 'players') {
+			setIsScrollTopButtonVisible(false);
+			setIsScrollTopButtonMounted(false);
+			return;
+		}
+		if (shouldShowScrollTopButton) {
+			setIsScrollTopButtonMounted(true);
+			setIsScrollTopButtonVisible(true);
+			return;
+		}
+		if (isScrollTopButtonMounted) {
+			setIsScrollTopButtonVisible(false);
+		}
+	}, [activeTab, shouldShowScrollTopButton, isScrollTopButtonMounted]);
+
+	useEffect(() => {
+		setVisiblePlayersCount(PLAYERS_BATCH_SIZE);
+		setPlayersScrollTop(0);
+		setIsScrollTopButtonSuppressed(false);
+		previousPlayersScrollTopRef.current = 0;
+	}, [activeTab, attackFilter, defenseFilter, roleFilter, playersSearchQuery]);
 	
 	// Функция фильтрации фракций по поисковому запросу
 	const getFilteredFactions = (): FactionListItem[] => {
@@ -1071,6 +1128,46 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Получаем отфильтрованные фракции
 	const filteredFactions = getFilteredFactions();
+	const selectedFactionDisplayName = selectedFactionDetails?.name || selectedFactionInfo?.name || '';
+	const selectedFactionOwnerName = selectedFactionDetails?.owner_name || selectedFactionInfo?.owner_name || 'Unknown';
+	const selectedFactionCellsCount = selectedFactionDetails?.total_tiles ?? selectedFactionInfo?.tiles?.length ?? 0;
+	const selectedFactionMinesCount = selectedFactionInfo?.mines?.length ?? 0;
+	const selectedFactionAttackValue = selectedFactionDetails?.attack ?? selectedFactionCellsCount;
+	const selectedFactionDefenceValue = selectedFactionDetails?.defense ?? selectedFactionMinesCount;
+	const selectedFactionParticipantsText = `${selectedFactionMembersTotal || 0}/100`;
+	const selectedFactionTerritoryValue = selectedFactionInfo?.capital
+		? `${selectedFactionInfo.capital.x}:${selectedFactionInfo.capital.y}`
+		: '-';
+	const selectedFactionLevelValue = '1';
+	const selectedFactionTreasuryText = t('map/faction/treasury', { amount: selectedFactionDetails?.gold_balance ?? selectedFactionInfo?.gold_balance ?? 0 });
+
+	useEffect(() => {
+		if (!showFactionInfoModal || !selectedFactionInfo?.id) return;
+
+		const abort = new AbortController();
+		setIsFactionInfoLoading(true);
+
+		Promise.all([
+			fetchFactionById(selectedFactionInfo.id, abort.signal),
+			fetchFactionMembersById(selectedFactionInfo.id, 10, 0, abort.signal),
+		])
+			.then(([details, membersResponse]) => {
+				setSelectedFactionDetails(details);
+				setSelectedFactionMembers(membersResponse.members || []);
+				setSelectedFactionMembersTotal(membersResponse.total || 0);
+			})
+			.catch((error) => {
+				console.error('❌ Failed to load faction info modal data:', error);
+				setSelectedFactionDetails(null);
+				setSelectedFactionMembers([]);
+				setSelectedFactionMembersTotal(0);
+			})
+			.finally(() => {
+				setIsFactionInfoLoading(false);
+			});
+
+		return () => abort.abort();
+	}, [showFactionInfoModal, selectedFactionInfo?.id]);
 	
 	// Очистка таймера при размонтировании
 	useEffect(() => {
@@ -1385,6 +1482,22 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		<style>{`
 			.factions-scroll-panel::-webkit-scrollbar { display: none; }
 			.scroll-panel::-webkit-scrollbar { display: none; }
+			@keyframes playersScrollTopButtonEnter {
+				0% { transform: scale(0); }
+				70% { transform: scale(1.3); }
+				100% { transform: scale(1); }
+			}
+			@keyframes playersScrollTopButtonExit {
+				0% { transform: scale(1); }
+				40% { transform: scale(1.3); }
+				100% { transform: scale(0); }
+			}
+			.players-scroll-top-button--enter {
+				animation: playersScrollTopButtonEnter 260ms ease-out forwards;
+			}
+			.players-scroll-top-button--exit {
+				animation: playersScrollTopButtonExit 240ms ease-in forwards;
+			}
 			.faction-search-input::placeholder {
 				color: rgba(255, 255, 255, 0.45);
 				opacity: 1;
@@ -1477,8 +1590,11 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						topOffset={0}
 						onJoinClick={(name) => handleJoinClick(name, faction.id)}
 						onLeaveClick={handleLeaveClick}
-						onInfoClick={(name) => {
-							setSelectedFactionInfoName(name);
+						onInfoClick={() => {
+							setSelectedFactionInfo(faction);
+							setSelectedFactionDetails(null);
+							setSelectedFactionMembers([]);
+							setSelectedFactionMembersTotal(0);
 							setShowFactionInfoModal(true);
 						}}
 						isJoined={joinedFactions.has(faction.name)}
@@ -1493,14 +1609,41 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 
 	{/* Вертикальная скроллпанель - только для players */}
 	{activeTab === 'players' && (
-		<div 
-			className="scroll-panel"
+		<div
 			style={{
 				position: 'absolute',
 				top: 236,
 				left: panelLeft,
 				right: panelLeft,
 				bottom: 0,
+			}}
+		>
+		<div 
+			className="scroll-panel"
+			ref={playersScrollPanelRef}
+			onScroll={(e) => {
+				const target = e.currentTarget;
+				const currentScrollTop = target.scrollTop;
+				// После клика по кнопке держим её скрытой, пока пользователь снова не начнёт
+				// прокручивать список вниз вручную.
+				if (isScrollTopButtonSuppressed && currentScrollTop > previousPlayersScrollTopRef.current) {
+					setIsScrollTopButtonSuppressed(false);
+				}
+				previousPlayersScrollTopRef.current = currentScrollTop;
+
+				if (activeTab !== 'players' || !hasMorePlayersToRender) {
+					setPlayersScrollTop(currentScrollTop);
+					return;
+				}
+				setPlayersScrollTop(currentScrollTop);
+				const remaining = target.scrollHeight - currentScrollTop - target.clientHeight;
+				if (remaining <= 160) {
+					setVisiblePlayersCount((prev) => Math.min(prev + PLAYERS_BATCH_SIZE, filteredUsers.length));
+				}
+			}}
+			style={{
+				position: 'absolute',
+				inset: 0,
 				overflowY: 'auto',
 				overflowX: 'hidden',
 				scrollbarWidth: 'none',
@@ -1541,6 +1684,43 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					</div>
 				) : (
 					<>
+						<div
+							style={{
+								position: 'absolute',
+								top: 0,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								width: 356,
+								height: PLAYERS_SEARCH_HEIGHT,
+								background: 'linear-gradient(180deg, rgba(4, 54, 144, 1) 0%, rgba(5, 61, 164, 1) 100%)',
+								border: `1px solid ${colors.black}`,
+								borderRadius: 12,
+								boxShadow: 'inset 0px 3px 0px 0px rgba(0, 0, 0, 0.25)',
+								display: 'flex',
+								alignItems: 'center',
+								padding: '0 12px',
+							}}
+						>
+							<input
+								type="text"
+								placeholder={t('footer_menu/faction/players/search_placeholder')}
+								className="faction-search-input"
+								value={playersSearchQuery}
+								onChange={(e) => setPlayersSearchQuery(e.target.value)}
+								style={{
+									fontFamily: 'Bowlby One SC, cursive, sans-serif',
+									fontWeight: 400,
+									fontSize: '14px',
+									lineHeight: '20px',
+									color: colors.white,
+									textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
+									backgroundColor: 'transparent',
+									border: 'none',
+									outline: 'none',
+									width: '100%',
+								}}
+							/>
+						</div>
 						{/* Проверяем, есть ли отфильтрованные пользователи */}
 						{filteredUsers.length === 0 ? (
 							<div style={{
@@ -1554,12 +1734,13 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 								textAlign: 'center',
 								padding: '0 20px',
 							}}>
-						{t('footer_menu/faction/players/no_players')}
-						</div>
+								{t('footer_menu/faction/players/no_players')}
+							</div>
 					) : (
-					<div style={{ position: 'relative', width: '100%', height: filteredUsers.length * 144 + 12 }}>
+					<div style={{ position: 'relative', width: '100%', height: PLAYERS_LIST_TOP_OFFSET + visibleUsers.length * 144 }}>
 					{/* Карточки пользователей из API */}
-					{filteredUsers.map((user, index) => {
+					{visibleUsers.map((user, index) => {
+						const absoluteRank = index + 1;
 						// Определяем тип бейджа на основе ранга
 						const getBadgeType = (rank: number): 'gold' | 'silver' | 'bronze' | 'common' => {
 							if (rank === 1) return 'gold';
@@ -1574,8 +1755,8 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					return (
 						<FactionListMemberCard
 							key={user.user_id}
-							top={index * 144}
-							badgeType={getBadgeType(index + 1)}
+							top={PLAYERS_LIST_TOP_OFFSET + index * 144}
+							badgeType={getBadgeType(absoluteRank)}
 							avatar={user.photo_url || top1Photo}
 							name={user.first_name || 'Unknown'}
 							role={displayRole}
@@ -1585,7 +1766,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							defence={user.defense}
 							gold={user.gold_balance}
 							contribution={user.faction_points}
-							rank={index + 1}
+							rank={absoluteRank}
 							onNavigate={() => {}}
 							onClick={() => setSelectedPlayer(user)}
 							topOffset={0}
@@ -1597,6 +1778,94 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 					</>
 				)}
 				</div>
+			</div>
+			{isScrollTopButtonMounted && (
+				<div
+					className={isScrollTopButtonVisible ? 'players-scroll-top-button--enter' : 'players-scroll-top-button--exit'}
+					onAnimationEnd={() => {
+						if (!isScrollTopButtonVisible) {
+							setIsScrollTopButtonMounted(false);
+						}
+					}}
+					style={{
+						position: 'absolute',
+						top: 8,
+						right: 8,
+						width: 44,
+						height: 44,
+						zIndex: 40,
+					}}
+				>
+					<div style={{ position: 'relative', width: '100%', height: '100%' }}>
+						<Button
+							text=""
+							width={44}
+							height={44}
+							palette="blue"
+							onClick={() => {
+								setIsScrollTopButtonSuppressed(true);
+								playersScrollPanelRef.current?.scrollTo({
+									top: 0,
+									behavior: 'smooth',
+								});
+							}}
+						/>
+						<div
+							style={{
+								position: 'absolute',
+								top: '50%',
+								left: '50%',
+								transform: 'translate(-50%, -50%) rotate(180deg)',
+								pointerEvents: 'none',
+								zIndex: 20,
+								width: 18,
+								height: 11,
+							}}
+						>
+							<svg
+								width="18"
+								height="11"
+								viewBox="0 0 18 11"
+								style={{
+									position: 'absolute',
+									top: 0,
+									left: 0,
+									zIndex: 1,
+								}}
+							>
+								<polygon
+									points="2,2 16,2 9,9.5"
+									fill={colors.black}
+									stroke={colors.black}
+									strokeWidth="3"
+									strokeLinejoin="round"
+									strokeLinecap="round"
+								/>
+							</svg>
+							<svg
+								width="14"
+								height="7.5"
+								viewBox="0 0 14 7.5"
+								style={{
+									position: 'absolute',
+									top: 2,
+									left: 2,
+									zIndex: 2,
+								}}
+							>
+								<polygon
+									points="1,1 13,1 7,6.5"
+									fill="#ffffff"
+									stroke="#ffffff"
+									strokeWidth="1"
+									strokeLinejoin="round"
+									strokeLinecap="round"
+								/>
+							</svg>
+						</div>
+					</div>
+				</div>
+			)}
 			</div>
 			)}
 
@@ -1684,29 +1953,205 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				<PlayerModal
 					playerName={selectedPlayer.first_name || 'Unknown'}
 					userId={selectedPlayer.user_id}
+					avatarUrl={selectedPlayer.photo_url || top1Photo}
+					level={selectedPlayer.level}
+					experience={selectedPlayer.experience}
+					attack={selectedPlayer.attack}
+					defense={selectedPlayer.defense}
+					stars={selectedPlayer.stars ?? 0}
+					goldBalance={selectedPlayer.gold_balance}
+					factionId={selectedPlayer.faction_id}
+					factionRole={selectedPlayer.role}
 					onClose={() => setSelectedPlayer(null)}
 				/>
 			</div>
 		)}
 
 		{/* Модалка информации о фракции по клику на верхний контейнер карточки */}
-		{showFactionInfoModal && (
+		{showFactionInfoModal && selectedFactionInfo && (
 			<ModalContainer
 				onClose={() => setShowFactionInfoModal(false)}
 				width={358}
-				height={220}
+				height={618}
+				maxHeight={618}
+				adaptiveHeight={true}
+				topOffset={62}
+				bottomOffset={88}
 				animateAppear
 				appearDurationMs={300}
-				title={selectedFactionInfoName}
+				title={selectedFactionDisplayName}
 			>
-				<div style={{
-					paddingTop: 72,
-					textAlign: 'center',
-					color: colors.white,
-					fontFamily: 'Bowlby One SC, cursive, sans-serif',
-					fontSize: 14,
-				}}>
-					{t('footer_menu/faction/factions/title')}
+				<div
+					style={{
+						position: 'absolute',
+						top: 62,
+						left: '50%',
+						bottom: 0,
+						transform: 'translateX(-50%)',
+						width: 358,
+						border: '1px solid red',
+						overflowY: 'auto',
+						overflowX: 'hidden',
+						scrollbarWidth: 'none',
+						msOverflowStyle: 'none',
+					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
+				>
+					<style>{`
+						div::-webkit-scrollbar {
+							display: none;
+						}
+					`}</style>
+					<TeamInfo
+						teamName={selectedFactionDisplayName}
+						ownerName={selectedFactionOwnerName}
+						top={0}
+						width={326}
+						height={290}
+					>
+						<InfoBlock
+							top={94}
+							left={-1}
+							width={162.5}
+							height={58}
+							leftLabel={t('map/tile_info/territory')}
+							leftValue={selectedFactionTerritoryValue}
+							rightLabel={t('map/tile_info/level')}
+							rightValue={selectedFactionLevelValue}
+							borderRadius={0}
+						/>
+						<div
+							style={{
+								position: 'absolute',
+								bottom: 0,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								width: 326,
+								height: 143,
+								background: colors.blue_container,
+								boxShadow: `inset 0 -6px 0 ${colors.blue_shadow}, inset 0 -7px 0 ${colors.blue_outline}`,
+								borderRadius: '0 0 12px 12px',
+								zIndex: 46,
+							}}
+						>
+							<div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 1, height: 7, background: colors.blue_outline }} />
+							<div style={{ position: 'absolute', top: 7, left: 0, width: '100%', height: 1, background: colors.blue_outline }} />
+							<div
+								style={{
+									position: 'absolute',
+									top: 12,
+									left: '50%',
+									transform: 'translateX(-50%)',
+									width: 302,
+									height: 108,
+									background: colors.blue_dark_container,
+									boxShadow: 'inset 0 4px 0 rgba(0, 0, 0, 0.25)',
+									borderRadius: 12,
+								}}
+							>
+								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 12, left: 12, fontSize: 14 } as React.CSSProperties}>
+									{t('map/faction/number_of_cells', { count: selectedFactionCellsCount })}
+								</div>
+								<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 12, left: 12, fontSize: 14 } as React.CSSProperties}>
+									{t('map/faction/number_of_cells', { count: selectedFactionCellsCount })}
+								</div>
+								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 42, left: 12, fontSize: 14 } as React.CSSProperties}>
+									{t('map/faction/number_of_mines', { count: selectedFactionMinesCount })}
+								</div>
+								<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 42, left: 12, fontSize: 14 } as React.CSSProperties}>
+									{t('map/faction/number_of_mines', { count: selectedFactionMinesCount })}
+								</div>
+								<div style={{ position: 'absolute', top: 72, left: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
+									<div style={{ position: 'relative' }}>
+										<div style={{ ...MediumValueTextStroke(), fontSize: 14 } as React.CSSProperties}>{selectedFactionTreasuryText}</div>
+										<div style={{ ...MediumValueTextFill(), fontSize: 14, position: 'absolute', top: 0, left: 0 } as React.CSSProperties}>{selectedFactionTreasuryText}</div>
+									</div>
+									<img src={coinIcon} alt="coin" style={{ width: 20, height: 20, transform: 'scaleX(-1)' }} />
+								</div>
+							</div>
+						</div>
+					</TeamInfo>
+
+					<div
+						style={{
+							position: 'absolute',
+							top: 306,
+							left: '50%',
+							transform: 'translateX(-50%)',
+							width: 326,
+							height: 58,
+							border: `1px solid ${colors.black}`,
+							borderRadius: 12,
+							overflow: 'hidden',
+						}}
+					>
+						<InfoBlock
+							top={0}
+							left={-1}
+							width={162.5}
+							height={58}
+							leftLabel={t('map/common/attack')}
+							leftValue={String(selectedFactionAttackValue)}
+							rightLabel={t('map/common/defence')}
+							rightValue={String(selectedFactionDefenceValue)}
+						/>
+					</div>
+
+					<div style={{ position: 'absolute', top: 430, left: 16, width: 326, height: 10, background: `linear-gradient(to bottom, ${colors.blue_dark_container}, transparent)`, pointerEvents: 'none', zIndex: 200 }} />
+					<div style={{ position: 'absolute', top: 592, left: 16, width: 326, height: 10, background: `linear-gradient(to top, ${colors.blue_dark_container}, transparent)`, pointerEvents: 'none', zIndex: 200 }} />
+
+					<ScrollPanel
+						top={370}
+						left={16}
+						width={326}
+						height={172}
+						headerHeight={60}
+						headerContent={
+							<>
+								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 2, left: 16, fontSize: 14 } as React.CSSProperties}>
+									{t('map/faction/participants')}
+								</div>
+								<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 2, left: 16, fontSize: 14 } as React.CSSProperties}>
+									{t('map/faction/participants')}
+								</div>
+								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 24, left: 16 } as React.CSSProperties}>
+									{selectedFactionParticipantsText}
+								</div>
+								<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 24, left: 16 } as React.CSSProperties}>
+									{selectedFactionParticipantsText}
+								</div>
+							</>
+						}
+					>
+						<div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+							{isFactionInfoLoading ? (
+								<div style={{ ...MediumValueTextFill(), fontSize: 14, padding: 8 } as React.CSSProperties}>
+									{t('footer_menu/faction/factions/loading')}
+								</div>
+							) : selectedFactionMembers.length > 0 ? (
+								selectedFactionMembers.slice(0, 3).map((member, idx) => {
+									const role = (member.role || 'MEMBER').toLowerCase();
+									const roleText = role === 'owner'
+										? t('map/faction/role_owner')
+										: t('map/faction/role_member');
+									return (
+										<DonorCard
+											key={member.user_id}
+											rank={idx + 1}
+											name={member.first_name || member.user_id.slice(0, 8)}
+											owner={roleText}
+											amount={member.gold_balance ?? 0}
+											photo={getMemberPhotoUrl(member.photo_url, top1Photo)}
+											badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : 'bronze'}
+										/>
+									);
+								})
+							) : (
+								<div style={{ ...MediumValueTextFill(), fontSize: 14, padding: 8 } as React.CSSProperties}>
+									{t('map/faction/no_members_yet')}
+								</div>
+							)}
+						</div>
+					</ScrollPanel>
 				</div>
 			</ModalContainer>
 		)}

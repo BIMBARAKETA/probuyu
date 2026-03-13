@@ -4,6 +4,7 @@ import { BoldTitle } from '../../../core/text_styles';
 import { modalPopStyle } from './ModalTransitionWrapper';
 import { colors } from '../../../core/app_colors';
 import Button from '../active_elements/Button';
+import menuBackground from '../../../assets/main_menu/menu_background.png';
 
 interface ModalContainerProps {
   children: ReactNode;
@@ -140,7 +141,10 @@ export default function ModalContainer({
     >
       <div 
         style={{ 
-          background: colors.blue_dark_container, 
+          backgroundColor: colors.blue_dark_container,
+          backgroundImage: `url(${menuBackground})`,
+          backgroundRepeat: 'repeat',
+          backgroundSize: 'contain',
           color: colors.white, 
           borderRadius: 20, 
           width, 

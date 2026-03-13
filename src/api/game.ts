@@ -391,6 +391,8 @@ export interface AdminUser {
 	telegram_id: string;
 	first_name: string | null;
 	photo_url: string | null;
+	experience?: number;
+	stars?: number;
 	attack: number;
 	defense: number;
 	faction_id: string | null;
@@ -743,7 +745,7 @@ export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersRes
 	const currentToken = getCurrentToken();
 	// console.log(`👥 Fetching all users with token: ${currentToken.name} (${currentToken.description})`);
 
-	const url = `${API_URL}/api/admin/users/all`;
+	const url = `${API_URL}/api/user/all`;
 	// console.log(`🌐 Making request to: ${url}`);
 	
 	const res = await fetch(url, {
@@ -768,9 +770,59 @@ export async function fetchAllUsers(signal?: AbortSignal): Promise<AdminUsersRes
 		throw new Error(`Fetch all users failed: ${res.status} ${res.statusText} ${text}`);
 	}
 	
-	const response: AdminUsersResponse = await res.json();
+	const rawResponse: { users: Array<{
+		id?: string;
+		user_id?: string;
+		first_name: string | null;
+		photo_url: string | null;
+		faction_id?: string | null;
+		faction_name?: string | null;
+		role?: 'OWNER' | 'OFFICER' | 'MEMBER' | null;
+		experience?: number | string;
+		xp?: number | string;
+		current_xp?: number | string;
+		gold_balance?: number | string;
+		gold?: number | string;
+		stars?: number | string;
+		attack: number;
+		defense: number;
+		faction_points: number;
+		level: number | string;
+		is_streamer: boolean;
+		rank: string;
+	}> } = await res.json();
+
+	// Normalize /api/user/all payload to the format expected by faction rating UI.
+	const response: AdminUsersResponse = {
+		users: (rawResponse.users || []).map((user) => {
+			const normalizedUserId = user.id ?? user.user_id ?? '';
+			const normalizedExperienceRaw = user.experience ?? user.xp ?? user.current_xp ?? 0;
+			const normalizedExperience = Number(normalizedExperienceRaw);
+			const normalizedGoldRaw = user.gold_balance ?? user.gold ?? 0;
+			const normalizedGold = Number(normalizedGoldRaw);
+			const normalizedLevel = Number(user.level);
+			return {
+			user_id: normalizedUserId,
+			telegram_id: '',
+			first_name: user.first_name,
+			photo_url: user.photo_url,
+			experience: Number.isFinite(normalizedExperience) ? normalizedExperience : 0,
+			stars: Number.isFinite(Number(user.stars)) ? Number(user.stars) : 0,
+			attack: user.attack,
+			defense: user.defense,
+			faction_id: user.faction_id ?? null,
+			faction_name: user.faction_name ?? null,
+			role: user.role ?? null,
+			faction_points: user.faction_points,
+			gold_balance: Number.isFinite(normalizedGold) ? normalizedGold : 0,
+			level: Number.isFinite(normalizedLevel) ? normalizedLevel : 1,
+			is_streamer: user.is_streamer,
+			rank: user.rank,
+		};}),
+		total: (rawResponse.users || []).length,
+	};
 	
-	console.group('📊 ADMIN USERS API RESPONSE');
+	console.group('📊 USERS API RESPONSE');
 	// console.log(`👥 Total users: ${response.total}`);
 	// console.log(`📝 Users count: ${response.users.length}`);
 	// console.log(`📦 Full response:`, response);

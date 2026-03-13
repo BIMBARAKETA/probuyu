@@ -41,7 +41,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 	const [chestClickCount, setChestClickCount] = useState(0);
 	const [isFifthClick, setIsFifthClick] = useState(false);
 	const [animationKey, setAnimationKey] = useState(0);
-	const animationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+	const animationTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 	const pendingScaleRef = React.useRef<number | null>(null);
 
 	// Загрузка профиля и рефералов
