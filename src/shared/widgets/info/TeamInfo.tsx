@@ -3,6 +3,7 @@ import React from 'react';
 import { BoldTitle, SmallCursiveSubTitle } from '../../../core/text_styles';
 import { colors } from '../../../core/app_colors';
 import gerbIcon from '../../../assets/tile-info/gerb_with_flag.png';
+import penIcon from '../../../assets/tile-info/pen.svg';
 
 interface TeamInfoProps {
   teamName: string;
@@ -10,6 +11,9 @@ interface TeamInfoProps {
   top?: number;
   width?: number;
   height?: number;
+  gerbImageUrl?: string | null;
+  showGerbPenIcon?: boolean;
+  onGerbPenClick?: () => void;
   children?: ReactNode;
 }
 
@@ -35,11 +39,9 @@ function TeamInnerContainer({ width, height, children }: { width: number; height
 }
 
 // Герб команды
-function TeamGerb(): ReactElement {
+function TeamGerb({ gerbImageUrl, showPenIcon = false, onPenClick }: { gerbImageUrl?: string | null; showPenIcon?: boolean; onPenClick?: () => void }): ReactElement {
   return (
-    <img 
-      src={gerbIcon} 
-      alt="Gerb" 
+    <div
       style={{
         position: 'absolute',
         top: 3,
@@ -47,9 +49,37 @@ function TeamGerb(): ReactElement {
         width: 70,
         height: 84,
         transform: 'scale(1.1)',
-        zIndex: 3
+        zIndex: 3,
       }}
-    />
+    >
+      <img
+        src={gerbImageUrl || gerbIcon}
+        alt="Gerb"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+        }}
+      />
+      {showPenIcon && (
+        <img
+          src={penIcon}
+          alt="Edit"
+          onClick={onPenClick}
+          style={{
+            position: 'absolute',
+            top: 4,
+            right: 4,
+            width: 16,
+            height: 16,
+            zIndex: 5,
+            cursor: onPenClick ? 'pointer' : 'default',
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -168,7 +198,7 @@ function TeamTexts({ teamName, ownerName }: { teamName: string; ownerName: strin
   );
 }
 
-export default function TeamInfo({ teamName, ownerName, top = 68, width = 326, height = 152, children }: TeamInfoProps): ReactElement {
+export default function TeamInfo({ teamName, ownerName, top = 68, width = 326, height = 152, gerbImageUrl = null, showGerbPenIcon = false, onGerbPenClick, children }: TeamInfoProps): ReactElement {
   return (
     <div style={{
       position: 'absolute',
@@ -179,7 +209,7 @@ export default function TeamInfo({ teamName, ownerName, top = 68, width = 326, h
       zIndex: 2,
     }}>
       <TeamInnerContainer width={width} height={height}>
-        <TeamGerb />
+        <TeamGerb gerbImageUrl={gerbImageUrl} showPenIcon={showGerbPenIcon} onPenClick={onGerbPenClick} />
         <TeamTexts teamName={teamName} ownerName={ownerName} />
         {children}
       </TeamInnerContainer>

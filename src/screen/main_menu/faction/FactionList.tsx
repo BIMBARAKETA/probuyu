@@ -1415,12 +1415,13 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 			{/* Горизонтальная скроллпанель с селекторами - только для players */}
 			{activeTab === 'players' && (
 			<ScrollPanel
-				top={152}
+				top={140}
 				left={panelLeft}
 				width={PANEL_WIDTH}
 					height={74}
 					direction="horizontal"
 					noBorder={true}
+					noTopBorderRadius={true}
 					onWheel={handleWheel}
 				>
 					<div style={{ 
@@ -1432,7 +1433,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						<Selector 
 							text={attackFilter}
 							label="ATTACK"
-							top={20}
+							top={16}
 							left={0}
 							width={163}
 							height={44}
@@ -1447,7 +1448,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						<Selector 
 							text={defenseFilter}
 							label="DEFENCE"
-							top={20}
+							top={16}
 							left={177}
 							width={163}
 							height={44}
@@ -1462,7 +1463,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						<Selector 
 							text={roleFilter}
 							label="ROLE"
-							top={20}
+							top={16}
 							left={354}
 							width={163}
 							height={44}
@@ -1612,7 +1613,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		<div
 			style={{
 				position: 'absolute',
-				top: 236,
+				top: 216,
 				left: panelLeft,
 				right: panelLeft,
 				bottom: 0,

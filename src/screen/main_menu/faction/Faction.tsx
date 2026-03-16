@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { fetchMyFaction, fetchFactionById, fetchMyFactionMembers, fetchFactionMembersById, type FactionSummary, type FactionMember, type FactionResponse } from '../../../api/fractions';
+import { fetchMyFaction, fetchFactionById, fetchMyFactionMembers, fetchFactionMembersById, uploadFactionAvatar, type FactionSummary, type FactionMember, type FactionResponse } from '../../../api/fractions';
 import { upgradeCapital } from '../../../api/game';
+import { fetchUserProfile } from '../../../api/game';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
-import { tokenManager } from '../../../mock/tokens';
 import '../../../core/fonts';
 import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill, ButtonText } from '../../../core/text_styles';
@@ -14,6 +14,7 @@ import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { ScrollPanel, DonorCard, Button, ButtonMaskOverlay /* MemberCardContainer */ } from '../../../shared/widgets';
 // import { ProgressBar } from '../../../shared/widgets/progress';
 import coin from '../../../assets/common/coin.png';
+import gerbIcon from '../../../assets/main_menu/faction_screen/gerb.png';
 import defaultAvatar from '../../../assets/profile_photos/top1don.jpg'; // Используется как fallback
 // import penIcon from '../../../assets/tile-info/pen.svg';
 // import trashcanIcon from '../../../assets/tile-info/trashcan.svg';
@@ -51,9 +52,10 @@ interface FactionProps {
 	triggerUpgradeAnimation?: boolean; // Триггер для запуска анимации извне
 }
 
-export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onSetNotification, targetFactionId, triggerUpgradeAnimation }: FactionProps): ReactElement {
+export default function Faction({ tile, onClose, role: currentUserRole, navigate, /* tasksCount, */ onSetNotification, targetFactionId, triggerUpgradeAnimation }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
+	void currentUserRole;
     // const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
 	const [isUpgradeCapitalButtonPressed, setIsUpgradeCapitalButtonPressed] = React.useState(false);
 	const [isCapitalUpgrading, setIsCapitalUpgrading] = React.useState(false);
@@ -66,6 +68,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	const [, setLoading] = useState<boolean>(false);
     const [, setError] = useState<string | null>(null);
     const [isOwner, setIsOwner] = useState<boolean>(false);
+	const [isCurrentUserStreamer, setIsCurrentUserStreamer] = useState<boolean>(false);
+	const [isReplaceAvatarModalOpen, setIsReplaceAvatarModalOpen] = useState<boolean>(false);
+	const [isFactionAvatarUploading, setIsFactionAvatarUploading] = useState<boolean>(false);
+	const [factionAvatarPreviewUrl, setFactionAvatarPreviewUrl] = useState<string | null>(null);
+	const factionAvatarInputRef = React.useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
 		let abort = false;
@@ -86,13 +93,16 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 					setMembersTotal(membersResp.total);
 					setMembers(membersResp.members);
 					setIsOwner(false);
+					setIsCurrentUserStreamer(false);
+					setFactionAvatarPreviewUrl(null);
 					return;
 				}
 
 				// Своя фракция: подробный ответ FactionSummary
-				const [factionSummary, membersResp] = await Promise.all([
+				const [factionSummary, membersResp, profile] = await Promise.all([
 					fetchMyFaction(),
 					fetchMyFactionMembers(10, 0),
+					fetchUserProfile(),
 				]);
 				if (abort) return;
 
@@ -101,20 +111,11 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				setMembersTotal(membersResp.total);
 				setMembers(membersResp.members);
 
-				try {
-					const raw = localStorage.getItem('jwt') || tokenManager.getCurrentToken().token;
-					const parts = (raw || '').split('.');
-					if (parts.length >= 2) {
-						const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-						const uid: string | undefined = payload?.id;
-						const ownerId = factionSummary?.faction?.owner_id ?? undefined;
-						setIsOwner(!!uid && !!ownerId && uid === ownerId);
-					} else {
-						setIsOwner(false);
-					}
-				} catch {
-					setIsOwner(false);
-				}
+				const currentUserId = profile?.id;
+				const ownerId = factionSummary?.faction?.owner_id ?? undefined;
+				setIsOwner(!!currentUserId && !!ownerId && currentUserId === ownerId);
+				setIsCurrentUserStreamer(!!profile?.is_streamer);
+				setFactionAvatarPreviewUrl(null);
 			} catch (e) {
 				if (abort) return;
 				setError(e instanceof Error ? e.message : 'Failed to load faction');
@@ -125,6 +126,31 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 		load();
 		return () => { abort = true; };
 	}, [targetFactionId]);
+
+	const handleFactionAvatarFileSelect = async (file: File): Promise<void> => {
+		if (!file.type.startsWith('image/')) {
+			return;
+		}
+		const objectUrl = URL.createObjectURL(file);
+		setFactionAvatarPreviewUrl(objectUrl);
+		setIsFactionAvatarUploading(true);
+		try {
+			await uploadFactionAvatar(file);
+			const refreshed = await fetchMyFaction();
+			setMyData(refreshed);
+			setFactionAvatarPreviewUrl(null);
+		} catch (error) {
+			console.error('❌ Failed to upload faction avatar:', error);
+			setFactionAvatarPreviewUrl(null);
+		} finally {
+			URL.revokeObjectURL(objectUrl);
+			setIsFactionAvatarUploading(false);
+			// Allow selecting the same file again
+			if (factionAvatarInputRef.current) {
+				factionAvatarInputRef.current.value = '';
+			}
+		}
+	};
 	
 	const startUpgradeAnimation = React.useCallback(() => {
 		setIsCapitalUpgrading(true);
@@ -411,6 +437,9 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 	const participantsText = `${membersTotal || 0}/100`;
 	const attackValue = isForeignFaction ? (faction?.attack ?? 0) : (myData?.attack ?? 0);
 	const defenseValue = isForeignFaction ? (faction?.defense ?? 0) : (myData?.defense ?? 0);
+	const hasUpgradeCapitalButton = !targetFactionId && isCurrentUserStreamer;
+	const scrollBottomSpacerTop = targetFactionId ? 602 : (hasUpgradeCapitalButton ? 662 : 610);
+	const factionGerbImageUrl = factionAvatarPreviewUrl || faction?.avatar_url || null;
 	
 		return (
 		<ModalContainer
@@ -454,6 +483,9 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
 				top={0}
 				width={326}
 				height={290}
+				gerbImageUrl={factionGerbImageUrl}
+				showGerbPenIcon={!targetFactionId && isCurrentUserStreamer}
+				onGerbPenClick={() => setIsReplaceAvatarModalOpen(true)}
 			>
 					{/* InfoBlock на TeamInfo */}
 					<InfoBlock
@@ -1207,8 +1239,8 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
             )}
             */}
 
-	{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции) */}
-	{!targetFactionId && (<>
+	{/* Кнопка Upgrade Capital (зеленая, последняя, только для своей фракции и стримера) */}
+	{hasUpgradeCapitalButton && (<>
 	<div 
 		style={{ position: 'absolute', top: 610, left: 16 }}
 				onMouseDown={() => { if (!isCapitalUpgradeActive && !isCapitalUpgrading && textAnimationPhase === 0) setIsUpgradeCapitalButtonPressed(true); }}
@@ -1345,10 +1377,116 @@ export default function Faction({ tile, onClose, navigate, /* tasksCount, */ onS
             <div style={{ 
 				height: 16, 
 				position: 'relative', 
-				top: targetFactionId ? 602 : 662 
+				top: scrollBottomSpacerTop
 			}} />
 			
 			</div>
+
+			{isReplaceAvatarModalOpen && (
+				<div
+					style={{
+						position: 'absolute',
+						inset: 0,
+						background: colors.blackTransparent,
+						zIndex: 600,
+						display: 'flex',
+						alignItems: 'center',
+						justifyContent: 'center',
+					}}
+					onClick={() => setIsReplaceAvatarModalOpen(false)}
+				>
+					<div
+						style={{
+							position: 'relative',
+							width: 326,
+							minHeight: 436,
+							background: colors.blue_dark_container,
+							border: `1px solid ${colors.black}`,
+							borderRadius: 12,
+							padding: '16px 14px 14px 14px',
+							boxSizing: 'border-box',
+						}}
+						onClick={(e) => e.stopPropagation()}
+					>
+						<input
+							ref={factionAvatarInputRef}
+							type="file"
+							accept="image/*"
+							style={{ display: 'none' }}
+							onChange={async (e) => {
+								const file = e.target.files?.[0];
+								if (!file) return;
+								await handleFactionAvatarFileSelect(file);
+							}}
+						/>
+						<div style={{
+							...MediumValueTextStroke(),
+							position: 'absolute',
+							top: 14,
+							left: 14,
+							color: 'transparent',
+						} as React.CSSProperties}>
+							Заменить аватарку
+						</div>
+						<div style={{
+							...MediumValueTextFill(),
+							position: 'absolute',
+							top: 14,
+							left: 14,
+						} as React.CSSProperties}>
+							Заменить аватарку
+						</div>
+
+						<img
+							src={factionGerbImageUrl || gerbIcon}
+							alt="Faction emblem"
+							onClick={() => {
+								if (isFactionAvatarUploading) return;
+								factionAvatarInputRef.current?.click();
+							}}
+							style={{
+								position: 'absolute',
+								top: 46,
+								left: '50%',
+								transform: 'translateX(-50%)',
+								width: 260,
+								height: 'auto',
+								objectFit: 'contain',
+								cursor: isFactionAvatarUploading ? 'progress' : 'pointer',
+							}}
+						/>
+						<div
+							style={{
+								position: 'absolute',
+								top: 200,
+								left: '50%',
+								transform: 'translate(-50%, -50%)',
+								fontFamily: 'Bowlby One SC, cursive, sans-serif',
+								fontSize: 63,
+								lineHeight: '63px',
+								color: colors.white,
+								WebkitTextStroke: `2px ${colors.black}`,
+								textStroke: `2px ${colors.black}`,
+								pointerEvents: 'none',
+								zIndex: 2,
+							} as React.CSSProperties}
+						>
+							+
+						</div>
+
+						<div style={{ position: 'absolute', left: 14, bottom: 14 }}>
+							<Button
+								palette="blue"
+								width={132}
+								height={40}
+								onClick={() => setIsReplaceAvatarModalOpen(false)}
+							>
+								Закрыть
+							</Button>
+						</div>
+					</div>
+				</div>
+			)}
 			
 		</ModalContainer>
 	);

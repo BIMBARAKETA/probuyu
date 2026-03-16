@@ -137,6 +137,7 @@ export interface FactionResponse {
     owner_name?: string | null;
 	name: string;
 	capital_tile_id: string | null;
+	avatar_url?: string | null;
 	gold_balance: number;
 	created_at: number | string;
 	// public aggregates (backend may return them for /api/factions/{id})
@@ -243,6 +244,7 @@ export async function fetchMyFaction(signal?: AbortSignal): Promise<FactionSumma
 				owner_id: 'owner-1',
 				name: 'Mock Faction',
 				capital_tile_id: null,
+				avatar_url: null,
 				gold_balance: 12345,
 				created_at: Math.floor(Date.now() / 1000),
 			},
@@ -278,6 +280,7 @@ export async function fetchFactionById(factionId: string, signal?: AbortSignal):
 			owner_name: 'Owner',
 			name: 'Foreign Faction',
 			capital_tile_id: null,
+			avatar_url: null,
 			gold_balance: 0, // Для чужих фракций баланс может быть скрыт
 			created_at: Math.floor(Date.now() / 1000),
 		};
@@ -295,6 +298,29 @@ export async function fetchFactionById(factionId: string, signal?: AbortSignal):
 		throw new Error(`Fetch faction ${factionId} failed: ${res.status} ${res.statusText} ${text}`);
 	}
 	return res.json();
+}
+
+export async function uploadFactionAvatar(file: File, signal?: AbortSignal): Promise<void> {
+	const currentToken = getCurrentToken();
+	// console.log(`🖼️ Uploading faction avatar (${file.name}, ${file.type}, ${file.size}b) with token: ${currentToken.name} (${currentToken.description})`);
+
+	const url = `${API_URL}/api/factions/avatar`;
+	const form = new FormData();
+	form.append('file', file);
+
+	const res = await fetch(url, {
+		method: 'PUT',
+		headers: {
+			Authorization: getAuthHeader(),
+		},
+		body: form,
+		signal,
+	});
+
+	if (!res.ok) {
+		const text = await res.text().catch(() => '');
+		throw new Error(`Faction avatar upload failed: ${res.status} ${res.statusText} ${text}`);
+	}
 }
 
 export async function fetchMyFactionMembers(limit = 100, offset = 0, signal?: AbortSignal): Promise<FactionMembersResponse> {
