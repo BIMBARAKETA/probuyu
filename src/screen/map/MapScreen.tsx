@@ -4497,6 +4497,56 @@ useEffect(() => {
 	// when switching between tabs/screens.
 	const isMapVisible = currentScreen === 'MAP' && !showChat;
 
+	// Fallback for MVP avatar in victory modals:
+	// if selected tile doesn't carry top_* fields yet (stale WS/state), fetch fresh details and merge.
+	useEffect(() => {
+		if (!selected.tile) return;
+		if (modalType !== 'capture_victory' && modalType !== 'defend_victory') return;
+
+		const hasTopAttack = Boolean((selected.tile as any).top_attack_player_photo_url);
+		const hasTopDefense = Boolean((selected.tile as any).top_defense_player_photo_url);
+		const hasRequiredMvp =
+			modalType === 'capture_victory'
+				? hasTopAttack
+				: hasTopDefense;
+		if (hasRequiredMvp) return;
+
+		let cancelled = false;
+		const currentTileId = selected.tile.id;
+		const currentMineId = selected.mineId;
+
+		(async () => {
+			try {
+				const details = currentMineId
+					? await fetchMineDetails(currentMineId)
+					: await fetchTileDetails(currentTileId);
+				if (cancelled) return;
+
+				setSelected((prev) => {
+					if (!prev.tile) return prev;
+					// Ignore stale async response if selection changed while request was in flight.
+					if (prev.tile.id !== currentTileId || prev.mineId !== currentMineId) return prev;
+					return {
+						...prev,
+						tile: {
+							...prev.tile,
+							top_attack_player_name: (details as any).top_attack_player_name ?? (prev.tile as any).top_attack_player_name ?? null,
+							top_attack_player_photo_url: (details as any).top_attack_player_photo_url ?? (prev.tile as any).top_attack_player_photo_url ?? null,
+							top_defense_player_name: (details as any).top_defense_player_name ?? (prev.tile as any).top_defense_player_name ?? null,
+							top_defense_player_photo_url: (details as any).top_defense_player_photo_url ?? (prev.tile as any).top_defense_player_photo_url ?? null,
+						} as ApiTile,
+					};
+				});
+			} catch (error) {
+				console.error('❌ Failed to load MVP data for victory modal:', error);
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [modalType, selected.tile, selected.mineId]);
+
 	return (
 		<div
 			ref={fogBackgroundHostRef}
@@ -5137,6 +5187,10 @@ useEffect(() => {
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
+				top_attack_player_name: selected.tile.top_attack_player_name ?? null,
+				top_attack_player_photo_url: selected.tile.top_attack_player_photo_url ?? null,
+				top_defense_player_name: selected.tile.top_defense_player_name ?? null,
+				top_defense_player_photo_url: selected.tile.top_defense_player_photo_url ?? null,
 			}}
 			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
@@ -5167,6 +5221,10 @@ useEffect(() => {
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
+				top_attack_player_name: selected.tile.top_attack_player_name ?? null,
+				top_attack_player_photo_url: selected.tile.top_attack_player_photo_url ?? null,
+				top_defense_player_name: selected.tile.top_defense_player_name ?? null,
+				top_defense_player_photo_url: selected.tile.top_defense_player_photo_url ?? null,
 			}}
 			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
@@ -5197,6 +5255,10 @@ useEffect(() => {
 				max_hp: selected.tile.hp,
 				bonus_damage: selected.tile.bonus_damage ?? 0,
 				bonus_heal: selected.tile.bonus_heal ?? 0,
+				top_attack_player_name: selected.tile.top_attack_player_name ?? null,
+				top_attack_player_photo_url: selected.tile.top_attack_player_photo_url ?? null,
+				top_defense_player_name: selected.tile.top_defense_player_name ?? null,
+				top_defense_player_photo_url: selected.tile.top_defense_player_photo_url ?? null,
 			}}
 			immunity_expires_at={normalizeUnixSeconds((selected.tile as any).immunity_expires_at) ?? undefined}
 			// onImmunityEnd={() => {
@@ -5455,6 +5517,17 @@ useEffect(() => {
 				contributors={upgradeStatus.contributions}
 				notification={notification}
 				onCloseNotification={() => setNotification(null)}
+				tileData={selected.mineId ? undefined : {
+					zone: selected.tile.zone,
+					level: selected.tile.level,
+					texture: selected.tile.texture,
+				}}
+				mineData={selected.mineId ? (() => {
+					const mine = mines.find(m => m.id === selected.mineId);
+					return mine ? { zone: mine.zone, type: mine.type, output: mine.output } : undefined;
+				})() : undefined}
+				isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
+				currentHp={selected.tile.hp ?? null}
 			/>
 		);
 	})()}

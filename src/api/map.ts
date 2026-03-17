@@ -39,6 +39,10 @@ export interface ApiTile {
 	defense_contributed?: number | null;
 	bonus_damage?: number | null;
 	bonus_heal?: number | null;
+	top_attack_player_name?: string | null;
+	top_attack_player_photo_url?: string | null;
+	top_defense_player_name?: string | null;
+	top_defense_player_photo_url?: string | null;
 }
 
 // Вычисляет максимальное HP тайла на основе его уровня
@@ -151,6 +155,10 @@ export interface MineDetailsResponse extends ApiMine {
 	bonus_heal?: number | null;
 	attack_cooldown_seconds?: number | null;
 	defense_cooldown_seconds?: number | null;
+	top_attack_player_name?: string | null;
+	top_attack_player_photo_url?: string | null;
+	top_defense_player_name?: string | null;
+	top_defense_player_photo_url?: string | null;
 }
 
 export interface EventsResponse {
@@ -164,6 +172,7 @@ export interface FactionListItem {
 	owner_name: string; // Имя владельца фракции
 	capital_tile_id: string | null;
 	name: string;
+	avatar_url?: string | null;
 	created_at: string;
 	gold_balance: number;
 	tiles?: Array<{ id: string; x: number; y: number; }>; // Список тайлов фракции

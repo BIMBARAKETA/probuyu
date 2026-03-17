@@ -72,6 +72,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 	const [isReplaceAvatarModalOpen, setIsReplaceAvatarModalOpen] = useState<boolean>(false);
 	const [isFactionAvatarUploading, setIsFactionAvatarUploading] = useState<boolean>(false);
 	const [factionAvatarPreviewUrl, setFactionAvatarPreviewUrl] = useState<string | null>(null);
+	const [pendingFactionAvatarFile, setPendingFactionAvatarFile] = useState<File | null>(null);
 	const factionAvatarInputRef = React.useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
@@ -95,6 +96,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 					setIsOwner(false);
 					setIsCurrentUserStreamer(false);
 					setFactionAvatarPreviewUrl(null);
+					setPendingFactionAvatarFile(null);
 					return;
 				}
 
@@ -116,6 +118,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 				setIsOwner(!!currentUserId && !!ownerId && currentUserId === ownerId);
 				setIsCurrentUserStreamer(!!profile?.is_streamer);
 				setFactionAvatarPreviewUrl(null);
+				setPendingFactionAvatarFile(null);
 			} catch (e) {
 				if (abort) return;
 				setError(e instanceof Error ? e.message : 'Failed to load faction');
@@ -131,25 +134,46 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 		if (!file.type.startsWith('image/')) {
 			return;
 		}
+		if (factionAvatarPreviewUrl) {
+			URL.revokeObjectURL(factionAvatarPreviewUrl);
+		}
 		const objectUrl = URL.createObjectURL(file);
 		setFactionAvatarPreviewUrl(objectUrl);
+		setPendingFactionAvatarFile(file);
+		// Allow selecting the same file again
+		if (factionAvatarInputRef.current) {
+			factionAvatarInputRef.current.value = '';
+		}
+	};
+
+	const handleSaveFactionAvatar = async (): Promise<void> => {
+		if (!pendingFactionAvatarFile) {
+			return;
+		}
 		setIsFactionAvatarUploading(true);
 		try {
-			await uploadFactionAvatar(file);
+			await uploadFactionAvatar(pendingFactionAvatarFile);
 			const refreshed = await fetchMyFaction();
 			setMyData(refreshed);
+			if (factionAvatarPreviewUrl) {
+				URL.revokeObjectURL(factionAvatarPreviewUrl);
+			}
 			setFactionAvatarPreviewUrl(null);
+			setPendingFactionAvatarFile(null);
 		} catch (error) {
 			console.error('❌ Failed to upload faction avatar:', error);
-			setFactionAvatarPreviewUrl(null);
 		} finally {
-			URL.revokeObjectURL(objectUrl);
 			setIsFactionAvatarUploading(false);
-			// Allow selecting the same file again
-			if (factionAvatarInputRef.current) {
-				factionAvatarInputRef.current.value = '';
-			}
 		}
+	};
+
+	const handleCloseReplaceAvatarModal = (): void => {
+		if (factionAvatarPreviewUrl) {
+			URL.revokeObjectURL(factionAvatarPreviewUrl);
+		}
+		setFactionAvatarPreviewUrl(null);
+		setPendingFactionAvatarFile(null);
+		setIsReplaceAvatarModalOpen(false);
 	};
 	
 	const startUpgradeAnimation = React.useCallback(() => {
@@ -440,6 +464,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 	const hasUpgradeCapitalButton = !targetFactionId && isCurrentUserStreamer;
 	const scrollBottomSpacerTop = targetFactionId ? 602 : (hasUpgradeCapitalButton ? 662 : 610);
 	const factionGerbImageUrl = factionAvatarPreviewUrl || faction?.avatar_url || null;
+	const factionAvatarImageUrl = factionAvatarPreviewUrl || faction?.avatar_url || null;
 	
 		return (
 		<ModalContainer
@@ -1393,7 +1418,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 						alignItems: 'center',
 						justifyContent: 'center',
 					}}
-					onClick={() => setIsReplaceAvatarModalOpen(false)}
+					onClick={handleCloseReplaceAvatarModal}
 				>
 					<div
 						style={{
@@ -1437,8 +1462,67 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 							Заменить аватарку
 						</div>
 
+						{factionAvatarImageUrl && (
+							<div
+								style={{
+									position: 'absolute',
+									top: 200,
+									left: '50%',
+									transform: 'translate(-50%, -50%)',
+									width: 240,
+									height: 240,
+									zIndex: 1,
+									pointerEvents: 'none',
+									overflow: 'hidden',
+								}}
+							>
+								<img
+									src={factionAvatarImageUrl}
+									alt="Faction avatar preview"
+									style={{
+										width: '100%',
+										height: '100%',
+										objectFit: 'cover',
+									}}
+								/>
+								{/* Top-center mask */}
+								<div
+									style={{
+										position: 'absolute',
+										top: -24,
+										left: '50%',
+										transform: 'translateX(-50%)',
+										width: 250,
+										height: 50,
+										background: colors.blue_dark_container,
+									}}
+								/>
+								{/* Bottom-left mask */}
+								<div
+									style={{
+										position: 'absolute',
+										left: 0,
+										bottom: 0,
+										width: 30,
+										height: 90,
+										background: colors.blue_dark_container,
+									}}
+								/>
+								{/* Bottom-right mask */}
+								<div
+									style={{
+										position: 'absolute',
+										right: 0,
+										bottom: 0,
+										width: 30,
+										height: 90,
+										background: colors.blue_dark_container,
+									}}
+								/>
+							</div>
+						)}
 						<img
-							src={factionGerbImageUrl || gerbIcon}
+							src={gerbIcon}
 							alt="Faction emblem"
 							onClick={() => {
 								if (isFactionAvatarUploading) return;
@@ -1453,6 +1537,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 								height: 'auto',
 								objectFit: 'contain',
 								cursor: isFactionAvatarUploading ? 'progress' : 'pointer',
+								zIndex: 2,
 							}}
 						/>
 						<div
@@ -1468,7 +1553,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 								WebkitTextStroke: `2px ${colors.black}`,
 								textStroke: `2px ${colors.black}`,
 								pointerEvents: 'none',
-								zIndex: 2,
+								zIndex: 3,
 							} as React.CSSProperties}
 						>
 							+
@@ -1477,11 +1562,22 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 						<div style={{ position: 'absolute', left: 14, bottom: 14 }}>
 							<Button
 								palette="blue"
-								width={132}
+								width={145}
 								height={40}
-								onClick={() => setIsReplaceAvatarModalOpen(false)}
+								onClick={handleCloseReplaceAvatarModal}
 							>
 								Закрыть
+							</Button>
+						</div>
+						<div style={{ position: 'absolute', right: 14, bottom: 14 }}>
+							<Button
+								palette="green"
+								width={145}
+								height={40}
+								disabled={!pendingFactionAvatarFile || isFactionAvatarUploading}
+								onClick={handleSaveFactionAvatar}
+							>
+								Сохранить
 							</Button>
 						</div>
 					</div>

@@ -4,6 +4,7 @@ import { colors } from '../../../core/app_colors';
 import { MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import Button from '../../../shared/widgets/active_elements/Button';
 import trophyIcon from '../../../assets/common/trophy.png';
+import attackIcon from '../../../assets/common/battle.webp';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
@@ -13,7 +14,17 @@ interface VictoryModalProps {
 	onClose: () => void;
 	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
 	mineData?: ApiMine;
-	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
+	battleSummary?: {
+		damage_total: number;
+		defense_contributed: number;
+		max_hp: number;
+		bonus_damage?: number;
+		bonus_heal?: number;
+		top_attack_player_name?: string | null;
+		top_attack_player_photo_url?: string | null;
+		top_defense_player_name?: string | null;
+		top_defense_player_photo_url?: string | null;
+	};
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
 	isCapital?: boolean;
 }
@@ -68,6 +79,10 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 	const attackWithBonus = attackValue + bonusDamage;
 	const defensePlusHpValue = defenseValue + maxHp + bonusHeal;
 	const totalValue = attackWithBonus + defensePlusHpValue;
+	// Keep MVP identity live so late-arriving fallback data can appear
+	// without reopening the modal.
+	const topAttackPlayerName = battleSummary?.top_attack_player_name ?? frozenBattleSummary?.top_attack_player_name ?? null;
+	const topAttackPlayerPhotoUrl = battleSummary?.top_attack_player_photo_url ?? frozenBattleSummary?.top_attack_player_photo_url ?? null;
 
 	// Таймер иммунитета (реальный, берём из immunity_expires_at)
 	// Используем замороженное значение
@@ -354,6 +369,7 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 						tileData={frozenTileData ?? { zone: 'WEST', level: 1, texture: 0 }}
 						mineData={frozenMineData}
 						isCapital={frozenIsCapital}
+						tileImageOffsetX={58}
 						language={language}
 						infoBlocks={{ 
 							count: 2,
@@ -376,6 +392,95 @@ export default function VictoryModal({ onClose, tileData, mineData, battleSummar
 							]
 						}}
 					/>
+					{(frozenTileData || frozenMineData) && (
+						<>
+							<img
+								src={attackIcon}
+								alt="Attack marker"
+								style={{
+									position: 'absolute',
+									top: 71,
+									left: '50%',
+									transform: 'translate(calc(-50% - 80px), -50%)',
+									width: 160,
+									height: 160,
+									objectFit: 'contain',
+									zIndex: 60,
+									pointerEvents: 'none',
+								}}
+							/>
+							<div
+								style={{
+									position: 'absolute',
+									top: 71,
+									left: '50%',
+									transform: 'translate(calc(-50% - 80px), -50%)',
+									width: 80,
+									height: 80,
+									borderRadius: '50%',
+									border: `1px solid ${colors.black}`,
+									background: topAttackPlayerPhotoUrl ? colors.gray1 : 'rgba(255, 255, 255, 0.18)',
+									zIndex: 61,
+									overflow: 'hidden',
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									pointerEvents: 'none',
+								}}
+							>
+								{topAttackPlayerPhotoUrl ? (
+									<img
+										src={topAttackPlayerPhotoUrl}
+										alt={topAttackPlayerName || 'Top attacker'}
+										style={{
+											width: '100%',
+											height: '100%',
+											objectFit: 'cover',
+										}}
+									/>
+								) : (
+									<div
+										style={{
+											...MediumValueTextFill({ fontSize: 26 }),
+											color: colors.white,
+										} as React.CSSProperties}
+									>
+										{(topAttackPlayerName || 'M').slice(0, 1).toUpperCase()}
+									</div>
+								)}
+							</div>
+							<div
+								style={{
+									...MediumValueTextStroke({ fontSize: 28 }),
+									WebkitTextStroke: `4px ${colors.black}`,
+									textStroke: `4px ${colors.black}`,
+									position: 'absolute',
+									top: 130,
+									left: '50%',
+									transform: 'translateX(calc(-50% - 79px))',
+									whiteSpace: 'nowrap',
+									zIndex: 62,
+									pointerEvents: 'none',
+								} as React.CSSProperties}
+							>
+								MVP
+							</div>
+							<div
+								style={{
+									...MediumValueTextFill({ fontSize: 28 }),
+									position: 'absolute',
+									top: 130,
+									left: '50%',
+									transform: 'translateX(calc(-50% - 79px))',
+									whiteSpace: 'nowrap',
+									zIndex: 63,
+									pointerEvents: 'none',
+								} as React.CSSProperties}
+							>
+								MVP
+							</div>
+						</>
+					)}
 
 						{/* Контейнер 326x157 */}
 						<div

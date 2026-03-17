@@ -12,6 +12,8 @@ import top2don from '../../../assets/profile_photos/top2don.jpg';
 import top3don from '../../../assets/profile_photos/top3don.jpg';
 import type { TileUpgradeContributor } from '../../../api/game';
 import { useTranslation } from '../../../localization';
+import { DetailedInfoWidget } from '../../../shared/widgets/info';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 // Стили для скрытия полосы прокрутки при сохранении возможности скролла
 const donorsScrollCss = `
@@ -41,7 +43,23 @@ interface TileModalDonationProps {
 	contributors?: TileUpgradeContributor[]; // Список топ донатеров
 	notification?: { text: string; palette: 'green' | 'red' } | null;
 	onCloseNotification?: () => void;
+	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
+	mineData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; type: 'DEFAULT' | 'IMPROVED' | 'EPIC'; output: number };
+	isCapital?: boolean;
+	currentHp?: number | null;
 }
+
+const INNER_CONTAINER_TOP = 429;
+const FUTURE_BONUSES_TOP_INNER = 186 - 134 - 2;
+const FUTURE_BONUSES_HEIGHT = 134;
+const DONORS_CONTAINER_GAP = 8;
+const DONORS_CONTAINER_TOP = INNER_CONTAINER_TOP + FUTURE_BONUSES_TOP_INNER + FUTURE_BONUSES_HEIGHT + DONORS_CONTAINER_GAP;
+const GOAL_TO_DONORS_GAP = 12;
+const GOAL_TEXT_HEIGHT = 20;
+const GOAL_BOTTOM_OFFSET = 76;
+const BUTTON_BOTTOM_OFFSET = 16;
+const DONORS_HEADER_HEIGHT = 44;
+const MODAL_BORDER_COMPENSATION = 4;
 
 // Контейнер с уровнями и прогресс-баром
 function LevelProgressContainer({ currentLevel, progress }: { currentLevel: number; progress: number }): ReactElement {
@@ -112,11 +130,27 @@ function LevelProgressContainer({ currentLevel, progress }: { currentLevel: numb
 }
 
 // Внутренний контейнер
-function InnerContainer({ currentLevel, upgradeTime, incomeBoost, earningsBoost, nextHp, progress, offsetTop = 0 }: { currentLevel: number; upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined; progress: number; offsetTop?: number }): ReactElement {
+function InnerContainer({
+	currentLevel,
+	upgradeTime,
+	incomeBoost,
+	earningsBoost,
+	nextHp,
+	progress,
+	offsetTop = 0,
+}: {
+	currentLevel: number;
+	upgradeTime: string;
+	incomeBoost: number | null | undefined;
+	earningsBoost: number | null | undefined;
+	nextHp: number | null | undefined;
+	progress: number;
+	offsetTop?: number;
+}): ReactElement {
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 132 - offsetTop,
+			top: INNER_CONTAINER_TOP - offsetTop,
 			left: 16,
 			width: 326,
 			height: 186,
@@ -301,7 +335,7 @@ function AdditionalRectangle({ upgradeTime, incomeBoost, earningsBoost, nextHp }
 	return (
 		<div style={{
 			position: 'absolute',
-			top: 186 - 134 - 2, // Позиционируем от низа внутреннего контейнера
+			top: FUTURE_BONUSES_TOP_INNER,
 			left: 0,
 			width: 324,
 			height: 134,
@@ -331,7 +365,7 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 	return (
 		<div style={{
 			position: 'absolute',
-			bottom: 80,
+			bottom: GOAL_BOTTOM_OFFSET,
 			left: 16,
 			display: 'flex',
 			alignItems: 'center',
@@ -407,7 +441,7 @@ function SecondInnerContainer({
         // Невидимая обёртка-маска
         <div style={{
             position: 'absolute',
-            top: 334 - offsetTop,
+            top: DONORS_CONTAINER_TOP - offsetTop,
             left: 15,
             width: 328,
             height: 222,
@@ -673,14 +707,37 @@ function SecondInnerContainer({
     );
 }
 
-export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTime = '1h', incomeBoost = 10, earningsBoost = null, nextHp = null, progress = 0, currentGoal = 100, maxGoal = 1000, timeLeft = 0, isActiveUpgrade = false, onOpenGoldContribution, contributors = [], notification, onCloseNotification }: TileModalDonationProps): ReactElement {
+export default function TileModalDonation({
+	onClose,
+	currentLevel = 1,
+	upgradeTime = '1h',
+	incomeBoost = 10,
+	earningsBoost = null,
+	nextHp = null,
+	progress = 0,
+	currentGoal = 100,
+	maxGoal = 1000,
+	timeLeft = 0,
+	isActiveUpgrade = false,
+	onOpenGoldContribution,
+	contributors = [],
+	notification,
+	onCloseNotification,
+	tileData,
+	mineData,
+	isCapital,
+	currentHp = null,
+}: TileModalDonationProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
 	const [isPressed, setIsPressed] = React.useState(false);
-	const [isExpanded, setIsExpanded] = React.useState(false);
+	const isGoalReached = currentGoal >= maxGoal;
+	const [expandStage, setExpandStage] = React.useState<0 | 1 | 2>(isGoalReached ? 2 : 0);
 
 	const modalContentRef = React.useRef<HTMLDivElement>(null);
+	const scrollContentRef = React.useRef<HTMLDivElement>(null);
+	const autoScrollRafRef = React.useRef<number | null>(null);
 	const [modalRenderedHeight, setModalRenderedHeight] = React.useState<number>(442 - 4);
 	const [modalRenderedWidth, setModalRenderedWidth] = React.useState<number>(358 - 4);
 	
@@ -688,12 +745,24 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 	const hasDonors = contributors.length > 0;
 	const top3Contributors = contributors.slice(0, 3);
 	const donorsContainerHeight = hasDonors ? Math.min(8 + top3Contributors.length * 70, 176) : 44;
-	const expandedModalHeight = 334 + 44 + donorsContainerHeight + 124; // top + заголовок + список + отступ снизу
-	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(false);
-	const [isThirdContainerMovingDown, setIsThirdContainerMovingDown] = React.useState(false);
-    const [buttonMode, setButtonMode] = React.useState<1 | 2>(1);
-    const [isTextSwapped, setIsTextSwapped] = React.useState(false);
+	const CONTENT_TOP_OFFSET = 62; // чтобы не перекрывать заголовок/крестик
+	const donorsTopInContent = DONORS_CONTAINER_TOP - CONTENT_TOP_OFFSET;
+	const donorsHeaderBottomInContent = donorsTopInContent + DONORS_HEADER_HEIGHT;
+	const donorsFullBottomInContent = donorsHeaderBottomInContent + donorsContainerHeight;
+	// Stage 1: modal grows only to fit donors header ("upper part").
+	const expandedStage1ContentHeight =
+		donorsHeaderBottomInContent + GOAL_TO_DONORS_GAP + GOAL_TEXT_HEIGHT + GOAL_BOTTOM_OFFSET;
+	const expandedStage1ModalHeight = expandedStage1ContentHeight + CONTENT_TOP_OFFSET + MODAL_BORDER_COMPENSATION + 8;
+	// Stage 2: modal grows further to fit full donors list.
+	const expandedStage2ContentHeight =
+		donorsFullBottomInContent + GOAL_TO_DONORS_GAP + GOAL_TEXT_HEIGHT + GOAL_BOTTOM_OFFSET;
+	const expandedStage2ModalHeight = expandedStage2ContentHeight + CONTENT_TOP_OFFSET + MODAL_BORDER_COMPENSATION + 8;
+	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(isGoalReached);
+	const [isThirdContainerMovingDown, setIsThirdContainerMovingDown] = React.useState(isGoalReached);
+    const [buttonMode, setButtonMode] = React.useState<1 | 2>(isGoalReached ? 2 : 1);
+    const [isTextSwapped, setIsTextSwapped] = React.useState(isGoalReached);
 	const [timeRemaining, setTimeRemaining] = React.useState(timeLeft);
+	const territory = getLocalizedZone((tileData?.zone ?? mineData?.zone ?? 'WEST'), t);
 
 	// Эффект для синхронизации timeRemaining с timeLeft
 	React.useEffect(() => {
@@ -733,11 +802,21 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 	const minutes = Math.floor((timeRemaining % 3600) / 60);
 	const seconds = timeRemaining % 60;
 	
-	// Проверяем, достигнута ли цель
-	const isGoalReached = currentGoal >= maxGoal;
+	React.useEffect(() => {
+		if (!isGoalReached) return;
+		setExpandStage(2);
+		setIsSecondContainerMovingRight(true);
+		setIsThirdContainerMovingDown(true);
+		setIsTextSwapped(true);
+		setButtonMode(2);
+	}, [isGoalReached]);
 
-	const CONTENT_TOP_OFFSET = 62; // чтобы не перекрывать заголовок/крестик
-	const BASE_MODAL_HEIGHT = isExpanded ? expandedModalHeight : 442;
+	const BASE_MODAL_HEIGHT =
+		expandStage === 0
+			? 725
+			: expandStage === 1
+				? expandedStage1ModalHeight
+				: expandedStage2ModalHeight;
 	const desiredScrollHeight = (BASE_MODAL_HEIGHT - 4) - CONTENT_TOP_OFFSET;
 	const scrollPanelBottomPadding = 0;
 	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET - scrollPanelBottomPadding;
@@ -754,19 +833,61 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 		return () => ro.disconnect();
 	}, []);
 
+	const startAutoScrollToBottom = React.useCallback((durationMs: number = 520) => {
+		if (autoScrollRafRef.current !== null) {
+			window.cancelAnimationFrame(autoScrollRafRef.current);
+			autoScrollRafRef.current = null;
+		}
+
+		const container = scrollContentRef.current?.parentElement as HTMLDivElement | null;
+		if (!container) return;
+		const startScrollTop = container.scrollTop;
+		const startedAt = performance.now();
+		const step = (now: number) => {
+			const activeContainer = scrollContentRef.current?.parentElement as HTMLDivElement | null;
+			if (!activeContainer) return;
+
+			const progress = Math.min(1, (now - startedAt) / durationMs);
+			// Recalculate on each frame because modal height/content can change during animation.
+			const maxScrollTop = Math.max(0, activeContainer.scrollHeight - activeContainer.clientHeight);
+			activeContainer.scrollTop = startScrollTop + (maxScrollTop - startScrollTop) * progress;
+
+			if (progress < 1) {
+				autoScrollRafRef.current = window.requestAnimationFrame(step);
+				return;
+			}
+			autoScrollRafRef.current = null;
+		};
+
+		autoScrollRafRef.current = window.requestAnimationFrame(step);
+	}, []);
+
+	React.useEffect(() => {
+		return () => {
+			if (autoScrollRafRef.current !== null) {
+				window.cancelAnimationFrame(autoScrollRafRef.current);
+				autoScrollRafRef.current = null;
+			}
+		};
+	}, []);
+
 	const handleButtonClick = () => {
-    	setIsExpanded(true);
-    	// После растяжения модалки запускаем горизонтальное смещение второго контейнера (без вертикального этапа)
-    	setTimeout(() => {
-    		setIsSecondContainerMovingRight(true);
-    	}, 500);
+    	// Stage 1: expand modal by donors header height.
+		setExpandStage(1);
+    	setIsSecondContainerMovingRight(true);
+		startAutoScrollToBottom(520);
     };
 
 	const handleSecondContainerTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
 		if (e.propertyName !== 'left') return;
 		if (!isSecondContainerMovingRight) return;
-		// Когда второй контейнер закончил смещение вправо — запускаем третий
+		// Stage 2: expand modal further and reveal lower donors container in sync.
+		setExpandStage(2);
 		setIsThirdContainerMovingDown(true);
+		// Start a separate smooth scroll for the entire second stage.
+		window.requestAnimationFrame(() => {
+			startAutoScrollToBottom(620);
+		});
 	};
 
     const handleThirdContainerTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
@@ -781,7 +902,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 		<ModalContainer
 			onClose={onClose}
 			width={358}
-			height={isExpanded ? expandedModalHeight : 442}
+			height={BASE_MODAL_HEIGHT}
 			heightTransitionDuration={0.5}
 			animateAppear
 			appearDurationMs={400}
@@ -796,8 +917,23 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 					height={scrollPanelHeight}
 					noBorder
 				>
-					<div style={{ position: 'relative', height: desiredScrollHeight, overflow: 'hidden' }}>
+					<div ref={scrollContentRef} style={{ position: 'relative', height: desiredScrollHeight, overflow: 'hidden' }}>
 						<TimeWithBg top={70 - CONTENT_TOP_OFFSET} left={16} hours={hours} minutes={minutes} seconds={seconds} />
+						<DetailedInfoWidget
+							top={132 - CONTENT_TOP_OFFSET}
+							tileData={tileData}
+							mineData={mineData}
+							isCapital={isCapital}
+							language={language}
+							infoBlocks={{
+								count: 3,
+								blocks: [
+									{ topText: t('map/tile_info/level'), bottomText: String(currentLevel) },
+									{ topText: t('map/tile_info/hp'), bottomText: String(currentHp ?? 0) },
+									{ topText: t('map/tile_info/territory'), bottomText: territory },
+								],
+							}}
+						/>
 						<InnerContainer
 							currentLevel={currentLevel}
 							upgradeTime={upgradeTime}
@@ -821,7 +957,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 						{isGoalReached ? (
 							<div style={{
 								position: 'absolute',
-								bottom: 16,
+								bottom: BUTTON_BOTTOM_OFFSET,
 								left: 16,
 								width: 326,
 								height: 48,
@@ -881,7 +1017,7 @@ export default function TileModalDonation({ onClose, currentLevel = 1, upgradeTi
 								onClick={buttonMode === 1 ? handleButtonClick : onOpenGoldContribution}
 								style={{
 									position: 'absolute',
-									bottom: 16,
+									bottom: BUTTON_BOTTOM_OFFSET,
 									left: 16,
 									width: 326,
 									height: 48,

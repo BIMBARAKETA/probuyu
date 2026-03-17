@@ -13,7 +13,17 @@ interface DefeatModalProps {
 	onClose: () => void;
 	tileData?: { zone: 'NORTH' | 'EAST' | 'SOUTH' | 'WEST'; level: number; texture: number };
 	mineData?: ApiMine;
-	battleSummary?: { damage_total: number; defense_contributed: number; max_hp: number; bonus_damage?: number; bonus_heal?: number };
+	battleSummary?: {
+		damage_total: number;
+		defense_contributed: number;
+		max_hp: number;
+		bonus_damage?: number;
+		bonus_heal?: number;
+		top_attack_player_name?: string | null;
+		top_attack_player_photo_url?: string | null;
+		top_defense_player_name?: string | null;
+		top_defense_player_photo_url?: string | null;
+	};
 	immunity_expires_at?: number | null; // unix timestamp (seconds)
 	isCapital?: boolean;
 }

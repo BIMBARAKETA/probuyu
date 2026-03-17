@@ -71,6 +71,7 @@ interface DetailedInfoWidgetProps {
 	mineData?: MineData; // Данные шахты для отображения картинки
 	language?: string; // Язык для динамических размеров шрифтов
 	isCapital?: boolean; // Показать метку "столица" поверх картинки
+	tileImageOffsetX?: number; // Horizontal offset for center tile image
 }
 
 // Компонент для текстов внутри инфоблока
@@ -355,6 +356,7 @@ export default function DetailedInfoWidget({
 	mineData,
 	language,
 	isCapital,
+	tileImageOffsetX = 0,
 }: DetailedInfoWidgetProps): ReactElement {
 	// Константы для размеров
 	const innerWidth = 314;
@@ -1008,7 +1010,7 @@ export default function DetailedInfoWidget({
 						position: 'absolute',
 						top: innerRectTop + innerHeight / 2 - 15,
 						left: '50%',
-						transform: 'translate(-50%, -50%)',
+						transform: `translate(calc(-50% + ${tileImageOffsetX}px), -50%)`,
 						width: 190,
 						height: 190,
 						objectFit: 'contain',

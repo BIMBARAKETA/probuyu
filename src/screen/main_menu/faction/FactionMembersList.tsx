@@ -463,6 +463,7 @@ function MemberCard({
 }
 
 export default function FactionMembersList({ navigate, onSelectMember }: FactionMembersListProps): ReactElement {
+	const MEMBERS_BATCH_SIZE = 20;
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
@@ -472,18 +473,16 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 
 	// Ref для контейнера выпадающих окон
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
-	const modalContentRef = useRef<HTMLDivElement>(null);
-	const [modalRenderedHeight, setModalRenderedHeight] = useState<number | null>(null);
+	const membersPanelHostRef = useRef<HTMLDivElement>(null);
+	const membersScrollRef = useRef<HTMLDivElement | null>(null);
+	const previousMembersScrollTopRef = useRef(0);
+	const [visibleMembersCount, setVisibleMembersCount] = useState<number>(MEMBERS_BATCH_SIZE);
+	const [membersScrollTop, setMembersScrollTop] = useState<number>(0);
+	const [isScrollTopButtonMounted, setIsScrollTopButtonMounted] = useState(false);
+	const [isScrollTopButtonVisible, setIsScrollTopButtonVisible] = useState(false);
+	const [isScrollTopButtonSuppressed, setIsScrollTopButtonSuppressed] = useState(false);
+	const [isScrollTopIconSpinning, setIsScrollTopIconSpinning] = useState(false);
 
-	useEffect(() => {
-		if (!modalContentRef.current) return;
-		const el = modalContentRef.current;
-		const update = () => setModalRenderedHeight(el.offsetHeight);
-		update();
-		const observer = new ResizeObserver(update);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, []);
 	const [members, setMembers] = useState<FactionMember[]>([]);
 	const [roleFilter, setRoleFilter] = useState<'ALL' | 'OWNER' | 'OFFICER' | 'MEMBER'>('ALL');
 	const [attackFilter, setAttackFilter] = useState<'ALL' | 'LOW' | 'MID' | 'HIGH'>('ALL');
@@ -572,11 +571,11 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 
 	const cardGap = 10;
 	let contentTotalHeight = 0;
-	const computedItems = filtered.map((m) => {
+	const computedItems = filtered.map((m, index) => {
 		const isSelf = myId ? (m.user_id === myId) : false;
 		const showActions = canManage && !isSelf;
 		const h = showActions ? 162 : 118;
-		const item = { m, top: contentTotalHeight, height: h, showActions };
+		const item = { m, top: contentTotalHeight, height: h, showActions, index };
 		contentTotalHeight += h + cardGap;
 		return item;
 	});
@@ -586,20 +585,69 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 	const maxScrollPanelHeight = 433;
 	const bottomPadding = 16;
 	const scrollPanelBottomMargin = 3;
-	const fittedHeight = contentTotalHeight + bottomPadding;
-	const desiredScrollPanelHeight = filtered.length <= 3
-		? Math.min(fittedHeight, maxScrollPanelHeight)
-		: maxScrollPanelHeight;
+	const modalHeight = 600;
+	const scrollPanelHeight = maxScrollPanelHeight;
+	const visibleItems = computedItems.slice(0, visibleMembersCount);
+	const visibleContentTotalHeight = visibleItems.length > 0
+		? visibleItems[visibleItems.length - 1].top + visibleItems[visibleItems.length - 1].height
+		: 0;
+	const tenthCard = computedItems.length > 10 ? computedItems[9] : null;
+	const scrollTopButtonThreshold = tenthCard ? (tenthCard.top + tenthCard.height) : Number.MAX_SAFE_INTEGER;
+	const shouldShowScrollTopButton = !isScrollTopButtonSuppressed && membersScrollTop > scrollTopButtonThreshold;
 
-	const modalBaseHeight = scrollPanelTop + desiredScrollPanelHeight + scrollPanelBottomMargin;
-	const modalHeight = filtered.length <= 3
-		? Math.min(modalBaseHeight, 600)
-		: 600;
+	useEffect(() => {
+		setVisibleMembersCount(Math.min(MEMBERS_BATCH_SIZE, filtered.length));
+		setMembersScrollTop(0);
+		setIsScrollTopButtonSuppressed(false);
+		setIsScrollTopButtonVisible(false);
+		setIsScrollTopButtonMounted(false);
+		previousMembersScrollTopRef.current = 0;
+		const scrollEl = membersScrollRef.current;
+		if (scrollEl) scrollEl.scrollTop = 0;
+	}, [members, roleFilter, attackFilter, defenceFilter, filtered.length]);
 
-	const availableForScroll = modalRenderedHeight !== null
-		? modalRenderedHeight - scrollPanelTop - scrollPanelBottomMargin
-		: desiredScrollPanelHeight;
-	const scrollPanelHeight = Math.max(0, Math.min(desiredScrollPanelHeight, availableForScroll));
+	useEffect(() => {
+		if (shouldShowScrollTopButton) {
+			setIsScrollTopButtonMounted(true);
+			setIsScrollTopButtonVisible(true);
+			return;
+		}
+		if (isScrollTopButtonMounted) {
+			setIsScrollTopButtonVisible(false);
+		}
+	}, [shouldShowScrollTopButton, isScrollTopButtonMounted]);
+
+	useEffect(() => {
+		const host = membersPanelHostRef.current;
+		if (!host) return;
+		const scrollEl = host.querySelector<HTMLDivElement>('.scroll-panel');
+		if (!scrollEl) return;
+		membersScrollRef.current = scrollEl;
+
+		const handleScroll = () => {
+			const currentTop = scrollEl.scrollTop;
+			if (isScrollTopButtonSuppressed && currentTop > previousMembersScrollTopRef.current) {
+				setIsScrollTopButtonSuppressed(false);
+			}
+			previousMembersScrollTopRef.current = currentTop;
+			setMembersScrollTop(currentTop);
+
+			const nearBottom = currentTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 160;
+			if (!nearBottom) return;
+
+			setVisibleMembersCount((prev) => {
+				if (prev >= filtered.length) return prev;
+				return Math.min(filtered.length, prev + MEMBERS_BATCH_SIZE);
+			});
+		};
+
+		scrollEl.addEventListener('scroll', handleScroll, { passive: true });
+		handleScroll();
+
+		return () => {
+			scrollEl.removeEventListener('scroll', handleScroll);
+		};
+	}, [filtered.length, isScrollTopButtonSuppressed]);
 
 	return (
 		<>
@@ -617,7 +665,39 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			closeButtonIconOffsetTop={1}
 		closeButtonIconAnimationDirection="left"
 	>
-		<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
+		<div style={{ position: 'absolute', inset: 0 }}>
+		<style>{`
+			.members-scroll-top-button--enter {
+				animation: playersScrollTopButtonEnter 260ms ease-out forwards;
+			}
+			.members-scroll-top-button--exit {
+				animation: playersScrollTopButtonExit 240ms ease-in forwards;
+			}
+			.members-scroll-top-icon--spin {
+				animation: playersScrollTopIconSpin 420ms ease-in-out;
+			}
+			.members-scroll-top-icon--appear-spin {
+				animation: playersScrollTopIconAppearSpin 420ms ease-in-out;
+			}
+			@keyframes playersScrollTopButtonEnter {
+				0% { transform: scale(0); }
+				70% { transform: scale(1.3); }
+				100% { transform: scale(1); }
+			}
+			@keyframes playersScrollTopButtonExit {
+				0% { transform: scale(1); }
+				40% { transform: scale(1.3); }
+				100% { transform: scale(0); }
+			}
+			@keyframes playersScrollTopIconSpin {
+				0% { transform: translate(-50%, -50%) rotate(180deg); }
+				100% { transform: translate(-50%, -50%) rotate(540deg); }
+			}
+			@keyframes playersScrollTopIconAppearSpin {
+				0% { transform: translate(-50%, -50%) rotate(180deg); }
+				100% { transform: translate(-50%, -50%) rotate(-180deg); }
+			}
+		`}</style>
 		{/* Кастомный заголовок в две строки */}
 			<div style={{ position: 'absolute', top: 0, left: 0, right: 0, overflow: 'visible', pointerEvents: 'none' }}>
 				{/* Контур (stroke) - первая строка */}
@@ -778,56 +858,158 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		zIndex: 200,
 	}} />
 	
-	<ScrollPanel 
-		top={scrollPanelTop} 
-		left={-1} 
-		width={356} 
-		height={scrollPanelHeight}
-		direction="vertical"
-		noBorder={true}
+	<div
+		ref={membersPanelHostRef}
+		style={{
+			position: 'absolute',
+			top: scrollPanelTop,
+			left: -1,
+			width: 356,
+			height: scrollPanelHeight,
+		}}
 	>
-		<div style={{ width: '100%', height: 10, flexShrink: 0 }} />
-		{/* Loading / Error */}
-		{isLoading && (
-			<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>{t('map/faction/members_list/loading')}</div>
-		)}
-		{error && !isLoading && (
-			<div style={{ padding: 16, color: colors.red, fontFamily: 'Bowlby One SC' }}>{error}</div>
-		)}
+		<ScrollPanel 
+			top={0} 
+			left={0} 
+			width={356} 
+			height={scrollPanelHeight}
+			direction="vertical"
+			noBorder={true}
+		>
+			<div style={{ width: '100%', height: 10, flexShrink: 0 }} />
+			{/* Loading / Error */}
+			{isLoading && (
+				<div style={{ padding: 16, color: colors.white, fontFamily: 'Bowlby One SC' }}>{t('map/faction/members_list/loading')}</div>
+			)}
+			{error && !isLoading && (
+				<div style={{ padding: 16, color: colors.red, fontFamily: 'Bowlby One SC' }}>{error}</div>
+			)}
 
-		{/* Members list */}
-		<div style={{ position: 'relative', width: '100%', height: Math.max(10, contentTotalHeight + bottomPadding) }}>
-			{computedItems.map((it, idx) => {
-				const rawRole = (it.m.role || 'MEMBER');
-				const roleKey = rawRole === 'OWNER' ? 'map/faction/members_list/role_owner' : rawRole === 'OFFICER' ? 'map/faction/members_list/role_officer' : 'map/faction/members_list/role_member';
-				const localizedRole = t(roleKey);
-				const joinedDate = new Date(it.m.joined_at as any).toLocaleString();
-				const joinedStatus = t('map/faction/members_list/joined', { date: joinedDate });
-				return (
-					<MemberCard
-						key={it.m.user_id}
-						top={it.top}
-						badgeType={idx === 0 ? 'gold' : idx === 1 ? 'silver' : idx === 2 ? 'bronze' : 'common'}
-						avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
-						name={it.m.first_name || it.m.user_id.slice(0, 8)}
-						role={localizedRole}
-						rawRole={rawRole}
-						level={1}
-						status={joinedStatus}
-						attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
-						defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
-						contribution={it.m.gold_balance ?? 0}
-						rank={idx + 1}
-						userId={it.m.user_id}
-						navigate={navigate}
-						onSelectMember={onSelectMember}
-						showActions={it.showActions}
-						containerHeight={it.height}
+			{/* Members list */}
+			<div style={{ position: 'relative', width: '100%', height: Math.max(10, visibleContentTotalHeight + bottomPadding) }}>
+				{visibleItems.map((it) => {
+					const rawRole = (it.m.role || 'MEMBER');
+					const roleKey = rawRole === 'OWNER' ? 'map/faction/members_list/role_owner' : rawRole === 'OFFICER' ? 'map/faction/members_list/role_officer' : 'map/faction/members_list/role_member';
+					const localizedRole = t(roleKey);
+					const joinedDate = new Date(it.m.joined_at as any).toLocaleString();
+					const joinedStatus = t('map/faction/members_list/joined', { date: joinedDate });
+					return (
+						<MemberCard
+							key={it.m.user_id}
+							top={it.top}
+							badgeType={it.index === 0 ? 'gold' : it.index === 1 ? 'silver' : it.index === 2 ? 'bronze' : 'common'}
+							avatar={getMemberPhotoUrl(it.m.photo_url, defaultAvatar)}
+							name={it.m.first_name || it.m.user_id.slice(0, 8)}
+							role={localizedRole}
+							rawRole={rawRole}
+							level={1}
+							status={joinedStatus}
+							attack={it.m.attack ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + (s % 160); })()}
+							defence={it.m.defense ?? (() => { const s = Array.from(it.m.user_id).reduce((a,c)=>a+c.charCodeAt(0),0); return 50 + ((s >> 2) % 160); })()}
+							contribution={it.m.gold_balance ?? 0}
+							rank={it.index + 1}
+							userId={it.m.user_id}
+							navigate={navigate}
+							onSelectMember={onSelectMember}
+							showActions={it.showActions}
+							containerHeight={it.height}
+						/>
+					);
+				})}
+			</div>
+		</ScrollPanel>
+
+		{isScrollTopButtonMounted && (
+			<div
+				className={isScrollTopButtonVisible ? 'members-scroll-top-button--enter' : 'members-scroll-top-button--exit'}
+				onAnimationEnd={() => {
+					if (!isScrollTopButtonVisible) {
+						setIsScrollTopButtonMounted(false);
+					}
+				}}
+				style={{
+					position: 'absolute',
+					top: 8,
+					right: 8,
+					width: 44,
+					height: 44,
+					zIndex: 260,
+				}}
+			>
+				<div style={{ position: 'relative', width: '100%', height: '100%' }}>
+					<Button
+						palette="blue"
+						width={44}
+						height={44}
+						onClick={() => {
+							setIsScrollTopIconSpinning(true);
+							setIsScrollTopButtonSuppressed(true);
+							const scrollEl = membersScrollRef.current;
+							if (!scrollEl) return;
+							scrollEl.scrollTo({ top: 0, behavior: 'smooth' });
+						}}
 					/>
-				);
-			})}
-		</div>
-	</ScrollPanel>
+					<div
+						className={isScrollTopIconSpinning
+							? 'members-scroll-top-icon--spin'
+							: (isScrollTopButtonVisible ? 'members-scroll-top-icon--appear-spin' : '')}
+						onAnimationEnd={() => setIsScrollTopIconSpinning(false)}
+						style={{
+							position: 'absolute',
+							top: '50%',
+							left: '50%',
+							transform: 'translate(-50%, -50%) rotate(180deg)',
+							pointerEvents: 'none',
+							zIndex: 20,
+							width: 18,
+							height: 11,
+						}}
+					>
+						<svg
+							width="18"
+							height="11"
+							viewBox="0 0 18 11"
+							style={{
+								position: 'absolute',
+								top: 0,
+								left: 0,
+								zIndex: 1,
+							}}
+						>
+							<polygon
+								points="2,2 16,2 9,9.5"
+								fill={colors.black}
+								stroke={colors.black}
+								strokeWidth="3"
+								strokeLinejoin="round"
+								strokeLinecap="round"
+							/>
+						</svg>
+						<svg
+							width="14"
+							height="7.5"
+							viewBox="0 0 14 7.5"
+							style={{
+								position: 'absolute',
+								top: 2,
+								left: 2,
+								zIndex: 2,
+							}}
+						>
+							<polygon
+								points="1,1 13,1 7,6.5"
+								fill="#ffffff"
+								stroke="#ffffff"
+								strokeWidth="1"
+								strokeLinejoin="round"
+								strokeLinecap="round"
+							/>
+						</svg>
+					</div>
+				</div>
+			</div>
+		)}
+	</div>
 	
 		</div>
 		</ModalContainer>

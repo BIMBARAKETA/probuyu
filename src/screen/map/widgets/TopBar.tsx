@@ -307,7 +307,6 @@ export default function TopBar({
 						</span>
 					</div>
 				)}
-			
 				{/* Атака */}
 				{attack !== undefined && (
 					<StatDisplay 

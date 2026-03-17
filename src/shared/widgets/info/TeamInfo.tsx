@@ -52,8 +52,47 @@ function TeamGerb({ gerbImageUrl, showPenIcon = false, onPenClick }: { gerbImage
         zIndex: 3,
       }}
     >
+      {gerbImageUrl && (
+        <img
+          src={gerbImageUrl}
+          alt="Faction avatar"
+          style={{
+            position: 'absolute',
+            top: 13,
+            left: 15,
+            width: 40,
+            height: 40,
+            objectFit: 'cover',
+            zIndex: 1,
+          }}
+        />
+      )}
+      {!gerbImageUrl && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 22,
+            left: 14,
+            width: 42,
+            height: 42,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: 'Bowlby One SC, cursive, sans-serif',
+            fontSize: 24,
+            lineHeight: '24px',
+            color: colors.white,
+            WebkitTextStroke: `1.5px ${colors.black}`,
+            textStroke: `1.5px ${colors.black}`,
+            zIndex: 1,
+            pointerEvents: 'none',
+          } as React.CSSProperties}
+        >
+          ?
+        </div>
+      )}
       <img
-        src={gerbImageUrl || gerbIcon}
+        src={gerbIcon}
         alt="Gerb"
         style={{
           position: 'absolute',
@@ -61,6 +100,7 @@ function TeamGerb({ gerbImageUrl, showPenIcon = false, onPenClick }: { gerbImage
           left: 0,
           width: '100%',
           height: '100%',
+          zIndex: 2,
         }}
       />
       {showPenIcon && (

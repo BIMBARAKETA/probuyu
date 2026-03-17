@@ -19,7 +19,7 @@ import type { Role } from '../../map/MapScreen';
 import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
+import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
 import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner } from '../../../shared/widgets';
 import DonorCard from '../../../shared/widgets/DonorCard';
 import SubmenuHeader from '../widgets/SubmenuHeader';
@@ -39,6 +39,7 @@ import { useNavigation } from '../../../contexts/NavigationContext';
 import { useUserProfile } from '../../../contexts/UserProfileContext';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
+import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
 // Единая анимация гербов на карточках рейтинга:
 // 0.6s пульс (1 -> 1.3 -> 1) + 2s пауза = 2.6s цикл.
@@ -62,7 +63,7 @@ interface FactionListProps {
 	tile: ApiTile;
 	onClose: () => void;
 	role: Role;
-	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction') => void;
+	navigate: (next: 'basic' | 'contribute' | 'defending' | 'unable_to_defend' | 'capture' | 'defended' | 'captured' | 'gold_contribution' | 'defence_tile' | 'upgrade' | 'donation' | 'mine_info' | 'faction' | 'faction_members_list') => void;
 	activeMenuItem: NavItemKey;
 	onNavigate: (item: NavItemKey) => void;
 	userProfile?: UserProfile | null;
@@ -73,6 +74,7 @@ interface FactionCardProps {
 	top: number;
 	animationDelaySec?: number;
 	name: string;
+	avatarUrl?: string | null;
 	role: string;
 	attack: number;
 	defence: number;
@@ -97,6 +99,7 @@ function FactionCard({
 	top,
 	animationDelaySec = 0,
 	name,
+	avatarUrl = null,
 	role,
 	attack,
 	defence,
@@ -127,27 +130,70 @@ function FactionCard({
 			cursor: 'pointer',
 		}}>
 			{/* Изображение gerb */}
-			<img
-				src={gerbIcon}
-				alt="gerb"
+			<div
 				style={{
 					position: 'absolute',
 					top: 2,
 					left: 6,
 					width: 39,
 					height: 48,
+					zIndex: 12,
+					transform: 'scale(1.2)',
+					transformOrigin: 'top left',
+				}}
+			>
+				<div
+					style={{
+						position: 'absolute',
+						inset: 0,
 					transformOrigin: 'center',
 					animation: 'factionCrestPulse 2.6s ease-in-out infinite',
 					animationDelay: `${animationDelaySec}s`,
 				}}
-			/>
+			>
+				{avatarUrl && (
+					<>
+						<img
+							src={avatarUrl}
+							alt="Faction avatar"
+							style={{
+								position: 'absolute',
+								top: 4,
+								left: 2,
+								width: 36,
+								height: 36,
+								objectFit: 'cover',
+								zIndex: 3,
+								pointerEvents: 'none',
+								// Match the same mask idea as capital modal, but scaled for small crest.
+								clipPath: 'polygon(0px 4px, 36px 4px, 36px 22px, 31px 22px, 31px 36px, 5px 36px, 5px 22px, 0px 22px)',
+								WebkitClipPath: 'polygon(0px 4px, 36px 4px, 36px 22px, 31px 22px, 31px 36px, 5px 36px, 5px 22px, 0px 22px)',
+							}}
+						/>
+					</>
+				)}
+				<img
+					src={gerbIcon}
+					alt="gerb"
+					style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						width: '100%',
+						height: '100%',
+						zIndex: 5,
+						pointerEvents: 'none',
+					}}
+				/>
+				</div>
+			</div>
 
 			{/* Текст name - контур */}
 			<div style={{
 				...DonationThinText(),
 				position: 'absolute',
 				top: 6,
-				left: 53,
+				left: 61,
 				textTransform: 'none',
 				fontSize: 16,
 				letterSpacing: '1px',
@@ -161,7 +207,7 @@ function FactionCard({
 				...DonationThinText(),
 				position: 'absolute',
 				top: 6,
-				left: 53,
+				left: 61,
 				textTransform: 'none',
 				fontSize: 16,
 				letterSpacing: '1px',
@@ -177,7 +223,7 @@ function FactionCard({
 				...SmallCursiveSubTitle({}),
 				position: 'absolute',
 				top: 22,
-				left: 53,
+				left: 61,
 				fontSize: 14,
 				letterSpacing: '1px',
 				color: 'transparent',
@@ -190,7 +236,7 @@ function FactionCard({
 				...SmallCursiveSubTitle({}),
 				position: 'absolute',
 				top: 22,
-				left: 53,
+				left: 61,
 				fontSize: 14,
 				letterSpacing: '1px',
 				WebkitTextStroke: '0 transparent',
@@ -769,13 +815,14 @@ function FactionListMemberCard({
 	);
 }
 
-export default function FactionList({ userProfile }: FactionListProps): ReactElement {
+export default function FactionList({ userProfile, navigate }: FactionListProps): ReactElement {
 	const PLAYERS_BATCH_SIZE = 20;
 	const PLAYERS_SEARCH_HEIGHT = 44;
 	const PLAYERS_SEARCH_GAP = 8;
 	const PLAYERS_LIST_TOP_OFFSET = PLAYERS_SEARCH_HEIGHT + PLAYERS_SEARCH_GAP;
 	
 	const { t, language } = useTranslation();
+	const isRussian = language === 'ru';
 	const { flashNotification, setFlashNotification } = useNavigation();
 	const { refetchFactionStatus } = useUserProfile();
 
@@ -818,6 +865,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	
 	// Состояние для реальных данных фракций
 	const [factions, setFactions] = useState<FactionListItem[]>([]);
+	const [factionAvatarsById, setFactionAvatarsById] = useState<Record<string, string | null>>({});
 	const [isLoadingFactions, setIsLoadingFactions] = useState(true);
 	const [factionsError, setFactionsError] = useState<string | null>(null);
 	
@@ -834,6 +882,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	const [isScrollTopButtonMounted, setIsScrollTopButtonMounted] = useState(false);
 	const [isScrollTopButtonVisible, setIsScrollTopButtonVisible] = useState(false);
 	const [isScrollTopButtonSuppressed, setIsScrollTopButtonSuppressed] = useState(false);
+	const [isScrollTopIconSpinning, setIsScrollTopIconSpinning] = useState(false);
 	const previousPlayersScrollTopRef = useRef(0);
 	
 	// Состояния для фильтров пользователей
@@ -865,6 +914,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	const [selectedFactionDetails, setSelectedFactionDetails] = useState<FactionResponse | null>(null);
 	const [selectedFactionMembers, setSelectedFactionMembers] = useState<FactionMember[]>([]);
 	const [selectedFactionMembersTotal, setSelectedFactionMembersTotal] = useState(0);
+	const [isFactionInfoMembersExpanded, setIsFactionInfoMembersExpanded] = useState(false);
 	const [isFactionInfoLoading, setIsFactionInfoLoading] = useState(false);
 	
 	// Состояние для отслеживания вступивших фракций
@@ -957,6 +1007,49 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 		
 		loadFactions();
 	}, []);
+
+	// В list/detailed может отсутствовать avatar_url.
+	// Подгружаем недостающие аватары тем же источником, что и модалка фракции.
+	useEffect(() => {
+		if (factions.length === 0) return;
+
+		const missingAvatarFactionIds = factions
+			.filter((faction) => !faction.avatar_url && !(faction.id in factionAvatarsById))
+			.map((faction) => faction.id);
+
+		if (missingAvatarFactionIds.length === 0) return;
+
+		let cancelled = false;
+
+		const loadMissingAvatars = async () => {
+			const settled = await Promise.allSettled(
+				missingAvatarFactionIds.map(async (factionId) => {
+					const details = await fetchFactionById(factionId);
+					return { factionId, avatarUrl: details.avatar_url ?? null };
+				})
+			);
+
+			if (cancelled) return;
+
+			setFactionAvatarsById((prev) => {
+				const next = { ...prev };
+				for (const item of settled) {
+					if (item.status === 'fulfilled') {
+						next[item.value.factionId] = item.value.avatarUrl;
+					}
+				}
+				return next;
+			});
+		};
+
+		loadMissingAvatars().catch((error) => {
+			console.error('❌ Failed to load fallback faction avatars:', error);
+		});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [factions, factionAvatarsById]);
 	
 	// Загрузка пользователей при переключении на вкладку PLAYERS
 	useEffect(() => {
@@ -1135,11 +1228,27 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 	const selectedFactionAttackValue = selectedFactionDetails?.attack ?? selectedFactionCellsCount;
 	const selectedFactionDefenceValue = selectedFactionDetails?.defense ?? selectedFactionMinesCount;
 	const selectedFactionParticipantsText = `${selectedFactionMembersTotal || 0}/100`;
-	const selectedFactionTerritoryValue = selectedFactionInfo?.capital
-		? `${selectedFactionInfo.capital.x}:${selectedFactionInfo.capital.y}`
-		: '-';
+	const currentFactionId = (() => {
+		try {
+			return localStorage.getItem('fraction_id');
+		} catch {
+			return null;
+		}
+	})();
+	const isSelectedMyFaction = Boolean(selectedFactionInfo?.id && currentFactionId && selectedFactionInfo.id === currentFactionId);
+	const selectedFactionCapitalZone = (
+		(selectedFactionInfo as any)?.capital?.zone ??
+		(selectedFactionInfo as any)?.capital_zone ??
+		(selectedFactionInfo as any)?.zone ??
+		(selectedFactionInfo as any)?.tiles?.find?.((tile: any) => tile?.id === (selectedFactionInfo as any)?.capital?.id)?.zone ??
+		(selectedFactionDetails as any)?.tiles?.find?.((tile: any) => tile?.id === selectedFactionDetails?.capital_tile_id)?.zone
+	) as 'NORTH' | 'EAST' | 'SOUTH' | 'WEST' | undefined;
+	const selectedFactionTerritoryValue = selectedFactionCapitalZone
+		? getLocalizedZone(selectedFactionCapitalZone, t)
+		: (selectedFactionInfo?.capital ? `${selectedFactionInfo.capital.x}:${selectedFactionInfo.capital.y}` : '-');
 	const selectedFactionLevelValue = '1';
 	const selectedFactionTreasuryText = t('map/faction/treasury', { amount: selectedFactionDetails?.gold_balance ?? selectedFactionInfo?.gold_balance ?? 0 });
+	const selectedFactionAvatarUrl = selectedFactionDetails?.avatar_url ?? selectedFactionInfo?.avatar_url ?? null;
 
 	useEffect(() => {
 		if (!showFactionInfoModal || !selectedFactionInfo?.id) return;
@@ -1493,11 +1602,25 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 				40% { transform: scale(1.3); }
 				100% { transform: scale(0); }
 			}
+			@keyframes playersScrollTopIconSpin {
+				0% { transform: translate(-50%, -50%) rotate(180deg); }
+				100% { transform: translate(-50%, -50%) rotate(540deg); }
+			}
+			@keyframes playersScrollTopIconAppearSpin {
+				0% { transform: translate(-50%, -50%) rotate(180deg); }
+				100% { transform: translate(-50%, -50%) rotate(-180deg); }
+			}
 			.players-scroll-top-button--enter {
 				animation: playersScrollTopButtonEnter 260ms ease-out forwards;
 			}
 			.players-scroll-top-button--exit {
 				animation: playersScrollTopButtonExit 240ms ease-in forwards;
+			}
+			.players-scroll-top-icon--spin {
+				animation: playersScrollTopIconSpin 420ms ease-in-out;
+			}
+			.players-scroll-top-icon--appear-spin {
+				animation: playersScrollTopIconAppearSpin 420ms ease-in-out;
 			}
 			.faction-search-input::placeholder {
 				color: rgba(255, 255, 255, 0.45);
@@ -1584,6 +1707,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						top={index * 192}
 						animationDelaySec={(index % 10) * 0.2}
 						name={faction.name}
+						avatarUrl={faction.avatar_url ?? factionAvatarsById[faction.id] ?? null}
 						role={`${t('footer_menu/faction/factions/leader')} ${faction.owner_name}`}
 						attack={faction.tiles?.length || 0}
 						defence={faction.mines?.length || 0}
@@ -1596,6 +1720,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							setSelectedFactionDetails(null);
 							setSelectedFactionMembers([]);
 							setSelectedFactionMembersTotal(0);
+							setIsFactionInfoMembersExpanded(false);
 							setShowFactionInfoModal(true);
 						}}
 						isJoined={joinedFactions.has(faction.name)}
@@ -1804,6 +1929,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							height={44}
 							palette="blue"
 							onClick={() => {
+								setIsScrollTopIconSpinning(true);
 								setIsScrollTopButtonSuppressed(true);
 								playersScrollPanelRef.current?.scrollTo({
 									top: 0,
@@ -1812,6 +1938,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							}}
 						/>
 						<div
+							className={isScrollTopIconSpinning
+								? 'players-scroll-top-icon--spin'
+								: (isScrollTopButtonVisible ? 'players-scroll-top-icon--appear-spin' : '')}
+							onAnimationEnd={() => setIsScrollTopIconSpinning(false)}
 							style={{
 								position: 'absolute',
 								top: '50%',
@@ -1990,7 +2120,6 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						bottom: 0,
 						transform: 'translateX(-50%)',
 						width: 358,
-						border: '1px solid red',
 						overflowY: 'auto',
 						overflowX: 'hidden',
 						scrollbarWidth: 'none',
@@ -2002,9 +2131,17 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							display: none;
 						}
 					`}</style>
+					<div
+						style={{
+							position: 'relative',
+							width: '100%',
+							height: 614, // content bottom (602) + 12px spacer
+						}}
+					>
 					<TeamInfo
 						teamName={selectedFactionDisplayName}
 						ownerName={selectedFactionOwnerName}
+						gerbImageUrl={selectedFactionAvatarUrl}
 						top={0}
 						width={326}
 						height={290}
@@ -2108,10 +2245,10 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 						headerHeight={60}
 						headerContent={
 							<>
-								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 2, left: 16, fontSize: 14 } as React.CSSProperties}>
+								<div style={{ ...SmallTextStroke(), position: 'absolute', top: 2, left: 16, fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined } as React.CSSProperties}>
 									{t('map/faction/participants')}
 								</div>
-								<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 2, left: 16, fontSize: 14 } as React.CSSProperties}>
+								<div style={{ ...SmallTextFill(), position: 'absolute', top: 2, left: 16, fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined } as React.CSSProperties}>
 									{t('map/faction/participants')}
 								</div>
 								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 24, left: 16 } as React.CSSProperties}>
@@ -2129,7 +2266,7 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 									{t('footer_menu/faction/factions/loading')}
 								</div>
 							) : selectedFactionMembers.length > 0 ? (
-								selectedFactionMembers.slice(0, 3).map((member, idx) => {
+								(isFactionInfoMembersExpanded ? selectedFactionMembers : selectedFactionMembers.slice(0, 3)).map((member, idx) => {
 									const role = (member.role || 'MEMBER').toLowerCase();
 									const roleText = role === 'owner'
 										? t('map/faction/role_owner')
@@ -2153,6 +2290,27 @@ export default function FactionList({ userProfile }: FactionListProps): ReactEle
 							)}
 						</div>
 					</ScrollPanel>
+					<Button
+						palette="blue"
+						top={384}
+						right={32}
+						width={113}
+						height={36}
+						zIndex={260}
+						fontSize={isRussian ? 13 : 15}
+						onClick={() => {
+							setShowFactionInfoModal(false);
+							setSelectedFactionInfo(null);
+							setSelectedFactionDetails(null);
+							setSelectedFactionMembers([]);
+							setSelectedFactionMembersTotal(0);
+							setIsFactionInfoMembersExpanded(false);
+							navigate('faction_members_list');
+						}}
+					>
+						{t('map/faction/button_view_list')}
+					</Button>
+					</div>
 				</div>
 			</ModalContainer>
 		)}
