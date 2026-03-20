@@ -634,14 +634,14 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 		const playerDmg = stats?.total_damage ?? null;
 		const factionDmg = factionTotalAttack ?? null;
 		const attackContribLabel = `${formatShort(playerDmg)} / ${formatShort(factionDmg)}`;
-		const textStyle: React.CSSProperties = {
+		const textStyle = {
 			...MediumValueTextFill(),
 			fontSize: 14,
 			WebkitTextStroke: `3px ${colors.black}`,
 			textStroke: `3px ${colors.black}`,
 			paintOrder: 'stroke fill',
 			whiteSpace: 'nowrap',
-		};
+		} as React.CSSProperties;
 		return (
 	<ContentContainer
 		title={t('player_header/faction_contribution/title')}
