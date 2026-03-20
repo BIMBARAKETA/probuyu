@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { useRef, useEffect, useState } from 'react';
 import { fetchMyFactionMembers, type FactionMember } from '../../../api/fractions';
+import RankBadge from '../../../shared/widgets/RankBadge';
+import type { RankBadgeType } from '../../../shared/widgets/RankBadge';
 import { tokenManager } from '../../../mock/tokens';
 import type { ApiTile } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
@@ -41,7 +43,7 @@ interface FactionMembersListProps {
 // Компонент карточки члена фракции
 interface MemberCardProps {
 	top: number;
-	badgeType: 'gold' | 'silver' | 'bronze' | 'common';
+	badgeType: RankBadgeType;
 	avatar: string;
 	name: string;
 	role: string;
@@ -78,77 +80,11 @@ function MemberCard({
 	containerHeight
 }: MemberCardProps): ReactElement {
 	const { t } = useTranslation();
-	
-	// Определяем цвета бейджа в зависимости от badgeType (как в DonorCard)
-	const getBadgeColors = () => {
-		switch (badgeType) {
-			case 'gold':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
-					solid: colors.gold
-				};
-			case 'silver':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.silver_bright_grad} 0%, ${colors.silver_dark_grad} 100%)`,
-					solid: colors.silver
-				};
-			case 'bronze':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
-					solid: colors.bronze
-				};
-			case 'common':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
-					solid: colors.blue_container
-				};
-		}
-	};
-
-	const badgeColors = getBadgeColors();
 
 	return (
 		<MemberCardContainer top={top} width={326} height={containerHeight ?? 194}>
 		{/* Бейдж с рангом */}
-		<div style={{
-			position: 'absolute',
-			top: 8,
-			left: 12,
-			width: 40,
-			height: 40,
-			background: badgeColors.gradient,
-			border: `2px solid ${colors.blue_elem_shadow_bright}`,
-			borderRadius: 10,
-			display: 'flex',
-			alignItems: 'center',
-			justifyContent: 'center'
-		}}>
-		<div style={{
-			width: 32,
-			height: 32,
-			minWidth: 32,
-			minHeight: 32,
-			maxWidth: 32,
-			maxHeight: 32,
-			background: badgeColors.solid,
-			borderRadius: 8,
-			display: 'flex',
-			alignItems: 'center',
-			justifyContent: 'center',
-			flexShrink: 0
-		}}>
-				<div style={{
-					fontFamily: 'Bowlby One SC',
-					fontSize: 20,
-					fontWeight: 400,
-					letterSpacing: '-1px',
-					textAlign: 'center',
-					color: colors.white
-				} as React.CSSProperties}>
-					{rank}
-				</div>
-			</div>
-		</div>
+		<RankBadge rank={rank} badgeType={badgeType} top={8} left={12} size={32} />
 
 		{/* Квадрат с фото */}
 		<div style={{
@@ -657,13 +593,50 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		height={modalHeight} 
 			animateAppear 
 			appearDurationMs={400} 
-			closeButtonLeft={16}
-			closeButtonPalette="blue"
-			closeButtonIcon={triangleIcon}
-			closeButtonIconWidth={16}
-			closeButtonIconHeight={20}
-			closeButtonIconOffsetTop={1}
-		closeButtonIconAnimationDirection="left"
+		closeButtonLeft={16}
+		closeButtonPalette="blue"
+		closeButtonChildrenPressDirection="left"
+		closeButtonIconComponent={
+			<div style={{
+				transform: 'translate(0px, -7px) rotate(90deg)',
+				pointerEvents: 'none',
+				position: 'relative',
+				width: 18,
+				height: 13,
+				flexShrink: 0,
+			}}>
+				<svg
+					width="18"
+					height="13"
+					viewBox="0 0 18 13"
+					style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+				>
+					<polygon
+						points="2,2 16,2 9,11.5"
+						fill="#000000"
+						stroke="#000000"
+						strokeWidth="3"
+						strokeLinejoin="round"
+						strokeLinecap="round"
+					/>
+				</svg>
+				<svg
+					width="14"
+					height="9.5"
+					viewBox="0 0 14 9.5"
+					style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+				>
+					<polygon
+						points="1,1 13,1 7,8.5"
+						fill="#ffffff"
+						stroke="#ffffff"
+						strokeWidth="1"
+						strokeLinejoin="round"
+						strokeLinecap="round"
+					/>
+				</svg>
+			</div>
+		}
 	>
 		<div style={{ position: 'absolute', inset: 0 }}>
 		<style>{`
@@ -700,61 +673,61 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		`}</style>
 		{/* Кастомный заголовок в две строки */}
 			<div style={{ position: 'absolute', top: 0, left: 0, right: 0, overflow: 'visible', pointerEvents: 'none' }}>
-				{/* Контур (stroke) - первая строка */}
-				<h3 style={{
-					...BoldTitle(),
-					margin: 0,
-					position: 'absolute',
-					top: 12,
-					left: isRussian ? 76 : '50%',
-					transform: isRussian ? 'none' : 'translateX(-50%)',
-					color: 'transparent',
-					WebkitTextStroke: `2.5px ${colors.black}`,
-					textStroke: `2.5px ${colors.black}`,
-					zIndex: 1
-				} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
-				{/* Заливка (fill) - первая строка */}
-				<h3 style={{
-					...BoldTitle(),
-					margin: 0,
-					position: 'absolute',
-					top: 12,
-					left: isRussian ? 76 : '50%',
-					transform: isRussian ? 'none' : 'translateX(-50%)',
-					WebkitTextStroke: '0 transparent',
-					textStroke: '0 transparent',
-					textShadow: 'none',
-					color: colors.white,
-					zIndex: 2
-				} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
-				
-			{/* Контур (stroke) - вторая строка */}
+			{/* Контур (stroke) - первая строка */}
 			<h3 style={{
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
-				top: 42,
-				left: isRussian ? 76 : '50%',
+				top: 12,
+				left: isRussian ? 68 : '50%',
 				transform: isRussian ? 'none' : 'translateX(-50%)',
 				color: 'transparent',
 				WebkitTextStroke: `2.5px ${colors.black}`,
 				textStroke: `2.5px ${colors.black}`,
 				zIndex: 1
-			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
-			{/* Заливка (fill) - вторая строка */}
+			} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
+			{/* Заливка (fill) - первая строка */}
 			<h3 style={{
 				...BoldTitle(),
 				margin: 0,
 				position: 'absolute',
-				top: 42,
-				left: isRussian ? 76 : '50%',
+				top: 12,
+				left: isRussian ? 68 : '50%',
 				transform: isRussian ? 'none' : 'translateX(-50%)',
 				WebkitTextStroke: '0 transparent',
 				textStroke: '0 transparent',
 				textShadow: 'none',
 				color: colors.white,
 				zIndex: 2
-			} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
+			} as React.CSSProperties}>{t('map/faction/members_list/title_line1')}</h3>
+			
+		{/* Контур (stroke) - вторая строка */}
+		<h3 style={{
+			...BoldTitle(),
+			margin: 0,
+			position: 'absolute',
+			top: 42,
+			left: isRussian ? 68 : '50%',
+			transform: isRussian ? 'none' : 'translateX(-50%)',
+			color: 'transparent',
+			WebkitTextStroke: `2.5px ${colors.black}`,
+			textStroke: `2.5px ${colors.black}`,
+			zIndex: 1
+		} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
+		{/* Заливка (fill) - вторая строка */}
+		<h3 style={{
+			...BoldTitle(),
+			margin: 0,
+			position: 'absolute',
+			top: 42,
+			left: isRussian ? 68 : '50%',
+			transform: isRussian ? 'none' : 'translateX(-50%)',
+			WebkitTextStroke: '0 transparent',
+			textStroke: '0 transparent',
+			textShadow: 'none',
+			color: colors.white,
+			zIndex: 2
+		} as React.CSSProperties}>{t('map/faction/members_list/title_line2')}</h3>
 		</div>
 		
 	<ScrollPanel 

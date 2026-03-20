@@ -25,6 +25,9 @@ interface ContentContainerProps {
 	flexShrink?: number;
 	headerExtra?: ReactNode; // Дополнительные элементы поверх заголовка
 	headerFontSize?: number; // Размер шрифта заголовка
+	headerLeft?: number; // Отступ заголовка слева (по умолчанию 16)
+	headerAreaHeight?: number; // Высота области заголовка (по умолчанию 44)
+	headerTop?: number; // Отступ заголовка сверху (по умолчанию 10 для type2, 8 для type1)
 	children: ReactNode;
 	className?: string;
 }
@@ -51,14 +54,16 @@ export default function ContentContainer({
 	flexShrink,
 	headerExtra,
 	headerFontSize = 18,
+	headerLeft = 16,
+	headerAreaHeight = 44,
+	headerTop: headerTopProp,
 	children,
 	className,
 }: ContentContainerProps): ReactElement {
 	// Определяем стили в зависимости от варианта
 	const isType1 = variant === 'type1';
 	const headerHeight = isType1 ? 44 : undefined;
-	const headerTop = isType1 ? 8 : 10;
-	const headerLeft = 16;
+	const headerTop = headerTopProp ?? (isType1 ? 8 : 10);
 
 	// Внешний контейнер
 	const outerContainerStyle: React.CSSProperties = {
@@ -87,7 +92,7 @@ export default function ContentContainer({
 	// Высота внутреннего контейнера = общая высота - заголовок (примерно 44px с учетом отступов)
 	// Если используется minHeight, то внутренний контейнер должен растягиваться
 	// Если переданы кастомные размеры внутреннего прямоугольника, не создаем автоматический контейнер
-	const innerContainerHeight = height ? Math.max(0, height - 44) : (minHeight ? `calc(100% - 44px)` : undefined);
+	const innerContainerHeight = height ? Math.max(0, height - headerAreaHeight) : (minHeight ? `calc(100% - ${headerAreaHeight}px)` : undefined);
 	
 	const innerContainerStyle: React.CSSProperties = isType1 || hasCustomInnerRect
 		? {}

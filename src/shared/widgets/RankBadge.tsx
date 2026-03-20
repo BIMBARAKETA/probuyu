@@ -10,84 +10,114 @@ interface RankBadgeProps {
 	badgeType: RankBadgeType;
 	top?: number;
 	left?: number;
+	/** Inner solid square size in px. Outer (gradient) square = size + 8 (4px gap each side). Default: 32 */
+	size?: number;
 }
 
-export default function RankBadge({ rank, badgeType, top = 10, left = 10 }: RankBadgeProps): ReactElement {
+export default function RankBadge({ rank, badgeType, top = 10, left = 10, size = 32 }: RankBadgeProps): ReactElement {
 	const getBadgeColors = () => {
 		switch (badgeType) {
 			case 'gold':
 				return {
-					gradient: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
+					gradient: colors.gold,
 					solid: colors.gold
 				};
-		case 'silver':
-			return {
-				gradient: `linear-gradient(180deg, ${colors.silver_dark_grad} 0%, ${colors.silver_bright_grad} 100%)`,
-				solid: colors.silver
-			};
-		case 'bronze':
-			return {
-				gradient: `linear-gradient(180deg, ${colors.bronze_dark_grad} 0%, ${colors.bronze_bright_grad} 100%)`,
-				solid: colors.bronze
-			};
-		case 'common':
-			return {
-				gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
-				solid: colors.blue_container
-			};
+			case 'silver':
+				return {
+					gradient: colors.silver,
+					solid: colors.silver
+				};
+			case 'bronze':
+				return {
+					gradient: colors.bronze,
+					solid: colors.bronze
+				};
+			case 'common':
+				return {
+					gradient: colors.blue_container,
+					solid: colors.blue_container
+				};
 		}
 	};
 
 	const badgeColors = getBadgeColors();
+
+	const outerSize = size + 8;
 
 	return (
 		<div style={{
 			position: 'absolute',
 			top,
 			left,
-			width: 36,
-			height: 36,
+			width: outerSize,
+			height: outerSize,
 			background: badgeColors.gradient,
 			borderRadius: 10,
-			boxShadow: `0 0 0 2px ${colors.blue_elem_shadow_bright}`,
+			border: `2px solid ${colors.blue_elem_shadow_bright}`,
 			display: 'flex',
 			alignItems: 'center',
-			justifyContent: 'center'
+			justifyContent: 'center',
+			overflow: 'hidden',
 		}}>
+			{/* Белая маска: сверху прозрачная, снизу 26% */}
+			<div style={{
+				position: 'absolute',
+				inset: 0,
+				background: 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.26) 100%)',
+				borderRadius: 10,
+				pointerEvents: 'none',
+				zIndex: 0,
+			}} />
 		<div style={{
 			position: 'relative',
-			width: 32,
-			height: 32,
+			width: size,
+			height: size,
 			background: badgeColors.solid,
 			borderRadius: 8,
 			display: 'flex',
 			alignItems: 'center',
 			justifyContent: 'center',
-			overflow: 'hidden'
+			overflow: 'hidden',
+			flexShrink: 0,
+			zIndex: 1,
 		}}>
-		{/* Эллипс */}
-		<div style={{
-			position: 'absolute',
-			top: 'calc(50% - 14px)',
-			left: '50%',
-			transform: 'translate(-50%, -50%)',
-			width: 80,
-			height: 31,
-			background: 'rgba(255, 255, 255, 0.26)',
-			borderRadius: '50%',
-		}} />
-			
-			<div style={{
-				...BoldTitle(),
-				fontSize: 20,
-				letterSpacing: '-1px',
-				textAlign: 'center',
-				position: 'relative',
-				zIndex: 1
-			} as React.CSSProperties}>
-				{rank}
+				{/* Эллипс-блик */}
+				<div style={{
+					position: 'absolute',
+					top: 'calc(50% - 8px)',
+					left: '50%',
+					transform: 'translate(-50%, -50%)',
+					width: 38,
+					height: 22,
+					background: 'rgba(255, 255, 255, 0.26)',
+					borderRadius: '50%',
+					pointerEvents: 'none',
+				}} />
+				{/* Контур числа */}
+				<div style={{
+					...BoldTitle(),
+					fontSize: 20,
+					letterSpacing: '-1px',
+					textAlign: 'center',
+					color: 'transparent',
+					WebkitTextStroke: `2px ${colors.black}`,
+					position: 'absolute',
+					zIndex: 1,
+				} as React.CSSProperties}>
+					{rank}
+				</div>
+				{/* Заливка числа */}
+				<div style={{
+					...BoldTitle(),
+					fontSize: 20,
+					letterSpacing: '-1px',
+					textAlign: 'center',
+					position: 'relative',
+					zIndex: 2,
+				} as React.CSSProperties}>
+					{rank}
+				</div>
 			</div>
-		</div>
 		</div>
 	);
 }

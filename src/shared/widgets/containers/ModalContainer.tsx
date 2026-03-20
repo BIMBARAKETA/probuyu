@@ -24,7 +24,9 @@ interface ModalContainerProps {
   closeButtonRight?: number; // Кастомная позиция кнопки X справа
   closeButtonPalette?: 'red' | 'green' | 'blue' | 'darkblue'; // Палитра кнопки закрытия
   closeButtonText?: string; // Текст кнопки закрытия
-  closeButtonIcon?: string; // Иконка кнопки закрытия
+  closeButtonIcon?: string; // Иконка кнопки закрытия (PNG path)
+  closeButtonIconComponent?: ReactNode; // Кастомная JSX-иконка (приоритет над closeButtonIcon)
+  closeButtonChildrenPressDirection?: 'down' | 'left'; // Направление анимации нажатия для JSX-иконки
   closeButtonIconWidth?: number; // Ширина иконки
   closeButtonIconHeight?: number; // Высота иконки
   closeButtonIconOffsetTop?: number; // Смещение иконки по вертикали
@@ -53,6 +55,8 @@ export default function ModalContainer({
   closeButtonPalette = 'red',
   closeButtonText = 'X',
   closeButtonIcon,
+  closeButtonIconComponent,
+  closeButtonChildrenPressDirection = 'down',
   closeButtonIconWidth = 23,
   closeButtonIconHeight = 27,
   closeButtonIconOffsetTop = 0,
@@ -214,8 +218,8 @@ export default function ModalContainer({
         {/* Кнопка закрытия */}
         {showCloseButton && (
           <Button
-            text={closeButtonIcon ? undefined : closeButtonText}
-            iconSrc={closeButtonIcon}
+            text={closeButtonIcon || closeButtonIconComponent ? undefined : closeButtonText}
+            iconSrc={closeButtonIconComponent ? undefined : closeButtonIcon}
             iconAlt="close"
             iconWidth={closeButtonIconWidth}
             iconHeight={closeButtonIconHeight}
@@ -228,7 +232,10 @@ export default function ModalContainer({
             onClick={onClose}
             zIndex={10}
             palette={closeButtonPalette}
-          />
+            childrenPressDirection={closeButtonChildrenPressDirection}
+          >
+            {closeButtonIconComponent ?? undefined}
+          </Button>
         )}
         
         {children}

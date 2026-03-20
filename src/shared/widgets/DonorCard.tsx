@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react';
 import React from 'react';
 import { colors } from '../../core/app_colors';
-import { DonationThinTextStroke, DonationThinTextFill, BoldTitle, SmallCursiveSubTitle } from '../../core/text_styles';
+import { DonationThinTextStroke, DonationThinTextFill, SmallCursiveSubTitle } from '../../core/text_styles';
 import coinIcon from '../../assets/common/coin.png';
-
-type BadgeType = 'gold' | 'silver' | 'bronze' | 'common';
+import RankBadge from './RankBadge';
+import type { RankBadgeType } from './RankBadge';
 
 interface DonorCardProps {
 	rank: number;
@@ -12,7 +12,7 @@ interface DonorCardProps {
 	owner: string;
 	amount: number;
 	photo: string;
-	badgeType: BadgeType;
+	badgeType: RankBadgeType;
 	top?: number;
 	left?: number;
 	width?: number;
@@ -31,32 +31,6 @@ export default function DonorCard({
 	width,
 	amountIconSrc
 }: DonorCardProps): ReactElement {
-	const getBadgeColors = () => {
-		switch (badgeType) {
-			case 'gold':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
-					solid: colors.gold
-				};
-			case 'silver':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.silver_bright_grad} 0%, ${colors.silver_dark_grad} 100%)`,
-					solid: colors.silver
-				};
-			case 'bronze':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
-					solid: colors.bronze
-				};
-			case 'common':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.blue_cyan_grad_bright} 0%, ${colors.blue_cyan_grad_dark} 100%)`,
-					solid: colors.blue_container
-				};
-		}
-	};
-
-	const badgeColors = getBadgeColors();
 
 	const cardStyle: React.CSSProperties = {
 		position: top !== undefined || left !== undefined ? 'absolute' : 'relative',
@@ -211,39 +185,8 @@ export default function DonorCard({
 				</div>
 			</div>
 
-			{/* Бейдж с рангом */}
-			<div style={{
-				position: 'absolute',
-				top: 10,
-				left: 10,
-				width: 36,
-				height: 36,
-				background: badgeColors.gradient,
-				border: `2px solid ${colors.blue_elem_shadow_bright}`,
-				borderRadius: 10,
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'center'
-			}}>
-				<div style={{
-					width: 32,
-					height: 32,
-					background: badgeColors.solid,
-					borderRadius: 8,
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center'
-				}}>
-					<div style={{
-						...BoldTitle(),
-						fontSize: 20,
-						letterSpacing: '-1px',
-						textAlign: 'center'
-					} as React.CSSProperties}>
-						{rank}
-					</div>
-				</div>
-			</div>
+		{/* Бейдж с рангом */}
+		<RankBadge rank={rank} badgeType={badgeType} top={10} left={10} size={28} />
 
 			{/* Квадрат с фото */}
 			<div style={{

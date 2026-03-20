@@ -19,6 +19,7 @@ interface ButtonProps {
   iconHeight?: number;
   iconOffsetTop?: number;
   iconAnimationDirection?: 'down' | 'left'; // Направление анимации иконки при нажатии
+  childrenPressDirection?: 'down' | 'left'; // Направление анимации children при нажатии
   ensureAnimationMs?: number; // минимальная длительность удержания нажатого состояния
   zIndex?: number;
   fontSize?: number;
@@ -206,6 +207,7 @@ export default function Button({
   iconHeight = 24,
   iconOffsetTop = 0,
   iconAnimationDirection = 'down',
+  childrenPressDirection = 'down',
   ensureAnimationMs = 350,
   zIndex,
   fontSize,
@@ -289,14 +291,14 @@ export default function Button({
       {!iconSrc && typeof displayText !== 'string' && (
         <div style={{
           position: 'absolute',
-          top: isPressed ? 10 : 6,
-          left: 0,
+          top: childrenPressDirection === 'down' ? (isPressed ? 10 : 6) : 6,
+          left: childrenPressDirection === 'left' ? (isPressed ? -8 : 0) : 0,
           width: '100%',
           height: '100%',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'top 0.15s ease-in-out',
+          transition: childrenPressDirection === 'left' ? 'left 0.15s ease-in-out' : 'top 0.15s ease-in-out',
           zIndex: 11,
           color: '#ffffff',
         }}>

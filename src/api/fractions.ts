@@ -144,6 +144,8 @@ export interface FactionResponse {
 	total_tiles?: number;
 	attack?: number;
 	defense?: number;
+	total_damage?: number;
+	total_defense?: number;
 }
 
 export interface CapitalUpgradeInfo {

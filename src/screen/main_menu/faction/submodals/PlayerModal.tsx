@@ -51,10 +51,20 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 	const [factionOwnerName, setFactionOwnerName] = useState('-');
 	const [territoryValue, setTerritoryValue] = useState('-');
 	const [roleValue, setRoleValue] = useState('—');
+	const [factionTotalAttack, setFactionTotalAttack] = useState<number | null>(null);
 	const xp = getXpProgress(experience ?? 0, level);
 
 	const renderStatValue = (value: number | string | null | undefined): string => {
 		if (value === null || value === undefined || value === '') return '—';
+		return String(value);
+	};
+
+	const formatShort = (value: number | null | undefined): string => {
+		if (value === null || value === undefined) return '—';
+		const abs = Math.abs(value);
+		if (abs >= 1_000_000_000) return `${+(value / 1_000_000_000).toFixed(1)}kkk`;
+		if (abs >= 1_000_000) return `${+(value / 1_000_000).toFixed(1)}kk`;
+		if (abs >= 1_000) return `${+(value / 1_000).toFixed(1)}k`;
 		return String(value);
 	};
 
@@ -127,6 +137,7 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 				setFactionOwnerName('-');
 				setTerritoryValue('-');
 				setRoleValue(resolveRoleText(factionRole));
+				setFactionTotalAttack(null);
 
 				if (!factionId) {
 					return;
@@ -135,8 +146,11 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 				const faction = await fetchFactionById(factionId, abort.signal);
 				if (cancelled) return;
 
-				setFactionName(faction.name || '-');
-				setFactionOwnerName(faction.owner_name || '-');
+			setFactionName(faction.name || '-');
+			setFactionOwnerName(faction.owner_name || '-');
+			if (faction.total_damage != null) {
+				setFactionTotalAttack(faction.total_damage);
+			}
 
 				if (!faction.capital_tile_id) {
 					return;
@@ -555,7 +569,103 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 						</div>
 					</div>
 				</ContentContainer>
-				<div style={{ position: 'relative', width: '100%', height: 883, pointerEvents: 'none' }} />
+		{(() => {
+				const totalDmg = stats?.total_damage ?? 0;
+				const totalDef = stats?.total_defense ?? 0;
+				const totalCombat = totalDmg + totalDef;
+				const defShare = totalCombat > 0 ? totalDef / totalCombat : 0.5;
+				const atkShare = totalCombat > 0 ? totalDmg / totalCombat : 0.5;
+				const defensePercent = totalCombat > 0 ? (totalDef / totalCombat) * 100 : 0;
+				const base = 14;
+				const defSize = Math.round(base * (0.75 + defShare * 1.25));
+				const atkSize = Math.round(base * (0.75 + atkShare * 1.25));
+				return (
+		<ContentContainer
+			title=""
+			width={326}
+			height={96}
+			top={885}
+			left={16}
+			headerAreaHeight={32}
+			headerExtra={
+				<>
+					<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 4, left: 0, right: 0, textAlign: 'center', fontSize: 20, zIndex: 20 } as React.CSSProperties}>
+						{t('player_header/style/title')}
+					</div>
+					<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 4, left: 0, right: 0, textAlign: 'center', fontSize: 20, zIndex: 20 } as React.CSSProperties}>
+						{t('player_header/style/title')}
+					</div>
+				</>
+			}
+		>
+			{/* Враппер на весь inner container */}
+			<div style={{ position: 'absolute', inset: 0 }}>
+			{/* Защита — слева сверху */}
+			<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 8, left: 8, fontSize: defSize, zIndex: 2 } as React.CSSProperties}>
+				{t('player_header/style/defense')}
+			</div>
+			<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 8, left: 8, fontSize: defSize, zIndex: 2 } as React.CSSProperties}>
+				{t('player_header/style/defense')}
+			</div>
+			{/* Атака — справа сверху */}
+			<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 8, right: 8, fontSize: atkSize, zIndex: 2 } as React.CSSProperties}>
+				{t('player_header/style/attack')}
+			</div>
+			<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 8, right: 8, fontSize: atkSize, zIndex: 2 } as React.CSSProperties}>
+				{t('player_header/style/attack')}
+			</div>
+				{/* Числа + прогрессбар — снизу */}
+				<div style={{ position: 'absolute', bottom: 0, left: 8, right: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+					<div style={{ ...MediumValueTextFill(), fontSize: 14, WebkitTextStroke: `2px ${colors.black}`, textStroke: `2px ${colors.black}`, paintOrder: 'stroke fill', whiteSpace: 'nowrap', flexShrink: 0 } as React.CSSProperties}>
+						{formatShort(totalDef)}
+					</div>
+					<div style={{ flex: 1, height: 16, background: colors.red, border: `1px solid ${colors.black}`, borderRadius: 6, boxShadow: 'inset 0px 4px 0 rgba(255,255,255,0.1)', position: 'relative', minWidth: 0 }}>
+						<div style={{ position: 'absolute', top: 0, left: 0, width: `${defensePercent}%`, height: '100%', background: colors.green, border: `1px solid ${colors.black}`, borderRadius: 6, boxShadow: 'inset 0px 3px 0 rgba(255,255,255,0.5)', transition: 'width 0.3s ease' }} />
+					</div>
+					<div style={{ ...MediumValueTextFill(), fontSize: 14, WebkitTextStroke: `2px ${colors.black}`, textStroke: `2px ${colors.black}`, paintOrder: 'stroke fill', whiteSpace: 'nowrap', flexShrink: 0 } as React.CSSProperties}>
+						{formatShort(totalDmg)}
+					</div>
+				</div>
+			</div>
+		</ContentContainer>
+				);
+			})()}
+	{(() => {
+		const playerDmg = stats?.total_damage ?? null;
+		const factionDmg = factionTotalAttack ?? null;
+		const attackContribLabel = `${formatShort(playerDmg)} / ${formatShort(factionDmg)}`;
+		const textStyle: React.CSSProperties = {
+			...MediumValueTextFill(),
+			fontSize: 14,
+			WebkitTextStroke: `3px ${colors.black}`,
+			textStroke: `3px ${colors.black}`,
+			paintOrder: 'stroke fill',
+			whiteSpace: 'nowrap',
+		};
+		return (
+	<ContentContainer
+		title={t('player_header/faction_contribution/title')}
+		width={326}
+		height={100}
+		top={997}
+		left={16}
+	>
+		<div style={{ position: 'relative', height: '100%' }}>
+		<div style={{ ...MediumValueTextStroke(), position: 'absolute', bottom: -8, left: 8, fontSize: 14 } as React.CSSProperties}>
+			{t('player_header/style/defense')}
+		</div>
+		<div style={{ ...MediumValueTextFill(), position: 'absolute', bottom: -8, left: 8, fontSize: 14 } as React.CSSProperties}>
+			{t('player_header/style/defense')}
+		</div>
+		<div style={{ position: 'absolute', top: -4, left: 8, display: 'flex', alignItems: 'baseline', gap: 6 }}>
+			<div style={textStyle}>{t('player_header/style/attack')}</div>
+			<div style={textStyle}>{attackContribLabel}</div>
+		</div>
+		</div>
+	</ContentContainer>
+		);
+	})()}
+			<div style={{ position: 'relative', width: '100%', height: 1113, pointerEvents: 'none' }} />
 			</div>
 		</ModalContainer>
 	);
