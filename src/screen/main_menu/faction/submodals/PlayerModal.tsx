@@ -52,7 +52,22 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 	const [territoryValue, setTerritoryValue] = useState('-');
 	const [roleValue, setRoleValue] = useState('—');
 	const [factionTotalAttack, setFactionTotalAttack] = useState<number | null>(null);
+	const [factionAvatarUrl, setFactionAvatarUrl] = useState<string | null>(null);
 	const xp = getXpProgress(experience ?? 0, level);
+	const hasFaction = Boolean(factionId);
+	/** Сдвиг контента ниже блока фракции (TeamInfo top=192, height=152, зазор до экономики 12px) */
+	const factionBlockOffset = hasFaction ? 0 : 164;
+	/** Без фракции: баланс и статистика ниже на 24px, сверху — текст «Не состоит во фракции» */
+	const noFactionContentDrop = hasFaction ? 0 : 24;
+	/** Как у ContentContainer `left={16}` — нижний отступ контента скролла */
+	const modalContentInset = 16;
+	const styleGameTop = 885 - factionBlockOffset + noFactionContentDrop;
+	const styleGameHeight = 96;
+	const styleGameBottom = styleGameTop + styleGameHeight;
+	const factionContributionTop = 997 - factionBlockOffset + noFactionContentDrop;
+	const factionContributionHeight = 100;
+	const scrollPanelContentHeight =
+		(hasFaction ? factionContributionTop + factionContributionHeight : styleGameBottom) + modalContentInset;
 
 	const renderStatValue = (value: number | string | null | undefined): string => {
 		if (value === null || value === undefined || value === '') return '—';
@@ -138,6 +153,7 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 				setTerritoryValue('-');
 				setRoleValue(resolveRoleText(factionRole));
 				setFactionTotalAttack(null);
+				setFactionAvatarUrl(null);
 
 				if (!factionId) {
 					return;
@@ -146,11 +162,12 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 				const faction = await fetchFactionById(factionId, abort.signal);
 				if (cancelled) return;
 
-			setFactionName(faction.name || '-');
-			setFactionOwnerName(faction.owner_name || '-');
-			if (faction.total_damage != null) {
-				setFactionTotalAttack(faction.total_damage);
-			}
+				setFactionName(faction.name || '-');
+				setFactionOwnerName(faction.owner_name || '-');
+				setFactionAvatarUrl(faction.avatar_url ?? null);
+				if (faction.total_damage != null) {
+					setFactionTotalAttack(faction.total_damage);
+				}
 
 				if (!faction.capital_tile_id) {
 					return;
@@ -390,30 +407,64 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 						{lastSeenValue}
 					</div>
 				</div>
-				<TeamInfo
-					teamName={factionName}
-					ownerName={factionOwnerName}
-					top={192}
-					width={326}
-					height={152}
-				>
-					<InfoBlock
-						top={94}
-						left={-1}
-						width={162.5}
-						height={58}
-						leftLabel={t('map/tile_info/territory')}
-						leftValue={territoryValue}
-						rightLabel={t('map/faction/members_list/label_role')}
-						rightValue={roleValue}
-						borderRadius={0}
-					/>
-				</TeamInfo>
+				{hasFaction && (
+					<TeamInfo
+						teamName={factionName}
+						ownerName={factionOwnerName}
+						top={192}
+						width={326}
+						height={152}
+						gerbImageUrl={factionAvatarUrl}
+					>
+						<InfoBlock
+							top={94}
+							left={-1}
+							width={162.5}
+							height={58}
+							leftLabel={t('map/tile_info/territory')}
+							leftValue={territoryValue}
+							rightLabel={t('map/faction/members_list/label_role')}
+							rightValue={roleValue}
+							borderRadius={0}
+						/>
+					</TeamInfo>
+				)}
+				{!hasFaction && (
+					<div
+						style={{
+							position: 'absolute',
+							top: 184,
+							left: 16,
+							width: 326,
+							height: 24,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							boxSizing: 'border-box',
+							zIndex: 3,
+						}}
+					>
+						<div
+							style={{
+								...MediumValueTextFill(),
+								fontSize: 16,
+								lineHeight: '24px',
+								textAlign: 'center',
+								whiteSpace: 'nowrap',
+								WebkitTextStroke: `2px ${colors.black}`,
+								textStroke: `2px ${colors.black}`,
+								paintOrder: 'stroke fill',
+							} as React.CSSProperties}
+						>
+							{t('player_header/no_faction')}
+						</div>
+					</div>
+				)}
 				<ContentContainer
 					title={t('player_header/economy/currency_balance')}
 					width={326}
 					height={199}
-					top={356}
+					top={356 - factionBlockOffset + noFactionContentDrop}
 					left={16}
 				>
 					{(() => {
@@ -484,7 +535,7 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 					title={t('player_header/profile/stats/title')}
 					width={326}
 					height={302}
-					top={567}
+					top={567 - factionBlockOffset + noFactionContentDrop}
 					left={16}
 				>
 					<div style={{ position: 'relative', width: 'calc(100% + 16px)', height: 'calc(100% + 16px)', margin: -8, boxSizing: 'border-box' }}>
@@ -584,7 +635,7 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 			title=""
 			width={326}
 			height={96}
-			top={885}
+			top={styleGameTop}
 			left={16}
 			headerAreaHeight={32}
 			headerExtra={
@@ -630,42 +681,43 @@ export default function PlayerModal({ playerName, userId, avatarUrl, level, expe
 		</ContentContainer>
 				);
 			})()}
-	{(() => {
-		const playerDmg = stats?.total_damage ?? null;
-		const factionDmg = factionTotalAttack ?? null;
-		const attackContribLabel = `${formatShort(playerDmg)} / ${formatShort(factionDmg)}`;
-		const textStyle = {
-			...MediumValueTextFill(),
-			fontSize: 14,
-			WebkitTextStroke: `3px ${colors.black}`,
-			textStroke: `3px ${colors.black}`,
-			paintOrder: 'stroke fill',
-			whiteSpace: 'nowrap',
-		} as React.CSSProperties;
-		return (
-	<ContentContainer
-		title={t('player_header/faction_contribution/title')}
-		width={326}
-		height={100}
-		top={997}
-		left={16}
-	>
-		<div style={{ position: 'relative', height: '100%' }}>
-		<div style={{ ...MediumValueTextStroke(), position: 'absolute', bottom: -8, left: 8, fontSize: 14 } as React.CSSProperties}>
-			{t('player_header/style/defense')}
-		</div>
-		<div style={{ ...MediumValueTextFill(), position: 'absolute', bottom: -8, left: 8, fontSize: 14 } as React.CSSProperties}>
-			{t('player_header/style/defense')}
-		</div>
-		<div style={{ position: 'absolute', top: -4, left: 8, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-			<div style={textStyle}>{t('player_header/style/attack')}</div>
-			<div style={textStyle}>{attackContribLabel}</div>
-		</div>
-		</div>
-	</ContentContainer>
-		);
-	})()}
-			<div style={{ position: 'relative', width: '100%', height: 1113, pointerEvents: 'none' }} />
+	{hasFaction &&
+		(() => {
+			const playerDmg = stats?.total_damage ?? null;
+			const factionDmg = factionTotalAttack ?? null;
+			const attackContribLabel = `${formatShort(playerDmg)} / ${formatShort(factionDmg)}`;
+			const textStyle = {
+				...MediumValueTextFill(),
+				fontSize: 14,
+				WebkitTextStroke: `3px ${colors.black}`,
+				textStroke: `3px ${colors.black}`,
+				paintOrder: 'stroke fill',
+				whiteSpace: 'nowrap',
+			} as React.CSSProperties;
+			return (
+				<ContentContainer
+					title={t('player_header/faction_contribution/title')}
+					width={326}
+					height={100}
+					top={factionContributionTop}
+					left={16}
+				>
+					<div style={{ position: 'relative', height: '100%' }}>
+						<div style={{ ...MediumValueTextStroke(), position: 'absolute', bottom: -8, left: 8, fontSize: 14 } as React.CSSProperties}>
+							{t('player_header/style/defense')}
+						</div>
+						<div style={{ ...MediumValueTextFill(), position: 'absolute', bottom: -8, left: 8, fontSize: 14 } as React.CSSProperties}>
+							{t('player_header/style/defense')}
+						</div>
+						<div style={{ position: 'absolute', top: -4, left: 8, display: 'flex', alignItems: 'baseline', gap: 6 }}>
+							<div style={textStyle}>{t('player_header/style/attack')}</div>
+							<div style={textStyle}>{attackContribLabel}</div>
+						</div>
+					</div>
+				</ContentContainer>
+			);
+		})()}
+			<div style={{ position: 'relative', width: '100%', height: scrollPanelContentHeight, pointerEvents: 'none' }} />
 			</div>
 		</ModalContainer>
 	);

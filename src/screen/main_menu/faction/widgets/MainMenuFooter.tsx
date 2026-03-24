@@ -89,11 +89,14 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 			paddingBottom: 0,
             zIndex: disableFixedPosition ? 'auto' : 102,
 			pointerEvents: 'auto',
+			// iOS Safari: не обрезать transform у иконок при смене ширины колонок
+			overflow: 'visible',
 		}}>
 		{/* Непрозрачный блок футера у нижнего края */}
 		<div style={{
 			width: '100%',
 			background: colors.blue_panel,
+			overflow: 'visible',
 		}}>
 				{/* Main Nav Bar */}
 				<div style={{
@@ -102,6 +105,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 					display: 'flex',
 					alignItems: 'flex-end',
 					position: 'relative',
+					overflow: 'visible',
 				}}>
 				{navItems.map((item, index) => {
 					const isActive = activeItem !== null && activeItem === item.key;
@@ -122,6 +126,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 							height: '100%',
 							borderTop: `1px solid ${colors.blue_divider}`,
 							transition: shouldAnimate ? 'width 0.3s ease-out' : 'none',
+							overflow: 'visible',
 						}}>
 							{/* Divider */}
 							{index > 0 && (
@@ -171,13 +176,19 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 							filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
 							position: 'relative',
 							transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
-						}}>
+							overflow: 'visible',
+							WebkitAppearance: 'none',
+							appearance: 'none',
+							touchAction: 'manipulation',
+						} as React.CSSProperties}
+						>
 								<img 
 									src={item.icon} 
 									alt={item.label} 
 									style={{ 
 										width: 42, 
 										height: 42,
+										flexShrink: 0,
 										transform: isActive ? 'translateY(-18px)' : 'translateY(0px)',
 										transition: shouldAnimate ? 'transform 0.3s ease-out' : 'none',
 									}} 

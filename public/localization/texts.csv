@@ -116,6 +116,7 @@ player_header/profile/failed_load,Не удалось загрузить дан�
 player_header/profile/stats/title,Статистика,Statistics
 player_header/style/title,Стиль игры,Play Style
 player_header/faction_contribution/title,Вклад в фракцию,Faction Contribution
+player_header/no_faction,Не состоит во фракции,Not in a faction
 player_header/style/defense,Защита,Defense
 player_header/style/attack,Атака,Attack
 player_header/profile/stats/captured_cells,Захвачено клеток,Captured cells
