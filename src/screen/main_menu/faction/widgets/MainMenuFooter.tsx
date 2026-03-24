@@ -164,7 +164,9 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 								onNavigate(item.key);
 							}}
 							style={{
-							background: isActive ? colors.blue_active_highlight : 'transparent',
+							/* фон и filter только на отдельном слое — иначе WebKit/iOS после анимации
+							   «сплющивает» детей с transform и фон оказывается поверх иконки */
+							background: 'transparent',
 							border: 'none',
 							cursor: 'pointer',
 							width: '100%',
@@ -173,19 +175,31 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 							alignItems: 'center',
 							justifyContent: 'center',
 							opacity: 1,
-							filter: isActive ? 'brightness(1.2)' : 'brightness(1)',
 							position: 'relative',
-							transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
 							overflow: 'visible',
 							WebkitAppearance: 'none',
 							appearance: 'none',
 							touchAction: 'manipulation',
 						} as React.CSSProperties}
 						>
+								<div
+									aria-hidden
+									style={{
+										position: 'absolute',
+										inset: 0,
+										zIndex: 0,
+										pointerEvents: 'none',
+										background: isActive ? colors.blue_active_highlight : 'transparent',
+										filter: isActive ? 'brightness(1.2)' : 'none',
+										transition: shouldAnimate ? 'background 0.3s ease-out, filter 0.3s ease-out' : 'none',
+									} as React.CSSProperties}
+								/>
 								<img 
 									src={item.icon} 
 									alt={item.label} 
 									style={{ 
+										position: 'relative',
+										zIndex: 1,
 										width: 42, 
 										height: 42,
 										flexShrink: 0,
@@ -202,6 +216,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 											position: 'absolute',
 											top: 36,
 											left: '50%',
+											zIndex: 2,
 											transform: isActive 
 												? 'translateX(-50%) scale(1)' 
 												: 'translateX(-50%) scale(0)',
@@ -224,6 +239,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 											position: 'absolute',
 											top: 36,
 											left: '50%',
+											zIndex: 2,
 											transform: isActive 
 												? 'translateX(-50%) scale(1)' 
 												: 'translateX(-50%) scale(0)',
@@ -254,6 +270,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 										position: 'absolute',
 										left: isActive ? 12 : '50%',
 										bottom: '50%',
+										zIndex: 2,
 										transform: isActive 
 											? 'translateY(50%) translateX(0%) scale(1)' 
 											: 'translateY(50%) translateX(-50%) scale(0)',
@@ -275,6 +292,7 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 										position: 'absolute',
 										right: isActive ? 12 : '50%',
 										bottom: '50%',
+										zIndex: 2,
 										transform: isActive 
 											? 'translateY(50%) translateX(0%) scaleX(-1) scaleY(1)' 
 											: 'translateY(50%) translateX(50%) scaleX(-1) scaleY(0)',
