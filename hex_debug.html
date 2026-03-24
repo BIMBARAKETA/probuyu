@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hex Vertices Debug</title>
+</head>
+<body>
+    <canvas id="canvas" width="400" height="300" style="border: 1px solid black;"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Hex точки из CompiledPaths
+        const hexPoints = [
+            { x: 40.076, y: 1.40635, label: '0' },   
+            { x: 10.1693, y: 6.71555, label: '1' },  
+            { x: 2.12401, y: 26.7077, label: '2' },  
+            { x: 22.1833, y: 40.1804, label: '3' },  
+            { x: 52.09, y: 34.8712, label: '4' },    
+            { x: 60.1354, y: 14.879, label: '5' }    
+        ];
+        
+        const svgWidth = 62;
+        const svgHeight = 42;
+        const centerX = svgWidth / 2;
+        const centerY = svgHeight / 2;
+        
+        // Масштаб для отображения
+        const scale = 3;
+        const offsetX = 200;
+        const offsetY = 150;
+        
+        // Рисуем гексагон
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        hexPoints.forEach((point, i) => {
+            const x = (point.x - centerX) * scale + offsetX;
+            const y = (point.y - centerY) * scale + offsetY;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+        
+        // Рисуем вершины и их индексы
+        hexPoints.forEach((point, i) => {
+            const x = (point.x - centerX) * scale + offsetX;
+            const y = (point.y - centerY) * scale + offsetY;
+            
+            // Точка
+            ctx.fillStyle = 'red';
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Метка
+            ctx.fillStyle = 'blue';
+            ctx.font = 'bold 16px Arial';
+            ctx.fillText(point.label, x + 10, y - 10);
+        });
+        
+        // Рисуем названия сторон в центре каждого ребра
+        const sides = [
+            { from: 0, to: 1, label: 'N?' },
+            { from: 1, to: 2, label: 'E?' },
+            { from: 2, to: 3, label: 'SE?' },
+            { from: 3, to: 4, label: 'S?' },
+            { from: 4, to: 5, label: 'W?' },
+            { from: 5, to: 0, label: 'NW?' }
+        ];
+        
+        sides.forEach(side => {
+            const p1 = hexPoints[side.from];
+            const p2 = hexPoints[side.to];
+            const x1 = (p1.x - centerX) * scale + offsetX;
+            const y1 = (p1.y - centerY) * scale + offsetY;
+            const x2 = (p2.x - centerX) * scale + offsetX;
+            const y2 = (p2.y - centerY) * scale + offsetY;
+            
+            const midX = (x1 + x2) / 2;
+            const midY = (y1 + y2) / 2;
+            
+            ctx.fillStyle = 'green';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(side.label, midX - 15, midY);
+        });
+        
+        // Добавляем координаты
+        ctx.fillStyle = 'black';
+        ctx.font = '12px Arial';
+        ctx.fillText('Hex Vertices from CompiledPaths', 10, 20);
+        ctx.fillText('Red dots = vertices (0-5)', 10, 35);
+        ctx.fillText('Green = side labels (current mapping)', 10, 50);
+    </script>
+</body>
+</html>

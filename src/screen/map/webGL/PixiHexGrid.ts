@@ -2,7 +2,7 @@ import * as PIXI from 'pixi.js';
 import type { RenderData } from '../IMapRenderer';
 import type { ApiTile, ApiMine } from '../../../api/map';
 import { TextureLoader } from './TextureLoader';
-import { createHexBorderMask, createInnerHexFillMask } from './HexGraphics';
+import { createHexBorderMask, createInnerHexFillMask, createTileBorderMasks, createFactionContourBorder, type HexSide } from './HexGraphics';
 import { MOCK_MODE } from '../../../config';
 import immuneIcon from '../../../assets/common/immune.webp';
 import skullIcon from '../../../assets/common/skull.webp';
@@ -20,6 +20,8 @@ export class PixiHexGrid {
 	private renderer: PIXI.Renderer;
 	private worldContainer: PIXI.Container;  // Мировое пространство (pan/zoom)
 	private tilesContainer: PIXI.Container;  // Содержит тайлы, столицы, шахты
+	private factionBordersContainer: PIXI.Container; // Границы территорий фракций (выпуклые оболочки)
+	private bordersDebugContainer: PIXI.Container; // DEBUG: текстовые метки borders
 	private fogEdgeContainer: PIXI.Container; // Пограничный туман (world-space, поверх карты)
 	private eventsContainer: PIXI.Container;
 	private immunityContainer: PIXI.Container;
@@ -202,14 +204,20 @@ export class PixiHexGrid {
 		// Держим изоляцию постоянно, чтобы ERASE всегда "пробивал" к анимированному fog overlay.
 		this.worldContainer.filters = [this.worldIsolationFilter];
 		this.tilesContainer = new PIXI.Container();
+		this.factionBordersContainer = new PIXI.Container();
+		this.factionBordersContainer.x = -1; // Сдвиг границ фракций влево на 1px
+		this.factionBordersContainer.y = 7; // Сдвиг границ фракций вниз на 7px
+		this.bordersDebugContainer = new PIXI.Container();
 		this.fogEdgeContainer = new PIXI.Container();
 		this.eventsContainer = new PIXI.Container();
 		this.immunityContainer = new PIXI.Container();
 		this.boundsContainer = new PIXI.Container();
 		this.uiOverlay = new PIXI.Container();
 
-		// Мировые слои внутри worldContainer
+		// Мировые слои внутри worldContainer (порядок важен для z-order)
 		this.worldContainer.addChild(this.tilesContainer);
+		this.worldContainer.addChild(this.factionBordersContainer); // Границы фракций поверх тайлов
+		// this.worldContainer.addChild(this.bordersDebugContainer); // DEBUG метки - ЗАКОММЕНТИРОВАНО
 		this.worldContainer.addChild(this.eventsContainer);
 		this.worldContainer.addChild(this.immunityContainer);
 		this.worldContainer.addChild(this.boundsContainer);
@@ -331,6 +339,8 @@ export class PixiHexGrid {
 			// console.log(`🔄 [PixiHexGrid] Re-rendering tiles. Reason: ${dataChanged ? 'Data Ref Changed' : 'Hash/View Changed'}`);
 			this.lastDataHash = dataHash;
 			await this.updateTileLayer(data.tiles, data.factions, data.mines);
+			// Обновляем границы фракций после отрисовки тайлов
+			this.updateFactionBordersLayer(data.tiles, data.mines, data.factions);
 			// Обновляем верхний слой тумана после того, как пересчитали bounds и нарисовали тайлы
 			await this.updateFogOverlay(data.tiles, data.mines, data.clientFactionId ?? null);
 		}
@@ -705,41 +715,42 @@ export class PixiHexGrid {
 					// Применить colorization для тайлов с faction_id (ТОЛЬКО для видимых тайлов!)
 					const extraObjects: PIXI.Container[] = [];
 					
-				if (!isOceanTile && isVisible && tile.faction_id) {
-					const faction = factionById.get(tile.faction_id);
-					if (faction) {
-							const color = this.getFactionColor(faction);
-							
-							// 1. Создаем слой с тинтом (будет снизу и окрасит всё, включая края и верхушки)
-							const tintedSprite = new PIXI.Sprite(texture);
-							tintedSprite.anchor.set(0.5, 0.5);
-							tintedSprite.scale.set(scale, scale);
-							tintedSprite.position.set(screenX, screenY);
-							tintedSprite.tint = color;
-							
-							// 2. Основной спрайт (оригинал) будет сверху
-							sprite.position.set(screenX, screenY);
-							
-							// 3. Создаем маску, которая ПОКАЖЕТ оригинал только в центре
-							const mask = createInnerHexFillMask(this.tileWidth, this.tileHeight, 4);
-							mask.position.set(screenX, screenY);
-							sprite.mask = mask;
-							
-							// Сохраняем основной спрайт в кэш
-							this.tileSprites.set(tile.id, sprite);
-							
-							extraObjects.push(sprite, mask);
-							
-							// ВАЖНО: сначала добавляем тинтованный фон, потом оригинал с маской
-							return { 
-								sprite: tintedSprite, // Низ
-								item, 
-								index, 
-								isCapital, 
-								extraObjects: extraObjects // Верх + рамка атаки
-							};
-						}
-					}
+				// ===== СТАРОЕ ОТОБРАЖЕНИЕ ФРАКЦИЙ (ЗАКОММЕНТИРОВАНО) =====
+				// if (!isOceanTile && isVisible && tile.faction_id) {
+				// 	const faction = factionById.get(tile.faction_id);
+				// 	if (faction) {
+				// 			const color = this.getFactionColor(faction);
+				// 			
+				// 			// 1. Создаем слой с тинтом (будет снизу и окрасит всё, включая края и верхушки)
+				// 			const tintedSprite = new PIXI.Sprite(texture);
+				// 			tintedSprite.anchor.set(0.5, 0.5);
+				// 			tintedSprite.scale.set(scale, scale);
+				// 			tintedSprite.position.set(screenX, screenY);
+				// 			tintedSprite.tint = color;
+				// 			
+				// 			// 2. Основной спрайт (оригинал) будет сверху
+				// 			sprite.position.set(screenX, screenY);
+				// 			
+				// 			// 3. Создаем маску, которая ПОКАЖЕТ оригинал только в центре
+				// 			const mask = createInnerHexFillMask(this.tileWidth, this.tileHeight, 4);
+				// 			mask.position.set(screenX, screenY);
+				// 			sprite.mask = mask;
+				// 			
+				// 			// Сохраняем основной спрайт в кэш
+				// 			this.tileSprites.set(tile.id, sprite);
+				// 			
+				// 			extraObjects.push(sprite, mask);
+				// 			
+				// 			// ВАЖНО: сначала добавляем тинтованный фон, потом оригинал с маской
+				// 			return { 
+				// 				sprite: tintedSprite, // Низ
+				// 				item, 
+				// 				index, 
+				// 				isCapital, 
+				// 				extraObjects: extraObjects // Верх + рамка атаки
+				// 			};
+				// 		}
+				// 	}
 					
 					// Сохраняем основной спрайт в кэш
 					this.tileSprites.set(tile.id, sprite);
@@ -789,47 +800,48 @@ export class PixiHexGrid {
 				const scale = Math.max(this.tileWidth / mineTexture.width, this.tileHeight / mineTexture.height) * scaleMultiplier;
 				mineSprite.scale.set(scale, scale);
 				
+				// ===== СТАРОЕ ОТОБРАЖЕНИЕ ФРАКЦИЙ ДЛЯ ШАХТ (ЗАКОММЕНТИРОВАНО) =====
 				// Применить colorization к шахте, если она принадлежит фракции
-				const mineExtraObjects: PIXI.Container[] = [];
-				
-				if (mine.faction_id) {
-					const faction = factionById.get(mine.faction_id);
-					if (faction) {
-						const color = this.getFactionColor(faction);
-						
-						// 1. Тинтованная шахта (низ)
-						const tintedMine = new PIXI.Sprite(mineTexture);
-						tintedMine.anchor.set(0.5, 0.5);
-						tintedMine.scale.set(scale, scale);
-						tintedMine.position.set(screenX, screenY);
-						tintedMine.tint = color;
-						
-						// 2. Оригинальная шахта (верх)
-						mineSprite.position.set(screenX, screenY);
-						
-						// 3. Маска центра
-						const mask = createInnerHexFillMask(this.tileWidth, this.tileHeight, 4);
-						mask.position.set(screenX, screenY);
-						mineSprite.mask = mask;
-						
-						mineExtraObjects.push(mineSprite, mask);
-						
-						return { 
-							sprite: tintedMine, 
-							item, 
-							index, 
-							isCapital: false, 
-							extraObjects: mineExtraObjects 
-						};
-					}
-				}
+				// const mineExtraObjects: PIXI.Container[] = [];
+				// 
+				// if (mine.faction_id) {
+				// 	const faction = factionById.get(mine.faction_id);
+				// 	if (faction) {
+				// 		const color = this.getFactionColor(faction);
+				// 		
+				// 		// 1. Тинтованная шахта (низ)
+				// 		const tintedMine = new PIXI.Sprite(mineTexture);
+				// 		tintedMine.anchor.set(0.5, 0.5);
+				// 		tintedMine.scale.set(scale, scale);
+				// 		tintedMine.position.set(screenX, screenY);
+				// 		tintedMine.tint = color;
+				// 		
+				// 		// 2. Оригинальная шахта (верх)
+				// 		mineSprite.position.set(screenX, screenY);
+				// 		
+				// 		// 3. Маска центра
+				// 		const mask = createInnerHexFillMask(this.tileWidth, this.tileHeight, 4);
+				// 		mask.position.set(screenX, screenY);
+				// 		mineSprite.mask = mask;
+				// 		
+				// 		mineExtraObjects.push(mineSprite, mask);
+				// 		
+				// 		return { 
+				// 			sprite: tintedMine, 
+				// 			item, 
+				// 			index, 
+				// 			isCapital: false, 
+				// 			extraObjects: mineExtraObjects 
+				// 		};
+				// 	}
+				// }
 					
 				return { 
 					sprite: mineSprite, 
 					item, 
 					index, 
 					isCapital: false,
-					extraObjects: mineExtraObjects.length > 0 ? mineExtraObjects : undefined
+					extraObjects: undefined // Было: mineExtraObjects.length > 0 ? mineExtraObjects : undefined
 				};
 		} else {
 		// item.type === 'ocean' — это НЕ океан с сервера, а наш "моковый" слой вокруг карты.
@@ -917,6 +929,268 @@ export class PixiHexGrid {
 			console.error('❌ [DEBUG] Error in updateTileLayer:', error);
 			throw error;
 		}
+	}
+
+	/**
+	 * Обновить слой границ фракций (единая линия по контуру)
+	 * ПОДХОД: строим один контур на фракцию из внешних сегментов
+	 */
+	private updateFactionBordersLayer(tiles: ApiTile[], mines: ApiMine[], factions: any[]): void {
+		// Очищаем старые границы
+		const oldBorders = this.factionBordersContainer.removeChildren();
+		oldBorders.forEach(child => child.destroy());
+		
+		// Создаем карту фракций для быстрого доступа
+		const factionById = new Map<string, any>();
+		factions.forEach(f => factionById.set(f.id, f));
+		
+		// Группируем тайлы и шахты по фракциям
+		const itemsByFaction = new Map<string, Array<{ x: number; y: number; borders?: Array<HexSide> }>>();
+		
+		// Добавляем тайлы
+		tiles.forEach(tile => {
+			if (tile.faction_id && tile.borders && tile.borders.length > 0) {
+				if (!itemsByFaction.has(tile.faction_id)) {
+					itemsByFaction.set(tile.faction_id, []);
+				}
+				itemsByFaction.get(tile.faction_id)!.push({
+					x: tile.x,
+					y: tile.y,
+					borders: tile.borders
+				});
+			}
+		});
+		
+		// Добавляем шахты
+		mines.forEach(mine => {
+			if (mine.faction_id && mine.borders && mine.borders.length > 0) {
+				if (!itemsByFaction.has(mine.faction_id)) {
+					itemsByFaction.set(mine.faction_id, []);
+				}
+				itemsByFaction.get(mine.faction_id)!.push({
+					x: mine.x,
+					y: mine.y,
+					borders: mine.borders
+				});
+			}
+		});
+		
+		console.log(`🔍 [BORDERS] Factions with borders: ${itemsByFaction.size}`);
+		
+		// Создаем единый контур для каждой фракции
+		// ВАЖНО: Сначала рисуем чужие фракции, потом свою (чтобы своя была поверх)
+		let contoursCreated = 0;
+		const myFactionId = this.currentClientFactionId;
+		
+		// 1. Сначала рисуем все фракции КРОМЕ своей
+		itemsByFaction.forEach((items, factionId) => {
+			if (factionId === myFactionId) return; // Пропускаем свою фракцию
+			
+			const faction = factionById.get(factionId);
+			if (!faction) return;
+			
+			const factionColor = this.getFactionColor(faction);
+			
+			console.log(`🎨 [BORDERS] Creating contour for faction ${faction.name || factionId}: ${items.length} items`);
+			
+			// Создаем функцию получения центра тайла
+			const getTileCenter = (hexX: number, hexY: number) => {
+				return this.apiCoordsToScreen(hexX, hexY);
+			};
+			
+			// Создаем единую линию контура
+			const contourGraphics = createFactionContourBorder(
+				items,
+				getTileCenter,
+				this.tileWidth,
+				this.tileHeight,
+				factionColor,
+				5,    // Толщина линии
+				0.9   // Прозрачность
+			);
+			
+			if (contourGraphics) {
+				this.factionBordersContainer.addChild(contourGraphics);
+				contoursCreated++;
+			}
+		});
+		
+		// 2. Теперь рисуем СВОЮ фракцию (она будет поверх остальных)
+		if (myFactionId && itemsByFaction.has(myFactionId)) {
+			const items = itemsByFaction.get(myFactionId)!;
+			const faction = factionById.get(myFactionId);
+			if (faction) {
+				const factionColor = this.getFactionColor(faction);
+				
+				console.log(`🎨 [BORDERS] Creating contour for MY faction ${faction.name || myFactionId}: ${items.length} items (ON TOP)`);
+				
+				const getTileCenter = (hexX: number, hexY: number) => {
+					return this.apiCoordsToScreen(hexX, hexY);
+				};
+				
+				const contourGraphics = createFactionContourBorder(
+					items,
+					getTileCenter,
+					this.tileWidth,
+					this.tileHeight,
+					factionColor,
+					5,    // Толщина линии
+					0.9   // Прозрачность
+				);
+				
+				if (contourGraphics) {
+					this.factionBordersContainer.addChild(contourGraphics);
+					contoursCreated++;
+				}
+			}
+		}
+		
+		console.log(`🎨 [PixiHexGrid] Created ${contoursCreated} faction contours for ${itemsByFaction.size} factions`);
+		
+		// DEBUG: Добавляем текстовые метки для отладки borders
+		// this.updateBordersDebugLabels(tiles, mines); // ЗАКОММЕНТИРОВАНО - отладка границ
+		
+		// Принудительно вызываем перерисовку
+		if (this.renderCallback) {
+			this.renderCallback();
+		}
+	}
+
+	/**
+	 * DEBUG: Отрисовать текстовые метки с массивом borders для каждого тайла/шахты
+	 * + стрелки показывающие направление сторон гексагона
+	 */
+	private updateBordersDebugLabels(tiles: ApiTile[], mines: ApiMine[]): void {
+		// Очищаем старые метки
+		const oldLabels = this.bordersDebugContainer.removeChildren();
+		oldLabels.forEach(child => child.destroy());
+		
+		let labelsCreated = 0;
+		
+		// Добавляем метки для тайлов
+		tiles.forEach(tile => {
+			if (!tile.borders || tile.borders.length === 0) return;
+			
+			const screenPos = this.apiCoordsToScreen(tile.x, tile.y);
+			
+			// Создаем текст с массивом borders
+			const bordersText = tile.borders.join(',');
+			
+			const text = new PIXI.Text({
+				text: bordersText,
+				style: {
+					fontFamily: 'Arial',
+					fontSize: 12,
+					fill: 0xFFFFFF,
+					stroke: { color: 0x000000, width: 3 },
+					align: 'center',
+					fontWeight: 'bold'
+				}
+			});
+			
+			text.anchor.set(0.5, 0.5);
+			text.position.set(screenPos.x, screenPos.y);
+			
+			this.bordersDebugContainer.addChild(text);
+			
+			// Добавляем стрелки для каждой стороны чтобы проверить направления
+			tile.borders.forEach(side => {
+				const arrow = this.createSideArrow(side);
+				arrow.position.set(screenPos.x, screenPos.y);
+				this.bordersDebugContainer.addChild(arrow);
+			});
+			
+			labelsCreated++;
+		});
+		
+		// Добавляем метки для шахт
+		mines.forEach(mine => {
+			if (!mine.borders || mine.borders.length === 0) return;
+			
+			const screenPos = this.apiCoordsToScreen(mine.x, mine.y);
+			
+			// Создаем текст с массивом borders
+			const bordersText = mine.borders.join(',');
+			
+			const text = new PIXI.Text({
+				text: bordersText,
+				style: {
+					fontFamily: 'Arial',
+					fontSize: 12,
+					fill: 0xFFFF00, // Желтый для шахт
+					stroke: { color: 0x000000, width: 3 },
+					align: 'center',
+					fontWeight: 'bold'
+				}
+			});
+			
+			text.anchor.set(0.5, 0.5);
+			text.position.set(screenPos.x, screenPos.y);
+			
+			this.bordersDebugContainer.addChild(text);
+			labelsCreated++;
+		});
+		
+		console.log(`🔍 [DEBUG] Created ${labelsCreated} border debug labels`);
+	}
+	
+	/**
+	 * DEBUG: Создать стрелку показывающую направление стороны
+	 */
+	private createSideArrow(side: HexSide): PIXI.Graphics {
+		const graphics = new PIXI.Graphics();
+		
+		// Смещение стрелки от центра (чтобы показать направление)
+		const offsetDistance = 25;
+		let offsetX = 0;
+		let offsetY = 0;
+		let rotation = 0;
+		
+		// Определяем направление для каждой стороны
+		switch (side) {
+			case 'N':
+				offsetY = -offsetDistance;
+				rotation = -Math.PI / 2; // Вверх
+				break;
+			case 'NW':
+				offsetX = -offsetDistance * 0.7;
+				offsetY = -offsetDistance * 0.7;
+				rotation = -Math.PI * 3 / 4; // Верх-лево
+				break;
+			case 'W':
+				offsetX = -offsetDistance;
+				rotation = Math.PI; // Влево
+				break;
+			case 'S':
+				offsetY = offsetDistance;
+				rotation = Math.PI / 2; // Вниз
+				break;
+			case 'SE':
+				offsetX = offsetDistance * 0.7;
+				offsetY = offsetDistance * 0.7;
+				rotation = Math.PI / 4; // Низ-право
+				break;
+			case 'E':
+				offsetX = offsetDistance;
+				rotation = 0; // Вправо
+				break;
+		}
+		
+		// Рисуем маленькую стрелку
+		graphics.moveTo(offsetX - 5, offsetY);
+		graphics.lineTo(offsetX + 5, offsetY);
+		graphics.lineTo(offsetX + 3, offsetY - 3);
+		graphics.moveTo(offsetX + 5, offsetY);
+		graphics.lineTo(offsetX + 3, offsetY + 3);
+		
+		graphics.stroke({
+			width: 2,
+			color: 0xFF0000, // Красная стрелка
+			cap: 'round',
+			join: 'round'
+		});
+		
+		return graphics;
 	}
 
 	/**
@@ -2577,6 +2851,45 @@ export class PixiHexGrid {
 		const y = ORIGIN_Y + apiX * DIAG_DY + apiY * LINE_DY + apiY * ROW_SHIFT_Y;
 		
 		return { x, y };
+	}
+	
+	/**
+	 * Конвертировать API координаты + индекс вершины в world координаты
+	 * Используется для отрисовки границ фракций
+	 */
+	private hexVertexToWorld(apiX: number, apiY: number, vertexIndex: number): { x: number; y: number } {
+		// Получаем центр гексагона
+		const center = this.apiCoordsToScreen(apiX, apiY);
+		
+		// Hex точки из CompiledPaths (в локальных координатах относительно центра)
+		const hexPoints = [
+			{ x: 40.076, y: 1.40635 },   // 0 - North
+			{ x: 10.1693, y: 6.71555 },  // 1 - NorthWest  
+			{ x: 2.12401, y: 26.7077 },  // 2 - SouthWest
+			{ x: 22.1833, y: 40.1804 },  // 3 - South
+			{ x: 52.09, y: 34.8712 },    // 4 - SouthEast
+			{ x: 60.1354, y: 14.879 }    // 5 - NorthEast
+		];
+		
+		const svgWidth = 62;
+		const svgHeight = 42;
+		const centerX = svgWidth / 2;
+		const centerY = svgHeight / 2;
+		
+		// Масштаб (такой же, как для текстур тайлов)
+		const scaleX = (this.tileWidth / svgWidth) * 1.5;
+		const scaleY = (this.tileHeight / svgHeight) * 1.5;
+		
+		// Получаем локальные координаты вершины
+		const vertex = hexPoints[vertexIndex];
+		const localX = (vertex.x - centerX) * scaleX;
+		const localY = (vertex.y - centerY) * scaleY;
+		
+		// Преобразуем в world координаты
+		return {
+			x: center.x + localX,
+			y: center.y + localY
+		};
 	}
 	
 	/**
