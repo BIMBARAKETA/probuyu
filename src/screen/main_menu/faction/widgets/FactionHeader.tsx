@@ -8,13 +8,16 @@ interface FactionHeaderProps {
 	ownerName: string;
 	membersCount: number;
 	maxMembers: number;
+	/** false — только число участников (например в чате), без «/max» */
+	showMemberCap?: boolean;
 }
 
 export default function FactionHeader({ 
 	teamName, 
 	ownerName,
 	membersCount,
-	maxMembers
+	maxMembers,
+	showMemberCap = true,
 }: FactionHeaderProps): ReactElement {
 	return (
 		<div style={{
@@ -137,13 +140,14 @@ export default function FactionHeader({
 				<div style={{
 					fontFamily: 'Bowlby One SC, cursive, sans-serif',
 					fontWeight: 400,
-					fontSize: '14px',
+					fontSize: '18px',
 					lineHeight: '18px',
+					letterSpacing: '-0.04em',
 					color: '#FFFFFF',
 					textShadow: `0px 1px 0px ${colors.black}`,
 					WebkitTextStroke: `0.7px ${colors.black}`,
 				}}>
-					{membersCount}/{maxMembers}
+					{showMemberCap ? `${membersCount}/${maxMembers}` : membersCount}
 				</div>
 
 				{/* People Icon - absolute positioned x: -16, y: 6 относительно badge */}

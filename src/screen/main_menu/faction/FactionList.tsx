@@ -937,7 +937,6 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 	const cooldownTimerRef = useRef<number | null>(null);
 	
 	// Ref для контейнера выпадающих окон
-	const dropdownContainerRef = useRef<HTMLDivElement>(null);
 	const playersScrollPanelRef = useRef<HTMLDivElement>(null);
 	
 	// Загрузка фракции пользователя при монтировании
@@ -1479,6 +1478,7 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 				alignItems: 'center',
 				padding: '0 12px',
 				zIndex: 5,
+				pointerEvents: 'auto',
 			}}>
 				<input
 					type="text"
@@ -1551,7 +1551,6 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 								// console.log('🎯 Attack filter changed:', value);
 								setAttackFilter(value);
 							}}
-							dropdownContainer={dropdownContainerRef.current}
 						/>
 						
 						<Selector 
@@ -1566,7 +1565,6 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 								// console.log('🛡️ Defense filter changed:', value);
 								setDefenseFilter(value);
 							}}
-							dropdownContainer={dropdownContainerRef.current}
 						/>
 						
 						<Selector 
@@ -1581,7 +1579,6 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 								// console.log('👤 Role filter changed:', value);
 								setRoleFilter(value);
 							}}
-							dropdownContainer={dropdownContainerRef.current}
 						/>
 					</div>
 				</ScrollPanel>
@@ -1621,6 +1618,10 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 			}
 			.players-scroll-top-icon--appear-spin {
 				animation: playersScrollTopIconAppearSpin 420ms ease-in-out;
+			}
+			.faction-search-input {
+				user-select: text;
+				-webkit-user-select: text;
 			}
 			.faction-search-input::placeholder {
 				color: rgba(255, 255, 255, 0.45);
@@ -1825,6 +1826,8 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 								display: 'flex',
 								alignItems: 'center',
 								padding: '0 12px',
+								zIndex: 5,
+								pointerEvents: 'auto',
 							}}
 						>
 							<input
@@ -2002,23 +2005,6 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 
 
 	</div>
-		
-		{/* Контейнер для выпадающих окон - вынесен наружу основного контейнера */}
-		<div 
-			ref={dropdownContainerRef}
-			style={{
-				position: 'absolute',
-				top: 0,
-				left: 0,
-				width: '100%',
-				height: '100%',
-				pointerEvents: 'none', // Не блокируем клики на фон
-				zIndex: 1100, // Выше всего контента экрана списка
-			}}
-		>
-			{/* Выпадающие окна будут рендериться сюда через Portal */}
-			<div style={{ position: 'relative', width: '100%', height: '100%' }} />
-		</div>
 		
 		{/* Модалка Join Faction */}
 		{showJoinFaction && (

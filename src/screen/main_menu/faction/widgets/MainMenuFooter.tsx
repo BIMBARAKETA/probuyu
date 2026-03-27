@@ -25,13 +25,20 @@ interface MainMenuFooterProps {
 	activeItem: NavItemKey | null; // null означает, что ни одна кнопка не активна
 	onNavigate: (item: NavItemKey) => void;
 	disableFixedPosition?: boolean;
+	/** Рендер без portal на body: position:absolute внутри оверлея GlobalMainMenuFooter (#root), чтобы клавиатура не поднимала панель */
+	embedInLayoutOverlay?: boolean;
 }
 
 // Порог (px): если палец сдвинулся больше — считаем это драгом, а не тапом.
 // Предотвращает случайный переход при скролле карты на iPhone (touch заканчивается на футере).
 const TAP_VS_DRAG_THRESHOLD_PX = 12;
 
-export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPosition = false }: MainMenuFooterProps): ReactElement {
+export default function MainMenuFooter({
+	activeItem,
+	onNavigate,
+	disableFixedPosition = false,
+	embedInLayoutOverlay = false,
+}: MainMenuFooterProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
     const [isAnimating, setIsAnimating] = useState(false);
@@ -72,7 +79,11 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
 
     const content = (
         <div style={{
-			position: disableFixedPosition ? 'relative' : 'fixed',
+			position: disableFixedPosition
+				? 'relative'
+				: embedInLayoutOverlay
+					? 'absolute'
+					: 'fixed',
 			bottom: disableFixedPosition ? 'auto' : 34,
             left: disableFixedPosition ? 'auto' : 0,
             right: disableFixedPosition ? 'auto' : 0,
@@ -314,6 +325,9 @@ export default function MainMenuFooter({ activeItem, onNavigate, disableFixedPos
         </div>
     );
 
+    if (embedInLayoutOverlay) {
+        return content;
+    }
     if (!disableFixedPosition && typeof document !== 'undefined') {
         return createPortal(content, document.body);
     }

@@ -384,6 +384,7 @@ export default function FactionChatScreen({ onNavigate }: FactionChatScreenProps
 					ownerName={factionData.faction.owner_name}
 					membersCount={membersTotal}
 					maxMembers={100}
+					showMemberCap={false}
 				/>
 			) : (
 				<div style={{

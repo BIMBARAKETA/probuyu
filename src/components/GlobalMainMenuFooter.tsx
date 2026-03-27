@@ -83,25 +83,39 @@ const footerScreens: ScreenKey[] = ['MAP', 'REFERRAL', 'FACTION', 'CHEST', 'SHOP
 	const effectiveActiveItem = (!isFooterScreen || hasNonMainModalOpen) ? null : activeItem;
 
 	if (typeof document !== 'undefined') {
+		const appRoot = document.getElementById('root');
+		const portalHost = appRoot ?? document.body;
+		/* absolute внутри #root: нижний край привязан к стабильной высоте приложения (--vh), а не к visual viewport при клавиатуре */
+		const overlayPosition = appRoot ? 'absolute' : 'fixed';
 		return createPortal(
-			<>
-				{/* Фон под футером */}
-				<div style={{
-					position: 'fixed',
-					bottom: 0,
-					left: 0,
-					right: 0,
-					height: 34,
-					background: colors.blue_panel,
-					zIndex: 101,
-				}} />
-				<MainMenuFooter 
+			<div
+				style={{
+					position: overlayPosition,
+					inset: 0,
+					pointerEvents: 'none',
+					zIndex: 102,
+				}}
+			>
+				<div
+					style={{
+						position: 'absolute',
+						bottom: 0,
+						left: 0,
+						right: 0,
+						height: 34,
+						background: colors.blue_panel,
+						zIndex: 101,
+						pointerEvents: 'auto',
+					}}
+				/>
+				<MainMenuFooter
 					activeItem={effectiveActiveItem}
 					onNavigate={handleNavigate}
 					disableFixedPosition={false}
+					embedInLayoutOverlay
 				/>
-			</>,
-			document.body
+			</div>,
+			portalHost
 		);
 	}
 
