@@ -12,6 +12,7 @@ import { MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextF
 import background from '../../../assets/main_menu/menu_background.png';
 import { tokenManager } from '../../../mock/tokens';
 import { useTranslation } from '../../../localization';
+import { getStableLayoutHeightPx } from '../../../utils/stableLayoutViewport';
 
 interface TalentModalProps {
   onClose?: () => void;
@@ -442,7 +443,7 @@ export default function TalentModal({ onClose }: TalentModalProps): ReactElement
 
     const updateHeight = () => {
       const cardTopFromViewport = CONTENT_TOP + CARD_TOP_IN_CONTENT; // 372px
-      const footerTop = window.innerHeight - (FOOTER_HEIGHT + FOOTER_PADDING);
+      const footerTop = getStableLayoutHeightPx() - (FOOTER_HEIGHT + FOOTER_PADDING);
       const computed = Math.max(160, footerTop - cardTopFromViewport - EXTRA_GAP);
       setLevelCardHeight(computed);
     };

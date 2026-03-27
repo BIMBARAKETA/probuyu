@@ -4,6 +4,7 @@ import LightEffect from './LightEffect';
 import skullImage from '../../assets/common/skull.webp';
 import trophyImage from '../../assets/common/trophy.webp';
 import { useTranslation } from '../../localization';
+import { getStableLayoutHeightPx } from '../../utils/stableLayoutViewport';
 
 interface CaptureReportWidgetProps {
   type: 'win' | 'lose';
@@ -157,7 +158,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
           right: 0,
           bottom: 0,
           width: '100vw',
-          height: '100vh',
+          height: 'calc(var(--vh, 1vh) * 100)',
           zIndex: 25,
           pointerEvents: shrinkToTile ? 'none' : 'auto',
           overflow: 'visible',
@@ -176,7 +177,7 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
             pointerEvents: shrinkToTile ? 'none' : 'auto',
             // Transform: плавное движение к клетке БЕЗ scale (scale только для содержимого!)
             transform: shrinkToTile
-              ? `translate(-50%, -50%) translate(${tileScreenPosition.x - window.innerWidth / 2}px, ${tileScreenPosition.y - window.innerHeight / 2 + 28}px)`
+              ? `translate(-50%, -50%) translate(${tileScreenPosition.x - window.innerWidth / 2}px, ${tileScreenPosition.y - getStableLayoutHeightPx() / 2 + 28}px)`
               : 'translate(-50%, calc(-50% - 28px))',
             // Плавная анимация всех изменений (250ms для фазы 2)
             transition: 'all 0.25s ease-in-out',

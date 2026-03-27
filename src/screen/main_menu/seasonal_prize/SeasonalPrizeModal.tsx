@@ -114,7 +114,7 @@ export default function SeasonalPrizeModal({ onClose }: SeasonalPrizeModalProps)
 					transform: 'translateX(-50%)',
 					width: 390,
 					maxWidth: '100vw',
-					height: 'calc(100vh - 0px)',
+					height: 'calc(var(--vh, 1vh) * 100)',
 					background: colors.blue_dark_container,
 					display: 'flex',
 					flexDirection: 'column',

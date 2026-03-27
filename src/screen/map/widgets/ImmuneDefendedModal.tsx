@@ -7,6 +7,7 @@ import Button from '../../../shared/widgets/active_elements/Button';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { modalPopStyle } from '../../../shared/widgets/containers/ModalTransitionWrapper';
 import { useTranslation } from '../../../localization';
+import { getStableLayoutHeightPx } from '../../../utils/stableLayoutViewport';
 import type { ApiMine } from '../../../api/map';
 
 interface ImmuneDefendedModalProps {
@@ -109,7 +110,7 @@ export default function ImmuneDefendedModal({
 			// Рассчитываем максимально доступную высоту модалки
 			const MIN_MARGIN_TOP = 24;
 			const MIN_MARGIN_BOTTOM = 48;
-			const availableHeight = window.innerHeight - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
+			const availableHeight = getStableLayoutHeightPx() - (TOPBAR_HEIGHT + MIN_MARGIN_TOP + FOOTER_HEIGHT + safeAreaBottomValue + MIN_MARGIN_BOTTOM);
 			
 			// Устанавливаем max-height только если нужно ограничить
 			if (availableHeight < DEFAULT_MODAL_HEIGHT) {

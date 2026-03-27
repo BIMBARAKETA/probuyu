@@ -90,7 +90,7 @@ export default function FactionScreen({}: FactionScreenProps = {}): ReactElement
 			top: 0,
 			left: 0,
 			width: '100vw',
-			height: '100vh',
+			height: 'calc(var(--vh, 1vh) * 100)',
 			backgroundColor: colors.blue_dark_container,
 			backgroundImage: `url(${background})`,
 			backgroundSize: 'auto',

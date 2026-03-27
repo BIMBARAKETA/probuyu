@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import React from 'react';
+import { getStableLayoutHeightPx } from '../../../utils/stableLayoutViewport';
 import { BoldTitle } from '../../../core/text_styles';
 import { modalPopStyle } from './ModalTransitionWrapper';
 import { colors } from '../../../core/app_colors';
@@ -100,8 +101,8 @@ export default function ModalContainer({
       setActualTopBarHeight(topBarHeight);
       setActualFooterHeight(footerHeight);
       
-      // Рассчитываем максимально доступную высоту модалки
-      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      // Стабильная высота приложения — не visualViewport (клавиатура не сжимает layout)
+      const viewportHeight = getStableLayoutHeightPx();
       const availableHeight = viewportHeight - (topBarHeight + MIN_MARGIN_TOP + footerHeight + MIN_MARGIN_BOTTOM);
       
       // Устанавливаем max-height только если нужно ограничить
@@ -117,13 +118,11 @@ export default function ModalContainer({
     window.addEventListener('resize', updateHeight);
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', updateHeight);
-      window.visualViewport.addEventListener('scroll', updateHeight);
     }
     return () => {
       window.removeEventListener('resize', updateHeight);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', updateHeight);
-        window.visualViewport.removeEventListener('scroll', updateHeight);
       }
     };
   }, [height, maxHeight]);
