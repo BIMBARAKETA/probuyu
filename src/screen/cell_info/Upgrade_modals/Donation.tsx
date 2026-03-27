@@ -739,6 +739,8 @@ export default function TileModalDonation({
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
 	const [isPressed, setIsPressed] = React.useState(false);
 	const isGoalReached = currentGoal >= maxGoal;
+	/** Сразу полная модалка (после gold / цель набрана): без transition на ScrollPanel — иначе первый кадр с дефолтным modalRenderedHeight анимируется 0.5s в правильное положение. */
+	const donationOpenedExpandedRef = React.useRef(isGoalReached);
 	const currentGoalRef = React.useRef(currentGoal);
 	const maxGoalRef = React.useRef(maxGoal);
 	React.useEffect(() => {
@@ -833,7 +835,9 @@ export default function TileModalDonation({
 	const scrollContentMinHeight = Math.max(scrollPanelHeight, desiredScrollHeight);
 	const scrollContentTopSpacer = Math.max(0, scrollContentMinHeight - desiredScrollHeight);
 	const scrollInnerLayoutTransitions =
-		modalSizeStage === 2 ? { transition: SCROLL_CONTENT_SIZE_TRANSITION } : {};
+		modalSizeStage === 2 && !donationOpenedExpandedRef.current
+			? { transition: SCROLL_CONTENT_SIZE_TRANSITION }
+			: {};
 
 	React.useLayoutEffect(() => {
 		if (modalSizeStage === 0) {
@@ -1006,7 +1010,11 @@ export default function TileModalDonation({
 					width={modalRenderedWidth}
 					height={scrollPanelHeight}
 					noBorder
-					panelTransition={modalSizeStage === 2 ? SCROLL_PANEL_SIZE_TRANSITION : undefined}
+					panelTransition={
+						modalSizeStage === 2 && !donationOpenedExpandedRef.current
+							? SCROLL_PANEL_SIZE_TRANSITION
+							: undefined
+					}
 					viewportRef={scrollViewportRef}
 				>
 					{/* В потоке: спейсер сверху + блок высоты desiredScrollHeight задают scrollHeight; без flex-end */}
