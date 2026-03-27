@@ -458,7 +458,7 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 	const cellsCountText = t('map/faction/number_of_cells', { count: isForeignFaction ? (faction?.total_tiles ?? 0) : tiles.length });
 	const minesCountText = t('map/faction/number_of_mines', { count: mines.length });
 	const treasuryText = t('map/faction/treasury', { amount: faction?.gold_balance ?? 0 });
-	const participantsText = `${membersTotal || 0}/100`;
+	const participantsHeader = t('map/faction/participants', { count: membersTotal || 0 });
 	const attackValue = isForeignFaction ? (faction?.attack ?? 0) : (myData?.attack ?? 0);
 	const defenseValue = isForeignFaction ? (faction?.defense ?? 0) : (myData?.defense ?? 0);
 	const hasUpgradeCapitalButton = !targetFactionId && isCurrentUserStreamer;
@@ -762,47 +762,26 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 			height={172}
 			headerHeight={60}
 					headerContent={
-						<>
-									{/* Текст participants - контур */}
-							<div style={{
-								...SmallTextStroke(),
-								fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
-								position: 'absolute',
-								top: 2,
-								left: 16,
-							} as React.CSSProperties}>
-								{t('map/faction/participants')}
+						<div style={{
+							position: 'absolute',
+							inset: 0,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'flex-start',
+							paddingLeft: 16,
+							paddingRight: 16,
+							boxSizing: 'border-box',
+							minWidth: 0,
+						}}>
+							<div style={{ position: 'relative', flex: '1 1 auto', minWidth: 0, maxWidth: '100%', transform: 'translateY(2px)' }}>
+								<div style={{ ...MediumValueTextStroke(), width: '100%' } as React.CSSProperties}>
+									{participantsHeader}
+								</div>
+								<div style={{ ...MediumValueTextFill(), position: 'absolute', left: 0, top: 0, width: '100%' } as React.CSSProperties}>
+									{participantsHeader}
+								</div>
 							</div>
-									{/* Текст participants - заливка */}
-							<div style={{
-								...SmallTextFill(),
-								fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined,
-								position: 'absolute',
-								top: 2,
-								left: 16,
-							} as React.CSSProperties}>
-								{t('map/faction/participants')}
-							</div>
-							
-									{/* Текст participants count - контур */}
-							<div style={{
-								...MediumValueTextStroke(),
-								position: 'absolute',
-								top: 24,
-								left: 16,
-							} as React.CSSProperties}>
-										{participantsText}
-							</div>
-									{/* Текст participants count - заливка */}
-							<div style={{
-								...MediumValueTextFill(),
-								position: 'absolute',
-								top: 24,
-								left: 16,
-							} as React.CSSProperties}>
-										{participantsText}
-							</div>
-						</>
+						</div>
 					}
 				>
 				<div style={{ 

@@ -19,7 +19,7 @@ import type { Role } from '../../map/MapScreen';
 import type { NavItemKey } from './widgets/MainMenuFooter';
 import { addFontStyles } from '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { colors } from '../../../core/app_colors';
-import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill, SmallTextStroke, SmallTextFill } from '../../../core/text_styles';
+import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner } from '../../../shared/widgets';
 import DonorCard from '../../../shared/widgets/DonorCard';
 import SubmenuHeader from '../widgets/SubmenuHeader';
@@ -1227,7 +1227,7 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 	const selectedFactionMinesCount = selectedFactionInfo?.mines?.length ?? 0;
 	const selectedFactionAttackValue = selectedFactionDetails?.attack ?? selectedFactionCellsCount;
 	const selectedFactionDefenceValue = selectedFactionDetails?.defense ?? selectedFactionMinesCount;
-	const selectedFactionParticipantsText = `${selectedFactionMembersTotal || 0}/100`;
+	const selectedFactionParticipantsHeader = t('map/faction/participants', { count: selectedFactionMembersTotal || 0 });
 	const currentFactionId = (() => {
 		try {
 			return localStorage.getItem('fraction_id');
@@ -2244,20 +2244,26 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 						height={172}
 						headerHeight={60}
 						headerContent={
-							<>
-								<div style={{ ...SmallTextStroke(), position: 'absolute', top: 2, left: 16, fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined } as React.CSSProperties}>
-									{t('map/faction/participants')}
+							<div style={{
+								position: 'absolute',
+								inset: 0,
+								display: 'flex',
+								alignItems: 'center',
+								justifyContent: 'flex-start',
+								paddingLeft: 16,
+								paddingRight: 16,
+								boxSizing: 'border-box',
+								minWidth: 0,
+							}}>
+								<div style={{ position: 'relative', flex: '1 1 auto', minWidth: 0, maxWidth: '100%', transform: 'translateY(2px)' }}>
+									<div style={{ ...MediumValueTextStroke(), width: '100%' } as React.CSSProperties}>
+										{selectedFactionParticipantsHeader}
+									</div>
+									<div style={{ ...MediumValueTextFill(), position: 'absolute', left: 0, top: 0, width: '100%' } as React.CSSProperties}>
+										{selectedFactionParticipantsHeader}
+									</div>
 								</div>
-								<div style={{ ...SmallTextFill(), position: 'absolute', top: 2, left: 16, fontSize: isRussian ? 'calc(var(--font-size-small) + 2px)' : undefined } as React.CSSProperties}>
-									{t('map/faction/participants')}
-								</div>
-								<div style={{ ...MediumValueTextStroke(), position: 'absolute', top: 24, left: 16 } as React.CSSProperties}>
-									{selectedFactionParticipantsText}
-								</div>
-								<div style={{ ...MediumValueTextFill(), position: 'absolute', top: 24, left: 16 } as React.CSSProperties}>
-									{selectedFactionParticipantsText}
-								</div>
-							</>
+							</div>
 						}
 					>
 						<div style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>

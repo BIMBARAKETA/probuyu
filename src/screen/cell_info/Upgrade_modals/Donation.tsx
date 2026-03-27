@@ -60,7 +60,13 @@ const GOAL_BOTTOM_OFFSET = 76;
 const BUTTON_BOTTOM_OFFSET = 16;
 const DONORS_HEADER_HEIGHT = 44;
 const MODAL_BORDER_COMPENSATION = 4;
-
+/** Высота модалки в стадии 0 (до раскрытия блока доноров) */
+const COLLAPSED_MODAL_OUTER_HEIGHT = 725;
+/** Синхронно с `ModalContainer` heightTransitionDuration={0.5} — сначала рост модалки/скролла, потом слайд «топ доноров» */
+const DONATION_EXPAND_ANIMATION_MS = 500;
+const SCROLL_PANEL_SIZE_TRANSITION = 'bottom 0.5s ease-in-out, height 0.5s ease-in-out';
+/** Чуть быстрее вьюпорта — в середине роста полотно выше окна, есть maxScroll для programmatic scroll */
+const SCROLL_CONTENT_SIZE_TRANSITION = 'min-height 0.4s ease-out, height 0.4s ease-out';
 // Контейнер с уровнями и прогресс-баром
 function LevelProgressContainer({ currentLevel, progress }: { currentLevel: number; progress: number }): ReactElement {
 	return (
@@ -733,11 +739,22 @@ export default function TileModalDonation({
 	const titleFontSize = isRussian ? 'calc(var(--font-size-title) + 2px)' : undefined;
 	const [isPressed, setIsPressed] = React.useState(false);
 	const isGoalReached = currentGoal >= maxGoal;
-	const [expandStage, setExpandStage] = React.useState<0 | 1 | 2>(isGoalReached ? 2 : 0);
+	const currentGoalRef = React.useRef(currentGoal);
+	const maxGoalRef = React.useRef(maxGoal);
+	React.useEffect(() => {
+		currentGoalRef.current = currentGoal;
+		maxGoalRef.current = maxGoal;
+	}, [currentGoal, maxGoal]);
+	/** 0 — компактная модалка; 2 — сразу полная высота под блок топ-доноров (без промежуточного stage 1). */
+	const [modalSizeStage, setModalSizeStage] = React.useState<0 | 2>(isGoalReached ? 2 : 0);
+	/** 0 — доноры скрыты; 1 — слайд шапки; 2 — выезд списка */
+	const [donorAnimPhase, setDonorAnimPhase] = React.useState<0 | 1 | 2>(isGoalReached ? 2 : 0);
 
 	const modalContentRef = React.useRef<HTMLDivElement>(null);
-	const scrollContentRef = React.useRef<HTMLDivElement>(null);
-	const autoScrollRafRef = React.useRef<number | null>(null);
+	const scrollViewportRef = React.useRef<HTMLDivElement | null>(null);
+	const scrollViewportPrevClientHRef = React.useRef<number | null>(null);
+	const donateSlideDelayTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	const collapsedScrollPanelHeightRef = React.useRef<number | null>(null);
 	const [modalRenderedHeight, setModalRenderedHeight] = React.useState<number>(442 - 4);
 	const [modalRenderedWidth, setModalRenderedWidth] = React.useState<number>(358 - 4);
 	
@@ -749,17 +766,10 @@ export default function TileModalDonation({
 	const donorsTopInContent = DONORS_CONTAINER_TOP - CONTENT_TOP_OFFSET;
 	const donorsHeaderBottomInContent = donorsTopInContent + DONORS_HEADER_HEIGHT;
 	const donorsFullBottomInContent = donorsHeaderBottomInContent + donorsContainerHeight;
-	// Stage 1: modal grows only to fit donors header ("upper part").
-	const expandedStage1ContentHeight =
-		donorsHeaderBottomInContent + GOAL_TO_DONORS_GAP + GOAL_TEXT_HEIGHT + GOAL_BOTTOM_OFFSET;
-	const expandedStage1ModalHeight = expandedStage1ContentHeight + CONTENT_TOP_OFFSET + MODAL_BORDER_COMPENSATION + 8;
-	// Stage 2: modal grows further to fit full donors list.
 	const expandedStage2ContentHeight =
 		donorsFullBottomInContent + GOAL_TO_DONORS_GAP + GOAL_TEXT_HEIGHT + GOAL_BOTTOM_OFFSET;
 	const expandedStage2ModalHeight = expandedStage2ContentHeight + CONTENT_TOP_OFFSET + MODAL_BORDER_COMPENSATION + 8;
-	const [isSecondContainerMovingRight, setIsSecondContainerMovingRight] = React.useState(isGoalReached);
-	const [isThirdContainerMovingDown, setIsThirdContainerMovingDown] = React.useState(isGoalReached);
-    const [buttonMode, setButtonMode] = React.useState<1 | 2>(isGoalReached ? 2 : 1);
+	const [buttonMode, setButtonMode] = React.useState<1 | 2>(isGoalReached ? 2 : 1);
     const [isTextSwapped, setIsTextSwapped] = React.useState(isGoalReached);
 	const [timeRemaining, setTimeRemaining] = React.useState(timeLeft);
 	const territory = getLocalizedZone((tileData?.zone ?? mineData?.zone ?? 'WEST'), t);
@@ -776,26 +786,24 @@ export default function TileModalDonation({
 		const interval = setInterval(() => {
 			setTimeRemaining(prev => {
 				const newTime = Math.max(0, prev - 1);
-				// Когда таймер достигает 0
-				if (newTime === 0) {
+				// Один раз при переходе на 0 (не на каждом тике при prev===0)
+				if (prev > 0 && newTime === 0) {
 					setTimeout(() => {
-						if (currentGoal < maxGoal) {
-							// Цель не достигнута - открываем модалку взноса
+						if (currentGoalRef.current < maxGoalRef.current) {
 							if (onOpenGoldContribution) {
 								onOpenGoldContribution();
 							}
 						} else {
-							// Цель достигнута - закрываем модалку (улучшение завершено)
 							onClose();
 						}
-					}, 500); // Небольшая задержка для плавного перехода
+					}, 500);
 				}
 				return newTime;
 			});
 		}, 1000);
 		
 		return () => clearInterval(interval);
-	}, [timeRemaining, currentGoal, maxGoal, onOpenGoldContribution, onClose]);
+	}, [timeRemaining, onOpenGoldContribution, onClose]);
 	
 	// Конвертируем секунды в часы/минуты/секунды
 	const hours = Math.floor(timeRemaining / 3600);
@@ -804,95 +812,176 @@ export default function TileModalDonation({
 	
 	React.useEffect(() => {
 		if (!isGoalReached) return;
-		setExpandStage(2);
-		setIsSecondContainerMovingRight(true);
-		setIsThirdContainerMovingDown(true);
+		setModalSizeStage(2);
+		setDonorAnimPhase(2);
 		setIsTextSwapped(true);
 		setButtonMode(2);
 	}, [isGoalReached]);
 
-	const BASE_MODAL_HEIGHT =
-		expandStage === 0
-			? 725
-			: expandStage === 1
-				? expandedStage1ModalHeight
-				: expandedStage2ModalHeight;
+	const BASE_MODAL_HEIGHT = modalSizeStage === 0 ? COLLAPSED_MODAL_OUTER_HEIGHT : expandedStage2ModalHeight;
 	const desiredScrollHeight = (BASE_MODAL_HEIGHT - 4) - CONTENT_TOP_OFFSET;
 	const scrollPanelBottomPadding = 0;
 	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET - scrollPanelBottomPadding;
 	const scrollPanelHeight = Math.min(desiredScrollHeight, Math.max(100, availableScrollHeight));
 
-	React.useEffect(() => {
-		const el = modalContentRef.current;
+	const collapsedAnchorHeight =
+		modalSizeStage === 0
+			? scrollPanelHeight
+			: (collapsedScrollPanelHeightRef.current ?? scrollPanelHeight);
+	/** Низ панели на фиксированном отступе от низа контента модалки — высота растёт вверх */
+	const scrollPanelBottom = modalRenderedHeight - CONTENT_TOP_OFFSET - collapsedAnchorHeight;
+	const scrollContentMinHeight = Math.max(scrollPanelHeight, desiredScrollHeight);
+	const scrollContentTopSpacer = Math.max(0, scrollContentMinHeight - desiredScrollHeight);
+	const scrollInnerLayoutTransitions =
+		modalSizeStage === 2 ? { transition: SCROLL_CONTENT_SIZE_TRANSITION } : {};
+
+	React.useLayoutEffect(() => {
+		if (modalSizeStage === 0) {
+			collapsedScrollPanelHeightRef.current = scrollPanelHeight;
+		}
+	}, [modalSizeStage, scrollPanelHeight]);
+
+	// Свёрнутая модалка: всегда верх вьюпорта.
+	React.useLayoutEffect(() => {
+		const el = scrollViewportRef.current;
+		if (!el || modalSizeStage !== 0) return;
+		const snapTop = () => {
+			el.scrollTop = 0;
+		};
+		snapTop();
+		requestAnimationFrame(snapTop);
+	}, [modalSizeStage]);
+
+	// Пока растёт только вьюпорт (phase 0): каждый кадр прижимаем к низу — scrollHeight уже полный, clientHeight растёт.
+	React.useLayoutEffect(() => {
+		if (modalSizeStage !== 2 || donorAnimPhase !== 0) return;
+		const el = scrollViewportRef.current;
 		if (!el) return;
-		const ro = new ResizeObserver(([entry]) => {
-			setModalRenderedHeight(entry.contentRect.height);
-			setModalRenderedWidth(entry.contentRect.width);
-		});
+		const stickBottom = () => {
+			const maxScroll = el.scrollHeight - el.clientHeight;
+			if (maxScroll > 0) el.scrollTop = maxScroll;
+		};
+		stickBottom();
+		let rafId = 0;
+		let alive = true;
+		const tick = () => {
+			if (!alive || !el.isConnected) return;
+			stickBottom();
+			rafId = requestAnimationFrame(tick);
+		};
+		rafId = requestAnimationFrame(tick);
+		return () => {
+			alive = false;
+			cancelAnimationFrame(rafId);
+		};
+	}, [modalSizeStage, donorAnimPhase]);
+
+	// После появления шапки доноров — редкие изменения высоты вьюпорта через ResizeObserver.
+	React.useEffect(() => {
+		const el = scrollViewportRef.current;
+		if (!el || modalSizeStage === 0 || donorAnimPhase === 0) {
+			if (modalSizeStage === 0) scrollViewportPrevClientHRef.current = null;
+			return;
+		}
+		const onViewportResize = () => {
+			const h = el.clientHeight;
+			const prev = scrollViewportPrevClientHRef.current;
+			if (prev != null && h !== prev) {
+				el.scrollTop = Math.max(0, el.scrollTop + prev - h);
+			}
+			scrollViewportPrevClientHRef.current = h;
+		};
+		scrollViewportPrevClientHRef.current = el.clientHeight;
+		onViewportResize();
+		const ro = new ResizeObserver(onViewportResize);
 		ro.observe(el);
 		return () => ro.disconnect();
-	}, []);
+	}, [modalSizeStage, donorAnimPhase]);
 
-	const startAutoScrollToBottom = React.useCallback((durationMs: number = 520) => {
-		if (autoScrollRafRef.current !== null) {
-			window.cancelAnimationFrame(autoScrollRafRef.current);
-			autoScrollRafRef.current = null;
-		}
-
-		const container = scrollContentRef.current?.parentElement as HTMLDivElement | null;
-		if (!container) return;
-		const startScrollTop = container.scrollTop;
-		const startedAt = performance.now();
-		const step = (now: number) => {
-			const activeContainer = scrollContentRef.current?.parentElement as HTMLDivElement | null;
-			if (!activeContainer) return;
-
-			const progress = Math.min(1, (now - startedAt) / durationMs);
-			// Recalculate on each frame because modal height/content can change during animation.
-			const maxScrollTop = Math.max(0, activeContainer.scrollHeight - activeContainer.clientHeight);
-			activeContainer.scrollTop = startScrollTop + (maxScrollTop - startScrollTop) * progress;
-
-			if (progress < 1) {
-				autoScrollRafRef.current = window.requestAnimationFrame(step);
-				return;
-			}
-			autoScrollRafRef.current = null;
+	// После появления доноров / смены списка — к низу (не привязываем к scrollPanelHeight: при росте вьюпорта работает ResizeObserver выше).
+	React.useLayoutEffect(() => {
+		const el = scrollViewportRef.current;
+		if (!el || modalSizeStage === 0 || donorAnimPhase === 0) return;
+		const snapBottom = () => {
+			const maxScroll = el.scrollHeight - el.clientHeight;
+			if (maxScroll > 0) el.scrollTop = maxScroll;
 		};
+		snapBottom();
+		requestAnimationFrame(snapBottom);
+	}, [modalSizeStage, donorAnimPhase, donorsContainerHeight, modalRenderedWidth]);
 
-		autoScrollRafRef.current = window.requestAnimationFrame(step);
-	}, []);
+	// Сразу подставляем реальную высоту контента (иначе при открытии сразу в stage 2 после gold modal
+	// modalRenderedHeight остаётся дефолтной ~438 → отрицательный scrollPanelBottom и ломается ScrollPanel).
+	React.useLayoutEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		// offsetHeight/offsetWidth — размеры layout, без масштаба предков. getBoundingClientRect()
+		// во время modalPop (transform: scale на ModalContainer) даёт искажённые px; RO тогда не
+		// перезапускает sync, пока не будет resize окна.
+		const sync = () => {
+			const h = el.offsetHeight;
+			const w = el.offsetWidth;
+			if (h > 0) setModalRenderedHeight(h);
+			if (w > 0) setModalRenderedWidth(w);
+		};
+		sync();
+		const ro = new ResizeObserver(() => sync());
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, [BASE_MODAL_HEIGHT, contributors.length]);
 
 	React.useEffect(() => {
 		return () => {
-			if (autoScrollRafRef.current !== null) {
-				window.cancelAnimationFrame(autoScrollRafRef.current);
-				autoScrollRafRef.current = null;
+			if (donateSlideDelayTimeoutRef.current != null) {
+				clearTimeout(donateSlideDelayTimeoutRef.current);
+				donateSlideDelayTimeoutRef.current = null;
 			}
 		};
 	}, []);
 
 	const handleButtonClick = () => {
-    	// Stage 1: expand modal by donors header height.
-		setExpandStage(1);
-    	setIsSecondContainerMovingRight(true);
-		startAutoScrollToBottom(520);
-    };
+		// Повторный клик во время анимации: не перезапускать таймеры — сразу финальное состояние и следующая модалка
+		if (modalSizeStage !== 0 || donorAnimPhase > 0) {
+			if (donateSlideDelayTimeoutRef.current != null) {
+				clearTimeout(donateSlideDelayTimeoutRef.current);
+				donateSlideDelayTimeoutRef.current = null;
+			}
+			setModalSizeStage(2);
+			setDonorAnimPhase(2);
+			setIsTextSwapped(true);
+			setButtonMode(2);
+			const el = scrollViewportRef.current;
+			if (el) {
+				const maxScroll = el.scrollHeight - el.clientHeight;
+				if (maxScroll > 0) el.scrollTop = maxScroll;
+			}
+			onOpenGoldContribution?.();
+			return;
+		}
+
+		const el = scrollViewportRef.current;
+		if (el) {
+			const maxScroll = el.scrollHeight - el.clientHeight;
+			if (maxScroll > 0) el.scrollTop = maxScroll;
+		}
+		// Одним шагом — полная высота под обе части топ-доноров; шапка выезжает после окончания роста.
+		setModalSizeStage(2);
+		if (donateSlideDelayTimeoutRef.current != null) clearTimeout(donateSlideDelayTimeoutRef.current);
+		donateSlideDelayTimeoutRef.current = setTimeout(() => {
+			donateSlideDelayTimeoutRef.current = null;
+			setDonorAnimPhase(1);
+		}, DONATION_EXPAND_ANIMATION_MS);
+	};
 
 	const handleSecondContainerTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
 		if (e.propertyName !== 'left') return;
-		if (!isSecondContainerMovingRight) return;
-		// Stage 2: expand modal further and reveal lower donors container in sync.
-		setExpandStage(2);
-		setIsThirdContainerMovingDown(true);
-		// Start a separate smooth scroll for the entire second stage.
-		window.requestAnimationFrame(() => {
-			startAutoScrollToBottom(620);
-		});
+		if (donorAnimPhase < 1) return;
+		setDonorAnimPhase(2);
 	};
 
     const handleThirdContainerTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
         if (e.propertyName !== 'top') return;
-        if (!isThirdContainerMovingDown) return;
+        if (donorAnimPhase < 2) return;
         // После всех анимаций — запускаем своп текстов на кнопке и переключаем режим
         setIsTextSwapped(true);
         setButtonMode(2);
@@ -912,12 +1001,40 @@ export default function TileModalDonation({
 			<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
 				<ScrollPanel
 					top={CONTENT_TOP_OFFSET}
+					bottom={scrollPanelBottom}
 					left={0}
 					width={modalRenderedWidth}
 					height={scrollPanelHeight}
 					noBorder
+					panelTransition={modalSizeStage === 2 ? SCROLL_PANEL_SIZE_TRANSITION : undefined}
+					viewportRef={scrollViewportRef}
 				>
-					<div ref={scrollContentRef} style={{ position: 'relative', height: desiredScrollHeight, overflow: 'hidden' }}>
+					{/* В потоке: спейсер сверху + блок высоты desiredScrollHeight задают scrollHeight; без flex-end */}
+					<div
+						style={{
+							width: '100%',
+							minHeight: scrollContentMinHeight,
+							boxSizing: 'border-box',
+							...scrollInnerLayoutTransitions,
+						}}
+					>
+						<div
+							style={{
+								height: scrollContentTopSpacer,
+								width: '100%',
+								...scrollInnerLayoutTransitions,
+							}}
+							aria-hidden
+						/>
+						<div
+							style={{
+								height: desiredScrollHeight,
+								position: 'relative',
+								overflow: 'hidden',
+								width: '100%',
+								...scrollInnerLayoutTransitions,
+							}}
+						>
 						<TimeWithBg top={70 - CONTENT_TOP_OFFSET} left={16} hours={hours} minutes={minutes} seconds={seconds} />
 						<DetailedInfoWidget
 							top={132 - CONTENT_TOP_OFFSET}
@@ -944,8 +1061,8 @@ export default function TileModalDonation({
 							offsetTop={CONTENT_TOP_OFFSET}
 						/>
 						<SecondInnerContainer 
-							moveRightSecond={isSecondContainerMovingRight} 
-							moveDownThird={isThirdContainerMovingDown} 
+							moveRightSecond={donorAnimPhase >= 1} 
+							moveDownThird={donorAnimPhase >= 2} 
 							onSecondTransitionEnd={handleSecondContainerTransitionEnd}
 							onThirdTransitionEnd={handleThirdContainerTransitionEnd}
 							contributors={contributors}
@@ -1157,6 +1274,7 @@ export default function TileModalDonation({
 								</div>
 							</button>
 						)}
+						</div>
 					</div>
 				</ScrollPanel>
 			</div>

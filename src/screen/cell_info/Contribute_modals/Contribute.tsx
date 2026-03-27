@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import React, { useState } from 'react';
-import type { ApiTile, FactionListItem } from '../../../api/map';
+import { resolveTileUpgradeGoldCost, type ApiTile, type FactionListItem } from '../../../api/map';
 import type { Role } from '../../map/MapScreen';
 import '../../../core/fonts'; // Импортируем для инициализации шрифтов
 import { Button, ScrollPanel } from '../../../shared/widgets';
@@ -10,17 +10,6 @@ import { GoalProgress } from '../../../shared/widgets/progress';
 import { initiateTileUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
-
-// Fallback стоимость улучшения (если сервер не прислал gold_to_next_level)
-function getUpgradeCostFallback(currentLevel: number): number {
-	switch (currentLevel) {
-		case 1: return 100;   // Уровень 1 → 2
-		case 2: return 250;   // Уровень 2 → 3
-		case 3: return 500;   // Уровень 3 → 4
-		case 4: return 1000;  // Уровень 4 (максимальный)
-		default: return 100;
-	}
-}
 
 interface TileModalContributeProps {
 	tile: ApiTile;
@@ -46,9 +35,8 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const level = tile.level?.toString() ?? '1';
 	const [isLoading, setIsLoading] = useState(false);
 	
-	// Стоимость улучшения до следующего уровня — берём с сервера (gold_to_next_level),
-	// чтобы не держать хардкод в UI.
-	const upgradeCost = (tile.gold_to_next_level ?? getUpgradeCostFallback(tile.level)) || 0;
+	// Стоимость: сервер + resolveTileUpgradeGoldCost (нет поля или «залипшая» цена прошлого уровня)
+	const upgradeCost = resolveTileUpgradeGoldCost(tile);
 	
 	const handleInitiateUpgrade = async () => {
 		if (isLoading) return;

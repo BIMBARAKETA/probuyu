@@ -41,8 +41,14 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 	const [chestClickCount, setChestClickCount] = useState(0);
 	const [isFifthClick, setIsFifthClick] = useState(false);
 	const [animationKey, setAnimationKey] = useState(0);
-	const animationTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 	const pendingScaleRef = React.useRef<number | null>(null);
+	const chestScaleRef = React.useRef(1);
+	const chestClickCountRef = React.useRef(0);
+	const pendingAnimMetaRef = React.useRef<{ targetScale: number; resetCount: boolean } | null>(null);
+
+	React.useEffect(() => {
+		chestScaleRef.current = chestScale;
+	}, [chestScale]);
 
 	// Загрузка профиля и рефералов
 	React.useEffect(() => {
@@ -90,15 +96,6 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 			return () => abort.abort();
 		});
 		return unsubscribe;
-	}, []);
-
-	// Очистка таймера при размонтировании
-	React.useEffect(() => {
-		return () => {
-			if (animationTimeoutRef.current) {
-				clearTimeout(animationTimeoutRef.current);
-			}
-		};
 	}, []);
 
 	// Получаем реальную ссылку из профиля
@@ -179,45 +176,67 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 		}
 	};
 
-	const handleChestClick = () => {
-		// Если есть активная анимация - завершаем её мгновенно
-		if (isChestAnimating && pendingScaleRef.current !== null) {
-			// Очищаем предыдущий таймер
-			if (animationTimeoutRef.current) {
-				clearTimeout(animationTimeoutRef.current);
-			}
-			// Применяем финальный размер предыдущей анимации
-			setChestScale(pendingScaleRef.current);
+	const finishChestAnimation = React.useCallback(() => {
+		const meta = pendingAnimMetaRef.current;
+		if (!meta) {
+			return;
 		}
-		
-		// Используем текущий размер (с учетом только что примененного pending scale)
-		const currentScale = pendingScaleRef.current !== null ? pendingScaleRef.current : chestScale;
-		
-		const nextClickCount = chestClickCount + 1;
+		chestScaleRef.current = meta.targetScale;
+		setChestScale(meta.targetScale);
+		if (meta.resetCount) {
+			chestClickCountRef.current = 0;
+			setChestClickCount(0);
+		}
+		setIsChestAnimating(false);
+		setIsFifthClick(false);
+		pendingScaleRef.current = null;
+		pendingAnimMetaRef.current = null;
+	}, []);
+
+	const handleChestAnimationEnd = (e: React.AnimationEvent<HTMLImageElement>) => {
+		if (e.target !== e.currentTarget) {
+			return;
+		}
+		const name = e.animationName || '';
+		if (!name.includes('chest-bounce')) {
+			return;
+		}
+		finishChestAnimation();
+	};
+
+	const handleChestClick = () => {
+		let baseScale = chestScaleRef.current;
+
+		// Прерывание предыдущей анимации: pending уже мог обнулиться в колбэке таймера,
+		// пока React ещё не сбросил isChestAnimating — тогда берём актуальный масштаб из ref.
+		if (isChestAnimating) {
+			const snap = pendingScaleRef.current ?? chestScaleRef.current;
+			baseScale = snap;
+			chestScaleRef.current = snap;
+			setChestScale(snap);
+		}
+
+		// Если animationend не пришёл после 5-го клика, ref остаётся 5 → следующий клик даёт 6
+		// и isFifth больше никогда не срабатывает. Сводим к 0..4 перед инкрементом.
+		let c = chestClickCountRef.current;
+		if (c >= 5) {
+			c = c % 5;
+			chestClickCountRef.current = c;
+			setChestClickCount(c);
+		}
+		chestClickCountRef.current += 1;
+		const nextClickCount = chestClickCountRef.current;
 		const isFifth = nextClickCount === 5;
-		
+
 		setChestClickCount(nextClickCount);
 		setIsFifthClick(isFifth);
-		
-		// Вычисляем будущий размер на основе текущего
-		const newScale = isFifth ? 1 : currentScale * 1.1;
+
+		const newScale = isFifth ? 1 : baseScale * 1.1;
 		pendingScaleRef.current = newScale;
-		
-		// Меняем ключ для перезапуска анимации
+		pendingAnimMetaRef.current = { targetScale: newScale, resetCount: isFifth };
+
 		setAnimationKey(prev => prev + 1);
 		setIsChestAnimating(true);
-		
-		// После завершения анимации обновляем размер
-		animationTimeoutRef.current = setTimeout(() => {
-			setChestScale(pendingScaleRef.current!);
-			if (isFifth) {
-				setChestClickCount(0); // Сбрасываем счетчик
-			}
-			setIsChestAnimating(false);
-			setIsFifthClick(false);
-			pendingScaleRef.current = null;
-			animationTimeoutRef.current = null;
-		}, 600); // После завершения анимации
 	};
 	
 	return (
@@ -825,6 +844,7 @@ export default function ReferalModal({ userProfile: initialUserProfile, activeMe
 								alt="Elite Chest"
 								className={isChestAnimating ? (isFifthClick ? 'chest-animate-reset' : 'chest-animate') : ''}
 								onClick={handleChestClick}
+								onAnimationEnd={handleChestAnimationEnd}
 								style={{
 									position: 'absolute',
 									top: -17,

@@ -1210,7 +1210,7 @@ export async function fetchMyCoalition(signal?: AbortSignal): Promise<MyCoalitio
     return data;
 }
 
-export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal): Promise<TileUpgradeStatus> {
+export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal): Promise<TileUpgradeStatus | null> {
     const currentToken = getCurrentToken();
     // console.log(`🔍 Checking upgrade status for tile ${tileId} with token: ${currentToken.name} (${currentToken.description})`);
 
@@ -1230,6 +1230,9 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
     
     // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
+    if (res.status === 404) {
+        return null;
+    }
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error(`❌ Upgrade status request failed:`, {
@@ -1259,7 +1262,7 @@ export async function getTileUpgradeStatus(tileId: string, signal?: AbortSignal)
     return status;
 }
 
-export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal): Promise<MineUpgradeStatus> {
+export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal): Promise<MineUpgradeStatus | null> {
     const currentToken = getCurrentToken();
     // console.log(`🔍 Checking upgrade status for mine ${mineId} with token: ${currentToken.name} (${currentToken.description})`);
 
@@ -1279,6 +1282,9 @@ export async function getMineUpgradeStatus(mineId: string, signal?: AbortSignal)
     
     // console.log(`📡 Server response status: ${res.status} ${res.statusText}`);
     
+    if (res.status === 404) {
+        return null;
+    }
     if (!res.ok) {
         const text = await res.text().catch(() => '');
         console.error(`❌ Upgrade status request failed:`, {

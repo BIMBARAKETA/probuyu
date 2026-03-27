@@ -55,6 +55,40 @@ export function getTileMaxHp(level: number): number {
 	return 1000 * Math.max(1, level);
 }
 
+/** Золото до следующего уровня (fallback, если API не отдал gold_to_next_level). Синхронно с UI Contribute. */
+export function getTileUpgradeGoldCostForLevel(currentLevel: number): number {
+	switch (Math.max(1, currentLevel)) {
+		case 1:
+			return 100;
+		case 2:
+			return 250;
+		case 3:
+			return 500;
+		case 4:
+			return 1000;
+		default:
+			return 100;
+	}
+}
+
+/**
+ * Цена следующего апгрейда для отображения: учитывает optional gold_to_next_level и «залипшую»
+ * стоимость прошлого уровня (после апгрейда level обновился, а gold_to_next_level в state ещё от старого).
+ */
+export function resolveTileUpgradeGoldCost(tile: Pick<ApiTile, 'level' | 'gold_to_next_level'>): number {
+	const level = Math.max(1, tile.level ?? 1);
+	const expected = getTileUpgradeGoldCostForLevel(level);
+	const raw = tile.gold_to_next_level;
+	if (raw == null || raw === undefined) return expected;
+	const n = Number(raw);
+	if (!Number.isFinite(n)) return expected;
+	if (level > 1) {
+		const previousTier = getTileUpgradeGoldCostForLevel(level - 1);
+		if (n === previousTier && n !== expected) return expected;
+	}
+	return n;
+}
+
 export type MineType = 'DEFAULT' | 'IMPROVED' | 'EPIC';
 
 export interface ApiMine {

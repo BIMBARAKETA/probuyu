@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback, Suspense, lazy } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchMineDetails, fetchTileDetails, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type MineDetailsResponse, type TileDetailsResponse } from '../../api/map';
+import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchMineDetails, fetchTileDetails, getTileUpgradeGoldCostForLevel, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type MineDetailsResponse, type TileDetailsResponse } from '../../api/map';
 import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
@@ -926,31 +926,48 @@ export default function MapScreen() {
 					});
 					// Update tiles state
 					setTiles(prev =>
-						prev.map(t =>
-							t.id === tileId
-								? {
-										...t,
-										...details,
-										bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
-										bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
-										defeated_faction_id: (details as any).defeated_faction_id ?? (t as any).defeated_faction_id ?? null,
-									}
-								: t
-						)
+						prev.map(t => {
+							if (t.id !== tileId) return t;
+							const lvl = (details as any).level ?? t.level ?? 1;
+							const dGold = (details as any).gold_to_next_level;
+							const mergedGold =
+								dGold !== undefined && dGold !== null
+									? dGold
+									: getTileUpgradeGoldCostForLevel(lvl);
+							return {
+								...t,
+								...details,
+								level: lvl,
+								gold_to_next_level: mergedGold,
+								bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
+								bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
+								defeated_faction_id: (details as any).defeated_faction_id ?? (t as any).defeated_faction_id ?? null,
+							};
+						})
 					);
 					// Update selected.tile with fresh data from API
-					setSelected(prev => ({
-						...prev,
-						tile: prev.tile
-							? {
-									...prev.tile,
-									...details,
-									bonus_damage: (details as any).bonus_damage ?? (prev.tile as any).bonus_damage ?? null,
-									bonus_heal: (details as any).bonus_heal ?? (prev.tile as any).bonus_heal ?? null,
-									defeated_faction_id: (details as any).defeated_faction_id ?? (prev.tile as any).defeated_faction_id ?? null,
-								}
-							: null,
-					}));
+					setSelected(prev => {
+						const pt = prev.tile;
+						if (!pt) return prev;
+						const lvl = (details as any).level ?? pt.level ?? 1;
+						const dGold = (details as any).gold_to_next_level;
+						const mergedGold =
+							dGold !== undefined && dGold !== null
+								? dGold
+								: getTileUpgradeGoldCostForLevel(lvl);
+						return {
+							...prev,
+							tile: {
+								...pt,
+								...details,
+								level: lvl,
+								gold_to_next_level: mergedGold,
+								bonus_damage: (details as any).bonus_damage ?? (pt as any).bonus_damage ?? null,
+								bonus_heal: (details as any).bonus_heal ?? (pt as any).bonus_heal ?? null,
+								defeated_faction_id: (details as any).defeated_faction_id ?? (pt as any).defeated_faction_id ?? null,
+							},
+						};
+					});
 				} catch (err) {
 					console.error('❌ [SAFETY NET] Failed to fetch tile details:', err);
 				}
@@ -1015,6 +1032,11 @@ export default function MapScreen() {
 						(async () => {
 							try {
 								const status = await getMineUpgradeStatus(effectiveMineId);
+								if (!status) {
+									setSelected({ tile: latestTile, mineId: effectiveMineId });
+									setModalType('mine_info');
+									return;
+								}
 								setUpgradeStatus(status as any);
 								setSelected({ tile: latestTile, mineId: effectiveMineId });
 								setModalType('donation');
@@ -1040,21 +1062,26 @@ export default function MapScreen() {
 			if (isOurs) {
 
 				const upgradeEvent = eventsRef.current.find(e => e.tile_id === latestTile.id && e.type === 'TILE_UPGRADE');
-				if (upgradeEvent) {
-					(async () => {
-						try {
-							const status = await getTileUpgradeStatus(latestTile.id);
-							setUpgradeStatus(status);
-							setSelected({ tile: latestTile, mineId: undefined });
-							setModalType('donation');
-						} catch (err) {
-							console.error('❌ Failed to fetch tile upgrade status for post-immunity donation modal:', err);
-							setSelected({ tile: latestTile, mineId: undefined });
-							setModalType('contribute');
-						}
-					})();
-					return;
-				}
+					if (upgradeEvent) {
+						(async () => {
+							try {
+								const status = await getTileUpgradeStatus(latestTile.id);
+								if (!status) {
+									setSelected({ tile: latestTile, mineId: undefined });
+									setModalType('contribute');
+									return;
+								}
+								setUpgradeStatus(status);
+								setSelected({ tile: latestTile, mineId: undefined });
+								setModalType('donation');
+							} catch (err) {
+								console.error('❌ Failed to fetch tile upgrade status for post-immunity donation modal:', err);
+								setSelected({ tile: latestTile, mineId: undefined });
+								setModalType('contribute');
+							}
+						})();
+						return;
+					}
 
 				setSelected({ tile: latestTile, mineId: undefined });
 				setModalType('contribute');
@@ -2002,10 +2029,10 @@ useEffect(() => {
 			// console.log(`  - Mine ${data.mine_id} upgraded to ${data.target_type}`);
 			// console.log(`  - Position: (${data.x}, ${data.y})`);
 			// console.log(`  - Faction ID: ${data.faction_id}`);
-			
+
 			// Remove upgrade event
 			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE')));
-			
+
 			// Update mine type (texture)
 			setMines(prevMines =>
 				prevMines.map(m =>
@@ -2014,6 +2041,7 @@ useEffect(() => {
 						: m
 				)
 			);
+			// Модалки сценария улучшения закрываем только при явном переходе (setModalType), не по WS.
 		},
 		onMineUpgradeFailed: (data) => {
 			// console.log('🎮 [MapScreen] Handling MINE_UPGRADE_FAILED', data);
@@ -2482,11 +2510,11 @@ useEffect(() => {
 		// console.log(`  - Tile ${data.tile_id} upgraded to level ${data.target_level}`);
 		// console.log(`  - Position: (${data.x}, ${data.y})`);
 		// console.log(`  - Faction: ${data.faction_id}`);
-		
-		// Remove upgrade event
-		setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
-			
-			// Update tile level
+
+			// Remove upgrade event
+			setEvents(prevEvents => prevEvents.filter(e => !(e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE')));
+
+			// Update tile level (остальное — из details, иначе Contribute/TileInfo держат старый gold_to_next_level и hp)
 			setTiles(prevTiles =>
 				prevTiles.map(t =>
 					t.id === data.tile_id
@@ -2494,6 +2522,70 @@ useEffect(() => {
 						: t
 				)
 			);
+
+			setSelected(prevSelected => {
+				if (!prevSelected.tile || prevSelected.mineId || prevSelected.tile.id !== data.tile_id) {
+					return prevSelected;
+				}
+				return {
+					...prevSelected,
+					tile: { ...prevSelected.tile, level: data.target_level },
+				};
+			});
+
+			if (!MOCK_MODE) {
+				fetchTileDetails(data.tile_id)
+					.then((details) => {
+						const tileId = data.tile_id;
+						const lvl = (details as any).level ?? data.target_level;
+						const dGold = (details as any).gold_to_next_level;
+						const mergedGold =
+							dGold !== undefined && dGold !== null
+								? dGold
+								: getTileUpgradeGoldCostForLevel(lvl);
+						setTiles(prevTiles =>
+							prevTiles.map(t =>
+								t.id === tileId
+									? {
+											...t,
+											...details,
+											level: lvl,
+											gold_to_next_level: mergedGold,
+											bonus_damage: (details as any).bonus_damage ?? (t as any).bonus_damage ?? null,
+											bonus_heal: (details as any).bonus_heal ?? (t as any).bonus_heal ?? null,
+											defeated_faction_id:
+												(details as any).defeated_faction_id ?? (t as any).defeated_faction_id ?? null,
+										}
+									: t
+							)
+						);
+						setSelected(prevSelected => {
+							if (!prevSelected.tile || prevSelected.mineId || prevSelected.tile.id !== tileId) {
+								return prevSelected;
+							}
+							return {
+								...prevSelected,
+								tile: {
+									...prevSelected.tile,
+									...details,
+									level: lvl,
+									gold_to_next_level: mergedGold,
+									bonus_damage:
+										(details as any).bonus_damage ?? (prevSelected.tile as any).bonus_damage ?? null,
+									bonus_heal: (details as any).bonus_heal ?? (prevSelected.tile as any).bonus_heal ?? null,
+									defeated_faction_id:
+										(details as any).defeated_faction_id ??
+										(prevSelected.tile as any).defeated_faction_id ??
+										null,
+								},
+							};
+						});
+					})
+					.catch((err) => {
+						console.error('❌ [MapScreen] fetchTileDetails after TILE_UPGRADE_FINISH failed:', err);
+					});
+			}
+			// Модалки сценария улучшения закрываем только при явном переходе (setModalType), не по WS.
 		},
 		onTileUpgradeFailed: (data) => {
 			// console.log('🎮 [MapScreen] Handling TILE_UPGRADE_FAILED', data);
@@ -3828,9 +3920,12 @@ useEffect(() => {
 			// Запрашиваем актуальную информацию об улучшении шахты
 			try {
 				const status = await getMineUpgradeStatus(mine.id);
-				// console.log('✅ Mine upgrade status fetched:', status);
-				setUpgradeStatus(status as any); // Cast to any since Donation modal expects TileUpgradeStatus or MineUpgradeStatus
-				setModalType('donation'); // Открываем модальное окно Donation с реальными данными
+				if (!status) {
+					setModalType('mine_info');
+				} else {
+					setUpgradeStatus(status as any); // Cast to any since Donation modal expects TileUpgradeStatus or MineUpgradeStatus
+					setModalType('donation'); // Открываем модальное окно Donation с реальными данными
+				}
 			} catch (error) {
 				console.error('❌ Failed to fetch mine upgrade status:', error);
 				setModalType('donation'); // Открываем модальное окно даже если запрос не удался
@@ -4117,9 +4212,12 @@ useEffect(() => {
 				// Запрашиваем актуальную информацию об улучшении
 				try {
 					const status = await getTileUpgradeStatus(tile.id);
-					// console.log('✅ Upgrade status fetched:', status);
-					setUpgradeStatus(status);
-					setModalType('donation'); // Открываем модальное окно Donation с реальными данными
+					if (!status) {
+						setModalType('contribute');
+					} else {
+						setUpgradeStatus(status);
+						setModalType('donation'); // Открываем модальное окно Donation с реальными данными
+					}
 				} catch (error) {
 					console.error('❌ Failed to fetch upgrade status:', error);
 					setModalType('donation'); // Открываем модальное окно даже если запрос не удался
@@ -4759,6 +4857,10 @@ useEffect(() => {
 						(async () => {
 							try {
 								const status = await getTileUpgradeStatus(selected.tile!.id);
+								if (!status) {
+									setModalType('contribute');
+									return;
+								}
 								setUpgradeStatus(status);
 								setModalType('donation');
 						} catch (err) {
@@ -5402,21 +5504,35 @@ useEffect(() => {
 					try {
 						if (selected.mineId) {
 							const status = await getMineUpgradeStatus(selected.mineId);
+							if (!status) {
+								setNotification({
+									text: t('notifications/map/goal_reached'),
+									palette: 'green',
+								});
+								setUpgradeStatus(null);
+								setSelected({ tile: null, mineId: undefined });
+								setModalType('basic');
+								return;
+							}
 							setUpgradeStatus(status as any);
 						} else if (selected.tile) {
 							const status = await getTileUpgradeStatus(selected.tile.id);
+							if (!status) {
+								setNotification({
+									text: t('notifications/map/goal_reached'),
+									palette: 'green',
+								});
+								setUpgradeStatus(null);
+								setSelected({ tile: null, mineId: undefined });
+								setModalType('basic');
+								return;
+							}
 							setUpgradeStatus(status);
 						}
 						setModalType('donation');
 					} catch (err) {
-					console.error('❌ Failed to fetch upgrade status after goal reached:', err);
-					// Показываем уведомление и закрываем модалку
-					setNotification({
-						text: t('notifications/map/goal_reached_reload'),
-						palette: 'green'
-					});
-						setSelected({ tile: null, mineId: undefined });
-						setModalType('basic');
+						console.error('❌ Failed to fetch upgrade status after goal reached:', err);
+						// Не показываем «перезагрузите страницу» и не сбрасываем модалки — пользователь остаётся в текущем потоке
 					}
 				}}
 			/>
@@ -5550,6 +5666,10 @@ useEffect(() => {
 						(async () => {
 							try {
 								const status = await getMineUpgradeStatus(selected.mineId!);
+								if (!status) {
+									setModalType('mine_info');
+									return;
+								}
 								setUpgradeStatus(status as any);
 								setModalType('donation');
 						} catch (err) {

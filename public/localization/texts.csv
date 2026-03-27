@@ -343,7 +343,7 @@ map/faction/upgrade_time,до улучшения главной клетки: {t
 map/faction/number_of_cells,количество клеток: {count},number of cells: {count}
 map/faction/number_of_mines,количество шахт: {count},number of mines: {count}
 map/faction/treasury,казна: {amount},treasury: {amount}
-map/faction/participants,Участники,participants
+map/faction/participants,Участники: {count},Members: {count}
 map/faction/tasks,Задачи,tasks
 map/faction/button_view_list,Список,View list
 map/faction/button_add_task,Создать,add task
