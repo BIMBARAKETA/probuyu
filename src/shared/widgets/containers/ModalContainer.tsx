@@ -133,12 +133,16 @@ export default function ModalContainer({
     <div 
       style={{ 
         position: 'fixed', 
-        inset: 0, 
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 'calc(100 * var(--vh, 1vh))',
         background: colors.blackTransparent, 
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'center', 
-        zIndex: zIndex 
+        zIndex: zIndex,
+        overflow: 'hidden',
       }} 
       onClick={onClose}
     >
