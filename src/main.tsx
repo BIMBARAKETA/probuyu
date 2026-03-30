@@ -25,14 +25,16 @@ if (window.Telegram?.WebApp) {
   // console.log('Version:', tg.version);
 }
 
-// Mobile viewport height fix for iOS Safari and Android Chrome
+// Высота layout: на тач-мобилках не даём ей уменьшаться при клавиатуре (и innerHeight, и visualViewport часто проседают вместе).
 let stableViewportHeightPx: number | null = null;
 
-function isTextInputFocused(): boolean {
-  const ae = document.activeElement as HTMLElement | null;
-  if (!ae) return false;
-  const tag = ae.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || ae.isContentEditable;
+/** Телефоны/планшеты без hover — фиксируем высоту только вверх; на десктопе окно можно уменьшать. */
+function shouldLockLayoutHeightToMaxSeen(): boolean {
+  if (typeof window.matchMedia !== 'function') return false;
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return true;
+  // Часть WebView даёт pointer: fine — всё равно сжимают layout под клавиатуру
+  if (typeof window.innerWidth === 'number' && window.innerWidth <= 600) return true;
+  return false;
 }
 
 function getPreferredViewportHeightPx(): number {
@@ -40,35 +42,47 @@ function getPreferredViewportHeightPx(): number {
   const tgStable = typeof tg?.viewportStableHeight === 'number' ? tg.viewportStableHeight : null;
   if (tgStable && tgStable > 0) return tgStable;
 
-  return window.visualViewport?.height ?? window.innerHeight;
+  const inner = window.innerHeight;
+  const vv = window.visualViewport?.height ?? 0;
+  return Math.max(inner, vv || 0) || inner;
 }
 
 function setViewportHeight() {
-  // В Telegram WebView / мобильных браузерах `window.resize` не всегда срабатывает на hide клавиатуры.
-  // `visualViewport.height` надёжнее отражает реальную видимую область.
-  //
-  // Но при открытии клавиатуры высота может резко "просесть" (и иногда resize прилетает раньше, чем focus),
-  // из‑за чего игра сжимается/ломает карту. Поэтому:
-  // - держим стабильную высоту (max/последняя нормальная)
-  // - не уменьшаем её на "клавиатурных" просадках
-  const viewportHeightPx = getPreferredViewportHeightPx();
+  const raw = getPreferredViewportHeightPx();
+  const lock = shouldLockLayoutHeightToMaxSeen();
 
   if (stableViewportHeightPx == null) {
-    stableViewportHeightPx = viewportHeightPx;
+    stableViewportHeightPx = raw;
+  } else if (lock) {
+    stableViewportHeightPx = Math.max(stableViewportHeightPx, raw);
+  } else {
+    stableViewportHeightPx = raw;
   }
 
-  const keyboardLikeDrop =
-    isTextInputFocused() ||
-    viewportHeightPx < stableViewportHeightPx - 120; // порог: отличаем клавиатуру от мелких колебаний UI
-
-  const heightToUsePx = keyboardLikeDrop ? stableViewportHeightPx : viewportHeightPx;
-
-  if (!keyboardLikeDrop) {
-    stableViewportHeightPx = viewportHeightPx;
-  }
-
-  const vh = heightToUsePx * 0.01;
+  const heightPx = stableViewportHeightPx;
+  const vh = heightPx * 0.01;
   document.documentElement.style.setProperty('--vh', `${vh}px`);
+
+  // Явный px на корне документа: иначе WebKit/Android часто сжимают layout между верхом экрана и клавиатурой,
+  // даже если в CSS стоит calc(var(--vh)*100).
+  document.documentElement.style.height = `${heightPx}px`;
+  document.documentElement.style.minHeight = `${heightPx}px`;
+  document.body.style.height = `${heightPx}px`;
+  document.body.style.minHeight = `${heightPx}px`;
+  const root = document.getElementById('root');
+  if (root) {
+    root.style.height = `${heightPx}px`;
+    root.style.minHeight = `${heightPx}px`;
+  }
+}
+
+// Chrome 108+: клавиатура поверх страницы, layout не сжимается (дублирует meta interactive-widget)
+if (typeof navigator !== 'undefined' && 'virtualKeyboard' in navigator) {
+  try {
+    (navigator as unknown as { virtualKeyboard: { overlaysContent: boolean } }).virtualKeyboard.overlaysContent = true;
+  } catch {
+    /* ignore */
+  }
 }
 
 // Set initial viewport height
