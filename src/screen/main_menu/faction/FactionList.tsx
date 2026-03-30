@@ -41,6 +41,11 @@ import { ModalContainer } from '../../../shared/widgets/containers';
 import { TeamInfo, InfoBlock } from '../../../shared/widgets/info';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
+/** Высота под глобальный топбар (safe-area сверху — отдельно в calc). */
+const FACTION_LIST_TOP_BELOW_HEADER_PX = 122;
+/** Место под нижний футер (60 + 34). Нельзя position:fixed + bottom — на мобилках низ «подтягивается» к клавиатуре. */
+const FACTION_LIST_BOTTOM_RESERVE_PX = 94;
+
 // Единая анимация гербов на карточках рейтинга:
 // 0.6s пульс (1 -> 1.3 -> 1) + 2s пауза = 2.6s цикл.
 const factionCrestPulseCss = `
@@ -1433,13 +1438,13 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 	
 	return (
 	<>
-	{/* Синий фон сверху, чтобы перекрыть карту */}
+	{/* Синий фон сверху, чтобы перекрыть карту — высота из стабильного --vh, без bottom (клавиатура не сжимает) */}
 	<div style={{
 		position: 'fixed',
 		top: 0,
 		left: 0,
 		right: 0,
-		bottom: 0,
+		height: 'calc(100 * var(--vh, 1vh))',
 		backgroundColor: colors.blue_dark_container,
 	background: `url(${background}) repeat`,
 	backgroundSize: 'contain',
@@ -1448,11 +1453,10 @@ export default function FactionList({ userProfile, navigate }: FactionListProps)
 
 	<div style={{
 		position: 'fixed',
-		top: 'calc(122px + var(--safe-area-top))',
+		top: `calc(${FACTION_LIST_TOP_BELOW_HEADER_PX}px + var(--safe-area-top))`,
 		left: 0,
 		right: 0,
-		bottom: 94, // место под нижний футер (60px) + фоновый блок (34px)
-		width: '100vw',
+		height: `calc(100 * var(--vh, 1vh) - ${FACTION_LIST_TOP_BELOW_HEADER_PX}px - var(--safe-area-top, 0px) - ${FACTION_LIST_BOTTOM_RESERVE_PX}px)`,
 		background: colors.blue_dark_container,
 		display: 'flex',
 		flexDirection: 'column',
