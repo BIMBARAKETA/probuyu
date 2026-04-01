@@ -4,6 +4,7 @@ import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../.
 import { RendererManager } from './RendererManager';
 import type { RenderData } from './IMapRenderer';
 import { MOCK_MODE } from '../../config';
+import { apiHexToWorldXY } from './mapHexWorldCoords';
 
 // ОПТИМИЗАЦИЯ: Интерфейс для хранения последних данных рендера
 interface LastRenderData extends RenderData {
@@ -41,6 +42,8 @@ interface HexGridCanvasProps {
 	onViewportChange?: (viewport: { x: number; y: number; scale: number }) => void; // Callback при изменении viewport
 	onRendererError?: (error: string) => void; // Callback если рендерер не смог инициализироваться
 	isMapVisible?: boolean; // Остановить ticker при скрытой карте (переключение вкладок) — экономия памяти
+	/** Смена requestId центрирует камеру на гексе (apiX, apiY) при текущем scale. */
+	focusTileRequest?: { apiX: number; apiY: number; requestId: number };
 }
 
 /**
@@ -68,6 +71,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		onViewportChange,
 		onRendererError,
 		isMapVisible = true,
+		focusTileRequest,
 	} = props;
 	
 	// Canvas reference
@@ -437,6 +441,37 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			onViewportChange({ x: view.x, y: view.y, scale: view.scale });
 		}
 	}, [view.x, view.y, view.scale, onViewportChange]);
+
+	// Программный фокус на гекс (например «к столице»)
+	useEffect(() => {
+		if (!focusTileRequest || focusTileRequest.requestId < 1) return;
+		if (canvasSize.width === 0 || canvasSize.height === 0) return;
+		const { worldX, worldY } = apiHexToWorldXY(
+			focusTileRequest.apiX,
+			focusTileRequest.apiY,
+			tileWidth,
+			tileHeight,
+			mapDimensions.rows,
+		);
+		setView((prev) => {
+			const scale = prev.scale;
+			const viewX = worldX * scale - canvasSize.width / 2;
+			const viewY = worldY * scale - canvasSize.height / 2;
+			const next = constrainView({ x: viewX, y: viewY, scale }, { preserveScale: true });
+			viewRef.current = next;
+			return next;
+		});
+	}, [
+		focusTileRequest?.requestId,
+		focusTileRequest?.apiX,
+		focusTileRequest?.apiY,
+		canvasSize.width,
+		canvasSize.height,
+		tileWidth,
+		tileHeight,
+		mapDimensions.rows,
+		constrainView,
+	]);
 	
 	// Track if initial view has been set (to prevent resetting on data updates)
 	const initialViewSetRef = useRef(false);

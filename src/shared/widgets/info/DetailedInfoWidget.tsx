@@ -64,6 +64,7 @@ const mineAssets = import.meta.glob('../../../assets/map/illustrations_webp/mine
 
 interface DetailedInfoWidgetProps {
 	top?: number;
+	left?: number | string;
 	bottomText?: string;
 	topHeaders?: string | string[]; // Один текст (строка) или два текста (массив)
 	infoBlocks?: InfoBlocksConfig;
@@ -348,6 +349,7 @@ function getMineImagePath(mineData: MineData): string {
 
 export default function DetailedInfoWidget({
 	top = 100,
+	left,
 	// Замоканные пропсы
 	bottomText,
 	topHeaders,
@@ -397,8 +399,9 @@ export default function DetailedInfoWidget({
 			style={{
 				position: 'absolute',
 				top,
-				left: '50%',
-				transform: 'translateX(-50%)',
+				...(left !== undefined
+					? { left }
+					: { left: '50%', transform: 'translateX(-50%)' }),
 				width: innerWidth + (padding * 2), // 314 + 6 + 6 = 326
 				height: totalHeight,
 				zIndex: 50,

@@ -16,11 +16,13 @@ interface CaptureReportWidgetProps {
   viewX: number;
   viewY: number;
   viewScale: number;
+  /** Левый верх canvas карты в координатах viewport (getBoundingClientRect), если карта не на весь экран. */
+  canvasScreenOffset?: { left: number; top: number };
   onIconShow?: () => void; // Вызывается перед закрытием для показа иконки на карте
   onClose: () => void;
 }
 
-export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, onIconShow, onClose }: CaptureReportWidgetProps): ReactElement {
+export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, canvasScreenOffset, onIconShow, onClose }: CaptureReportWidgetProps): ReactElement {
   const { t } = useTranslation();
   const [imageScale, setImageScale] = useState(0);
   const [shrinkToTile, setShrinkToTile] = useState(false);
@@ -80,8 +82,10 @@ export default function CaptureReportWidget({ type, apiX, apiY, tileWidth, tileH
     const UI_ICON_OFFSET_Y_FACTOR = 0.12;
     const offsetY = -(tileHeight * UI_ICON_OFFSET_Y_FACTOR) * viewScale;
     
-    return { x: screenX, y: screenY + offsetY };
-  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale]);
+    const ox = canvasScreenOffset?.left ?? 0;
+    const oy = canvasScreenOffset?.top ?? 0;
+    return { x: screenX + ox, y: screenY + offsetY + oy };
+  }, [apiX, apiY, tileWidth, tileHeight, rows, viewX, viewY, viewScale, canvasScreenOffset?.left, canvasScreenOffset?.top]);
 
   // Функция для скипа к финальной фазе анимации
   const skipToShrink = React.useCallback(() => {

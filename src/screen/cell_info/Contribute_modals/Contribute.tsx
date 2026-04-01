@@ -7,7 +7,6 @@ import { Button, ScrollPanel } from '../../../shared/widgets';
 import { ModalContainer } from '../../../shared/widgets/containers';
 import { DetailedInfoWidget } from '../../../shared/widgets/info';
 import { GoalProgress } from '../../../shared/widgets/progress';
-import { initiateTileUpgrade } from '../../../api/game';
 import { useTranslation } from '../../../localization';
 import { getLocalizedZone } from '../../../utils/zoneLocalization';
 
@@ -33,42 +32,12 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 	const ownerName = faction?.owner_name ?? t('map/tile_info/unknown');
 	const territory = getLocalizedZone(tile.zone, t);
 	const level = tile.level?.toString() ?? '1';
-	const [isLoading, setIsLoading] = useState(false);
-	
 	// Стоимость: сервер + resolveTileUpgradeGoldCost (нет поля или «залипшая» цена прошлого уровня)
 	const upgradeCost = resolveTileUpgradeGoldCost(tile);
 	
-	const handleInitiateUpgrade = async () => {
-		if (isLoading) return;
-		
-		setIsLoading(true);
+	const goToDonation = () => {
 		onSetNotification?.(null);
-		try {
-			// console.log(`🔧 Initiating upgrade for tile ${tile.id}...`);
-			await initiateTileUpgrade(tile.id);
-			// console.log('✅ Upgrade initiated successfully');
-			// Переходим дальше только при успехе (иначе модалка "пропадает" и UX ломается)
-			navigate('donation');
-	} catch (error) {
-		console.error('❌ Failed to initiate upgrade:', error);
-		const errorMsg = error instanceof Error ? error.message : String(error);
-		
-		// Определяем понятное сообщение в зависимости от типа ошибки
-		let userMessage = t('notifications/map/initiate_failed');
-		if (errorMsg.includes('Level higher than capital')) {
-			userMessage = t('notifications/map/level_higher_than_capital');
-		} else if (errorMsg.includes('Neighbors upgrade in progress')) {
-			userMessage = t('notifications/map/neighbors_upgrading');
-		} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
-			userMessage = t('notifications/map/not_enough_gold');
-		} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
-			userMessage = t('notifications/map/upgrade_time_expired');
-		}
-		
-		onSetNotification?.({ text: userMessage, palette: 'red' });
-	} finally {
-		setIsLoading(false);
-	}
+		navigate('donation');
 	};
 	
 	// Увеличиваем заголовок на 4px для русского, как в модалке Захват клетки
@@ -144,7 +113,7 @@ export default function TileModal_Contribute({ tile, factions, onClose, navigate
 						text={t('map/contribute/button_contribute_gold')} 
 						top={369} 
 						left={-2} 
-						onClick={handleInitiateUpgrade}
+						onClick={goToDonation}
 						palette="green"
 					/>
 				</div>

@@ -39,6 +39,9 @@ interface TileModalDonationProps {
 	maxGoal?: number;
 	timeLeft?: number; // Время в секундах до завершения улучшения
 	isActiveUpgrade?: boolean; // Флаг, что это активное улучшение (для изменения текста кнопки)
+	/** Первый клик по «start funding» должен вызвать initiate на сервере до раскрытия модалки. */
+	awaitingTileUpgradeInit?: boolean;
+	onStartTileUpgrade?: () => Promise<void>;
 	onOpenGoldContribution?: () => void;
 	contributors?: TileUpgradeContributor[]; // Список топ донатеров
 	notification?: { text: string; palette: 'green' | 'red' } | null;
@@ -50,9 +53,24 @@ interface TileModalDonationProps {
 }
 
 const INNER_CONTAINER_TOP = 429;
-const FUTURE_BONUSES_TOP_INNER = 186 - 134 - 2;
-const FUTURE_BONUSES_HEIGHT = 134;
-const DONORS_CONTAINER_GAP = 8;
+const FUTURE_BONUSES_TOP_INNER = 50; // отступ AdditionalRectangle от верха InnerContainer
+
+/** Высота AdditionalRectangle в зависимости от контента.
+ *  Шаг между строками (top-to-top) = 26px; такой же отступ снизу последней строки. */
+function calcAdditionalRectHeight(hasSecondLine: boolean, nextHp: number | null | undefined): number {
+	const lastLineTop = nextHp != null
+		? (hasSecondLine ? 98 : 72)
+		: (hasSecondLine ? 72 : 46);
+	return lastLineTop + 36;
+}
+
+/** Высота InnerContainer = отступ до AdditionalRectangle + высота AdditionalRectangle + 2px зазор снизу */
+function calcInnerContainerHeight(hasSecondLine: boolean, nextHp: number | null | undefined): number {
+	return FUTURE_BONUSES_TOP_INNER + calcAdditionalRectHeight(hasSecondLine, nextHp) + 2;
+}
+
+const FUTURE_BONUSES_HEIGHT = 134; // оставляем для DONORS_CONTAINER_TOP (legacy, не влияет на вёрстку)
+const DONORS_CONTAINER_GAP = -18;
 const DONORS_CONTAINER_TOP = INNER_CONTAINER_TOP + FUTURE_BONUSES_TOP_INNER + FUTURE_BONUSES_HEIGHT + DONORS_CONTAINER_GAP;
 const GOAL_TO_DONORS_GAP = 12;
 const GOAL_TEXT_HEIGHT = 20;
@@ -61,7 +79,7 @@ const BUTTON_BOTTOM_OFFSET = 16;
 const DONORS_HEADER_HEIGHT = 44;
 const MODAL_BORDER_COMPENSATION = 4;
 /** Высота модалки в стадии 0 (до раскрытия блока доноров) */
-const COLLAPSED_MODAL_OUTER_HEIGHT = 725;
+const COLLAPSED_MODAL_OUTER_HEIGHT = 699;
 /** Синхронно с `ModalContainer` heightTransitionDuration={0.5} — сначала рост модалки/скролла, потом слайд «топ доноров» */
 const DONATION_EXPAND_ANIMATION_MS = 500;
 const SCROLL_PANEL_SIZE_TRANSITION = 'bottom 0.5s ease-in-out, height 0.5s ease-in-out';
@@ -153,13 +171,15 @@ function InnerContainer({
 	progress: number;
 	offsetTop?: number;
 }): ReactElement {
+	const hasSecondLine = earningsBoost != null || incomeBoost != null;
+	const innerContainerHeight = calcInnerContainerHeight(hasSecondLine, nextHp);
 	return (
 		<div style={{
 			position: 'absolute',
 			top: INNER_CONTAINER_TOP - offsetTop,
 			left: 16,
 			width: 326,
-			height: 186,
+			height: innerContainerHeight,
 			background: colors.blue_light_bright_container,
 			borderRadius: 11,
 			border: `1px solid ${colors.black}`,
@@ -338,13 +358,14 @@ function NextHpText({ hp, top = 98 }: { hp: number | null | undefined; top?: num
 // Дополнительный прямоугольник
 function AdditionalRectangle({ upgradeTime, incomeBoost, earningsBoost, nextHp }: { upgradeTime: string; incomeBoost: number | null | undefined; earningsBoost: number | null | undefined; nextHp: number | null | undefined }): ReactElement {
 	const hasSecondLine = earningsBoost != null || incomeBoost != null;
+	const containerHeight = calcAdditionalRectHeight(hasSecondLine, nextHp);
 	return (
 		<div style={{
 			position: 'absolute',
 			top: FUTURE_BONUSES_TOP_INNER,
 			left: 0,
 			width: 324,
-			height: 134,
+			height: containerHeight,
 			background: colors.blue_container,
 			borderRadius: '0 0 10px 10px',
 			border: 'none',
@@ -448,8 +469,8 @@ function SecondInnerContainer({
         <div style={{
             position: 'absolute',
             top: DONORS_CONTAINER_TOP - offsetTop,
-            left: 15,
-            width: 328,
+            left: 16,
+            width: 326,
             height: 222,
             overflow: 'hidden',
             zIndex: 40,
@@ -725,6 +746,8 @@ export default function TileModalDonation({
 	maxGoal = 1000,
 	timeLeft = 0,
 	isActiveUpgrade = false,
+	awaitingTileUpgradeInit = false,
+	onStartTileUpgrade,
 	onOpenGoldContribution,
 	contributors = [],
 	notification,
@@ -773,6 +796,7 @@ export default function TileModalDonation({
 	const expandedStage2ModalHeight = expandedStage2ContentHeight + CONTENT_TOP_OFFSET + MODAL_BORDER_COMPENSATION + 8;
 	const [buttonMode, setButtonMode] = React.useState<1 | 2>(isGoalReached ? 2 : 1);
     const [isTextSwapped, setIsTextSwapped] = React.useState(isGoalReached);
+	const [isStartingTileUpgrade, setIsStartingTileUpgrade] = React.useState(false);
 	const [timeRemaining, setTimeRemaining] = React.useState(timeLeft);
 	const territory = getLocalizedZone((tileData?.zone ?? mineData?.zone ?? 'WEST'), t);
 
@@ -943,7 +967,25 @@ export default function TileModalDonation({
 		};
 	}, []);
 
-	const handleButtonClick = () => {
+	const handleButtonClick = async () => {
+		// Старт апгрейда с сервера до раскрытия (поток Contribute → Donation без TILE_UPGRADE в events).
+		if (
+			modalSizeStage === 0 &&
+			donorAnimPhase === 0 &&
+			awaitingTileUpgradeInit &&
+			onStartTileUpgrade
+		) {
+			if (isStartingTileUpgrade) return;
+			setIsStartingTileUpgrade(true);
+			try {
+				await onStartTileUpgrade();
+			} catch {
+				setIsStartingTileUpgrade(false);
+				return;
+			}
+			setIsStartingTileUpgrade(false);
+		}
+
 		// Повторный клик во время анимации: не перезапускать таймеры — сразу финальное состояние и следующая модалка
 		if (modalSizeStage !== 0 || donorAnimPhase > 0) {
 			if (donateSlideDelayTimeoutRef.current != null) {
@@ -1044,8 +1086,9 @@ export default function TileModalDonation({
 							}}
 						>
 						<TimeWithBg top={70 - CONTENT_TOP_OFFSET} left={16} hours={hours} minutes={minutes} seconds={seconds} />
-						<DetailedInfoWidget
-							top={132 - CONTENT_TOP_OFFSET}
+					<DetailedInfoWidget
+						top={132 - CONTENT_TOP_OFFSET}
+						left={16}
 							tileData={tileData}
 							mineData={mineData}
 							isCapital={isCapital}
@@ -1136,10 +1179,12 @@ export default function TileModalDonation({
 							</div>
 						) : (
 							<button 
+								type="button"
+								disabled={buttonMode === 1 && isStartingTileUpgrade}
 								onMouseDown={() => setIsPressed(true)}
 								onMouseUp={() => setIsPressed(false)}
 								onMouseLeave={() => setIsPressed(false)}
-								onClick={buttonMode === 1 ? handleButtonClick : onOpenGoldContribution}
+								onClick={buttonMode === 1 ? () => { void handleButtonClick(); } : onOpenGoldContribution}
 								style={{
 									position: 'absolute',
 									bottom: BUTTON_BOTTOM_OFFSET,
@@ -1152,7 +1197,8 @@ export default function TileModalDonation({
 									display: 'flex',
 									alignItems: 'center',
 									justifyContent: 'center',
-									cursor: 'pointer',
+									cursor: buttonMode === 1 && isStartingTileUpgrade ? 'wait' : 'pointer',
+									opacity: buttonMode === 1 && isStartingTileUpgrade ? 0.85 : 1,
 									overflow: 'hidden',
 									outline: 'none',
 									zIndex: 50,
@@ -1216,26 +1262,26 @@ export default function TileModalDonation({
 											letterSpacing: '0px',
 											zIndex: 1,
 										} as React.CSSProperties}>
-											{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
-										</div>
-										{/* Fill слой */}
-										<div style={{
-											...BoldTitle(),
-											fontSize: 'calc(var(--font-size-button) + 6px)',
-											position: 'absolute',
-											top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
-											left: '50%',
-											transform: 'translate(-50%, -50%)',
-											whiteSpace: 'nowrap',
-											transition: 'top 1s ease-in-out, transform 1s ease-in-out',
-											color: colors.white,
-											WebkitTextStroke: '0 transparent',
-											textStroke: '0 transparent',
-											textShadow: 'none',
-											letterSpacing: '0px',
-											zIndex: 2,
-										} as React.CSSProperties}>
-											{isActiveUpgrade ? t('map/donation/button_donate') : t('map/donation/button_start_funding')}
+										{t('map/donation/button_donate')}
+									</div>
+									{/* Fill слой */}
+									<div style={{
+										...BoldTitle(),
+										fontSize: 'calc(var(--font-size-button) + 6px)',
+										position: 'absolute',
+										top: isTextSwapped ? 'calc(50% + 74px)' : '50%',
+										left: '50%',
+										transform: 'translate(-50%, -50%)',
+										whiteSpace: 'nowrap',
+										transition: 'top 1s ease-in-out, transform 1s ease-in-out',
+										color: colors.white,
+										WebkitTextStroke: '0 transparent',
+										textStroke: '0 transparent',
+										textShadow: 'none',
+										letterSpacing: '0px',
+										zIndex: 2,
+									} as React.CSSProperties}>
+										{t('map/donation/button_donate')}
 										</div>
 									</>
 									

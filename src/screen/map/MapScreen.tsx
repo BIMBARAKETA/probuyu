@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useCallback, Suspense, lazy } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, Suspense, lazy } from 'react';
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
-import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchMineDetails, fetchTileDetails, getTileUpgradeGoldCostForLevel, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type MineDetailsResponse, type TileDetailsResponse } from '../../api/map';
-import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse } from '../../api/game';
+import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchMineDetails, fetchTileDetails, getTileMaxHp, getTileUpgradeDurationSeconds, getTileUpgradeGoldCostForLevel, resolveTileUpgradeGoldCost, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type MineDetailsResponse, type TileDetailsResponse } from '../../api/map';
+import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse, initiateTileUpgrade } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
@@ -67,6 +67,7 @@ import CoalitionsScreen from '../main_menu/coalitions/CoalitionsScreen';
 import TasksScreen from '../main_menu/tasks/tasks_screen';
 import Season7Modal from '../main_menu/season7/Season7Modal';
 import TopBar from './widgets/TopBar';
+import GoToCapitalButton, { useMyCapitalHex } from './widgets/GoToCapitalButton';
 import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south/lvl_1.webp';
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
@@ -90,12 +91,44 @@ interface SelectedTileState {
 	capitalFactionId?: string; // ID фракции для столицы
 }
 
+function buildPlaceholderTileUpgradeStatus(tile: ApiTile): TileUpgradeStatus {
+	return {
+		tile_id: tile.id,
+		target_level: (tile.level ?? 1) + 1,
+		gold_cost: resolveTileUpgradeGoldCost(tile),
+		gold_collected: 0,
+		duration: 3600,
+		time_left: 0,
+		status: 'pending',
+		contributions: [],
+	};
+}
+
 let renderCount = 0;
 const prevStateRef = { current: {} as any };
 
 // Константа для размера плитки фона тумана войны (мелкость)
 // Чем меньше значение, тем мельче будет паттерн
-const FOG_BG_TILE_SIZE = 500; // пикселей
+const FOG_BG_TILE_SIZE = 1000; // пикселей
+/** Размытие нижнего слоя мозаики — смягчает швы между плитками */
+const FOG_MOSAIC_EDGE_BLUR_PX = 24;
+/** Прозрачность верхнего «резкого» слоя (остальное даёт размытый подслой) */
+const FOG_MOSAIC_SHARP_OPACITY = 0.78;
+/** Перекрытие каждой плитки с соседними (пикселей на каждую сторону) */
+const FOG_MOSAIC_OVERLAP_PX = 40;
+/** Ширина зоны градиентного fade у резкого слоя (пикселей от физического края внутрь плитки).
+ *  Должна быть > OVERLAP_PX, чтобы fade заходил внутрь центра плитки и переход был плавным. */
+const FOG_MOSAIC_EDGE_FADE_PX = 80;
+
+/** Верх карты: TopBar (`122px + safe-area-top`). */
+const MAP_SCREEN_CANVAS_TOP = 'calc(122px + var(--safe-area-top))';
+/**
+ * Низ canvas (fixed к viewport): до верха непрозрачной панели навигации.
+ * В портале: полоса 34px (`GlobalMainMenuFooter`) + панель 60px (`MainMenuFooter`, `bottom: 34`).
+ * Плюс safe-area-bottom — т.к. футер внутри #root с padding, а canvas привязан к краю viewport.
+ * 18px `paddingTop` у футера — над панелью, в отступ снизу для canvas не входит.
+ */
+const MAP_SCREEN_CANVAS_BOTTOM = 'calc(94px + var(--safe-area-bottom))';
 
 export default function MapScreen() {
 	renderCount++;
@@ -165,7 +198,11 @@ export default function MapScreen() {
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const fogBackgroundHostRef = useRef<HTMLDivElement | null>(null);
 	const fogBackgroundRafRef = useRef<number | null>(null);
-	const fogBackgroundPendingViewportRef = useRef<{ x: number; y: number; scale: number } | null>(null);
+	const fogBackgroundPendingViewportRef = useRef<{ x: number; y: number; scale: number }>({ x: 0, y: 0, scale: 1 });
+	const fogCanvasRef = useRef<HTMLCanvasElement | null>(null);
+	const fogImageRef = useRef<HTMLImageElement | null>(null);
+	/** Кешированная плитка с градиентным fade на краях (пересоздаётся при изменении drawSize) */
+	const fogSharpTileRef = useRef<{ canvas: OffscreenCanvas; drawSize: number } | null>(null);
 
 	// Track which "map reload generation" has already reached ready, so switching back to MAP
 	// doesn't flash the Loading screen again.
@@ -194,6 +231,8 @@ export default function MapScreen() {
 	const [creating, setCreating] = useState<boolean>(false);
 	const [createError, setCreateError] = useState<string>('');
 	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
+	/** Тайл: открыли donation из Contribute до вызова initiate — первый клик «start funding» запускает апгрейд. */
+	const [tileDonationAwaitingInit, setTileDonationAwaitingInit] = useState(false);
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
 	
 	// Immunity state for displaying correct icons (win/lose) on the map
@@ -214,6 +253,27 @@ export default function MapScreen() {
 		key: string;
 	}>>([]);
 	const [mapViewport, setMapViewport] = useState<{ x: number; y: number; scale: number }>({ x: 0, y: 0, scale: 1 });
+	const mapCanvasWrapRef = useRef<HTMLDivElement | null>(null);
+	const [mapCanvasScreenOffset, setMapCanvasScreenOffset] = useState({ left: 0, top: 0, width: 0, height: 0 });
+	const [focusCapitalRequestId, setFocusCapitalRequestId] = useState(0);
+
+	useLayoutEffect(() => {
+		const el = mapCanvasWrapRef.current;
+		if (!el) return;
+		const sync = () => {
+			const r = el.getBoundingClientRect();
+			setMapCanvasScreenOffset({ left: r.left, top: r.top, width: r.width, height: r.height });
+		};
+		sync();
+		const ro = new ResizeObserver(sync);
+		ro.observe(el);
+		window.addEventListener('resize', sync);
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', sync);
+		};
+	}, []);
+
 	const tilesRef = useRef<ApiTile[]>([]);
 	const minesRef = useRef<ApiMine[]>([]);
 	const eventsRef = useRef<ApiEvent[]>([]);
@@ -1021,6 +1081,7 @@ export default function MapScreen() {
 
 			// Reset upgradeStatus when leaving immunity flow unless we explicitly open donation.
 			setUpgradeStatus(null);
+			setTileDonationAwaitingInit(false);
 			setNotification(null);
 
 			// MINE: if ours -> open the same modal flow as on click (mine_info / donation if upgrade event exists).
@@ -1067,15 +1128,18 @@ export default function MapScreen() {
 							try {
 								const status = await getTileUpgradeStatus(latestTile.id);
 								if (!status) {
+									setTileDonationAwaitingInit(false);
 									setSelected({ tile: latestTile, mineId: undefined });
 									setModalType('contribute');
 									return;
 								}
 								setUpgradeStatus(status);
+								setTileDonationAwaitingInit(false);
 								setSelected({ tile: latestTile, mineId: undefined });
 								setModalType('donation');
 							} catch (err) {
 								console.error('❌ Failed to fetch tile upgrade status for post-immunity donation modal:', err);
+								setTileDonationAwaitingInit(false);
 								setSelected({ tile: latestTile, mineId: undefined });
 								setModalType('contribute');
 							}
@@ -1083,6 +1147,7 @@ export default function MapScreen() {
 						return;
 					}
 
+				setTileDonationAwaitingInit(false);
 				setSelected({ tile: latestTile, mineId: undefined });
 				setModalType('contribute');
 				return;
@@ -1949,21 +2014,23 @@ useEffect(() => {
 			const serverTime = Math.floor(Date.now() / 1000);
 			const timeRemaining = Math.max(0, data.end_time - serverTime);
 			
-			// Create upgrade event with real data from WebSocket
-			const newEvent: ApiEvent = {
-				tile_id: data.mine_id, // Для шахт используем mine_id
-				x: data.x,
-				y: data.y,
-				type: 'MINE_UPGRADE',
-				initiator_faction_id: message.faction_id,
-				end_time: data.end_time, // Unix timestamp в секундах
-				goal: data.gold_cost,
-				progress: data.gold_collected,
-				time_remaining: timeRemaining,
-				next_level_hp: (data as any).next_level_hp ?? null,
-				next_earnings_per_minute: (data as any).next_earnings_per_minute ?? null,
-				build_duration: (data as any).build_duration ?? null,
-			};
+		// Create upgrade event with real data from WebSocket
+		const newEvent: ApiEvent = {
+			tile_id: data.mine_id, // Для шахт используем mine_id
+			x: data.x,
+			y: data.y,
+			type: 'MINE_UPGRADE',
+			initiator_faction_id: message.faction_id,
+			end_time: data.end_time,
+			goal: data.gold_cost,
+			progress: data.gold_collected,
+			gold_collected: data.gold_collected,
+			gold_cost: data.gold_cost,
+			time_remaining: timeRemaining,
+			next_level_hp: (data as any).next_level_hp ?? null,
+			next_earnings_per_minute: (data as any).next_earnings_per_minute ?? null,
+			build_duration: (data as any).build_duration ?? null,
+		};
 			
 		setEvents(prevEvents => [...prevEvents, newEvent]);
 	},
@@ -1995,26 +2062,28 @@ useEffect(() => {
 
 			setEvents(prevEvents => {
 				const idx = prevEvents.findIndex(e => e.tile_id === data.mine_id && e.type === 'MINE_UPGRADE');
-				const prev = idx >= 0 ? prevEvents[idx] : null;
-				const goal = Number(prev?.goal ?? 1);
-				const next: ApiEvent = {
-					...(prev ?? ({} as any)),
-					tile_id: data.mine_id,
-					x: (data as any).x ?? prev?.x,
-					y: (data as any).y ?? prev?.y,
-					type: 'MINE_UPGRADE',
-					initiator_faction_id: message.faction_id ?? prev?.initiator_faction_id ?? '',
-					end_time: endTime || (prev?.end_time as any),
-					time_remaining: endTime ? timeRemaining : (prev?.time_remaining ?? 0),
-					// Прогресс доната полностью собран
-					goal,
-					progress: goal,
-					// Новые поля могут прийти в FUNDED — сохраняем, но не затираем, если их нет
-					build_duration: (data as any).build_duration ?? prev?.build_duration ?? null,
-					next_level_hp: (data as any).next_level_hp ?? prev?.next_level_hp ?? null,
-					next_earnings_per_minute:
-						(data as any).next_earnings_per_minute ?? prev?.next_earnings_per_minute ?? null,
-				};
+			const prev = idx >= 0 ? prevEvents[idx] : null;
+			const goal = Number(prev?.goal ?? prev?.gold_cost ?? 1);
+			const next: ApiEvent = {
+				...(prev ?? ({} as any)),
+				tile_id: data.mine_id,
+				x: (data as any).x ?? prev?.x,
+				y: (data as any).y ?? prev?.y,
+				type: 'MINE_UPGRADE',
+				initiator_faction_id: message.faction_id ?? prev?.initiator_faction_id ?? '',
+				end_time: endTime || (prev?.end_time as any),
+				time_remaining: endTime ? timeRemaining : (prev?.time_remaining ?? 0),
+				// Прогресс доната полностью собран
+				goal,
+				progress: goal,
+				gold_collected: goal,
+				gold_cost: goal,
+				// Новые поля могут прийти в FUNDED — сохраняем, но не затираем, если их нет
+				build_duration: (data as any).build_duration ?? prev?.build_duration ?? null,
+				next_level_hp: (data as any).next_level_hp ?? prev?.next_level_hp ?? null,
+				next_earnings_per_minute:
+					(data as any).next_earnings_per_minute ?? prev?.next_earnings_per_minute ?? null,
+			};
 
 				if (idx >= 0) {
 					const copy = [...prevEvents];
@@ -2423,20 +2492,22 @@ useEffect(() => {
 			const timeRemaining = Math.max(0, data.end_time - serverTime);
 			// console.log(`  - Time remaining: ${timeRemaining} seconds`);
 			
-		// Create upgrade event with real data from WebSocket
-		const newEvent: ApiEvent = {
-			tile_id: data.tile_id,
-			x: data.x,
-			y: data.y,
-			type: 'TILE_UPGRADE',
-			initiator_faction_id: message.faction_id,
-			end_time: data.end_time, // Unix timestamp в секундах
-			goal: data.gold_cost,
-			progress: data.gold_collected,
-			time_remaining: timeRemaining,
-			next_level_hp: (data as any).next_level_hp ?? null,
-			build_duration: (data as any).build_duration ?? null,
-		};
+	// Create upgrade event with real data from WebSocket
+	const newEvent: ApiEvent = {
+		tile_id: data.tile_id,
+		x: data.x,
+		y: data.y,
+		type: 'TILE_UPGRADE',
+		initiator_faction_id: message.faction_id,
+		end_time: data.end_time,
+		goal: data.gold_cost,
+		progress: data.gold_collected,
+		gold_collected: data.gold_collected,
+		gold_cost: data.gold_cost,
+		time_remaining: timeRemaining,
+		next_level_hp: (data as any).next_level_hp ?? null,
+		build_duration: (data as any).build_duration ?? null,
+	};
 			
 			// console.log(`  - Adding upgrade event at (${newEvent.x}, ${newEvent.y})`);
 			// console.log(`  - Progress: ${newEvent.progress}/${newEvent.goal}`);
@@ -2451,14 +2522,16 @@ useEffect(() => {
 		setEvents(prevEvents => {
 			const existingEventIndex = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE');
 				
-				if (existingEventIndex >= 0) {
-					// Update existing event with new progress
-					const updatedEvents = [...prevEvents];
-					updatedEvents[existingEventIndex] = {
-						...updatedEvents[existingEventIndex],
-						progress: data.gold_collected,
-						goal: data.gold_cost
-					};
+			if (existingEventIndex >= 0) {
+				// Update existing event with new progress
+				const updatedEvents = [...prevEvents];
+				updatedEvents[existingEventIndex] = {
+					...updatedEvents[existingEventIndex],
+					progress: data.gold_collected,
+					goal: data.gold_cost,
+					gold_collected: data.gold_collected,
+					gold_cost: data.gold_cost,
+				};
 					// console.log(`  - Updated upgrade progress: ${data.gold_collected}/${data.gold_cost} (${Math.round(data.gold_collected / data.gold_cost * 100)}%)`);
 					return updatedEvents;
 				} else {
@@ -2479,23 +2552,25 @@ useEffect(() => {
 				setEvents(prevEvents => {
 					const idx = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE');
 					const prev = idx >= 0 ? prevEvents[idx] : null;
-					const goal = Number(prev?.goal ?? 1);
-					const next: ApiEvent = {
-						...(prev ?? ({} as any)),
-						tile_id: data.tile_id,
-						x: (data as any).x ?? prev?.x,
-						y: (data as any).y ?? prev?.y,
-						type: 'TILE_UPGRADE',
-						initiator_faction_id: (message as any)?.faction_id ?? prev?.initiator_faction_id ?? '',
-						end_time: endTime || (prev?.end_time as any),
-						time_remaining: endTime ? timeRemaining : (prev?.time_remaining ?? 0),
-						// Прогресс доната полностью собран
-						goal,
-						progress: goal,
-						// Новые поля могут прийти в FUNDED — сохраняем, но не затираем, если их нет
-						build_duration: (data as any).build_duration ?? prev?.build_duration ?? null,
-						next_level_hp: (data as any).next_level_hp ?? prev?.next_level_hp ?? null,
-					};
+				const goal = Number(prev?.goal ?? prev?.gold_cost ?? 1);
+				const next: ApiEvent = {
+					...(prev ?? ({} as any)),
+					tile_id: data.tile_id,
+					x: (data as any).x ?? prev?.x,
+					y: (data as any).y ?? prev?.y,
+					type: 'TILE_UPGRADE',
+					initiator_faction_id: (message as any)?.faction_id ?? prev?.initiator_faction_id ?? '',
+					end_time: endTime || (prev?.end_time as any),
+					time_remaining: endTime ? timeRemaining : (prev?.time_remaining ?? 0),
+					// Прогресс доната полностью собран
+					goal,
+					progress: goal,
+					gold_collected: goal,
+					gold_cost: goal,
+					// Новые поля могут прийти в FUNDED — сохраняем, но не затираем, если их нет
+					build_duration: (data as any).build_duration ?? prev?.build_duration ?? null,
+					next_level_hp: (data as any).next_level_hp ?? prev?.next_level_hp ?? null,
+				};
 
 					if (idx >= 0) {
 						const copy = [...prevEvents];
@@ -2606,25 +2681,29 @@ useEffect(() => {
 		if (!endTime) return;
 		const serverTime = Number((data as any).server_time ?? Math.floor(Date.now() / 1000));
 		const timeRemaining = Math.max(0, Number(endTime) - serverTime);
-		const goal = Number((data as any).goal ?? (data as any).gold_cost ?? 0);
-		const progress = Number((data as any).progress ?? (data as any).gold_collected ?? 0);
+	const goal = Number((data as any).goal ?? (data as any).gold_cost ?? 0);
+	const progress = Number((data as any).progress ?? (data as any).gold_collected ?? 0);
+	const goldCollected = Number((data as any).gold_collected ?? progress);
+	const goldCost = Number((data as any).gold_cost ?? goal);
 
-		setEvents(prevEvents => {
-			const idx = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE');
-			const next: ApiEvent = {
-				...(idx >= 0 ? prevEvents[idx] : ({} as any)),
-				tile_id: data.tile_id,
-				x: (data as any).x ?? (idx >= 0 ? (prevEvents[idx] as any).x : undefined),
-				y: (data as any).y ?? (idx >= 0 ? (prevEvents[idx] as any).y : undefined),
-				type: 'TILE_UPGRADE',
-				initiator_faction_id: message.faction_id,
-				end_time: Number(endTime),
-				goal,
-				progress,
-				time_remaining: timeRemaining,
-				next_level_hp: (data as any).next_level_hp ?? (idx >= 0 ? (prevEvents[idx] as any).next_level_hp : null),
-				build_duration: (data as any).build_duration ?? (idx >= 0 ? (prevEvents[idx] as any).build_duration : null),
-			};
+	setEvents(prevEvents => {
+		const idx = prevEvents.findIndex(e => e.tile_id === data.tile_id && e.type === 'TILE_UPGRADE');
+		const next: ApiEvent = {
+			...(idx >= 0 ? prevEvents[idx] : ({} as any)),
+			tile_id: data.tile_id,
+			x: (data as any).x ?? (idx >= 0 ? (prevEvents[idx] as any).x : undefined),
+			y: (data as any).y ?? (idx >= 0 ? (prevEvents[idx] as any).y : undefined),
+			type: 'TILE_UPGRADE',
+			initiator_faction_id: message.faction_id,
+			end_time: Number(endTime),
+			goal,
+			progress,
+			gold_collected: goldCollected,
+			gold_cost: goldCost,
+			time_remaining: timeRemaining,
+			next_level_hp: (data as any).next_level_hp ?? (idx >= 0 ? (prevEvents[idx] as any).next_level_hp : null),
+			build_duration: (data as any).build_duration ?? (idx >= 0 ? (prevEvents[idx] as any).build_duration : null),
+		};
 			if (idx >= 0) {
 				const copy = [...prevEvents];
 				copy[idx] = next;
@@ -3584,6 +3663,10 @@ useEffect(() => {
 	// Размер карты фиксированный: 50x100 (см. FOG_OF_WAR_IMPLEMENTATION.md).
 	const cols = 50;
 	const rows = 100;
+	const mapTileWidth = 62;
+	const mapTileHeight = 41;
+
+	const myCapitalHex = useMyCapitalHex(clientFactionId, factions, tiles);
 
 	// Battle event helper functions
 	const getBattleEventForTile = useCallback((tileId: string) => {
@@ -4213,17 +4296,21 @@ useEffect(() => {
 				try {
 					const status = await getTileUpgradeStatus(tile.id);
 					if (!status) {
+						setTileDonationAwaitingInit(false);
 						setModalType('contribute');
 					} else {
 						setUpgradeStatus(status);
+						setTileDonationAwaitingInit(false);
 						setModalType('donation'); // Открываем модальное окно Donation с реальными данными
 					}
 				} catch (error) {
 					console.error('❌ Failed to fetch upgrade status:', error);
+					setTileDonationAwaitingInit(false);
 					setModalType('donation'); // Открываем модальное окно даже если запрос не удался
 				}
 			} else {
 				// console.log('  -> No active TILE_UPGRADE event, opening CONTRIBUTE TO TILE modal.');
+				setTileDonationAwaitingInit(false);
 				setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
 			}
 		} else {
@@ -4560,27 +4647,116 @@ useEffect(() => {
 
 	if (status === 'error') return <ErrorView message={error} onRetry={() => window.location.reload()} />;
 
-	// Стили для мозаичного фона тумана войны
-	const fogBackgroundStyle = {
-		backgroundImage: `url(${fogBgImage})`,
-		backgroundRepeat: 'repeat' as const,
-		backgroundSize: `${FOG_BG_TILE_SIZE}px ${FOG_BG_TILE_SIZE}px`,
-		backgroundPosition: '0px 0px',
-	};
+	const syncFogMosaicBackground = useCallback(() => {
+		const canvas = fogCanvasRef.current;
+		const img = fogImageRef.current;
+		if (!canvas || !img) return;
+
+		// Подгоняем размер canvas под хост-элемент
+		const host = fogBackgroundHostRef.current;
+		if (host) {
+			const { width: hw, height: hh } = host.getBoundingClientRect();
+			const W = Math.round(hw) || canvas.width;
+			const H = Math.round(hh) || canvas.height;
+			if (canvas.width !== W) canvas.width = W;
+			if (canvas.height !== H) canvas.height = H;
+		}
+
+		const { width, height } = canvas;
+		if (!width || !height) return;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
+
+		const pending = fogBackgroundPendingViewportRef.current;
+		const wrap = mapCanvasWrapRef.current;
+		const r = wrap?.getBoundingClientRect();
+		const L = r?.left ?? 0;
+		const T = r?.top ?? 0;
+
+		const step = Math.max(1, FOG_BG_TILE_SIZE * pending.scale);
+		const OV = FOG_MOSAIC_OVERLAP_PX;
+		const drawSize = Math.round(step + OV * 2);
+
+		// Кешированная плитка с градиентным fade на краях для резкого слоя.
+		// Пересоздаём только при изменении drawSize (т.е. при значимом изменении зума).
+		if (!fogSharpTileRef.current || fogSharpTileRef.current.drawSize !== drawSize) {
+			const mc = new OffscreenCanvas(drawSize, drawSize);
+			const mctx = mc.getContext('2d')!;
+			mctx.drawImage(img, 0, 0, drawSize, drawSize);
+
+			// Стираем края с помощью gradient + destination-out → плавный fade в прозрачность.
+			// На стыке плиток остаётся только размытый подслой → сильный blur у шва.
+			mctx.globalCompositeOperation = 'destination-out';
+			const fade = Math.min(FOG_MOSAIC_EDGE_FADE_PX, drawSize / 2);
+
+			const gL = mctx.createLinearGradient(0, 0, fade, 0);
+			// Косинусный ease-in-out: медленно нарастает у края, быстро в середине, плавно заходит в центр.
+			// stop 0 = физический край (0% opacity), stop 1 = внутренняя граница fade (100% opacity).
+			// Функция: erase(t) = (1 + cos(π·t)) / 2  →  соответствующая opacity = 1 - erase(t)
+			const applyEase = (g: CanvasGradient) => {
+				g.addColorStop(0,    'rgba(0,0,0,1.00)'); // t=0   opacity=0%
+				g.addColorStop(0.25, 'rgba(0,0,0,0.85)'); // t=0.25 opacity≈15%
+				g.addColorStop(0.5,  'rgba(0,0,0,0.50)'); // t=0.5  opacity=50%
+				g.addColorStop(0.75, 'rgba(0,0,0,0.15)'); // t=0.75 opacity≈85%
+				g.addColorStop(1,    'rgba(0,0,0,0.00)'); // t=1    opacity=100%
+			};
+			applyEase(gL);
+			mctx.fillStyle = gL; mctx.fillRect(0, 0, fade, drawSize);
+
+			const gR = mctx.createLinearGradient(drawSize, 0, drawSize - fade, 0);
+			applyEase(gR);
+			mctx.fillStyle = gR; mctx.fillRect(drawSize - fade, 0, fade, drawSize);
+
+			const gT = mctx.createLinearGradient(0, 0, 0, fade);
+			applyEase(gT);
+			mctx.fillStyle = gT; mctx.fillRect(0, 0, drawSize, fade);
+
+			const gB = mctx.createLinearGradient(0, drawSize, 0, drawSize - fade);
+			applyEase(gB);
+			mctx.fillStyle = gB; mctx.fillRect(0, drawSize - fade, drawSize, fade);
+
+			fogSharpTileRef.current = { canvas: mc, drawSize };
+		}
+		const sharpTile = fogSharpTileRef.current.canvas;
+
+		// Фаза мозаики: откуда начинаются «номинальные» позиции плиток на экране
+		const phaseX = ((L - pending.x) % step + step) % step;
+		const phaseY = ((T - pending.y) % step + step) % step;
+		const firstX = phaseX - step;
+		const firstY = phaseY - step;
+
+		ctx.clearRect(0, 0, width, height);
+
+		// Слой 1: размытый (склеивает швы)
+		ctx.save();
+		ctx.filter = `blur(${FOG_MOSAIC_EDGE_BLUR_PX}px)`;
+		for (let ty = firstY; ty <= height; ty += step) {
+			for (let tx = firstX; tx <= width; tx += step) {
+				ctx.drawImage(img, tx - OV, ty - OV, drawSize, drawSize);
+			}
+		}
+		ctx.restore();
+
+		// Слой 2: резкий с gradient fade на краях (центр чёткий, края плавно исчезают)
+		ctx.save();
+		ctx.globalAlpha = FOG_MOSAIC_SHARP_OPACITY;
+		for (let ty = firstY; ty <= height; ty += step) {
+			for (let tx = firstX; tx <= width; tx += step) {
+				ctx.drawImage(sharpTile, tx - OV, ty - OV);
+			}
+		}
+		ctx.restore();
+	}, []);
 
 	const handleViewportChange = useCallback((viewport: { x: number; y: number; scale: number }) => {
+		setMapViewport(viewport);
 		fogBackgroundPendingViewportRef.current = viewport;
 		if (fogBackgroundRafRef.current !== null) return;
 		fogBackgroundRafRef.current = window.requestAnimationFrame(() => {
 			fogBackgroundRafRef.current = null;
-			const host = fogBackgroundHostRef.current;
-			const pending = fogBackgroundPendingViewportRef.current;
-			if (!host || !pending) return;
-			const bgSize = Math.max(1, FOG_BG_TILE_SIZE * pending.scale);
-			host.style.backgroundPosition = `${-pending.x}px ${-pending.y}px`;
-			host.style.backgroundSize = `${bgSize}px ${bgSize}px`;
+			syncFogMosaicBackground();
 		});
-	}, []);
+	}, [syncFogMosaicBackground]);
 
 	useEffect(() => {
 		return () => {
@@ -4590,6 +4766,29 @@ useEffect(() => {
 			}
 		};
 	}, []);
+
+	// Загружаем fogbg.webp один раз и перерисовываем canvas
+	useEffect(() => {
+		const img = new Image();
+		img.src = fogBgImage;
+		img.onload = () => {
+			fogImageRef.current = img;
+			syncFogMosaicBackground();
+		};
+	}, [syncFogMosaicBackground]);
+
+	// Перерисовываем при изменении размеров области карты или окна
+	useEffect(() => {
+		const wrap = mapCanvasWrapRef.current;
+		if (!wrap) return;
+		const ro = new ResizeObserver(() => syncFogMosaicBackground());
+		ro.observe(wrap);
+		window.addEventListener('resize', syncFogMosaicBackground);
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', syncFogMosaicBackground);
+		};
+	}, [syncFogMosaicBackground]);
 	
 	// Keep the map canvas mounted to avoid flashing the background and reinitializing WebGL
 	// when switching between tabs/screens.
@@ -4649,12 +4848,26 @@ useEffect(() => {
 		<div
 			ref={fogBackgroundHostRef}
 			style={{
+				position: 'relative',
 				height: 'calc(var(--vh, 1vh) * 100)',
 				overflow: 'hidden',
 				overscrollBehavior: 'contain',
-				...fogBackgroundStyle,
 			}}
 		>
+			{/* Мозаика тумана: canvas с перекрытием плиток на FOG_MOSAIC_OVERLAP_PX со всех сторон */}
+			<canvas
+				ref={fogCanvasRef}
+				aria-hidden
+				style={{
+					position: 'absolute',
+					inset: 0,
+					zIndex: 0,
+					pointerEvents: 'none',
+					display: 'block',
+					width: '100%',
+					height: '100%',
+				}}
+			/>
 			{/* Loading поверх всего пока карта инициализируется */}
 			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
 				<div style={{ position: 'fixed', inset: 0, zIndex: 10000 }}>
@@ -4713,12 +4926,24 @@ useEffect(() => {
 				/>
 			</div>
 
+			<div
+				ref={mapCanvasWrapRef}
+				style={{
+					position: 'fixed',
+					left: 0,
+					right: 0,
+					top: MAP_SCREEN_CANVAS_TOP,
+					bottom: MAP_SCREEN_CANVAS_BOTTOM,
+					zIndex: 1,
+					overflow: 'hidden',
+				}}
+			>
 			<HexGridCanvas
 			key={mapReloadKey}
 			cols={cols}
 			rows={rows}
-			tileWidth={62}
-			tileHeight={41}
+			tileWidth={mapTileWidth}
+			tileHeight={mapTileHeight}
 			className="map-svg"
 			apiTiles={tiles}
 			onTileClick={handleTileClick}
@@ -4739,13 +4964,29 @@ useEffect(() => {
 		isMapVisible={isMapVisible}
 		onViewportChange={handleViewportChange}
 		onRenderComplete={handleRenderComplete}
-		// onViewportChange={setMapViewport}
 		onRendererError={(err) => {
 			console.error('❌ [MapScreen] Renderer error:', err);
 			setError(err);
 			setStatus('error');
 		}}
+		focusTileRequest={
+			focusCapitalRequestId > 0 && myCapitalHex
+				? { apiX: myCapitalHex.x, apiY: myCapitalHex.y, requestId: focusCapitalRequestId }
+				: undefined
+		}
 	/>
+			<GoToCapitalButton
+				myCapitalHex={myCapitalHex}
+				mapReady={status === 'ready'}
+				mapActive={currentScreen === 'MAP' && !showChat}
+				canvasOffset={mapCanvasScreenOffset}
+				viewport={mapViewport}
+				rows={rows}
+				tileWidth={mapTileWidth}
+				tileHeight={mapTileHeight}
+				onRequestFocus={() => setFocusCapitalRequestId((n) => n + 1)}
+			/>
+			</div>
 					
 					{/* NotifyBanner перенесён в конец компонента для z-index поверх модалок */}
 					
@@ -4778,6 +5019,7 @@ useEffect(() => {
 								viewX={mapViewport.x}
 								viewY={mapViewport.y}
 								viewScale={mapViewport.scale}
+								canvasScreenOffset={mapCanvasScreenOffset}
 								onIconShow={() => {
 									console.log(`🎭 [CaptureReport] onIconShow called (but icon will be shown on close)`);
 									
@@ -4851,28 +5093,11 @@ useEffect(() => {
 				}} 
 				role={role}
           navigate={(next) => {
-					// ВАЖНО: при переходе в donation нужно сначала получить upgradeStatus,
-					// иначе модалка "исчезает" (условие рендера: modalType === 'donation' && upgradeStatus).
+					// Donation рендерится при upgradeStatus: плейсхолдер + флаг — initiate по первому клику в модалке.
 					if (next === 'donation' && selected.tile) {
-						(async () => {
-							try {
-								const status = await getTileUpgradeStatus(selected.tile!.id);
-								if (!status) {
-									setModalType('contribute');
-									return;
-								}
-								setUpgradeStatus(status);
-								setModalType('donation');
-						} catch (err) {
-							console.error('❌ Failed to fetch upgrade status for donation modal:', err);
-							setNotification({
-								text: t('notifications/map/load_upgrade_failed'),
-								palette: 'red',
-							});
-								// Остаемся в текущей модалке, не закрываем.
-								setModalType('contribute');
-							}
-						})();
+						setUpgradeStatus(buildPlaceholderTileUpgradeStatus(selected.tile));
+						setTileDonationAwaitingInit(true);
+						setModalType('donation');
 						return;
 					}
 					setModalType(next as any);
@@ -5515,6 +5740,7 @@ useEffect(() => {
 								return;
 							}
 							setUpgradeStatus(status as any);
+							setTileDonationAwaitingInit(false);
 						} else if (selected.tile) {
 							const status = await getTileUpgradeStatus(selected.tile.id);
 							if (!status) {
@@ -5528,6 +5754,7 @@ useEffect(() => {
 								return;
 							}
 							setUpgradeStatus(status);
+							setTileDonationAwaitingInit(false);
 						}
 						setModalType('donation');
 					} catch (err) {
@@ -5603,23 +5830,72 @@ useEffect(() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
 					setUpgradeStatus(null);
+					setTileDonationAwaitingInit(false);
 					setNotification(null); // Сбрасываем уведомление при закрытии
 				}}
 				currentLevel={selected.tile.level}
-				upgradeTime={
-					formatUpgradeDuration((upgradeEvent as any)?.build_duration)
-					?? `${Math.floor(upgradeStatus.duration / 3600)}h`
-				}
+			upgradeTime={
+				formatUpgradeDuration((upgradeEvent as any)?.build_duration)
+				?? ((!selected.mineId && tileDonationAwaitingInit && selected.tile)
+					? (() => {
+						const secs = getTileUpgradeDurationSeconds((selected.tile.level ?? 1) + 1);
+						if (secs <= 0) return '0m';
+						return `${Math.max(1, Math.round(secs / 60))}m`;
+					})()
+					: null)
+				?? `${Math.floor(upgradeStatus.duration / 3600)}h`
+			}
 				// Для тайлов income-boost больше не показываем (только для шахт показываем earnings-boost).
 				incomeBoost={null}
 				earningsBoost={earningsBoost}
-				nextHp={(upgradeEvent as any)?.next_level_hp ?? null}
+				nextHp={
+					(upgradeEvent as any)?.next_level_hp
+					// До инициации события считаем локально: HP = 1000 * targetLevel
+					?? ((!selected.mineId && tileDonationAwaitingInit && selected.tile)
+						? getTileMaxHp((selected.tile.level ?? 1) + 1)
+						: null)
+				}
 				progress={(upgradeStatus.gold_collected / upgradeStatus.gold_cost) * 100}
 				currentGoal={upgradeStatus.gold_collected}
 				maxGoal={upgradeStatus.gold_cost}
-				// Prefer map event timer (ticks every second) over status snapshot
-				timeLeft={upgradeEvent?.time_remaining ?? upgradeStatus.time_left}
-				isActiveUpgrade={true}
+				// Prefer map event timer (ticks every second) over status snapshot.
+				// До инициации улучшения (awaitingInit) time_left = 0 — показываем duration (сколько займёт).
+			timeLeft={
+				(!selected.mineId && tileDonationAwaitingInit && selected.tile)
+					? getTileUpgradeDurationSeconds((selected.tile.level ?? 1) + 1)
+					: (upgradeEvent?.time_remaining ?? upgradeStatus.time_left)
+			}
+				isActiveUpgrade={selected.mineId ? true : !tileDonationAwaitingInit}
+				awaitingTileUpgradeInit={!selected.mineId && tileDonationAwaitingInit}
+				onStartTileUpgrade={
+					selected.mineId
+						? undefined
+						: async () => {
+							const tid = selected.tile!.id;
+							try {
+								await initiateTileUpgrade(tid);
+								const s = await getTileUpgradeStatus(tid);
+								if (!s) throw new Error('no status');
+								setUpgradeStatus(s);
+								setTileDonationAwaitingInit(false);
+							} catch (error: unknown) {
+								console.error('❌ Failed to initiate tile upgrade from donation modal:', error);
+								const errorMsg = error instanceof Error ? error.message : String(error);
+								let userMessage = t('notifications/map/initiate_failed');
+								if (errorMsg.includes('Level higher than capital')) {
+									userMessage = t('notifications/map/level_higher_than_capital');
+								} else if (errorMsg.includes('Neighbors upgrade in progress')) {
+									userMessage = t('notifications/map/neighbors_upgrading');
+								} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
+									userMessage = t('notifications/map/not_enough_gold');
+								} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
+									userMessage = t('notifications/map/upgrade_time_expired');
+								}
+								setNotification({ text: userMessage, palette: 'red' });
+								throw error;
+							}
+						}
+				}
 				onOpenGoldContribution={() => {
 				// Проверяем, достаточно ли собрано золота
 				if (upgradeStatus.gold_collected >= upgradeStatus.gold_cost) {

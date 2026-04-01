@@ -334,6 +334,7 @@ map/diplomacy/sign_pact_title,ЗАКЛЮЧЕНИЕ ПАКТА,SIGN PACT
 map/diplomacy/sign_pact_text,Вы предлагаете заключить союз с этой фракцией. Пакт даёт поддержку и совместные бонусы и прекращение всех боевых действий. После заключения пакта войну нельзя объявить до его окончания или нарушения соглашения.,You propose to form an alliance with this faction. The Pact provides support and joint bonuses and a cessation of all hostilities. After signing the pact war cannot be declared until it expires or the agreement is broken.
 map/common/attack,Атака,ATTACK
 map/common/defence,Защита,DEFENCE
+map/camera/go_to_capital,К столице,Go to capital
 map/faction/title,ФРАКЦИЯ,FACTION
 map/faction/default_team_name,Название фракции,Team Name
 map/faction/default_owner_name,Владелец фракции,Owner Name

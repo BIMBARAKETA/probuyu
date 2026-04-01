@@ -2743,8 +2743,9 @@ export class PixiHexGrid {
 		iconMaskSprite.position.set(icon.position.x, icon.position.y);
 
 		// Черная полупрозрачная маска прогресса (заполняется снизу вверх по мере сбора золота).
-		const progressRaw = Number((event as any)?.progress ?? 0);
-		const goalRaw = Number((event as any)?.goal ?? 0);
+		// Всегда используем gold_collected/gold_cost независимо от фазы (CONTRIBUTION или IN_PROCESS).
+		const progressRaw = Number((event as any)?.gold_collected ?? (event as any)?.progress ?? 0);
+		const goalRaw = Number((event as any)?.gold_cost ?? (event as any)?.goal ?? 0);
 		const progressRatio = goalRaw > 0
 			? Math.max(0, Math.min(1, progressRaw / goalRaw))
 			: 0;

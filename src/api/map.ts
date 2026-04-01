@@ -55,6 +55,17 @@ export function getTileMaxHp(level: number): number {
 	return 1000 * Math.max(1, level);
 }
 
+/** Длительность апгрейда до targetLevel в секундах (синхронно с бэком TILE_UPGRADE_RULES). */
+export function getTileUpgradeDurationSeconds(targetLevel: number): number {
+	switch (targetLevel) {
+		case 2: return 0;
+		case 3: return 15 * 60;
+		case 4: return 30 * 60;
+		case 5: return 60 * 60;
+		default: return 0;
+	}
+}
+
 /** Золото до следующего уровня (fallback, если API не отдал gold_to_next_level). Синхронно с UI Contribute. */
 export function getTileUpgradeGoldCostForLevel(currentLevel: number): number {
 	switch (Math.max(1, currentLevel)) {
@@ -159,6 +170,11 @@ export interface ApiEvent {
 	 */
 	total_damage?: number | null;
 	defense_contributed?: number | null;
+	/**
+	 * Для TILE_UPGRADE/MINE_UPGRADE: собранное золото (всегда gold-based, независимо от фазы).
+	 */
+	gold_collected?: number | null;
+	gold_cost?: number | null;
 	/**
 	 * Для TILE_UPGRADE (и приходит также по WS при инициировании апгрейда).
 	 * Показываем в донат-модалке как "Next hp".
