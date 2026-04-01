@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import React from 'react';
 import { useEffect, useState } from 'react';
 import { fetchMyFaction, fetchFactionById, fetchMyFactionMembers, fetchFactionMembersById, uploadFactionAvatar, type FactionSummary, type FactionMember, type FactionResponse } from '../../../api/fractions';
+import { useMyFaction } from '../../../contexts/MyFactionContext';
 import { upgradeCapital } from '../../../api/game';
 import { fetchUserProfile } from '../../../api/game';
 import type { ApiTile } from '../../../api/map';
@@ -55,6 +56,7 @@ interface FactionProps {
 export default function Faction({ tile, onClose, role: currentUserRole, navigate, /* tasksCount, */ onSetNotification, targetFactionId, triggerUpgradeAnimation }: FactionProps): ReactElement {
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
+	const { refetch: refetchMyFaction } = useMyFaction();
 	void currentUserRole;
     // const [isCoalitionsButtonPressed, setIsCoalitionsButtonPressed] = React.useState(false);
 	const [isUpgradeCapitalButtonPressed, setIsUpgradeCapitalButtonPressed] = React.useState(false);
@@ -152,14 +154,16 @@ export default function Faction({ tile, onClose, role: currentUserRole, navigate
 		}
 		setIsFactionAvatarUploading(true);
 		try {
-			await uploadFactionAvatar(pendingFactionAvatarFile);
-			const refreshed = await fetchMyFaction();
-			setMyData(refreshed);
-			if (factionAvatarPreviewUrl) {
-				URL.revokeObjectURL(factionAvatarPreviewUrl);
-			}
-			setFactionAvatarPreviewUrl(null);
-			setPendingFactionAvatarFile(null);
+		await uploadFactionAvatar(pendingFactionAvatarFile);
+		const refreshed = await fetchMyFaction();
+		setMyData(refreshed);
+		// Обновляем глобальный контекст — аватарка обновится везде
+		refetchMyFaction();
+		if (factionAvatarPreviewUrl) {
+			URL.revokeObjectURL(factionAvatarPreviewUrl);
+		}
+		setFactionAvatarPreviewUrl(null);
+		setPendingFactionAvatarFile(null);
 		} catch (error) {
 			console.error('❌ Failed to upload faction avatar:', error);
 		} finally {

@@ -4652,14 +4652,21 @@ useEffect(() => {
 		const img = fogImageRef.current;
 		if (!canvas || !img) return;
 
-		// Подгоняем размер canvas под хост-элемент
+		// DPR для чёткого рендера на мобильных (Retina/HiDPI)
+		const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+		// Подгоняем размер canvas под хост-элемент, умножая на DPR для native resolution.
+		// CSS-размер задаём явно в пикселях — иначе большой canvas.width (DPR * CSS) растягивает
+		// элемент на мобильных браузерах вместо того чтобы слушаться position: absolute; inset: 0.
 		const host = fogBackgroundHostRef.current;
 		if (host) {
 			const { width: hw, height: hh } = host.getBoundingClientRect();
-			const W = Math.round(hw) || canvas.width;
-			const H = Math.round(hh) || canvas.height;
+			const W = Math.round(hw * dpr) || canvas.width;
+			const H = Math.round(hh * dpr) || canvas.height;
 			if (canvas.width !== W) canvas.width = W;
 			if (canvas.height !== H) canvas.height = H;
+			canvas.style.width  = `${Math.round(hw)}px`;
+			canvas.style.height = `${Math.round(hh)}px`;
 		}
 
 		const { width, height } = canvas;
@@ -4667,27 +4674,41 @@ useEffect(() => {
 		const ctx = canvas.getContext('2d');
 		if (!ctx) return;
 
+		// Масштабируем ctx, чтобы все координаты ниже оставались в CSS-пикселях
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
 		const pending = fogBackgroundPendingViewportRef.current;
 		const wrap = mapCanvasWrapRef.current;
-		const r = wrap?.getBoundingClientRect();
-		const L = r?.left ?? 0;
-		const T = r?.top ?? 0;
+		// L и T — смещение canvas-обёртки карты ОТНОСИТЕЛЬНО fog-canvas,
+		// не viewport. Это важно на мобильных с safe-area / нестандартным layout,
+		// где fogBackgroundHostRef может начинаться не от верха viewport.
+		const hostR = host?.getBoundingClientRect();
+		const wrapR = wrap?.getBoundingClientRect();
+		const L = (wrapR?.left ?? 0) - (hostR?.left ?? 0);
+		const T = (wrapR?.top ?? 0) - (hostR?.top ?? 0);
+
+		// CSS-размеры холста для расчётов (без DPR)
+		const cssWidth = (width / dpr);
+		const cssHeight = (height / dpr);
 
 		const step = Math.max(1, FOG_BG_TILE_SIZE * pending.scale);
 		const OV = FOG_MOSAIC_OVERLAP_PX;
 		const drawSize = Math.round(step + OV * 2);
 
 		// Кешированная плитка с градиентным fade на краях для резкого слоя.
-		// Пересоздаём только при изменении drawSize (т.е. при значимом изменении зума).
-		if (!fogSharpTileRef.current || fogSharpTileRef.current.drawSize !== drawSize) {
-			const mc = new OffscreenCanvas(drawSize, drawSize);
+		// Пересоздаём при изменении drawSize или dpr.
+		const sharpKey = drawSize * 100 + dpr; // уникальный ключ кэша
+		if (!fogSharpTileRef.current || fogSharpTileRef.current.drawSize !== sharpKey) {
+			// OffscreenCanvas в физических пикселях для чёткости на HiDPI
+			const physSize = Math.round(drawSize * dpr);
+			const mc = new OffscreenCanvas(physSize, physSize);
 			const mctx = mc.getContext('2d')!;
-			mctx.drawImage(img, 0, 0, drawSize, drawSize);
+			mctx.drawImage(img, 0, 0, physSize, physSize);
 
 			// Стираем края с помощью gradient + destination-out → плавный fade в прозрачность.
 			// На стыке плиток остаётся только размытый подслой → сильный blur у шва.
 			mctx.globalCompositeOperation = 'destination-out';
-			const fade = Math.min(FOG_MOSAIC_EDGE_FADE_PX, drawSize / 2);
+			const fade = Math.min(FOG_MOSAIC_EDGE_FADE_PX * dpr, physSize / 2);
 
 			const gL = mctx.createLinearGradient(0, 0, fade, 0);
 			// Косинусный ease-in-out: медленно нарастает у края, быстро в середине, плавно заходит в центр.
@@ -4701,52 +4722,54 @@ useEffect(() => {
 				g.addColorStop(1,    'rgba(0,0,0,0.00)'); // t=1    opacity=100%
 			};
 			applyEase(gL);
-			mctx.fillStyle = gL; mctx.fillRect(0, 0, fade, drawSize);
+			mctx.fillStyle = gL; mctx.fillRect(0, 0, fade, physSize);
 
-			const gR = mctx.createLinearGradient(drawSize, 0, drawSize - fade, 0);
+			const gR = mctx.createLinearGradient(physSize, 0, physSize - fade, 0);
 			applyEase(gR);
-			mctx.fillStyle = gR; mctx.fillRect(drawSize - fade, 0, fade, drawSize);
+			mctx.fillStyle = gR; mctx.fillRect(physSize - fade, 0, fade, physSize);
 
 			const gT = mctx.createLinearGradient(0, 0, 0, fade);
 			applyEase(gT);
-			mctx.fillStyle = gT; mctx.fillRect(0, 0, drawSize, fade);
+			mctx.fillStyle = gT; mctx.fillRect(0, 0, physSize, fade);
 
-			const gB = mctx.createLinearGradient(0, drawSize, 0, drawSize - fade);
+			const gB = mctx.createLinearGradient(0, physSize, 0, physSize - fade);
 			applyEase(gB);
-			mctx.fillStyle = gB; mctx.fillRect(0, drawSize - fade, drawSize, fade);
+			mctx.fillStyle = gB; mctx.fillRect(0, physSize - fade, physSize, fade);
 
-			fogSharpTileRef.current = { canvas: mc, drawSize };
+			fogSharpTileRef.current = { canvas: mc, drawSize: sharpKey };
 		}
 		const sharpTile = fogSharpTileRef.current.canvas;
 
-		// Фаза мозаики: откуда начинаются «номинальные» позиции плиток на экране
-		const phaseX = ((L - pending.x) % step + step) % step;
-		const phaseY = ((T - pending.y) % step + step) % step;
-		const firstX = phaseX - step;
-		const firstY = phaseY - step;
+	// Фаза мозаики: откуда начинаются «номинальные» позиции плиток на экране
+	const phaseX = ((L - pending.x) % step + step) % step;
+	const phaseY = ((T - pending.y) % step + step) % step;
+	const firstX = phaseX - step;
+	const firstY = phaseY - step;
 
-		ctx.clearRect(0, 0, width, height);
+	// Очищаем в CSS-пикселях (ctx уже масштабирован через setTransform)
+	ctx.clearRect(0, 0, cssWidth, cssHeight);
 
-		// Слой 1: размытый (склеивает швы)
-		ctx.save();
-		ctx.filter = `blur(${FOG_MOSAIC_EDGE_BLUR_PX}px)`;
-		for (let ty = firstY; ty <= height; ty += step) {
-			for (let tx = firstX; tx <= width; tx += step) {
-				ctx.drawImage(img, tx - OV, ty - OV, drawSize, drawSize);
-			}
+	// Слой 1: размытый (склеивает швы)
+	ctx.save();
+	ctx.filter = `blur(${FOG_MOSAIC_EDGE_BLUR_PX}px)`;
+	for (let ty = firstY; ty <= cssHeight; ty += step) {
+		for (let tx = firstX; tx <= cssWidth; tx += step) {
+			ctx.drawImage(img, tx - OV, ty - OV, drawSize, drawSize);
 		}
-		ctx.restore();
+	}
+	ctx.restore();
 
-		// Слой 2: резкий с gradient fade на краях (центр чёткий, края плавно исчезают)
-		ctx.save();
-		ctx.globalAlpha = FOG_MOSAIC_SHARP_OPACITY;
-		for (let ty = firstY; ty <= height; ty += step) {
-			for (let tx = firstX; tx <= width; tx += step) {
-				ctx.drawImage(sharpTile, tx - OV, ty - OV);
-			}
+	// Слой 2: резкий с gradient fade на краях (центр чёткий, края плавно исчезают)
+	// drawImage с явным dst-размером (CSS px), т.к. sharpTile в физических пикселях
+	ctx.save();
+	ctx.globalAlpha = FOG_MOSAIC_SHARP_OPACITY;
+	for (let ty = firstY; ty <= cssHeight; ty += step) {
+		for (let tx = firstX; tx <= cssWidth; tx += step) {
+			ctx.drawImage(sharpTile, tx - OV, ty - OV, drawSize, drawSize);
 		}
-		ctx.restore();
-	}, []);
+	}
+	ctx.restore();
+}, []);
 
 	const handleViewportChange = useCallback((viewport: { x: number; y: number; scale: number }) => {
 		setMapViewport(viewport);
@@ -4855,19 +4878,19 @@ useEffect(() => {
 			}}
 		>
 			{/* Мозаика тумана: canvas с перекрытием плиток на FOG_MOSAIC_OVERLAP_PX со всех сторон */}
-			<canvas
-				ref={fogCanvasRef}
-				aria-hidden
-				style={{
-					position: 'absolute',
-					inset: 0,
-					zIndex: 0,
-					pointerEvents: 'none',
-					display: 'block',
-					width: '100%',
-					height: '100%',
-				}}
-			/>
+		<canvas
+			ref={fogCanvasRef}
+			aria-hidden
+			style={{
+				position: 'absolute',
+				inset: 0,
+				zIndex: 0,
+				pointerEvents: 'none',
+				display: 'block',
+				// width/height выставляются явно в syncFogMosaicBackground (CSS px),
+				// чтобы большой canvas.width (DPR * CSS px) не растягивал элемент на мобильных
+			}}
+		/>
 			{/* Loading поверх всего пока карта инициализируется */}
 			{currentScreen === 'MAP' && (status === 'loading' || status === 'idle') && (
 				<div style={{ position: 'fixed', inset: 0, zIndex: 10000 }}>
