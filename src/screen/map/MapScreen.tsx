@@ -197,7 +197,6 @@ export default function MapScreen() {
 	const [loaded, setLoaded] = useState(0);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const fogBackgroundHostRef = useRef<HTMLDivElement | null>(null);
-	const fogBackgroundRafRef = useRef<number | null>(null);
 	const fogBackgroundPendingViewportRef = useRef<{ x: number; y: number; scale: number }>({ x: 0, y: 0, scale: 1 });
 	const fogCanvasRef = useRef<HTMLCanvasElement | null>(null);
 	const fogImageRef = useRef<HTMLImageElement | null>(null);
@@ -4662,12 +4661,15 @@ useEffect(() => {
 		// DPR для чёткого рендера на мобильных (Retina/HiDPI)
 		const dpr = Math.max(1, window.devicePixelRatio || 1);
 
-		// Подгоняем размер canvas под хост-элемент, умножая на DPR для native resolution.
+		// Подгоняем размер canvas под layout-размер хоста, умножая на DPR для native resolution.
+		// Используем clientWidth/clientHeight вместо getBoundingClientRect(), чтобы во время
+		// pinch-жестов в mobile WebView не ловить визуальные колебания visual viewport.
 		// CSS-размер задаём явно в пикселях — иначе большой canvas.width (DPR * CSS) растягивает
 		// элемент на мобильных браузерах вместо того чтобы слушаться position: absolute; inset: 0.
 		const host = fogBackgroundHostRef.current;
 		if (host) {
-			const { width: hw, height: hh } = host.getBoundingClientRect();
+			const hw = host.clientWidth;
+			const hh = host.clientHeight;
 			const W = Math.round(hw * dpr) || canvas.width;
 			const H = Math.round(hh * dpr) || canvas.height;
 			if (canvas.width !== W) canvas.width = W;
@@ -4778,21 +4780,8 @@ useEffect(() => {
 	const handleViewportChange = useCallback((viewport: { x: number; y: number; scale: number }) => {
 		setMapViewport(viewport);
 		fogBackgroundPendingViewportRef.current = viewport;
-		if (fogBackgroundRafRef.current !== null) return;
-		fogBackgroundRafRef.current = window.requestAnimationFrame(() => {
-			fogBackgroundRafRef.current = null;
-			syncFogMosaicBackground();
-		});
+		syncFogMosaicBackground();
 	}, [syncFogMosaicBackground]);
-
-	useEffect(() => {
-		return () => {
-			if (fogBackgroundRafRef.current !== null) {
-				window.cancelAnimationFrame(fogBackgroundRafRef.current);
-				fogBackgroundRafRef.current = null;
-			}
-		};
-	}, []);
 
 	// Загружаем fogbg.webp один раз и перерисовываем canvas
 	useEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import type { ReactElement } from 'react';
 import type { ApiMine, ApiTile, MineType, ApiEvent, FactionListItem } from '../../api/map';
 import { RendererManager } from './RendererManager';
@@ -436,7 +436,7 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 	viewRef.current = view;
 	
 	// Notify parent about viewport changes
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (onViewportChange) {
 			onViewportChange({ x: view.x, y: view.y, scale: view.scale });
 		}
