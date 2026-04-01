@@ -203,6 +203,13 @@ export default function MapScreen() {
 	const fogImageRef = useRef<HTMLImageElement | null>(null);
 	/** Кешированная плитка с градиентным fade на краях (пересоздаётся при изменении drawSize) */
 	const fogSharpTileRef = useRef<{ canvas: OffscreenCanvas; drawSize: number } | null>(null);
+	/**
+	 * Смещение canvas-обёртки карты (mapCanvasWrapRef) относительно fog-canvas.
+	 * Вычисляется один раз при mount и при resize — НЕ внутри RAF,
+	 * чтобы избежать флуктуаций getBoundingClientRect() для position:fixed
+	 * на iOS/Android во время жестов (visual viewport vs layout viewport).
+	 */
+	const fogCanvasOffsetRef = useRef<{ L: number; T: number }>({ L: 0, T: 0 });
 
 	// Track which "map reload generation" has already reached ready, so switching back to MAP
 	// doesn't flash the Loading screen again.
@@ -4678,14 +4685,11 @@ useEffect(() => {
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
 		const pending = fogBackgroundPendingViewportRef.current;
-		const wrap = mapCanvasWrapRef.current;
-		// L и T — смещение canvas-обёртки карты ОТНОСИТЕЛЬНО fog-canvas,
-		// не viewport. Это важно на мобильных с safe-area / нестандартным layout,
-		// где fogBackgroundHostRef может начинаться не от верха viewport.
-		const hostR = host?.getBoundingClientRect();
-		const wrapR = wrap?.getBoundingClientRect();
-		const L = (wrapR?.left ?? 0) - (hostR?.left ?? 0);
-		const T = (wrapR?.top ?? 0) - (hostR?.top ?? 0);
+		// L и T берём из кэша, который обновляется ТОЛЬКО при mount/resize,
+		// а не на каждый RAF. Это критично на iOS/Android: getBoundingClientRect()
+		// для position:fixed элементов может колебаться во время pinch-жеста
+		// (visual viewport vs layout viewport), вызывая дрейф плиток.
+		const { L, T } = fogCanvasOffsetRef.current;
 
 		// CSS-размеры холста для расчётов (без DPR)
 		const cssWidth = (width / dpr);
@@ -4796,20 +4800,44 @@ useEffect(() => {
 		img.src = fogBgImage;
 		img.onload = () => {
 			fogImageRef.current = img;
+			// Обновляем кэш смещения и рисуем (вызывается до ResizeObserver-эффекта,
+			// поэтому обновляем offset здесь на случай если изображение загрузилось раньше)
+			const hostR = fogBackgroundHostRef.current?.getBoundingClientRect();
+			const wrapR = mapCanvasWrapRef.current?.getBoundingClientRect();
+			fogCanvasOffsetRef.current = {
+				L: (wrapR?.left ?? 0) - (hostR?.left ?? 0),
+				T: (wrapR?.top  ?? 0) - (hostR?.top  ?? 0),
+			};
 			syncFogMosaicBackground();
 		};
 	}, [syncFogMosaicBackground]);
 
-	// Перерисовываем при изменении размеров области карты или окна
+	// Обновляем кэш смещения (L, T) и перерисовываем fog при изменении размеров / layout
 	useEffect(() => {
+		const updateOffset = () => {
+			const hostR = fogBackgroundHostRef.current?.getBoundingClientRect();
+			const wrapR = mapCanvasWrapRef.current?.getBoundingClientRect();
+			fogCanvasOffsetRef.current = {
+				L: (wrapR?.left ?? 0) - (hostR?.left ?? 0),
+				T: (wrapR?.top  ?? 0) - (hostR?.top  ?? 0),
+			};
+		};
+
 		const wrap = mapCanvasWrapRef.current;
 		if (!wrap) return;
-		const ro = new ResizeObserver(() => syncFogMosaicBackground());
+
+		const onResize = () => { updateOffset(); syncFogMosaicBackground(); };
+		const ro = new ResizeObserver(onResize);
 		ro.observe(wrap);
-		window.addEventListener('resize', syncFogMosaicBackground);
+		window.addEventListener('resize', onResize);
+
+		// Инициализация при mount
+		updateOffset();
+		syncFogMosaicBackground();
+
 		return () => {
 			ro.disconnect();
-			window.removeEventListener('resize', syncFogMosaicBackground);
+			window.removeEventListener('resize', onResize);
 		};
 	}, [syncFogMosaicBackground]);
 	
