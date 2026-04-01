@@ -7,6 +7,7 @@ import { type NavItemKey } from '../faction/widgets/MainMenuFooter';
 import Selector from '../../../shared/widgets/active_elements/Selector';
 import Button from '../../../shared/widgets/active_elements/Button';
 import background from '../../../assets/main_menu/menu_background.png';
+import penIcon from '../../../assets/tile-info/pen.svg';
 import AdditionalBluePanel from '../../../shared/widgets/containers/AdditionalBluePanel';
 import { MediumValueTextFill, MediumValueTextStroke } from '../../../core/text_styles';
 import { useTranslation, useLanguage, useLanguageSwitcher } from '../../../localization';
@@ -21,15 +22,17 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 	void activeMenuItem;
 	void onNavigate;
 	const { t } = useTranslation();
-	const { language: currentLang } = useLanguage();
+	const { language: currentLang, setLanguage } = useLanguage();
 	const { refetch: refetchGlobalProfile } = useUserProfile();
 	const [profile, setProfile] = React.useState<UserProfile | null>(null);
 	const [name, setName] = React.useState<string>('');
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
 	const [avatarPreviewUrl, setAvatarPreviewUrl] = React.useState<string | null>(null);
-	
-	// Получаем данные для переключателя языка
+	const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
+
+	// Получаем опции языка (без немедленного применения)
 	const languageSwitcher = useLanguageSwitcher({});
+	const [pendingLanguage, setPendingLanguage] = React.useState<string>(currentLang);
 
 	React.useEffect(() => {
 		fetchUserProfile().then(setProfile).catch(() => {});
@@ -44,7 +47,6 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 			setAvatarPreviewUrl(profile.photo_url);
 		}
 	}, [profile?.photo_url]);
-	// Удаляем старый useEffect для языка, теперь язык управляется через локализацию
 
 	return (
 		<>
@@ -125,45 +127,53 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							type="file"
 							accept="image/*"
 							style={{ display: 'none' }}
-							onChange={async (e) => {
-								const file = e.target.files?.[0];
-								if (!file) return;
-								const reader = new FileReader();
-								reader.onload = () => {
-									if (typeof reader.result === 'string') {
-										setAvatarPreviewUrl(reader.result);
-									}
-								};
-								reader.readAsDataURL(file);
-								try {
-									await uploadUserAvatar(file);
-									// Refresh both local and global cached profile so avatar updates across all tabs/screens.
-									refetchGlobalProfile();
-									fetchUserProfile().then(setProfile).catch(() => {});
-								} catch (err) {
-									console.error(err);
+						onChange={(e) => {
+							const file = e.target.files?.[0];
+							if (!file) return;
+							// Только локальный превью — загрузка произойдёт при нажатии Save
+							setPendingAvatarFile(file);
+							const reader = new FileReader();
+							reader.onload = () => {
+								if (typeof reader.result === 'string') {
+									setAvatarPreviewUrl(reader.result);
 								}
+							};
+							reader.readAsDataURL(file);
+						}}
+						/>
+					{/* Avatar */}
+					<div
+						onClick={() => fileInputRef.current?.click()}
+						style={{
+						position: 'absolute',
+						top: 14,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						width: 118,
+						height: 118,
+						borderRadius: '50%',
+						backgroundColor: colors.blue_panel,
+						border: `2px solid ${colors.black}`,
+						backgroundImage: (avatarPreviewUrl ?? profile?.photo_url) ? `url(${avatarPreviewUrl ?? profile?.photo_url})` : 'none',
+						backgroundSize: 'cover',
+						backgroundPosition: 'center',
+						zIndex: 1,
+						cursor: 'pointer',
+					}}>
+						<img
+							src={penIcon}
+							alt="Edit"
+							style={{
+								position: 'absolute',
+							top: 4,
+							right: 4,
+							width: 24,
+							height: 24,
+								zIndex: 5,
+								cursor: 'pointer',
 							}}
 						/>
-						{/* Avatar */}
-						<div
-							onClick={() => fileInputRef.current?.click()}
-							style={{
-							position: 'absolute',
-							top: 24,
-							left: '50%',
-							transform: 'translateX(-50%)',
-							width: 88,
-							height: 88,
-							borderRadius: '50%',
-							backgroundColor: colors.blue_panel,
-							border: `2px solid ${colors.black}`,
-							backgroundImage: (avatarPreviewUrl ?? profile?.photo_url) ? `url(${avatarPreviewUrl ?? profile?.photo_url})` : 'none',
-							backgroundSize: 'cover',
-							backgroundPosition: 'center',
-							zIndex: 1,
-							cursor: 'pointer',
-						}} />
+					</div>
 						{/* Name label (same style as LANGUAGE) */}
 						<div style={{ position: 'absolute', top: 118, left: 16, zIndex: 1 }}>
 							<div style={{ ...MediumValueTextStroke({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/name')}</div>
@@ -225,15 +235,20 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							<div style={{ ...MediumValueTextStroke({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/language')}</div>
 							<div style={{ ...MediumValueTextFill({ position: { top: 0, left: 0 } }), fontSize: 16 } as React.CSSProperties}>{t('player_header/settings/language')}</div>
 						</div>
-						<Selector
-							top={52}
-							left={16}
-							width={326}
-							height={44}
-							text={languageSwitcher.currentLanguage}
-							options={languageSwitcher.options}
-							onChange={languageSwitcher.onChange}
-						/>
+					<Selector
+						top={52}
+						left={16}
+						width={326}
+						height={44}
+						text={languageSwitcher.options.find((_, i) => ['en', 'ru'][i] === pendingLanguage) ?? languageSwitcher.currentLanguage}
+						options={languageSwitcher.options}
+						onChange={(selectedOption) => {
+							// Только запоминаем выбор — применяем при Save
+							const langMap: Record<string, string> = { 'English': 'en', 'Русский': 'ru' };
+							const lang = langMap[selectedOption];
+							if (lang) setPendingLanguage(lang);
+						}}
+					/>
 					</div>
 					
 					{/* Отступ перед кнопкой - такой же как между панелями */}
@@ -245,26 +260,34 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 					height: 48,
 					flexShrink: 0,
 				}}>
-					<Button
-						width={358}
-						height={48}
-						palette="green"
-						onClick={async () => {
-							try {
-								const lang = currentLang === 'ru' ? 'RUSSIAN' : 'ENGLISH';
-								await updateUserProfile({
-									username: name,
-									language: lang,
-									sound: true, // поле на бэке обязательно; UI для звука не отображается
-								});
-								// Update global cached profile so header/tabs reflect new username/language immediately.
-								refetchGlobalProfile();
-								// console.log('Profile saved');
-							} catch (err) {
-								console.error(err);
+				<Button
+					width={358}
+					height={48}
+					palette="green"
+					onClick={async () => {
+						try {
+							// 1. Загрузить новую аватарку, если выбрана
+							if (pendingAvatarFile) {
+								await uploadUserAvatar(pendingAvatarFile);
+								setPendingAvatarFile(null);
 							}
-						}}
-					>
+							// 2. Сохранить имя и язык
+							const lang = pendingLanguage === 'ru' ? 'RUSSIAN' : 'ENGLISH';
+							await updateUserProfile({
+								username: name,
+								language: lang,
+								sound: true,
+							});
+							// 3. Применить язык в UI
+							setLanguage(pendingLanguage as 'en' | 'ru');
+							// 4. Обновить глобальный профиль — аватарка обновится везде
+							await refetchGlobalProfile();
+							fetchUserProfile().then(setProfile).catch(() => {});
+						} catch (err) {
+							console.error(err);
+						}
+					}}
+				>
 						{t('player_header/settings/save')}
 					</Button>
 				</div>
