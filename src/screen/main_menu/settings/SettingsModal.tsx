@@ -18,6 +18,11 @@ interface SettingsModalProps {
 	onNavigate: (item: NavItemKey) => void;
 }
 
+const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png']);
+const MAX_AVATAR_SIZE_BYTES = 4 * 1024 * 1024;
+const AVATAR_PANEL_BASE_HEIGHT_PX = 220;
+const AVATAR_PANEL_ERROR_EXTRA_HEIGHT_PX = 16;
+
 export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsModalProps): ReactElement {
 	void activeMenuItem;
 	void onNavigate;
@@ -29,6 +34,7 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 	const fileInputRef = React.useRef<HTMLInputElement>(null);
 	const [avatarPreviewUrl, setAvatarPreviewUrl] = React.useState<string | null>(null);
 	const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
+	const [avatarUploadError, setAvatarUploadError] = React.useState<string | null>(null);
 
 	// Получаем опции языка (без немедленного применения)
 	const languageSwitcher = useLanguageSwitcher({});
@@ -47,6 +53,24 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 			setAvatarPreviewUrl(profile.photo_url);
 		}
 	}, [profile?.photo_url]);
+
+	const avatarPanelHeight = avatarUploadError
+		? AVATAR_PANEL_BASE_HEIGHT_PX + AVATAR_PANEL_ERROR_EXTRA_HEIGHT_PX
+		: AVATAR_PANEL_BASE_HEIGHT_PX;
+
+	const validateAvatarFile = React.useCallback((file: File): string | null => {
+		if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+			return currentLang === 'ru'
+				? 'Допустимы только JPG и PNG'
+				: 'Only JPG and PNG are allowed';
+		}
+		if (file.size > MAX_AVATAR_SIZE_BYTES) {
+			return currentLang === 'ru'
+				? 'Максимальный размер аватарки 4 МБ'
+				: 'Maximum avatar size is 4 MB';
+		}
+		return null;
+	}, [currentLang]);
 
 	return (
 		<>
@@ -109,27 +133,53 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 					} as React.CSSProperties & { scrollbarWidth?: string; msOverflowStyle?: string }}
 				>
 					{/* Avatar and Name – dark container without top light strip */}
-					<div style={{ position: 'relative', width: 358, height: 220, marginBottom: 12, flexShrink: 0 }}>
+					<div style={{ position: 'relative', width: 358, height: avatarPanelHeight, marginBottom: 12, flexShrink: 0, transition: 'height 220ms ease' }}>
 						<AdditionalBluePanel
 							anchor="top"
 							top={0}
 							left={0}
 							width={358}
-							height={220}
+							height={avatarPanelHeight}
 							zIndex={0}
 							withBlackBorder={true}
 							borderRadius="12px"
 							background={`linear-gradient(to bottom, ${colors.blue_grad_bright}, ${colors.blue_container})`}
+							transitionHeightMs={220}
+						/>
+						<div
+							aria-hidden
+							style={{
+								position: 'absolute',
+								inset: 0,
+								borderRadius: 12,
+								border: `1px solid ${avatarUploadError ? colors.red : 'transparent'}`,
+								background: avatarUploadError
+									? `linear-gradient(to bottom, ${colors.red_glare}, ${colors.red})`
+									: 'linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0))',
+								opacity: avatarUploadError ? 0.22 : 0,
+								boxShadow: avatarUploadError ? `inset 0 -6px 0 ${colors.red_shadow}` : 'none',
+								transition: 'opacity 220ms ease, background 220ms ease, border-color 220ms ease, box-shadow 220ms ease',
+								pointerEvents: 'none',
+								zIndex: 0,
+							}}
 						/>
 						{/* Hidden file input for avatar change */}
 						<input
 							ref={fileInputRef}
 							type="file"
-							accept="image/*"
+							accept="image/jpeg,image/png"
 							style={{ display: 'none' }}
 						onChange={(e) => {
 							const file = e.target.files?.[0];
 							if (!file) return;
+							const validationError = validateAvatarFile(file);
+							if (validationError) {
+								setAvatarUploadError(validationError);
+								setPendingAvatarFile(null);
+								e.currentTarget.value = '';
+								return;
+							}
+							setAvatarUploadError(null);
 							// Только локальный превью — загрузка произойдёт при нажатии Save
 							setPendingAvatarFile(file);
 							const reader = new FileReader();
@@ -153,12 +203,14 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 						height: 118,
 						borderRadius: '50%',
 						backgroundColor: colors.blue_panel,
-						border: `2px solid ${colors.black}`,
+						border: `2px solid ${avatarUploadError ? colors.red : colors.black}`,
 						backgroundImage: (avatarPreviewUrl ?? profile?.photo_url) ? `url(${avatarPreviewUrl ?? profile?.photo_url})` : 'none',
 						backgroundSize: 'cover',
 						backgroundPosition: 'center',
 						zIndex: 1,
 						cursor: 'pointer',
+						boxShadow: avatarUploadError ? `0 0 0 2px ${colors.red_glare}` : 'none',
+						transition: 'border-color 220ms ease, box-shadow 220ms ease',
 					}}>
 						<img
 							src={penIcon}
@@ -215,6 +267,31 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 								} as React.CSSProperties}
 							/>
 						</div>
+						<div
+							style={{
+								position: 'absolute',
+								left: 16,
+								right: 16,
+								top: 198,
+								height: 18,
+								opacity: avatarUploadError ? 1 : 0,
+								transform: `translateY(${avatarUploadError ? 0 : -4}px)`,
+								transition: 'opacity 220ms ease, transform 220ms ease',
+								zIndex: 1,
+								pointerEvents: 'none',
+								fontFamily: 'Bowlby One SC, cursive, sans-serif',
+								fontSize: 12,
+								lineHeight: '18px',
+								color: colors.white,
+								textAlign: 'center',
+								textShadow: '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
+								whiteSpace: 'nowrap',
+								overflow: 'hidden',
+								textOverflow: 'ellipsis',
+							}}
+						>
+							{avatarUploadError ?? ''}
+						</div>
 					</div>
 
 					{/* Language selection – dark container without top light strip */}
@@ -266,8 +343,14 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 					palette="green"
 					onClick={async () => {
 						try {
+							setAvatarUploadError(null);
 							// 1. Загрузить новую аватарку, если выбрана
 							if (pendingAvatarFile) {
+								const validationError = validateAvatarFile(pendingAvatarFile);
+								if (validationError) {
+									setAvatarUploadError(validationError);
+									return;
+								}
 								await uploadUserAvatar(pendingAvatarFile);
 								setPendingAvatarFile(null);
 							}
@@ -285,6 +368,12 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 							fetchUserProfile().then(setProfile).catch(() => {});
 						} catch (err) {
 							console.error(err);
+							const errorText = err instanceof Error ? err.message : String(err);
+							if (errorText.includes('Invalid file type')) {
+								setAvatarUploadError(currentLang === 'ru' ? 'Допустимы только JPG и PNG' : 'Only JPG and PNG are allowed');
+							} else if (errorText.includes('File too large')) {
+								setAvatarUploadError(currentLang === 'ru' ? 'Максимальный размер аватарки 4 МБ' : 'Maximum avatar size is 4 MB');
+							}
 						}
 					}}
 				>
