@@ -1,14 +1,13 @@
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 import type { ApiTile, FactionListItem } from '../../../api/map';
-import { colors } from '../../../core/app_colors';
 import { useTranslation } from '../../../localization';
+import upgradeIcon from '../../../assets/common/upgrade.webp';
 import { apiHexToWorldXY, canvasEdgePointToward } from '../mapHexWorldCoords';
 
 const EDGE_INSET_PX = 12;
 const VISIBLE_MARGIN_PX = 48;
 
-/** Превью столицы на карте — те же пути, что в TextureLoader / DetailedInfoWidget. */
 const capitalTileAssets = import.meta.glob('../../../assets/map/illustrations_webp/capitals/**/*.webp', {
 	eager: true,
 	query: '?url',
@@ -81,9 +80,9 @@ export interface GoToCapitalButtonProps {
 	onRequestFocus: () => void;
 }
 
-const PREVIEW_WIDTH_PX = 64;
-/** Рамка кнопки `2px solid` с двух сторон. */
-const BUTTON_BORDER_TOTAL_PX = 4;
+const ARROW_HEIGHT_PX = 100;
+const ARROW_WIDTH_PX = 100;
+const CAPITAL_ICON_SIZE_PX = 52;
 /** Доп. отступ центра кнопки от левого и правого края canvas. */
 const CLAMP_INSET_HORIZONTAL_PX = 2;
 /** Доп. отступ центра кнопки от верхнего и нижнего края canvas. */
@@ -138,7 +137,6 @@ export default function GoToCapitalButton({
 	onRequestFocus,
 }: GoToCapitalButtonProps): ReactElement | null {
 	const { t } = useTranslation();
-
 	const capitalImageSrc = useMemo(
 		() => (myCapitalHex ? getCapitalImageUrl(myCapitalHex.zone, myCapitalHex.level) : ''),
 		[myCapitalHex],
@@ -176,18 +174,18 @@ export default function GoToCapitalButton({
 		const capX = worldX * viewport.scale - viewport.x;
 		const capY = worldY * viewport.scale - viewport.y;
 		const raw = canvasEdgePointToward(cw / 2, ch / 2, capX, capY, cw, ch, EDGE_INSET_PX);
-		const boxW = PREVIEW_WIDTH_PX + BUTTON_BORDER_TOTAL_PX;
-		const boxH = PREVIEW_WIDTH_PX * (tileHeight / tileWidth) + BUTTON_BORDER_TOTAL_PX;
-		return clampCenterForBox(
+		const angleDeg = Math.atan2(capY - raw.y, capX - raw.x) * (180 / Math.PI) + 90;
+		const clamped = clampCenterForBox(
 			raw.x,
 			raw.y,
 			cw,
 			ch,
-			boxW,
-			boxH,
+			ARROW_WIDTH_PX,
+			ARROW_HEIGHT_PX,
 			CLAMP_INSET_HORIZONTAL_PX,
 			CLAMP_INSET_VERTICAL_PX,
 		);
+		return { ...clamped, angleDeg };
 	}, [
 		myCapitalHex,
 		mapReady,
@@ -217,33 +215,55 @@ export default function GoToCapitalButton({
 				position: 'absolute',
 				left: position.x,
 				top: position.y,
-				transform: 'translate(-50%, -50%)',
+				transform: `translate(-50%, -50%) rotate(${position.angleDeg}deg)`,
 				zIndex: 10,
 				padding: 0,
 				margin: 0,
-				border: `2px solid ${colors.black}`,
-				borderRadius: 8,
 				background: 'transparent',
+				border: 'none',
 				cursor: 'pointer',
-				boxShadow: `0 3px 8px ${colors.black}55`,
 				touchAction: 'manipulation',
-				overflow: 'hidden',
+				overflow: 'visible',
 				lineHeight: 0,
 			}}
 		>
-			<img
-				src={capitalImageSrc}
-				alt=""
-				draggable={false}
+			<div
 				style={{
-					display: 'block',
-					width: PREVIEW_WIDTH_PX,
-					height: 'auto',
-					objectFit: 'contain',
-					pointerEvents: 'none',
-					userSelect: 'none',
+					position: 'relative',
+					width: ARROW_WIDTH_PX,
+					height: ARROW_HEIGHT_PX,
 				}}
-			/>
+			>
+				<img
+					src={upgradeIcon}
+					alt=""
+					draggable={false}
+					style={{
+						display: 'block',
+						width: ARROW_WIDTH_PX,
+						height: ARROW_HEIGHT_PX,
+						objectFit: 'fill',
+						pointerEvents: 'none',
+						userSelect: 'none',
+					}}
+				/>
+				<img
+					src={capitalImageSrc}
+					alt=""
+					draggable={false}
+					style={{
+						position: 'absolute',
+						left: '50%',
+						top: '50%',
+						width: CAPITAL_ICON_SIZE_PX,
+						height: CAPITAL_ICON_SIZE_PX,
+						objectFit: 'contain',
+						transform: `translate(-50%, -50%) rotate(${-position.angleDeg}deg)`,
+						pointerEvents: 'none',
+						userSelect: 'none',
+					}}
+				/>
+			</div>
 		</button>
 	);
 }
