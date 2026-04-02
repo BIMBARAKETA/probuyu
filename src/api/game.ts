@@ -1088,7 +1088,18 @@ export async function uploadUserAvatar(file: File, signal?: AbortSignal): Promis
     // console.log(`🖼️ Uploading avatar (${file.name}, ${file.type}, ${file.size}b) with token: ${currentToken.name} (${currentToken.description})`);
     const url = `${API_URL}/api/user/profile/avatar`;
     const form = new FormData();
-    form.append('file', file);
+    // Если браузер не смог определить MIME (например .JPG на Windows возвращает ''),
+    // вычисляем его по расширению — иначе сервер получит application/octet-stream и отклонит файл.
+    const resolvedType = file.type || (() => {
+        const ext = file.name.split('.').pop()?.toLowerCase();
+        if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+        if (ext === 'png') return 'image/png';
+        return file.type;
+    })();
+    const uploadFile = resolvedType !== file.type
+        ? new File([file], file.name, { type: resolvedType })
+        : file;
+    form.append('file', uploadFile);
     const res = await fetch(url, {
         method: 'PUT',
         headers: {

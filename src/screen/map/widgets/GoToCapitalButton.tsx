@@ -80,9 +80,9 @@ export interface GoToCapitalButtonProps {
 	onRequestFocus: () => void;
 }
 
-const ARROW_HEIGHT_PX = 100;
-const ARROW_WIDTH_PX = 100;
-const CAPITAL_ICON_SIZE_PX = 52;
+const ARROW_HEIGHT_PX = 70;
+const ARROW_WIDTH_PX = 70;
+const CAPITAL_ICON_SIZE_PX = 36;
 /** Доп. отступ центра кнопки от левого и правого края canvas. */
 const CLAMP_INSET_HORIZONTAL_PX = 2;
 /** Доп. отступ центра кнопки от верхнего и нижнего края canvas. */

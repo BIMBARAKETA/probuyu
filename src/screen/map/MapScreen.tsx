@@ -72,7 +72,7 @@ import orangeCapitalHex from '../../assets/map/illustrations_webp/capitals/south
 import blueCapitalFlag from '../../assets/map/illustrations_webp/capitals/north/lvl_1.webp';
 import greenCapitalFlag from '../../assets/map/illustrations_webp/capitals/east/lvl_1.webp';
 import yellowCapitalFlag from '../../assets/map/illustrations_webp/capitals/west/lvl_1.webp';
-import fogBgImage from '../../assets/map/fogbg.webp';
+import fogBgImage from '../../assets/map/clouds_fow_1000.webp';
 import { type NavItemKey } from '../main_menu/faction/widgets/MainMenuFooter';
 import FactionChatScreen from '../main_menu/faction/faction_chat_screen';
 import EconomyModal from '../main_menu/economy/EconomyModal';
@@ -231,6 +231,13 @@ export default function MapScreen() {
 	/** Тайл: открыли donation из Contribute до вызова initiate — первый клик «start funding» запускает апгрейд. */
 	const [tileDonationAwaitingInit, setTileDonationAwaitingInit] = useState(false);
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
+
+	const openPendingTileDonation = useCallback((tile: ApiTile) => {
+		setUpgradeStatus(buildPlaceholderTileUpgradeStatus(tile));
+		setTileDonationAwaitingInit(true);
+		setSelected({ tile, mineId: undefined });
+		setModalType('donation');
+	}, []);
 	
 	// Immunity state for displaying correct icons (win/lose) on the map
 	const pendingBattleResultRef = useRef<Record<string, any>>({});
@@ -1125,9 +1132,7 @@ export default function MapScreen() {
 							try {
 								const status = await getTileUpgradeStatus(latestTile.id);
 								if (!status) {
-									setTileDonationAwaitingInit(false);
-									setSelected({ tile: latestTile, mineId: undefined });
-									setModalType('contribute');
+									openPendingTileDonation(latestTile);
 									return;
 								}
 								setUpgradeStatus(status);
@@ -1136,17 +1141,13 @@ export default function MapScreen() {
 								setModalType('donation');
 							} catch (err) {
 								console.error('❌ Failed to fetch tile upgrade status for post-immunity donation modal:', err);
-								setTileDonationAwaitingInit(false);
-								setSelected({ tile: latestTile, mineId: undefined });
-								setModalType('contribute');
+								openPendingTileDonation(latestTile);
 							}
 						})();
 						return;
 					}
 
-				setTileDonationAwaitingInit(false);
-				setSelected({ tile: latestTile, mineId: undefined });
-				setModalType('contribute');
+				openPendingTileDonation(latestTile);
 				return;
 			}
 
@@ -4293,8 +4294,7 @@ useEffect(() => {
 				try {
 					const status = await getTileUpgradeStatus(tile.id);
 					if (!status) {
-						setTileDonationAwaitingInit(false);
-						setModalType('contribute');
+						openPendingTileDonation(tile);
 					} else {
 						setUpgradeStatus(status);
 						setTileDonationAwaitingInit(false);
@@ -4306,9 +4306,8 @@ useEffect(() => {
 					setModalType('donation'); // Открываем модальное окно даже если запрос не удался
 				}
 			} else {
-				// console.log('  -> No active TILE_UPGRADE event, opening CONTRIBUTE TO TILE modal.');
-				setTileDonationAwaitingInit(false);
-				setModalType('contribute'); // Первое модальное окно (CONTRIBUTE TO TILE)
+				// console.log('  -> No active TILE_UPGRADE event, opening DONATION modal with placeholder data.');
+				openPendingTileDonation(tile);
 			}
 		} else {
 			// Enemy/foreign tile - для всех показываем AbleToCapture с реальными данными
@@ -5698,6 +5697,35 @@ useEffect(() => {
 					setModalType('basic');
 				}}
 				onShowNotification={(text, palette) => setNotification({ text, palette })}
+				onEnsureUpgradeInitiated={
+					!selected.mineId && tileDonationAwaitingInit && selected.tile
+						? async () => {
+							const tid = selected.tile!.id;
+							try {
+								await initiateTileUpgrade(tid);
+								const status = await getTileUpgradeStatus(tid);
+								if (!status) throw new Error('no status');
+								setUpgradeStatus(status);
+								setTileDonationAwaitingInit(false);
+							} catch (error: unknown) {
+								console.error('❌ Failed to initiate tile upgrade from gold contribution modal:', error);
+								const errorMsg = error instanceof Error ? error.message : String(error);
+								let userMessage = t('notifications/map/initiate_failed');
+								if (errorMsg.includes('Level higher than capital')) {
+									userMessage = t('notifications/map/level_higher_than_capital');
+								} else if (errorMsg.includes('Neighbors upgrade in progress')) {
+									userMessage = t('notifications/map/neighbors_upgrading');
+								} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
+									userMessage = t('notifications/map/not_enough_gold');
+								} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
+									userMessage = t('notifications/map/upgrade_time_expired');
+								}
+								setNotification({ text: userMessage, palette: 'red' });
+								throw error;
+							}
+						}
+						: undefined
+				}
 				endsAt={upgradeEvent?.end_time}
 				onTimerEnd={() => {
 					// Таймер истек - открываем модалку инициации апгрейда с задержкой
@@ -5847,36 +5875,6 @@ useEffect(() => {
 					: (upgradeEvent?.time_remaining ?? upgradeStatus.time_left)
 			}
 				isActiveUpgrade={selected.mineId ? true : !tileDonationAwaitingInit}
-				awaitingTileUpgradeInit={!selected.mineId && tileDonationAwaitingInit}
-				onStartTileUpgrade={
-					selected.mineId
-						? undefined
-						: async () => {
-							const tid = selected.tile!.id;
-							try {
-								await initiateTileUpgrade(tid);
-								const s = await getTileUpgradeStatus(tid);
-								if (!s) throw new Error('no status');
-								setUpgradeStatus(s);
-								setTileDonationAwaitingInit(false);
-							} catch (error: unknown) {
-								console.error('❌ Failed to initiate tile upgrade from donation modal:', error);
-								const errorMsg = error instanceof Error ? error.message : String(error);
-								let userMessage = t('notifications/map/initiate_failed');
-								if (errorMsg.includes('Level higher than capital')) {
-									userMessage = t('notifications/map/level_higher_than_capital');
-								} else if (errorMsg.includes('Neighbors upgrade in progress')) {
-									userMessage = t('notifications/map/neighbors_upgrading');
-								} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
-									userMessage = t('notifications/map/not_enough_gold');
-								} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
-									userMessage = t('notifications/map/upgrade_time_expired');
-								}
-								setNotification({ text: userMessage, palette: 'red' });
-								throw error;
-							}
-						}
-				}
 				onOpenGoldContribution={() => {
 				// Проверяем, достаточно ли собрано золота
 				if (upgradeStatus.gold_collected >= upgradeStatus.gold_cost) {

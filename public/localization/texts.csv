@@ -50,6 +50,10 @@ player_header/settings/language,ЯЗЫК,LANGUAGE
 player_header/settings/save,СОХРАНИТЬ,SAVE
 player_header/settings/language_options/english,Английский,English
 player_header/settings/language_options/russian,Русский,Russian
+player_header/settings/avatar/error_type,Допустимы только JPG и PNG,Only JPG and PNG are allowed
+player_header/settings/avatar/error_size,Макс. размер аватарки 1 МБ,Max avatar size is 1 MB
+player_header/settings/avatar/error_upload,Не удалось загрузить аватарку,Failed to upload avatar
+player_header/settings/avatar/error_too_large,Файл слишком большой (макс. 1 МБ),File too large (max 1 MB)
 player_header/referral/title,РЕФЕРАЛЫ,REFERRAL
 player_header/referral/your_link,Твоя реферальная ссылка,Your referral link
 player_header/referral/share_description,Поделись с друзьями чтобы заработать награды,Share with friends to earn rewards
@@ -492,11 +496,11 @@ coalitions_list/stats/mines,Количество шахт,Number of mines
 coalitions_list/stats/gold,Золото,Gold
 coalitions_list/leave_coalition,ПОКИНУТЬ КОАЛИЦИЮ,LEAVE COALITION
 coalitions_list/disband_coalition,РАСПУСТИТЬ КОАЛИЦИЮ,DISBAND COALITION
-map/donation/title,ДОНАТ В КЛЕТКУ,DONATION
+map/donation/title,ВЗНОС В КЛЕТКУ,TILE CONTRIBUTION
 map/donation/top_donors,СПИСОК ТОП-ДОНАТЕРОВ,LIST OF TOP DONORS
 map/donation/no_donors_yet,Еще нет доноров,No donors yet
 map/donation/button_start_funding,начать сбор,START FUNDING
-map/donation/button_donate,донатить,DONATE
+map/donation/button_donate,Внести золото,CONTRIBUTE GOLD
 map/donation/button_invest,инвестировать,INVEST
 map/donation/goal_reached,Золото собрано дождитесь времени окончания улучшения клетки,Gold collected wait for upgrade completion time
 notifications/faction/change_cooldown,"Вы сможете сменить фракцию только через 24 часа.","You will only be able to change your faction after 24 hours."

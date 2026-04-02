@@ -442,7 +442,10 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 		}
 	}, [view.x, view.y, view.scale, onViewportChange]);
 
-	// Программный фокус на гекс (например «к столице»)
+	// RAF для плавного перемещения камеры к столице
+	const focusAnimationRafRef = useRef<number | null>(null);
+
+	// Программный фокус на гекс (например «к столице») — плавная анимация ease-out
 	useEffect(() => {
 		if (!focusTileRequest || focusTileRequest.requestId < 1) return;
 		if (canvasSize.width === 0 || canvasSize.height === 0) return;
@@ -453,14 +456,53 @@ export default function HexGridCanvasNew(props: HexGridCanvasProps): ReactElemen
 			tileHeight,
 			mapDimensions.rows,
 		);
-		setView((prev) => {
-			const scale = prev.scale;
-			const viewX = worldX * scale - canvasSize.width / 2;
-			const viewY = worldY * scale - canvasSize.height / 2;
-			const next = constrainView({ x: viewX, y: viewY, scale }, { preserveScale: true });
+
+		const scale = viewRef.current.scale;
+		const targetX = worldX * scale - canvasSize.width / 2;
+		const targetY = worldY * scale - canvasSize.height / 2;
+		const target = constrainView({ x: targetX, y: targetY, scale }, { preserveScale: true });
+
+		const startX = viewRef.current.x;
+		const startY = viewRef.current.y;
+
+		// Если уже почти там — не анимируем
+		if (Math.abs(target.x - startX) < 1 && Math.abs(target.y - startY) < 1) return;
+
+		if (focusAnimationRafRef.current !== null) {
+			cancelAnimationFrame(focusAnimationRafRef.current);
+			focusAnimationRafRef.current = null;
+		}
+
+		const DURATION_MS = 600;
+		const startTime = performance.now();
+
+		const tick = (now: number) => {
+			const elapsed = now - startTime;
+			const rawT = Math.min(elapsed / DURATION_MS, 1);
+			// Cubic ease-out: быстро стартует, плавно тормозит
+			const t = 1 - Math.pow(1 - rawT, 3);
+
+			const x = startX + (target.x - startX) * t;
+			const y = startY + (target.y - startY) * t;
+			const next = { x, y, scale: target.scale };
 			viewRef.current = next;
-			return next;
-		});
+			setView(next);
+
+			if (rawT < 1) {
+				focusAnimationRafRef.current = requestAnimationFrame(tick);
+			} else {
+				focusAnimationRafRef.current = null;
+			}
+		};
+
+		focusAnimationRafRef.current = requestAnimationFrame(tick);
+
+		return () => {
+			if (focusAnimationRafRef.current !== null) {
+				cancelAnimationFrame(focusAnimationRafRef.current);
+				focusAnimationRafRef.current = null;
+			}
+		};
 	}, [
 		focusTileRequest?.requestId,
 		focusTileRequest?.apiX,
@@ -1087,6 +1129,11 @@ useEffect(() => {
 	} | null>(null);
 	
 	const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+		// Отменяем плавную анимацию при ручном взаимодействии
+		if (focusAnimationRafRef.current !== null) {
+			cancelAnimationFrame(focusAnimationRafRef.current);
+			focusAnimationRafRef.current = null;
+		}
 		// Запоминаем начальную позицию для определения клика vs drag
 		pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
 		setDragStart({ x: e.clientX, y: e.clientY });
@@ -1194,6 +1241,11 @@ useEffect(() => {
 		if (!canvas) return;
 		
 		const onTouchStart = (e: TouchEvent) => {
+			// Отменяем плавную анимацию при ручном взаимодействии
+			if (focusAnimationRafRef.current !== null) {
+				cancelAnimationFrame(focusAnimationRafRef.current);
+				focusAnimationRafRef.current = null;
+			}
 			if (e.touches.length === 2) {
 				e.preventDefault();
 				userInteractedRef.current = true;
@@ -1270,6 +1322,11 @@ useEffect(() => {
 		const onWheel = (e: WheelEvent) => {
 			e.preventDefault();
 			userInteractedRef.current = true;
+			// Отменяем плавную анимацию при ручном взаимодействии
+			if (focusAnimationRafRef.current !== null) {
+				cancelAnimationFrame(focusAnimationRafRef.current);
+				focusAnimationRafRef.current = null;
+			}
 
 			const rect = canvas.getBoundingClientRect();
 			const mouseX = e.clientX - rect.left;

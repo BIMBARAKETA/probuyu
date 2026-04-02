@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { colors } from '../../../core/app_colors';
 import { DonationThinText, BoldTitle } from '../../../core/text_styles';
 import { ModalContainer } from '../../../shared/widgets/containers';
-import { TimeWithBg } from '../../../shared/widgets/status';
 import { Button } from '../../../shared/widgets';
 import { useTranslation } from '../../../localization';
 
@@ -235,7 +234,6 @@ export default function TileModalUpgrade({ onClose, navigate, currentLevel = 1, 
 			title={t('map/upgrade/title')}
 			titleFontSize={titleFontSize}
 		>
-			<TimeWithBg top={70} left={16} hours={0} minutes={0} seconds={0} />
 			<InnerContainer currentLevel={currentLevel} upgradeTime={upgradeTime} incomeBoost={incomeBoost} autoRegen={autoRegen} progress={progress} />
 			
 			{/* Кнопка Upgrade */}

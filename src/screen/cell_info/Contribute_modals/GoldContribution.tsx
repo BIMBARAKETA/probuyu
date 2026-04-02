@@ -35,6 +35,7 @@ interface TileModalGoldContributionProps {
 	onShowNotification?: (text: string, palette: 'green' | 'red') => void;
 	onGoalReached?: () => void; // Callback когда цель достигнута
 	onContributeSuccess?: (goldSpent: number) => void; // Локально обновить баланс в родителе после успешного вклада
+	onEnsureUpgradeInitiated?: () => Promise<void>;
 	endsAt?: number; // Unix timestamp в секундах - время окончания апгрейда
 	onTimerEnd?: () => void; // Callback когда таймер истекает
 }
@@ -438,6 +439,7 @@ export default function TileModalGoldContribution({
 	onShowNotification,
 	onGoalReached,
 	onContributeSuccess,
+	onEnsureUpgradeInitiated,
 	endsAt,
 	onTimerEnd
 }: TileModalGoldContributionProps): ReactElement {
@@ -624,6 +626,9 @@ export default function TileModalGoldContribution({
 
 			if (tileId || mineId) {
 				try {
+					if (tileId && onEnsureUpgradeInitiated) {
+						await onEnsureUpgradeInitiated();
+					}
 					if (tileId) {
 						await contributeTileUpgrade(tileId, currentInputValue);
 					} else if (mineId) {

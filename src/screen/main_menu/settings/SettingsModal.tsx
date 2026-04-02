@@ -19,7 +19,7 @@ interface SettingsModalProps {
 }
 
 const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png']);
-const MAX_AVATAR_SIZE_BYTES = 4 * 1024 * 1024;
+const MAX_AVATAR_SIZE_BYTES = 1 * 1024 * 1024;
 const AVATAR_PANEL_BASE_HEIGHT_PX = 220;
 const AVATAR_PANEL_ERROR_EXTRA_HEIGHT_PX = 16;
 
@@ -59,18 +59,21 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 		: AVATAR_PANEL_BASE_HEIGHT_PX;
 
 	const validateAvatarFile = React.useCallback((file: File): string | null => {
-		if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
-			return currentLang === 'ru'
-				? 'Допустимы только JPG и PNG'
-				: 'Only JPG and PNG are allowed';
+		// Некоторые браузеры возвращают '' для .JPG — тогда проверяем расширение как запасной вариант
+		const mimeType = file.type || (() => {
+			const ext = file.name.split('.').pop()?.toLowerCase();
+			if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+			if (ext === 'png') return 'image/png';
+			return '';
+		})();
+		if (!ALLOWED_AVATAR_TYPES.has(mimeType)) {
+			return t('player_header/settings/avatar/error_type');
 		}
 		if (file.size > MAX_AVATAR_SIZE_BYTES) {
-			return currentLang === 'ru'
-				? 'Максимальный размер аватарки 4 МБ'
-				: 'Maximum avatar size is 4 MB';
+			return t('player_header/settings/avatar/error_size');
 		}
 		return null;
-	}, [currentLang]);
+	}, [t]);
 
 	return (
 		<>
@@ -369,11 +372,14 @@ export default function SettingsModal({ activeMenuItem, onNavigate }: SettingsMo
 						} catch (err) {
 							console.error(err);
 							const errorText = err instanceof Error ? err.message : String(err);
-							if (errorText.includes('Invalid file type')) {
-								setAvatarUploadError(currentLang === 'ru' ? 'Допустимы только JPG и PNG' : 'Only JPG and PNG are allowed');
-							} else if (errorText.includes('File too large')) {
-								setAvatarUploadError(currentLang === 'ru' ? 'Максимальный размер аватарки 4 МБ' : 'Maximum avatar size is 4 MB');
-							}
+						if (errorText.includes('Invalid file type')) {
+							setAvatarUploadError(t('player_header/settings/avatar/error_type'));
+						} else if (errorText.includes('File too large') || errorText.includes('413')) {
+							setAvatarUploadError(t('player_header/settings/avatar/error_too_large'));
+						} else {
+							// TypeError "Failed to fetch" — сетевая ошибка или CORS, не путаем с ошибкой размера
+							setAvatarUploadError(t('player_header/settings/avatar/error_upload'));
+						}
 						}
 					}}
 				>
