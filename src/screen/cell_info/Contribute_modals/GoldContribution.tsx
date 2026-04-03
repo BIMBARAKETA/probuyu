@@ -626,7 +626,7 @@ export default function TileModalGoldContribution({
 
 			if (tileId || mineId) {
 				try {
-					if (tileId && onEnsureUpgradeInitiated) {
+					if (onEnsureUpgradeInitiated) {
 						await onEnsureUpgradeInitiated();
 					}
 					if (tileId) {

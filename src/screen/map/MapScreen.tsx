@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, Sus
 import { useNavigation } from '../../contexts/NavigationContext';
 import HexGridCanvas from './HexGridCanvasNew'; // TESTING: Using new WebGL renderer
 import { fetchAllGameData, fetchAllGameDataWithFogOfWar, fetchFogOfWarMap, fetchMap, fetchMineDetails, fetchTileDetails, getTileMaxHp, getTileUpgradeDurationSeconds, getTileUpgradeGoldCostForLevel, resolveTileUpgradeGoldCost, type ApiTile, type ApiMine, type MineType, type ApiEvent, type FactionListItem, saveMapDataToStorage, type MapResponse, type MineDetailsResponse, type TileDetailsResponse } from '../../api/map';
-import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse, initiateTileUpgrade } from '../../api/game';
+import { fetchUserProfile, type UserProfile, getTileUpgradeStatus, type TileUpgradeStatus, getMineUpgradeStatus, type MineUpgradeStatus, fetchMyCoalition, type MyCoalitionResponse, type PurchaseLootboxResponse, initiateTileUpgrade, initiateMineUpgrade } from '../../api/game';
 import defaultMine from '../../assets/map/illustrations_webp/mine_tiles/east/default_mine.webp';
 import improvedMine from '../../assets/map/illustrations_webp/mine_tiles/east/improoved_mine.webp';
 import epicMine from '../../assets/map/illustrations_webp/mine_tiles/east/epic_mine.webp';
@@ -98,6 +98,30 @@ function buildPlaceholderTileUpgradeStatus(tile: ApiTile): TileUpgradeStatus {
 		gold_cost: resolveTileUpgradeGoldCost(tile),
 		gold_collected: 0,
 		duration: 3600,
+		time_left: 0,
+		status: 'pending',
+		contributions: [],
+	};
+}
+
+function getNextMineUpgradeMeta(mine: ApiMine): { targetType: MineType; goldCost: number; duration: number; hp: number; outputPerMinute: number } | null {
+	if (mine.type === 'DEFAULT') {
+		return { targetType: 'IMPROVED', goldCost: Number(mine.gold_to_next_level ?? 5000), duration: 30 * 60, hp: 5000, outputPerMinute: 25 / 60 };
+	}
+	if (mine.type === 'IMPROVED') {
+		return { targetType: 'EPIC', goldCost: Number(mine.gold_to_next_level ?? 10000), duration: 60 * 60, hp: 10000, outputPerMinute: 50 / 60 };
+	}
+	return null;
+}
+
+function buildPlaceholderMineUpgradeStatus(mine: ApiMine): MineUpgradeStatus {
+	const nextMeta = getNextMineUpgradeMeta(mine);
+	return {
+		mine_id: mine.id,
+		target_type: nextMeta?.targetType ?? mine.type,
+		gold_cost: nextMeta?.goldCost ?? Number(mine.gold_to_next_level ?? 0),
+		gold_collected: 0,
+		duration: nextMeta?.duration ?? 0,
 		time_left: 0,
 		status: 'pending',
 		contributions: [],
@@ -230,12 +254,23 @@ export default function MapScreen() {
 	const [upgradeStatus, setUpgradeStatus] = useState<TileUpgradeStatus | null>(null);
 	/** Тайл: открыли donation из Contribute до вызова initiate — первый клик «start funding» запускает апгрейд. */
 	const [tileDonationAwaitingInit, setTileDonationAwaitingInit] = useState(false);
+	/** Шахта: открыли donation до вызова initiate — первый вклад запускает апгрейд. */
+	const [mineDonationAwaitingInit, setMineDonationAwaitingInit] = useState(false);
 	const [combatStatus, setCombatStatus] = useState<TileCombatStatus | null>(null);
 
 	const openPendingTileDonation = useCallback((tile: ApiTile) => {
 		setUpgradeStatus(buildPlaceholderTileUpgradeStatus(tile));
 		setTileDonationAwaitingInit(true);
+		setMineDonationAwaitingInit(false);
 		setSelected({ tile, mineId: undefined });
+		setModalType('donation');
+	}, []);
+
+	const openPendingMineDonation = useCallback((tile: ApiTile, mine: ApiMine) => {
+		setUpgradeStatus(buildPlaceholderMineUpgradeStatus(mine) as any);
+		setTileDonationAwaitingInit(false);
+		setMineDonationAwaitingInit(true);
+		setSelected({ tile, mineId: mine.id });
 		setModalType('donation');
 	}, []);
 	
@@ -1086,6 +1121,7 @@ export default function MapScreen() {
 			// Reset upgradeStatus when leaving immunity flow unless we explicitly open donation.
 			setUpgradeStatus(null);
 			setTileDonationAwaitingInit(false);
+			setMineDonationAwaitingInit(false);
 			setNotification(null);
 
 			// MINE: if ours -> open the same modal flow as on click (mine_info / donation if upgrade event exists).
@@ -1098,23 +1134,39 @@ export default function MapScreen() {
 							try {
 								const status = await getMineUpgradeStatus(effectiveMineId);
 								if (!status) {
-									setSelected({ tile: latestTile, mineId: effectiveMineId });
-									setModalType('mine_info');
+									const latestMine = minesRef.current.find(m => m.id === effectiveMineId);
+									if (latestMine) {
+										openPendingMineDonation(latestTile, latestMine);
+									} else {
+										setSelected({ tile: latestTile, mineId: effectiveMineId });
+										setModalType('mine_info');
+									}
 									return;
 								}
 								setUpgradeStatus(status as any);
+								setMineDonationAwaitingInit(false);
 								setSelected({ tile: latestTile, mineId: effectiveMineId });
 								setModalType('donation');
 							} catch (err) {
 								console.error('❌ Failed to fetch mine upgrade status for post-immunity donation modal:', err);
-								setSelected({ tile: latestTile, mineId: effectiveMineId });
-								setModalType('mine_info');
+								const latestMine = minesRef.current.find(m => m.id === effectiveMineId);
+								if (latestMine) {
+									openPendingMineDonation(latestTile, latestMine);
+								} else {
+									setSelected({ tile: latestTile, mineId: effectiveMineId });
+									setModalType('mine_info');
+								}
 							}
 						})();
 						return;
 					}
 					setSelected({ tile: latestTile, mineId: effectiveMineId });
-					setModalType('mine_info');
+					const latestMine = minesRef.current.find(m => m.id === effectiveMineId);
+					if (latestMine) {
+						openPendingMineDonation(latestTile, latestMine);
+					} else {
+						setModalType('mine_info');
+					}
 					return;
 				}
 
@@ -4002,18 +4054,19 @@ useEffect(() => {
 			try {
 				const status = await getMineUpgradeStatus(mine.id);
 				if (!status) {
-					setModalType('mine_info');
+					openPendingMineDonation(pseudoTile, mine);
 				} else {
 					setUpgradeStatus(status as any); // Cast to any since Donation modal expects TileUpgradeStatus or MineUpgradeStatus
+					setMineDonationAwaitingInit(false);
 					setModalType('donation'); // Открываем модальное окно Donation с реальными данными
 				}
 			} catch (error) {
 				console.error('❌ Failed to fetch mine upgrade status:', error);
-				setModalType('donation'); // Открываем модальное окно даже если запрос не удался
+				openPendingMineDonation(pseudoTile, mine);
 			}
 		} else {
-			// console.log('  -> No active MINE_UPGRADE event, opening MINE_INFO modal.');
-			setModalType('mine_info');
+			// console.log('  -> No active MINE_UPGRADE event, opening DONATION modal with placeholder data.');
+			openPendingMineDonation(pseudoTile, mine);
 		}
 		setSelected({ tile: pseudoTile, mineId: mine.id });
 		} else {
@@ -5695,6 +5748,8 @@ useEffect(() => {
 				onClose={() => {
 					setSelected({ tile: null, mineId: undefined });
 					setModalType('basic');
+					setTileDonationAwaitingInit(false);
+					setMineDonationAwaitingInit(false);
 				}}
 				onShowNotification={(text, palette) => setNotification({ text, palette })}
 				onEnsureUpgradeInitiated={
@@ -5724,7 +5779,33 @@ useEffect(() => {
 								throw error;
 							}
 						}
-						: undefined
+						: selected.mineId && mineDonationAwaitingInit
+							? async () => {
+								const mid = selected.mineId!;
+								try {
+									await initiateMineUpgrade(mid);
+									const status = await getMineUpgradeStatus(mid);
+									if (!status) throw new Error('no status');
+									setUpgradeStatus(status as any);
+									setMineDonationAwaitingInit(false);
+								} catch (error: unknown) {
+									console.error('❌ Failed to initiate mine upgrade from gold contribution modal:', error);
+									const errorMsg = error instanceof Error ? error.message : String(error);
+									let userMessage = t('notifications/map/mine_initiate_failed');
+									if (errorMsg.includes('Level higher than capital')) {
+										userMessage = t('notifications/map/mine_level_higher_than_capital');
+									} else if (errorMsg.includes('Neighbors upgrade in progress')) {
+										userMessage = t('notifications/map/neighbors_upgrading');
+									} else if (errorMsg.includes('not enough gold') || errorMsg.includes('insufficient')) {
+										userMessage = t('notifications/map/not_enough_gold');
+									} else if (errorMsg.includes('expired') || errorMsg.includes('ended')) {
+										userMessage = t('notifications/map/upgrade_time_expired');
+									}
+									setNotification({ text: userMessage, palette: 'red' });
+									throw error;
+								}
+							}
+							: undefined
 				}
 				endsAt={upgradeEvent?.end_time}
 				onTimerEnd={() => {
@@ -5749,7 +5830,7 @@ useEffect(() => {
 								return;
 							}
 							setUpgradeStatus(status as any);
-							setTileDonationAwaitingInit(false);
+							setMineDonationAwaitingInit(false);
 						} else if (selected.tile) {
 							const status = await getTileUpgradeStatus(selected.tile.id);
 							if (!status) {
@@ -5822,14 +5903,24 @@ useEffect(() => {
 			return `${mins}m`;
 		};
 
+		const selectedMine = selected.mineId ? mines.find(m => m.id === selected.mineId) : undefined;
+		const pendingMineMeta =
+			selected.mineId && mineDonationAwaitingInit && selectedMine
+				? getNextMineUpgradeMeta(selectedMine)
+				: null;
+
 		// Для шахты: показываем earnings boost (delta между текущим и next_earnings_per_minute из events/WS)
 		let earningsBoost: number | null = null;
 		if (selected.mineId && upgradeEvent?.type === 'MINE_UPGRADE') {
-			const mine = mines.find(m => m.id === selected.mineId);
-			const currentEpm = (mine as any)?.earnings_per_minute ?? (mine as any)?.output ?? null;
+			const currentEpm = (selectedMine as any)?.earnings_per_minute ?? (selectedMine as any)?.output ?? null;
 			const nextEpm = (upgradeEvent as any)?.next_earnings_per_minute ?? null;
 			if (typeof currentEpm === 'number' && typeof nextEpm === 'number') {
 				earningsBoost = nextEpm - currentEpm;
+			}
+		} else if (pendingMineMeta && selectedMine) {
+			const currentEpm = (selectedMine as any)?.earnings_per_minute ?? (selectedMine as any)?.output ?? null;
+			if (typeof currentEpm === 'number') {
+				earningsBoost = pendingMineMeta.outputPerMinute - currentEpm;
 			}
 		}
 
@@ -5840,11 +5931,13 @@ useEffect(() => {
 					setModalType('basic');
 					setUpgradeStatus(null);
 					setTileDonationAwaitingInit(false);
+					setMineDonationAwaitingInit(false);
 					setNotification(null); // Сбрасываем уведомление при закрытии
 				}}
 				currentLevel={selected.tile.level}
 			upgradeTime={
 				formatUpgradeDuration((upgradeEvent as any)?.build_duration)
+				?? (pendingMineMeta ? formatUpgradeDuration(pendingMineMeta.duration) : null)
 				?? ((!selected.mineId && tileDonationAwaitingInit && selected.tile)
 					? (() => {
 						const secs = getTileUpgradeDurationSeconds((selected.tile.level ?? 1) + 1);
@@ -5859,6 +5952,7 @@ useEffect(() => {
 				earningsBoost={earningsBoost}
 				nextHp={
 					(upgradeEvent as any)?.next_level_hp
+					?? (pendingMineMeta?.hp ?? null)
 					// До инициации события считаем локально: HP = 1000 * targetLevel
 					?? ((!selected.mineId && tileDonationAwaitingInit && selected.tile)
 						? getTileMaxHp((selected.tile.level ?? 1) + 1)
@@ -5870,11 +5964,13 @@ useEffect(() => {
 				// Prefer map event timer (ticks every second) over status snapshot.
 				// До инициации улучшения (awaitingInit) time_left = 0 — показываем duration (сколько займёт).
 			timeLeft={
-				(!selected.mineId && tileDonationAwaitingInit && selected.tile)
+				(selected.mineId && mineDonationAwaitingInit)
+					? (pendingMineMeta?.duration ?? upgradeStatus.time_left)
+					: (!selected.mineId && tileDonationAwaitingInit && selected.tile)
 					? getTileUpgradeDurationSeconds((selected.tile.level ?? 1) + 1)
 					: (upgradeEvent?.time_remaining ?? upgradeStatus.time_left)
 			}
-				isActiveUpgrade={selected.mineId ? true : !tileDonationAwaitingInit}
+				isActiveUpgrade={selected.mineId ? !mineDonationAwaitingInit : !tileDonationAwaitingInit}
 				onOpenGoldContribution={() => {
 				// Проверяем, достаточно ли собрано золота
 				if (upgradeStatus.gold_collected >= upgradeStatus.gold_cost) {
@@ -5894,8 +5990,7 @@ useEffect(() => {
 					texture: selected.tile.texture,
 				}}
 				mineData={selected.mineId ? (() => {
-					const mine = mines.find(m => m.id === selected.mineId);
-					return mine ? { zone: mine.zone, type: mine.type, output: mine.output } : undefined;
+					return selectedMine ? { zone: selectedMine.zone, type: selectedMine.type, output: selectedMine.output } : undefined;
 				})() : undefined}
 				isCapital={!selected.mineId && factions.some(f => f.capital_tile_id === selected.tile!.id)}
 				currentHp={selected.tile.hp ?? null}
@@ -5922,18 +6017,29 @@ useEffect(() => {
 							try {
 								const status = await getMineUpgradeStatus(selected.mineId!);
 								if (!status) {
-									setModalType('mine_info');
+									const mine = mines.find(m => m.id === selected.mineId);
+									if (selected.tile && mine) {
+										openPendingMineDonation(selected.tile, mine);
+									} else {
+										setModalType('mine_info');
+									}
 									return;
 								}
 								setUpgradeStatus(status as any);
+								setMineDonationAwaitingInit(false);
 								setModalType('donation');
 						} catch (err) {
 							console.error('❌ Failed to fetch mine upgrade status for donation modal:', err);
-							setNotification({
-								text: t('notifications/map/load_upgrade_failed'),
-								palette: 'red',
-							});
+							const mine = mines.find(m => m.id === selected.mineId);
+							if (selected.tile && mine) {
+								openPendingMineDonation(selected.tile, mine);
+							} else {
+								setNotification({
+									text: t('notifications/map/load_upgrade_failed'),
+									palette: 'red',
+								});
 								setModalType('mine_info');
+							}
 							}
 						})();
 						return;

@@ -66,9 +66,10 @@ function calcInnerContainerHeight(hasSecondLine: boolean, nextHp: number | null 
 	return FUTURE_BONUSES_TOP_INNER + calcAdditionalRectHeight(hasSecondLine, nextHp) + 2;
 }
 
-const FUTURE_BONUSES_HEIGHT = 134; // оставляем для DONORS_CONTAINER_TOP (legacy, не влияет на вёрстку)
-const DONORS_CONTAINER_GAP = -18;
-const DONORS_CONTAINER_TOP = INNER_CONTAINER_TOP + FUTURE_BONUSES_TOP_INNER + FUTURE_BONUSES_HEIGHT + DONORS_CONTAINER_GAP;
+const DONORS_CONTAINER_TOP_GAP = 6;
+function getDonorsContainerTop(innerContainerHeight: number): number {
+	return INNER_CONTAINER_TOP + innerContainerHeight + DONORS_CONTAINER_TOP_GAP;
+}
 const GOAL_TO_DONORS_GAP = 12;
 const GOAL_TEXT_HEIGHT = 20;
 const GOAL_BOTTOM_OFFSET = 76;
@@ -435,10 +436,10 @@ function GoalText({ currentGoal, maxGoal }: { currentGoal: number; maxGoal: numb
 // Второй внутренний контейнер с обёрткой-маской
 function SecondInnerContainer({
 	contributors,
-	offsetTop = 0,
+	top,
 }: {
 	contributors: TileUpgradeContributor[];
-	offsetTop?: number;
+	top: number;
 }): ReactElement {
     const { t } = useTranslation();
     const top3Contributors = contributors.slice(0, 3);
@@ -452,7 +453,7 @@ function SecondInnerContainer({
         // Невидимая обёртка-маска
         <div style={{
             position: 'absolute',
-            top: DONORS_CONTAINER_TOP - offsetTop,
+            top,
             left: 16,
             width: 326,
             height: 222,
@@ -758,10 +759,12 @@ export default function TileModalDonation({
 	const hasDonors = contributors.length > 0;
 	const top3Contributors = contributors.slice(0, 3);
 	const donorsContainerHeight = hasDonors ? Math.min(8 + top3Contributors.length * 70, 176) : 44;
+	const hasSecondLine = earningsBoost != null || incomeBoost != null;
+	const innerContainerHeight = calcInnerContainerHeight(hasSecondLine, nextHp);
 	const CONTENT_TOP_OFFSET = 62; // чтобы не перекрывать заголовок/крестик
 	const INACTIVE_UPGRADE_TOP_SHIFT = isActiveUpgrade ? 0 : 70;
 	const HIDDEN_TIMER_PANEL_REDUCTION = isActiveUpgrade ? 0 : 62;
-	const donorsTopInContent = DONORS_CONTAINER_TOP - CONTENT_TOP_OFFSET;
+	const donorsTopInContent = getDonorsContainerTop(innerContainerHeight) - CONTENT_TOP_OFFSET - INACTIVE_UPGRADE_TOP_SHIFT;
 	const donorsHeaderBottomInContent = donorsTopInContent + DONORS_HEADER_HEIGHT;
 	const donorsFullBottomInContent = donorsHeaderBottomInContent + donorsContainerHeight;
 	const expandedStage2ContentHeight =
@@ -770,6 +773,7 @@ export default function TileModalDonation({
 	const [isStartingTileUpgrade, setIsStartingTileUpgrade] = React.useState(false);
 	const [timeRemaining, setTimeRemaining] = React.useState(timeLeft);
 	const territory = getLocalizedZone((tileData?.zone ?? mineData?.zone ?? 'WEST'), t);
+	const pendingMineLayoutExtraHeight = !isExpandedLayout && mineData && earningsBoost != null ? 26 : 0;
 
 	// Эффект для синхронизации timeRemaining с timeLeft
 	React.useEffect(() => {
@@ -807,7 +811,8 @@ export default function TileModalDonation({
 	const minutes = Math.floor((timeRemaining % 3600) / 60);
 	const seconds = timeRemaining % 60;
 	
-	const BASE_MODAL_HEIGHT = isExpandedLayout ? expandedStage2ModalHeight : COLLAPSED_MODAL_OUTER_HEIGHT;
+	const BASE_MODAL_HEIGHT = isExpandedLayout ? expandedStage2ModalHeight : (COLLAPSED_MODAL_OUTER_HEIGHT + pendingMineLayoutExtraHeight);
+	const MODAL_MAX_HEIGHT = BASE_MODAL_HEIGHT - CONTENT_TOP_OFFSET;
 	const desiredScrollHeight = (BASE_MODAL_HEIGHT - 4) - CONTENT_TOP_OFFSET - HIDDEN_TIMER_PANEL_REDUCTION;
 	const scrollPanelBottomPadding = 0;
 	const availableScrollHeight = modalRenderedHeight - CONTENT_TOP_OFFSET - scrollPanelBottomPadding;
@@ -845,6 +850,7 @@ export default function TileModalDonation({
 			onClose={onClose}
 			width={358}
 			height={BASE_MODAL_HEIGHT}
+			maxHeight={MODAL_MAX_HEIGHT}
 			heightTransitionDuration={0.5}
 			animateAppear
 			appearDurationMs={400}
@@ -914,7 +920,7 @@ export default function TileModalDonation({
 						{isExpandedLayout && (
 							<SecondInnerContainer
 								contributors={contributors}
-								offsetTop={CONTENT_TOP_OFFSET}
+								top={donorsTopInContent}
 							/>
 						)}
 						<GoalText currentGoal={currentGoal} maxGoal={maxGoal} />

@@ -105,8 +105,8 @@ export default function ModalContainer({
       const viewportHeight = getStableLayoutHeightPx();
       const availableHeight = viewportHeight - (topBarHeight + MIN_MARGIN_TOP + footerHeight + MIN_MARGIN_BOTTOM);
       
-      // Устанавливаем max-height только если нужно ограничить
-      const targetHeight = maxHeight || height;
+      // maxHeight — жесткий верхний предел для модалки, даже если экран позволяет больше
+      const targetHeight = maxHeight !== undefined ? Math.min(height, maxHeight) : height;
       if (availableHeight < targetHeight) {
         setCalculatedMaxHeight(availableHeight);
       } else {
@@ -127,7 +127,8 @@ export default function ModalContainer({
     };
   }, [height, maxHeight]);
 
-  const finalHeight = calculatedMaxHeight !== undefined ? calculatedMaxHeight : height;
+  const preferredHeight = maxHeight !== undefined ? Math.min(height, maxHeight) : height;
+  const finalHeight = calculatedMaxHeight !== undefined ? Math.min(calculatedMaxHeight, preferredHeight) : preferredHeight;
   
   return (
     <div 
