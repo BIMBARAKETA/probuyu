@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useLayoutEffect } from 'react';
 import { fetchMyFactionMembers, type FactionMember } from '../../../api/fractions';
-import RankBadge from '../../../shared/widgets/RankBadge';
+import RankBadge, { getRankBadgeExtraWidth } from '../../../shared/widgets/RankBadge';
 import type { RankBadgeType } from '../../../shared/widgets/RankBadge';
 import { tokenManager } from '../../../mock/tokens';
 import type { ApiTile } from '../../../api/map';
@@ -80,6 +80,9 @@ function MemberCard({
 	containerHeight
 }: MemberCardProps): ReactElement {
 	const { t } = useTranslation();
+	const badgeExtraWidth = getRankBadgeExtraWidth(rank);
+	const avatarLeft = 56 + badgeExtraWidth;
+	const textLeft = 104 + badgeExtraWidth;
 
 	return (
 		<MemberCardContainer top={top} width={326} height={containerHeight ?? 194}>
@@ -90,7 +93,7 @@ function MemberCard({
 		<div style={{
 			position: 'absolute',
 			top: 8,
-			left: 56,
+			left: avatarLeft,
 			width: 40,
 			height: 40,
 			border: `2px solid ${colors.blue_elem_shadow_bright}`,
@@ -160,7 +163,7 @@ function MemberCard({
 			...DonationThinText(),
 			position: 'absolute',
 			top: 10,
-			left: 104,
+			left: textLeft,
 			textTransform: 'none',
 			fontSize: 16,
 			letterSpacing: '1px',
@@ -174,7 +177,7 @@ function MemberCard({
 		...DonationThinTextFill(),
 		position: 'absolute',
 		top: 10,
-		left: 104,
+		left: textLeft,
 		textTransform: 'none',
 		fontSize: 16,
 		letterSpacing: '1px'
@@ -187,7 +190,7 @@ function MemberCard({
 			...SmallCursiveSubTitle({}),
 			position: 'absolute',
 			top: 24,
-			left: 104,
+			left: textLeft,
 			fontSize: 14,
 			letterSpacing: '1px',
 			color: 'transparent',
@@ -200,7 +203,7 @@ function MemberCard({
 			...SmallCursiveSubTitle({}),
 			position: 'absolute',
 			top: 24,
-			left: 104,
+			left: textLeft,
 			fontSize: 14,
 			letterSpacing: '1px',
 			WebkitTextStroke: '0 transparent',
@@ -400,6 +403,7 @@ function MemberCard({
 
 export default function FactionMembersList({ navigate, onSelectMember }: FactionMembersListProps): ReactElement {
 	const MEMBERS_BATCH_SIZE = 20;
+	const modalHeight = 600;
 	const { t, language } = useTranslation();
 	const isRussian = language === 'ru';
 	
@@ -408,10 +412,12 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 	};
 
 	// Ref для контейнера выпадающих окон
+	const modalContentRef = useRef<HTMLDivElement>(null);
 	const dropdownContainerRef = useRef<HTMLDivElement>(null);
 	const membersPanelHostRef = useRef<HTMLDivElement>(null);
 	const membersScrollRef = useRef<HTMLDivElement | null>(null);
 	const previousMembersScrollTopRef = useRef(0);
+	const [modalRenderedHeight, setModalRenderedHeight] = useState<number>(modalHeight);
 	const [visibleMembersCount, setVisibleMembersCount] = useState<number>(MEMBERS_BATCH_SIZE);
 	const [membersScrollTop, setMembersScrollTop] = useState<number>(0);
 	const [isScrollTopButtonMounted, setIsScrollTopButtonMounted] = useState(false);
@@ -434,7 +440,18 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			try {
 				setIsLoading(true);
 				setError(null);
-				const resp = await fetchMyFactionMembers(100, 0);
+				const pageSize = 100;
+				let offset = 0;
+				let total = 0;
+				const allMembers: FactionMember[] = [];
+				do {
+					const resp = await fetchMyFactionMembers(pageSize, offset);
+					if (abort) return;
+					total = resp.total;
+					allMembers.push(...resp.members);
+					offset += resp.members.length;
+					if (resp.members.length === 0) break;
+				} while (offset < total);
 				if (abort) return;
 				
 			// DEBUG: Логируем данные участников для проверки photo_url
@@ -443,8 +460,8 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			// 	console.log(`  Member ${idx}: ${m.first_name}, photo_url: "${m.photo_url}"`);
 			// });
 				
-				setMembers(resp.members);
-				setTotal(resp.total);
+				setMembers(allMembers);
+				setTotal(total);
 
 				// resolve current user id from jwt or mock token
 				let myId: string | null = null;
@@ -521,8 +538,10 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 	const maxScrollPanelHeight = 433;
 	const bottomPadding = 16;
 	const scrollPanelBottomMargin = 3;
-	const modalHeight = 600;
-	const scrollPanelHeight = maxScrollPanelHeight;
+	const scrollPanelHeight = Math.min(
+		maxScrollPanelHeight,
+		Math.max(100, modalRenderedHeight - scrollPanelTop - scrollPanelBottomMargin),
+	);
 	const visibleItems = computedItems.slice(0, visibleMembersCount);
 	const visibleContentTotalHeight = visibleItems.length > 0
 		? visibleItems[visibleItems.length - 1].top + visibleItems[visibleItems.length - 1].height
@@ -585,6 +604,19 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 		};
 	}, [filtered.length, isScrollTopButtonSuppressed]);
 
+	useLayoutEffect(() => {
+		const el = modalContentRef.current;
+		if (!el) return;
+		const sync = () => {
+			const h = el.offsetHeight;
+			if (h > 0) setModalRenderedHeight(h);
+		};
+		sync();
+		const ro = new ResizeObserver(sync);
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
+
 	return (
 		<>
 	<ModalContainer 
@@ -638,7 +670,7 @@ export default function FactionMembersList({ navigate, onSelectMember }: Faction
 			</div>
 		}
 	>
-		<div style={{ position: 'absolute', inset: 0 }}>
+		<div ref={modalContentRef} style={{ position: 'absolute', inset: 0 }}>
 		<style>{`
 			.members-scroll-top-button--enter {
 				animation: playersScrollTopButtonEnter 260ms ease-out forwards;

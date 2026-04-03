@@ -108,6 +108,7 @@ export default function FactionScreen({}: FactionScreenProps = {}): ReactElement
 					ownerName={factionData.faction.owner_name}
 					membersCount={membersTotal}
 					maxMembers={100}
+					avatarUrl={factionData.faction.avatar_url ?? null}
 				/>
 			) : (
 				<div style={{

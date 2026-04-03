@@ -8,6 +8,7 @@ interface FactionHeaderProps {
 	ownerName: string;
 	membersCount: number;
 	maxMembers: number;
+	avatarUrl?: string | null;
 	/** false — только число участников (например в чате), без «/max» */
 	showMemberCap?: boolean;
 }
@@ -17,6 +18,7 @@ export default function FactionHeader({
 	ownerName,
 	membersCount,
 	maxMembers,
+	avatarUrl = null,
 	showMemberCap = true,
 }: FactionHeaderProps): ReactElement {
 	return (
@@ -67,14 +69,39 @@ export default function FactionHeader({
 		<div style={{
 			width: '39px',
 			height: '48px',
-			backgroundImage: `url(${gerbIcon})`,
-			backgroundSize: 'cover',
-			backgroundPosition: 'center',
 			flexShrink: 0,
 			position: 'relative',
 			zIndex: 2,
 			marginTop: '-6px',
-		}} />
+		}}>
+			{avatarUrl && (
+				<img
+					src={avatarUrl}
+					alt="Faction avatar"
+					style={{
+						position: 'absolute',
+						top: 4,
+						left: 2,
+						width: 36,
+						height: 36,
+						objectFit: 'cover',
+						zIndex: 1,
+						pointerEvents: 'none',
+						clipPath: 'polygon(0px 4px, 36px 4px, 36px 22px, 31px 22px, 31px 36px, 5px 36px, 5px 22px, 0px 22px)',
+						WebkitClipPath: 'polygon(0px 4px, 36px 4px, 36px 22px, 31px 22px, 31px 36px, 5px 36px, 5px 22px, 0px 22px)',
+					}}
+				/>
+			)}
+			<div style={{
+				position: 'absolute',
+				inset: 0,
+				backgroundImage: `url(${gerbIcon})`,
+				backgroundSize: 'cover',
+				backgroundPosition: 'center',
+				zIndex: 2,
+				pointerEvents: 'none',
+			}} />
+		</div>
 
 			{/* Team Info */}
 			<div style={{

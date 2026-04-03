@@ -22,6 +22,7 @@ import { colors } from '../../../core/app_colors';
 import { DonationThinText, SmallCursiveSubTitle, MediumValueTextStroke, MediumValueTextFill } from '../../../core/text_styles';
 import { ScrollPanel, Selector, Button, MemberCardContainer, ButtonMaskOverlay, TabSwitcher, NotifyBanner } from '../../../shared/widgets';
 import DonorCard from '../../../shared/widgets/DonorCard';
+import RankBadge, { getRankBadgeExtraWidth } from '../../../shared/widgets/RankBadge';
 import SubmenuHeader from '../widgets/SubmenuHeader';
 import type { UserProfile } from '../../../api/game';
 import { useTranslation } from '../../../localization';
@@ -464,85 +465,21 @@ function FactionListMemberCard({
 	topOffset = 0,
 	height = 134
 }: FactionListMemberCardProps): ReactElement {
-	// Определяем цвета бейджа в зависимости от badgeType
-	const getBadgeColors = () => {
-		switch (badgeType) {
-			case 'gold':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.gold_bright_grad} 0%, ${colors.gold_dark_grad} 100%)`,
-					solid: colors.gold
-				};
-			case 'silver':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.silver_bright_grad} 0%, ${colors.silver_dark_grad} 100%)`,
-					solid: colors.silver
-				};
-			case 'bronze':
-				return {
-					gradient: `linear-gradient(180deg, ${colors.bronze_bright_grad} 0%, ${colors.bronze_dark_grad} 100%)`,
-					solid: colors.bronze
-				};
-			case 'common':
-				return {
-					gradient: colors.blue_grad_medium, // Синий вместо зеленого
-					solid: colors.blue_grad_medium
-				};
-		}
-	};
-
-	const badgeColors = getBadgeColors();
 	const effectiveTop = onClick ? 0 : top;
+	const badgeExtraWidth = getRankBadgeExtraWidth(rank);
+	const avatarLeft = 56 + badgeExtraWidth;
+	const textLeft = 104 + badgeExtraWidth;
 
 	const cardContent = (
 		<MemberCardContainer top={effectiveTop} width={358} height={height}>
 		{/* Бейдж с рангом */}
-		<div style={{
-			position: 'absolute',
-			top: 8 + topOffset,
-			left: 12,
-			width: 40,
-			height: 40,
-			background: badgeColors.gradient,
-			border: `2px solid ${colors.blue_elem_shadow_bright}`,
-			borderRadius: 10,
-			display: 'flex',
-			alignItems: 'center',
-			justifyContent: 'center'
-		}}>
-		<div style={{
-			width: 32,
-			height: 32,
-			minWidth: 32,
-			minHeight: 32,
-			maxWidth: 32,
-			maxHeight: 32,
-			background: badgeColors.solid,
-			borderRadius: 8,
-			display: 'flex',
-			alignItems: 'center',
-			justifyContent: 'center',
-			flexShrink: 0
-		}}>
-				<div style={{
-					fontFamily: 'Bowlby One SC',
-					fontSize: 20,
-					fontWeight: 400,
-					letterSpacing: '-1px',
-					textAlign: 'center',
-					color: colors.white,
-					WebkitTextStroke: `1px ${colors.black}`, // Черная обводка 1px
-					textStroke: `1px ${colors.black}`
-				} as React.CSSProperties}>
-					{rank}
-				</div>
-			</div>
-		</div>
+		<RankBadge rank={rank} badgeType={badgeType} top={8 + topOffset} left={12} size={32} />
 
 		{/* Квадрат с фото */}
 		<div style={{
 			position: 'absolute',
 			top: 8 + topOffset,
-			left: 56,
+			left: avatarLeft,
 			width: 40,
 			height: 40,
 			border: `2px solid ${colors.blue_elem_shadow_bright}`,
@@ -612,7 +549,7 @@ function FactionListMemberCard({
 			...DonationThinText(),
 			position: 'absolute',
 			top: 10 + topOffset,
-			left: 104,
+			left: textLeft,
 			textTransform: 'none',
 			fontSize: 16,
 			letterSpacing: '1px',
@@ -626,7 +563,7 @@ function FactionListMemberCard({
 		...DonationThinText(),
 		position: 'absolute',
 		top: 10 + topOffset,
-		left: 104,
+		left: textLeft,
 		textTransform: 'none',
 		fontSize: 16,
 		letterSpacing: '1px',
@@ -642,7 +579,7 @@ function FactionListMemberCard({
 			...SmallCursiveSubTitle({}),
 			position: 'absolute',
 			top: 24 + topOffset,
-			left: 104,
+			left: textLeft,
 			fontSize: 14,
 			letterSpacing: '1px',
 			color: 'transparent',
@@ -655,7 +592,7 @@ function FactionListMemberCard({
 		...SmallCursiveSubTitle({}),
 		position: 'absolute',
 		top: 24 + topOffset,
-		left: 104,
+		left: textLeft,
 		fontSize: 14,
 		letterSpacing: '1px',
 		WebkitTextStroke: '0 transparent',

@@ -14,6 +14,11 @@ interface RankBadgeProps {
 	size?: number;
 }
 
+export function getRankBadgeExtraWidth(rank: string | number): number {
+	const displayRank = String(rank);
+	return Math.max(0, displayRank.length - 2) * 16;
+}
+
 export default function RankBadge({ rank, badgeType, top = 10, left = 10, size = 32 }: RankBadgeProps): ReactElement {
 	const getBadgeColors = () => {
 		switch (badgeType) {
@@ -41,16 +46,20 @@ export default function RankBadge({ rank, badgeType, top = 10, left = 10, size =
 	};
 
 	const badgeColors = getBadgeColors();
-
-	const outerSize = size + 8;
+	const displayRank = String(rank);
+	const extraWidth = getRankBadgeExtraWidth(rank);
+	const innerWidth = size + extraWidth;
+	const outerWidth = innerWidth + 8;
+	const outerHeight = size + 8;
+	const glareWidth = Math.max(38, innerWidth + 6);
 
 	return (
 		<div style={{
 			position: 'absolute',
 			top,
 			left,
-			width: outerSize,
-			height: outerSize,
+			width: outerWidth,
+			height: outerHeight,
 			background: badgeColors.gradient,
 			borderRadius: 10,
 			border: `2px solid ${colors.blue_elem_shadow_bright}`,
@@ -70,7 +79,7 @@ export default function RankBadge({ rank, badgeType, top = 10, left = 10, size =
 			}} />
 		<div style={{
 			position: 'relative',
-			width: size,
+			width: innerWidth,
 			height: size,
 			background: badgeColors.solid,
 			borderRadius: 8,
@@ -87,7 +96,7 @@ export default function RankBadge({ rank, badgeType, top = 10, left = 10, size =
 					top: 'calc(50% - 8px)',
 					left: '50%',
 					transform: 'translate(-50%, -50%)',
-					width: 38,
+					width: glareWidth,
 					height: 22,
 					background: 'rgba(255, 255, 255, 0.26)',
 					borderRadius: '50%',
@@ -104,7 +113,7 @@ export default function RankBadge({ rank, badgeType, top = 10, left = 10, size =
 					position: 'absolute',
 					zIndex: 1,
 				} as React.CSSProperties}>
-					{rank}
+					{displayRank}
 				</div>
 				{/* Заливка числа */}
 				<div style={{
@@ -115,7 +124,7 @@ export default function RankBadge({ rank, badgeType, top = 10, left = 10, size =
 					position: 'relative',
 					zIndex: 2,
 				} as React.CSSProperties}>
-					{rank}
+					{displayRank}
 				</div>
 			</div>
 		</div>

@@ -3556,14 +3556,31 @@ useEffect(() => {
 				setSelected({ tile: null, mineId: undefined });
 			}
 
-			// Закрываем FactionList при переходе с FACTION на другой экран
-			if (prevItem === 'FACTION' && newItem !== 'FACTION' && modalType === 'faction_list') {
+			// Закрываем модалки фракции при переходе с FACTION на другой экран
+			if (
+				prevItem === 'FACTION' &&
+				newItem !== 'FACTION' &&
+				(
+					modalType === 'faction_list' ||
+					modalType === 'faction_members_list' ||
+					modalType === 'remove_player' ||
+					modalType === 'promote_player'
+				)
+			) {
 				setModalType('basic');
 				setSelected({ tile: null, mineId: undefined });
 			}
 
-			// Закрываем другие модальные окна при переключении (кроме тех, что должны оставаться)
-			if (newItem !== 'FACTION' && modalType === 'faction_list') {
+			// Закрываем другие модальные окна фракции при переключении
+			if (
+				newItem !== 'FACTION' &&
+				(
+					modalType === 'faction_list' ||
+					modalType === 'faction_members_list' ||
+					modalType === 'remove_player' ||
+					modalType === 'promote_player'
+				)
+			) {
 				setModalType('basic');
 				setSelected({ tile: null, mineId: undefined });
 			}

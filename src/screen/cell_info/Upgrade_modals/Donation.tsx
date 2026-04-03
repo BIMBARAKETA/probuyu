@@ -49,6 +49,14 @@ interface TileModalDonationProps {
 	currentHp?: number | null;
 }
 
+function formatDonorGold(value: number): string {
+	if (!Number.isFinite(value)) return '0';
+	if (Math.abs(value) < 1000) return String(value);
+	const thousands = value / 1000;
+	const rounded = Math.round(thousands * 10) / 10;
+	return `${Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)}к`;
+}
+
 const INNER_CONTAINER_TOP = 429;
 const FUTURE_BONUSES_TOP_INNER = 50; // отступ AdditionalRectangle от верха InnerContainer
 
@@ -559,7 +567,7 @@ function SecondInnerContainer({
                                 top: 12,
                                 left: 100,
                                 textTransform: 'none',
-                                fontSize: 20
+                                fontSize: 18
                             } as React.CSSProperties}>
                                 {contributor.first_name}
                             </div>
@@ -609,7 +617,7 @@ function SecondInnerContainer({
                                     fontSize: 13,
                                     textTransform: 'none',
                                 } as React.CSSProperties}>
-                                    {contributor.gold_attached}
+                                    {formatDonorGold(contributor.gold_attached)}
                                 </div>
                             </div>
 
